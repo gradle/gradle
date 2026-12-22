@@ -35,6 +35,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.function.IntSupplier
 
 import static org.gradle.cache.internal.btree.BTreeCrashTest.rootCause
 import static org.gradle.cache.internal.btree.BTreePersistentIndexedCache.NODE_CACHE_BYTES
@@ -46,6 +47,8 @@ import static org.gradle.cache.internal.btree.BTreePersistentIndexedCache.NODE_C
 class BTreeDamageTest extends Specification {
     private static final int SCALE = Integer.getInteger("btree.damage.scale", 1)
     private static final long OP_TIMEOUT_SECONDS = 20
+    private static final int EXPIRY_DAYS = 4
+    private static final int FIRST_DAY = 20_000
 
     @Rule
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
@@ -66,7 +69,7 @@ class BTreeDamageTest extends Specification {
         build(base, maxChildren, maxFree, entries, buildSeed)
 
         when:
-        def campaign = new Campaign(tmpDir, executor, base, maxChildren, maxFree, entries).run(cases * SCALE, firstSeed)
+        def campaign = new Campaign(tmpDir, executor, base, maxChildren, maxFree, entries, 0).run(cases * SCALE, firstSeed)
 
         then:
         campaign.problems.isEmpty()
@@ -75,6 +78,44 @@ class BTreeDamageTest extends Specification {
         nodes        | maxChildren | maxFree | entries | buildSeed | cases | firstSeed
         "small"      | (short) 4   | 3       | 400     | 1         | 400   | 1000
         "production" | (short) 512 | 512     | 3000    | 2         | 150   | 2000
+    }
+
+    def "just compacted files with #nodes nodes survive damage"() {
+        given:
+        def base = tmpDir.file("compacted.bin")
+        build(base, maxChildren, maxFree, entries, buildSeed)
+        compact(base, maxChildren, maxFree, 0)
+
+        when:
+        def campaign = new Campaign(tmpDir, executor, base, maxChildren, maxFree, entries, 0).run(cases * SCALE, firstSeed)
+
+        then:
+        campaign.problems.isEmpty()
+
+        where:
+        nodes        | maxChildren | maxFree | entries | buildSeed | cases | firstSeed
+        "small"      | (short) 4   | 3       | 400     | 3         | 200   | 3000
+        "production" | (short) 512 | 512     | 3000    | 4         | 80    | 4000
+    }
+
+    def "files with expiry and #nodes nodes survive damage"() {
+        given:
+        def base = tmpDir.file("expiry.bin")
+        buildWithExpiry(base, maxChildren, maxFree, entries, buildSeed)
+        if (isCompacted) {
+            compact(base, maxChildren, maxFree, EXPIRY_DAYS)
+        }
+
+        when:
+        def campaign = new Campaign(tmpDir, executor, base, maxChildren, maxFree, entries, EXPIRY_DAYS).run(cases * SCALE, firstSeed)
+
+        then:
+        campaign.problems.isEmpty()
+
+        where:
+        nodes        | maxChildren | maxFree | entries | buildSeed | isCompacted | cases | firstSeed
+        "small"      | (short) 4   | 3       | 400     | 5         | false       | 300   | 5000
+        "production" | (short) 512 | 512     | 3000    | 6         | true        | 100   | 6000
     }
 
     /**
@@ -99,12 +140,39 @@ class BTreeDamageTest extends Specification {
         }
     }
 
-    // The root causes the code before the rewrite threw on such damage
+    // The root causes the code before the rewrite threw in the campaigns without expiry
     private static final Set<String> EXPECTED = ["IOException", "EOFException"] as Set
+
+    private static void compact(File file, short maxChildren, int maxFree, int expiryDays) {
+        def cache = new BTreePersistentIndexedCache<String, byte[]>(file, BaseSerializerFactory.STRING_SERIALIZER, BOUNDED_BYTES,
+            maxChildren, maxFree, NODE_CACHE_BYTES, expiryDays, { -> FIRST_DAY + 2 * EXPIRY_DAYS - 1 } as IntSupplier)
+        cache.compactUnconditionally()
+        cache.close()
+    }
+
+    /**
+     * Entries used on different days, so stamps differ, some are due for a touch and some are expired at the first open of a campaign.
+     */
+    private static void buildWithExpiry(File file, short maxChildren, int maxFree, int entries, long seed) {
+        def random = new Random(seed)
+        int day = FIRST_DAY
+        for (int session = 0; session < 2 * EXPIRY_DAYS; session++) {
+            def engine = open(file, maxChildren, maxFree, NODE_CACHE_BYTES, EXPIRY_DAYS, { -> day } as IntSupplier)
+            for (int i = session; i < entries; i += 2 * EXPIRY_DAYS) {
+                engine.put("key" + i, new byte[random.nextInt(random.nextInt(10) == 0 ? 5000 : 200)])
+            }
+            for (int i = session; i < entries; i += 6 * EXPIRY_DAYS) {
+                engine.remove("key" + i)
+            }
+            engine.expireAndCompact()
+            engine.close()
+            day++
+        }
+    }
 
     private static void build(File file, short maxChildren, int maxFree, int entries, long seed) {
         def random = new Random(seed)
-        def engine = open(file, maxChildren, maxFree, NODE_CACHE_BYTES)
+        def engine = open(file, maxChildren, maxFree, NODE_CACHE_BYTES, 0, { -> FIRST_DAY } as IntSupplier)
         for (int i = 0; i < entries; i++) {
             engine.put("key" + i, new byte[random.nextInt(random.nextInt(10) == 0 ? 5000 : 200)])
         }
@@ -117,8 +185,8 @@ class BTreeDamageTest extends Specification {
         engine.close()
     }
 
-    private static BTreePersistentIndexedCache<String, byte[]> open(File file, short maxChildren, int maxFree, long nodeCacheBytes) {
-        return new BTreePersistentIndexedCache<String, byte[]>(file, BaseSerializerFactory.STRING_SERIALIZER, BOUNDED_BYTES, maxChildren, maxFree, nodeCacheBytes)
+    private static BTreePersistentIndexedCache<String, byte[]> open(File file, short maxChildren, int maxFree, long nodeCacheBytes, int expiryDays, IntSupplier today) {
+        return new BTreePersistentIndexedCache<String, byte[]>(file, BaseSerializerFactory.STRING_SERIALIZER, BOUNDED_BYTES, maxChildren, maxFree, nodeCacheBytes, expiryDays, today)
     }
 
     /**
@@ -140,6 +208,7 @@ class BTreeDamageTest extends Specification {
     /**
      * Damages copies of the base file and runs the same operations on each, collecting a problem for every case that hangs,
      * overflows the stack or the heap, or throws an unexpected type.
+     * With expiry, each open is on the next calendar day.
      */
     @CompileStatic
     private static final class Campaign {
@@ -149,16 +218,18 @@ class BTreeDamageTest extends Specification {
         private final short maxChildren
         private final int maxFree
         private final int entries
+        private final int expiryDays
         final Map<String, Integer> outcomes = new TreeMap<>()
         final List<String> problems = new ArrayList<>()
 
-        Campaign(TestNameTestDirectoryProvider tmpDir, ExecutorService executor, File base, short maxChildren, int maxFree, int entries) {
+        Campaign(TestNameTestDirectoryProvider tmpDir, ExecutorService executor, File base, short maxChildren, int maxFree, int entries, int expiryDays) {
             this.tmpDir = tmpDir
             this.executor = executor
             this.base = base
             this.maxChildren = maxChildren
             this.maxFree = maxFree
             this.entries = entries
+            this.expiryDays = expiryDays
         }
 
         Campaign run(int cases, long firstSeed) {
@@ -178,8 +249,9 @@ class BTreeDamageTest extends Specification {
 
             int budgetKind = (int) (seed % 4)
             long nodeCacheBytes = budgetKind == 3 ? NODE_CACHE_BYTES : evictingBudget(budgetKind, maxChildren, entries)
+            int[] day = [FIRST_DAY + 2 * EXPIRY_DAYS] as int[]
             Run candidate = runOps(ops) {
-                open(damaged, maxChildren, maxFree, nodeCacheBytes)
+                open(damaged, maxChildren, maxFree, nodeCacheBytes, expiryDays, { -> day[0]++ } as IntSupplier)
             }
             String context = "seed=" + seed + " nodeCacheBytes=" + nodeCacheBytes + " damage=" + damage
             String problem = null
@@ -246,6 +318,7 @@ class BTreeDamageTest extends Specification {
                             engine[0].remove(op.key)
                             return null
                         case 8:
+                            engine[0].expireAndCompact()
                             engine[0].close()
                             engine[0] = open.call()
                             return null
@@ -269,6 +342,7 @@ class BTreeDamageTest extends Specification {
                 }
             }
             run.isUsableAtEnd = end == null
+            callWithTimeout(run) { engine[0].expireAndCompact() }
             callWithTimeout(run) { engine[0].close() }
             return run
         }
@@ -409,7 +483,8 @@ class BTreeDamageTest extends Specification {
                 int count = raf.readInt()
                 for (int i = 0; i < count; i++) {
                     raf.readLong()
-                    layout.dataBlocks.add(raf.readLong())
+                    // Files with expiry keep a stamp in the top 16 bits
+                    layout.dataBlocks.add(raf.readLong() & ((1L << 48) - 1))
                     long child = raf.readLong()
                     if (child != -1) {
                         pending.add(child)

@@ -45,6 +45,13 @@ public class DefaultCacheCleanupExecutor implements CacheCleanupExecutor {
     }
 
     @Override
+    public boolean isCleanupDue() {
+        return getLastCleanupTime()
+            .map(lastCleanupTime -> cacheCleanupStrategy.getCleanupFrequency().requiresCleanup(lastCleanupTime))
+            .orElse(false);
+    }
+
+    @Override
     public void cleanup() {
         getLastCleanupTime()
             .ifPresent(this::performCleanupIfNecessary);

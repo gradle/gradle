@@ -16,8 +16,10 @@
 
 package org.gradle.kotlin.dsl.execution
 
+import org.gradle.api.internal.cache.CacheConfigurationsInternal
 import org.gradle.api.internal.changedetection.state.CrossBuildFileHashCache
 import org.gradle.api.internal.file.FileCollectionFactory
+import org.gradle.cache.CacheCleanupStrategyFactory
 import org.gradle.cache.IndexedCacheParameters
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
@@ -28,6 +30,7 @@ import org.gradle.internal.serialize.BaseSerializerFactory.BOOLEAN_SERIALIZER
 import org.gradle.internal.service.PrivateService
 import org.gradle.internal.service.Provides
 import org.gradle.internal.service.ServiceRegistrationProvider
+import org.gradle.internal.service.scopes.VirtualFileSystemServices
 
 internal
 object GradleUserHomeServices : ServiceRegistrationProvider {
@@ -68,8 +71,15 @@ object GradleUserHomeServices : ServiceRegistrationProvider {
     @PrivateService
     fun createCrossBuildFileHashCache(
         cacheBuilderFactory: GlobalScopedCacheBuilderFactory,
-        inMemoryCacheDecoratorFactory: InMemoryCacheDecoratorFactory
+        inMemoryCacheDecoratorFactory: InMemoryCacheDecoratorFactory,
+        cacheCleanupStrategyFactory: CacheCleanupStrategyFactory,
+        cacheConfigurations: CacheConfigurationsInternal
     ): CrossBuildFileHashCache =
-        CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.FILE_HASHES)
+        CrossBuildFileHashCache(
+            cacheBuilderFactory,
+            inMemoryCacheDecoratorFactory,
+            CrossBuildFileHashCache.Kind.FILE_HASHES,
+            VirtualFileSystemServices.fileHashesCleanupStrategy(cacheCleanupStrategyFactory, cacheConfigurations)
+        )
 
 }

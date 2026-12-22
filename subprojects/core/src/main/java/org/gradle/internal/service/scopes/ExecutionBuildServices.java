@@ -16,9 +16,12 @@
 package org.gradle.internal.service.scopes;
 
 import org.gradle.StartParameter;
+import org.gradle.api.internal.cache.CacheConfigurationsInternal;
 import org.gradle.api.internal.cache.StringInterner;
 import org.gradle.api.internal.changedetection.state.DefaultExecutionHistoryCacheAccess;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.cache.CacheCleanupStrategyFactory;
+import org.gradle.cache.CleanupAction;
 import org.gradle.cache.FileLockManager;
 import org.gradle.cache.PersistentCache;
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory;
@@ -98,8 +101,13 @@ import static org.gradle.internal.execution.steps.AfterExecutionOutputFilter.NO_
 
 public class ExecutionBuildServices implements ServiceRegistrationProvider {
     @Provides
-    ExecutionHistoryCacheAccess createCacheAccess(BuildScopedCacheBuilderFactory cacheBuilderFactory) {
-        return new DefaultExecutionHistoryCacheAccess(cacheBuilderFactory);
+    ExecutionHistoryCacheAccess createCacheAccess(
+        BuildScopedCacheBuilderFactory cacheBuilderFactory,
+        CacheCleanupStrategyFactory cacheCleanupStrategyFactory,
+        CacheConfigurationsInternal cacheConfigurations
+    ) {
+        // The cleanup only expires unused entries of the indexed cache and compacts it
+        return new DefaultExecutionHistoryCacheAccess(cacheBuilderFactory, cacheCleanupStrategyFactory.create(CleanupAction.NO_OP, cacheConfigurations.getCleanupFrequency()::get));
     }
 
     @Provides
