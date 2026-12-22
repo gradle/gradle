@@ -73,14 +73,14 @@ dependencies {
 }
 
 val reportResourcesDir = layout.buildDirectory.dir("generated-resources/report-resources")
-val reportResources = tasks.register<Copy>("reportResources") {
+val reportResources = tasks.register<Sync>("reportResources") {
     group = "build"
     description = "Copies the JavaScript resources used by performance test reports into the generated resources directory."
-    into(reportResourcesDir.map { it.dir("org/gradle/performance/results/report") })
+    into(reportResourcesDir)
     val archiveOperations = project.serviceOf<ArchiveOperations>()
     from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
         include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
-        eachFile { path = name }
+        eachFile { path = "org/gradle/performance/results/report/$name" }
         includeEmptyDirs = false
     }
 }
