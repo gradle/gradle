@@ -130,6 +130,63 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         receivedProblem.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "runs build.gradle next to build.gradle.kts when settings set the build file name"() {
+        given:
+        settingsFile """
+            rootProject.buildFileName = 'build.gradle'
+        """
+        buildFile """
+            println("from Groovy")
+        """
+        buildKotlinFile """
+            println("from Kotlin")
+        """
+
+        when:
+        succeeds('help')
+
+        then:
+        outputContains("from Groovy")
+        outputDoesNotContain("from Kotlin")
+
+        and:
+        collectedProblems.every { !it.details.contains("Selected 'build.gradle.kts'") }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "keeps the build file name of a root project that has no work"() {
+        given:
+        settingsFile """
+            rootProject.buildFileName = 'build.gradle'
+            includeBuild 'included'
+        """
+        buildFile """
+            println("from Groovy")
+        """
+        buildKotlinFile """
+            println("from Kotlin")
+        """
+        settingsFile "included/settings.gradle", """
+            rootProject.name = 'included'
+        """
+        buildFile "included/build.gradle", """
+            tasks.register('work') {
+                doLast { println("included work") }
+            }
+        """
+
+        when:
+        succeeds(':included:work')
+
+        then:
+        outputContains("included work")
+        outputDoesNotContain("from Kotlin")
+
+        and:
+        collectedProblems.every { !it.details.contains("Selected 'build.gradle.kts'") }
+    }
+
     def "warns in composite build when included build has multiple build files"() {
         given:
         // Main build
@@ -139,13 +196,13 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         // Included build with multiple build files
-        file("included/settings.gradle") << """
+        settingsFile "included/settings.gradle", """
             rootProject.name = 'included-build'
         """
-        file("included/build.gradle") << """
+        buildFile "included/build.gradle", """
             // groovy
         """
-        file("included/build.gradle.kts") << """
+        kotlinFile "included/build.gradle.kts", """
             // kotlin
         """
 
