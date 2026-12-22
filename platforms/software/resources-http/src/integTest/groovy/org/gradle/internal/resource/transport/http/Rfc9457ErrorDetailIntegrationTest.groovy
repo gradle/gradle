@@ -39,7 +39,7 @@ class Rfc9457ErrorDetailIntegrationTest extends Specification {
     @Rule
     private HttpServer httpServer = new HttpServer()
     private CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
-    @org.junit.Rule
+    @Rule
     private ConfigureLogging logging = new ConfigureLogging(listener, LogLevel.WARN)
     private sslContextFactory = new DefaultSslContextFactory()
     private settings = DefaultHttpSettings.builder()

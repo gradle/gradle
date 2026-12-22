@@ -34,7 +34,7 @@ class CookieHeaderTest extends Specification {
     @Rule
     HttpServer httpServer = new HttpServer()
     CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
-    @org.junit.Rule
+    @Rule
     ConfigureLogging logging = new ConfigureLogging(listener, LogLevel.WARN)
     SslContextFactory sslContextFactory = new DefaultSslContextFactory()
     HttpSettings settings = DefaultHttpSettings.builder()
