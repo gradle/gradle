@@ -20,7 +20,7 @@ import org.gradle.api.logging.configuration.WarningMode
 import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
 import org.gradle.util.TestUtil
-import org.junit.function.ThrowingRunnable
+import org.junit.jupiter.api.function.Executable
 import org.spockframework.runtime.extension.ExtensionAnnotation
 import org.spockframework.runtime.extension.IAnnotationDrivenExtension
 import org.spockframework.runtime.model.FeatureInfo
@@ -47,12 +47,12 @@ class ExpectDeprecationExtension implements IAnnotationDrivenExtension<ExpectDep
         it.setAccessible(true)
     }
 
-    static void intercept(String expectedMessage, ThrowingRunnable proceed) {
+    static void intercept(String expectedMessage, Executable proceed) {
         def problems = TestUtil.problemsService()
         DeprecationLogger.init(WarningMode.All, null, problems, NoOpProblemDiagnosticsFactory.EMPTY_STREAM)
 
         try {
-            proceed()
+            proceed.execute()
         } finally {
             INIT_FIELD.set(DeprecationLogger, false)
         }
