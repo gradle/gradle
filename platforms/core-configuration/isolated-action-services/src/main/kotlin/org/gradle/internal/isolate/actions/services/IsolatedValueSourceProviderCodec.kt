@@ -71,8 +71,18 @@ class IsolatedValueSourceProviderCodec(
 
     private
     fun isolate(owner: IsolateOwner): (Any) -> Any = { value ->
-        val serialized = IsolatedActionSerializer(owner, owner.serviceOf(), isolationCodecs).serialize(value)
-        IsolatedActionDeserializer(owner, owner.serviceOf(), isolationCodecs).deserialize(serialized)
+        if (isImmutable(value)) {
+            value
+        } else {
+            val serialized = IsolatedActionSerializer(owner, owner.serviceOf(), isolationCodecs).serialize(value)
+            IsolatedActionDeserializer(owner, owner.serviceOf(), isolationCodecs).deserialize(serialized)
+        }
+    }
+
+    private
+    fun isImmutable(value: Any): Boolean = when (value) {
+        is String, is Boolean, is Char, is Byte, is Short, is Int, is Long, is Float, is Double -> true
+        else -> false
     }
 }
 
