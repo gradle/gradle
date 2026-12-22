@@ -19,9 +19,7 @@ package org.gradle.integtests.fixtures
 import org.gradle.api.JavaVersion
 import org.gradle.test.fixtures.VersionCoverage
 
-import static org.hamcrest.Matchers.is
-import static org.hamcrest.Matchers.notNullValue
-import static org.junit.Assume.assumeThat
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class ScalaCoverage {
 
@@ -45,13 +43,13 @@ class ScalaCoverage {
 
     static String getLatestSupportedScala2Version() {
         def latestScala2Version = SCALA_2.reverse().find { SUPPORTED_BY_JDK.contains(it) }
-        assumeThat("No supported Scala 2 version found", latestScala2Version, is(notNullValue()))
+        assumeTrue(latestScala2Version != null, "No supported Scala 2 version found")
         return latestScala2Version
     }
 
     static String getLatestSupportedScala3Version() {
         def latestScala3Version = SCALA_3.reverse().find { SUPPORTED_BY_JDK.contains(it) }
-        assumeThat("No supported Scala 3 version found", latestScala3Version, is(notNullValue()))
+        assumeTrue(latestScala3Version != null, "No supported Scala 3 version found")
         return latestScala3Version
     }
 
