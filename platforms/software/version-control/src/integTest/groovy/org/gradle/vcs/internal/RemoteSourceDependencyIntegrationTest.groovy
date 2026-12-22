@@ -25,11 +25,11 @@ import org.gradle.vcs.fixtures.GitHttpRepository
 class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Rule
     BlockingHttpServer httpServer = new BlockingHttpServer()
-    @org.junit.Rule
+    @Rule
     GitHttpRepository repoA = new GitHttpRepository(httpServer, 'testA', temporaryFolder.getTestDirectory())
-    @org.junit.Rule
+    @Rule
     GitHttpRepository repoB = new GitHttpRepository(httpServer, 'testB', temporaryFolder.getTestDirectory())
-    @org.junit.Rule
+    @Rule
     GitHttpRepository repoC = new GitHttpRepository(httpServer, 'testC', temporaryFolder.getTestDirectory())
 
     def setup() {

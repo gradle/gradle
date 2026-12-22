@@ -24,7 +24,7 @@ import org.gradle.vcs.fixtures.GitHttpRepository
 
 class ParallelSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Rule BlockingHttpServer httpServer = new BlockingHttpServer()
-    @org.junit.Rule GitHttpRepository repo = new GitHttpRepository(httpServer, "test", temporaryFolder.getTestDirectory())
+    @Rule GitHttpRepository repo = new GitHttpRepository(httpServer, "test", temporaryFolder.getTestDirectory())
 
     def setup() {
         httpServer.start()

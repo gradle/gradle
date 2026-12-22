@@ -24,7 +24,7 @@ import org.gradle.vcs.fixtures.GitHttpRepository
 class OfflineSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Rule
     BlockingHttpServer httpServer = new BlockingHttpServer()
-    @org.junit.Rule
+    @Rule
     GitHttpRepository repo = new GitHttpRepository(httpServer, 'dep', temporaryFolder.getTestDirectory())
 
     def setup() {

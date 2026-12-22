@@ -27,7 +27,7 @@ import org.gradle.vcs.fixtures.GitHttpRepository
 class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
     @Rule
     BlockingHttpServer httpServer = new BlockingHttpServer()
-    @org.junit.Rule
+    @Rule
     GitHttpRepository repo = new GitHttpRepository(httpServer, 'dep', temporaryFolder.getTestDirectory())
 
     TestFile repoSettingsFile
