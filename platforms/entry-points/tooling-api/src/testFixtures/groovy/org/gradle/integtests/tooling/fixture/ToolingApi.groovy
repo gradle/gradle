@@ -27,6 +27,8 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.tooling.GradleConnector
 import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.internal.consumer.ConnectorServices
@@ -34,17 +36,13 @@ import org.gradle.tooling.internal.consumer.DefaultGradleConnector
 import org.gradle.tooling.internal.consumer.GradleConnectorFactory
 import org.gradle.tooling.model.build.BuildEnvironment
 import org.gradle.util.GradleVersion
-import org.hamcrest.core.IsNot
-import org.junit.Assume
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.opentest4j.TestAbortedException
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 import java.util.concurrent.TimeUnit
 
-class ToolingApi implements TestRule {
+class ToolingApi implements JUnit4CompatibleFixture {
     private static final Logger LOGGER = LoggerFactory.getLogger(ToolingApi)
 
     private GradleDistribution dist
@@ -266,7 +264,9 @@ class ToolingApi implements TestRule {
         Jvm jvm = null
         if (!distribution.daemonWorksWith(Jvm.current().javaVersionMajor)) {
             jvm = AvailableJavaHomes.getAvailableJdk { distribution.daemonWorksWith(it.javaMajorVersion) }
-            Assume.assumeThat("JVM compatible with the distribution daemon", jvm, IsNot.not(null));
+            if (jvm == null) {
+                throw new TestAbortedException("No JVM compatible with the distribution daemon")
+            }
         }
         return jvm
     }
@@ -347,16 +347,14 @@ class ToolingApi implements TestRule {
     }
 
     @Override
-    Statement apply(Statement base, Description description) {
-        return new Statement() {
-            @Override
-            void evaluate() throws Throwable {
-                try {
-                    base.evaluate()
-                } finally {
-                    cleanUpIsolatedDaemonsAndServices()
-                }
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            cleanUpIsolatedDaemonsAndServices()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
             }
+            failure.addSuppressed(e)
         }
     }
 
