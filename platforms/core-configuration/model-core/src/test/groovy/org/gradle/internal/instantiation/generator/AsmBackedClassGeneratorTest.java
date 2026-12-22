@@ -67,7 +67,7 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
 import org.gradle.test.fixtures.lifecycle.Fixture;
 import org.gradle.util.TestUtil;
 import org.junit.jupiter.api.Test;
-import org.junit.function.ThrowingRunnable;
+import org.junit.jupiter.api.function.Executable;
 import spock.lang.Issue;
 
 import javax.inject.Inject;
@@ -2139,7 +2139,7 @@ public class AsmBackedClassGeneratorTest {
     }
 
     // Note: @ExpectDeprecation is not used here because it's a groovy extension
-    private static void withDeprecationLoggerSuppressed(ThrowingRunnable testBody) throws Throwable {
+    private static void withDeprecationLoggerSuppressed(Executable testBody) throws Throwable {
         ExpectDeprecationExtension.intercept(
             "Properties should be assigned using the 'propName = value' syntax.",
             testBody
