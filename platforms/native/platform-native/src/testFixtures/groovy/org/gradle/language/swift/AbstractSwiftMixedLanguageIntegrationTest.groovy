@@ -28,7 +28,7 @@ import org.gradle.nativeplatform.fixtures.ToolChainRequirement
 import org.gradle.test.fixtures.file.DoesNotSupportNonAsciiPaths
 import org.gradle.util.internal.VersionNumber
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @RequiresInstalledToolChain(ToolChainRequirement.SWIFTC)
 @DoesNotSupportNonAsciiPaths(reason = "swiftc does not support these paths")
@@ -42,8 +42,8 @@ class AbstractSwiftMixedLanguageIntegrationTest extends AbstractIntegrationSpec 
     def cppToolChain = AvailableToolChains.getToolChain(ToolChainRequirement.CLANG)
 
     def setup() {
-        assumeTrue("Swift toolchain is available", swiftToolChain != null)
-        assumeTrue("C++ toolchain is available", cppToolChain != null)
+        assumeTrue(swiftToolChain != null, "Swift toolchain is available")
+        assumeTrue(cppToolChain != null, "C++ toolchain is available")
 
         File initScript = file("init.gradle") << """
         gradle.lifecycle.beforeProject { p ->
