@@ -104,7 +104,7 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
     @Rule
     TestDistributionDirectoryProvider temporaryDistributionFolder = new TestDistributionDirectoryProvider(getClass())
 
-    @org.junit.Rule
+    @Rule
     @Delegate
     final ToolingApi toolingApi = new ToolingApi(null, temporaryFolder, stdout, stderr)
 

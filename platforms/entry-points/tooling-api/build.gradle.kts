@@ -53,7 +53,7 @@ dependencies {
     testFixturesImplementation(libs.slf4jApi)
 
     testFixturesRuntimeOnly(testLibs.spockJUnit4) {
-        because("Required for @org.junit.Rule, used in ToolingApiSpecification")
+        because("Reports JUnit 4 assumptions in cross-version specs as skipped")
     }
 
     integTestImplementation(projects.jvmServices)
