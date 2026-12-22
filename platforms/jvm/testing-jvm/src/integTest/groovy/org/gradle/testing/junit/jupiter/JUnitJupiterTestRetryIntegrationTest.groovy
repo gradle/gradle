@@ -17,6 +17,7 @@ package org.gradle.testing.junit.jupiter
 
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.testing.AbstractTestRetryIntegrationTest
+import org.gradle.util.internal.VersionNumber
 
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
 import static org.gradle.testing.fixture.JUnitCoverage.LATEST_PLATFORM_VERSION
@@ -223,8 +224,13 @@ class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationT
         fails("test")
 
         then:
-        failure.assertHasCause("There were failing tests")
-        output.count("initializationError FAILED") == 3
+        if (VersionNumber.parse(version) >= VersionNumber.parse("5.13")) {
+            failure.assertHasCause("There were failing tests")
+            assert output.count("initializationError FAILED") == 3
+        } else {
+            failure.assertHasCause("TestEngine with ID 'junit-jupiter' failed to discover tests")
+            assert !output.contains("initializationError FAILED")
+        }
     }
 
     def "retries the whole class of a suite when it matches the class retry criteria by name"() {
