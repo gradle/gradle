@@ -85,6 +85,19 @@ Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engine
 ### Dependency management enhancements
 Gradle provides a flexible [dependency management](userguide/getting_started_dep_man.html) engine for declaring, resolving, and verifying the dependencies your build needs.
 
+#### Turn a `Project` into a dependency with `asDependency()`
+
+When you already hold a `Project` object, you can now turn it directly into a `ProjectDependency` with the new incubating `Project.asDependency()` method.
+This is particularly handy when aggregating artifacts across projects:
+
+```groovy
+subprojects { sub ->
+    reportAggregation.dependencies.add(sub.asDependency())
+}
+```
+
+Previously, turning a `Project` you held into a dependency required narrowing it to its path first (for example `dependencies.project(sub.path)`), since passing a `Project` object directly as a dependency notation is deprecated.
+
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 

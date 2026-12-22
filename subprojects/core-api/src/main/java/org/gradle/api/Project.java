@@ -22,6 +22,7 @@ import groovy.lang.MissingPropertyException;
 import groovy.transform.stc.ClosureParams;
 import groovy.transform.stc.SimpleType;
 import org.gradle.api.artifacts.ConfigurationContainer;
+import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.artifacts.dsl.ArtifactHandler;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -1673,6 +1674,29 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      */
     @HiddenInDefinition
     DependencyFactory getDependencyFactory();
+
+    /**
+     * Returns a {@link ProjectDependency} on this project. This is a convenience for turning a
+     * {@code Project} you already hold into a dependency, for example when aggregating artifacts
+     * across projects:
+     *
+     * <pre>
+     * subprojects { sub -&gt;
+     *     reportAggregation.dependencies.add(sub.asDependency())
+     * }
+     * </pre>
+     *
+     * When you only have a project path (and not the {@code Project} object), prefer
+     * {@link org.gradle.api.artifacts.dsl.DependencyHandler#project(String)} instead.
+     *
+     * @return a dependency on this project. Never returns null.
+     * @see org.gradle.api.artifacts.dsl.DependencyHandler#project(String)
+     * @see org.gradle.api.artifacts.dsl.DependencyFactory#createProjectDependency()
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    ProjectDependency asDependency();
 
     /**
      * Returns the build script handler for this project. You can use this handler to query details about the build

@@ -29,6 +29,7 @@ import org.gradle.api.ProjectEvaluationListener;
 import org.gradle.api.Task;
 import org.gradle.api.UnknownProjectException;
 import org.gradle.api.artifacts.ConfigurationContainer;
+import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.artifacts.dsl.ArtifactHandler;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -820,6 +821,11 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Inject
     @Override
     public abstract DependencyFactory getDependencyFactory();
+
+    @Override
+    public ProjectDependency asDependency() {
+        return getDependencyFactory().createProjectDependency();
+    }
 
     @Override
     public ProjectEvaluationListener getProjectEvaluationBroadcaster() {
