@@ -18,7 +18,7 @@ package org.gradle.integtests.fixtures
 
 import org.gradle.api.internal.plugins.DefaultPluginManager
 import org.gradle.util.internal.GUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.regex.Pattern
 
@@ -87,7 +87,7 @@ abstract class WellBehavedPluginTest extends AbstractIntegrationSpec {
         // TODO: This isn't done yet, we still realize many tasks
         // Eventually, this should only realize "help"
 
-        Assume.assumeFalse(pluginName in [
+        Assumptions.assumeFalse(pluginName in [
             'xctest', // Almost, still realizes compileTestSwift
 
             'visual-studio',
@@ -147,7 +147,7 @@ abstract class WellBehavedPluginTest extends AbstractIntegrationSpec {
     }
 
     def "does not realize all possible tasks if the build is included"() {
-        Assume.assumeFalse(pluginName in ['xctest', 'visual-studio', 'xcode', 'play-application'])
+        Assumptions.assumeFalse(pluginName in ['xctest', 'visual-studio', 'xcode', 'play-application'])
 
         def includedBuildFile = file("included/build.gradle")
 
@@ -170,7 +170,7 @@ abstract class WellBehavedPluginTest extends AbstractIntegrationSpec {
     }
 
     def "consumable configurations are not realized during configuration-time"() {
-        Assume.assumeFalse(pluginName in [
+        Assumptions.assumeFalse(pluginName in [
             'signing' // Almost everything in signing is eager. We need to re-write this plugin.
         ])
 
