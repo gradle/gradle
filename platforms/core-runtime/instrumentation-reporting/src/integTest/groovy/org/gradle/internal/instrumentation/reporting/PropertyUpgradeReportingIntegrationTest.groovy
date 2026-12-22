@@ -16,9 +16,9 @@
 
 package org.gradle.internal.instrumentation.reporting
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.util.internal.ToBeImplemented
+import spock.lang.PendingFeature
 
 class PropertyUpgradeReportingIntegrationTest extends AbstractIntegrationSpec {
 
@@ -185,7 +185,7 @@ class PropertyUpgradeReportingIntegrationTest extends AbstractIntegrationSpec {
         postBuildOutputDoesNotContain("at build.gradle")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @ToBeImplemented("Inherited properties are not reported for project dependency classes")
     def "usage of upgraded properties in extended class should be reported"() {
         given:

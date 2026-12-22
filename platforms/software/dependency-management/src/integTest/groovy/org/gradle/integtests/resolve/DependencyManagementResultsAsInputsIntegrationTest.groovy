@@ -16,7 +16,6 @@
 
 package org.gradle.integtests.resolve
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DefaultProjectComponentIdentifier
@@ -34,6 +33,7 @@ import org.gradle.internal.component.local.model.DefaultLibraryComponentSelector
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.Path
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
@@ -476,7 +476,7 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
         "variant"     | "ResolvedVariantResult"
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @Issue("https://github.com/gradle/gradle/issues/13590")
     def "can combine files and metadata from ResolvedArtifactResult as nested task inputs"() {
         given:

@@ -16,10 +16,10 @@
 
 package org.gradle.java.compile.incremental
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.CompiledLanguage
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
+import spock.lang.PendingFeature
 
 
 abstract class CrossTaskConstantChangesIncrementalJavaCompilationIntegrationTest extends AbstractCrossTaskConstantChangesIncrementalCompilationIntegrationTest {
@@ -276,7 +276,7 @@ abstract class CrossTaskConstantChangesIncrementalJavaCompilationIntegrationTest
         impl.noneRecompiled()
     }
 
-    @NotYetImplemented
+    @PendingFeature
     // This would be possible but it's not yet implemented since we would have
     // to track every constants as (symbol, value) pair and this is expensive, so there is no solution yet
     def "ignores irrelevant changes to constant values in annotations"() {

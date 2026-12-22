@@ -16,10 +16,10 @@
 
 package org.gradle.api
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import spock.lang.Ignore
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class BuildScriptClassPathIntegrationTest extends AbstractIntegrationSpec {
     def "script can use xerces without affecting that used for dependency resolution"() {
@@ -53,7 +53,7 @@ task show {
     }
 
     @Issue("gradle/gradle#742")
-    @NotYetImplemented
+    @PendingFeature
     @Ignore("Apparently sometimes the test passes on CI")
     def "doesn't cache the metaclass from previous execution if build script changes"() {
         buildFile '''

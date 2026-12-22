@@ -16,7 +16,6 @@
 
 package org.gradle.integtests.resolve
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
@@ -24,6 +23,7 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import spock.lang.Ignore
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 /**
  * Common location for unresolved resolution tests that are related to user-reported issues.
@@ -32,7 +32,7 @@ import spock.lang.Issue
  * file more appropriate for the feature they are testing.
  */
 class ResolutionIssuesIntegrationTest extends AbstractIntegrationSpec {
-    @NotYetImplemented
+    @PendingFeature
     @Issue("https://github.com/gradle/gradle/issues/22326")
     def "capability conflict skip"() {
         settingsFile << """
@@ -131,7 +131,7 @@ class ResolutionIssuesIntegrationTest extends AbstractIntegrationSpec {
         succeeds("checkDebugDuplicateClasses")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @Issue("https://github.com/gradle/gradle/issues/22326#issuecomment-1617422240")
     def "guava issue -- minimized"() {
         // We shadow the real android libraries with java libraries so that we don't need to

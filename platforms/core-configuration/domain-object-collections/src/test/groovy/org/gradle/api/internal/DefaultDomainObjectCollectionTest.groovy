@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.Action
 import org.gradle.api.internal.collections.IterationOrderRetainingSetElementSource
 import org.gradle.api.internal.provider.ProviderInternal
@@ -25,6 +24,7 @@ import org.gradle.api.specs.Spec
 import org.gradle.internal.code.UserCodeApplicationContext
 import org.gradle.internal.code.UserCodeSource
 import org.gradle.util.TestUtil
+import spock.lang.PendingFeature
 
 import static org.gradle.util.internal.WrapUtil.toList
 
@@ -546,7 +546,7 @@ class DefaultDomainObjectCollectionTest extends AbstractDomainObjectCollectionSp
         result == [value]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "withType works with addAllLater"() {
         given:
         def value = Mock(Subtype)
@@ -559,7 +559,7 @@ class DefaultDomainObjectCollectionTest extends AbstractDomainObjectCollectionSp
         result == [value]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "withType works for addAllLater and list property"() {
         def value = Mock(Subtype)
         def property = TestUtil.objectFactory().listProperty(CharSequence)

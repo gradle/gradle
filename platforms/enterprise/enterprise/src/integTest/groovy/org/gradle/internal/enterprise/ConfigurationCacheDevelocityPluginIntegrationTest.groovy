@@ -16,7 +16,6 @@
 
 package org.gradle.internal.enterprise
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.initialization.Settings
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.KotlinDslTestUtil
@@ -25,6 +24,7 @@ import org.gradle.plugin.management.internal.autoapply.AutoAppliedDevelocityPlug
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "handles CC explicitly")
 class ConfigurationCacheDevelocityPluginIntegrationTest extends AbstractIntegrationSpec {
@@ -52,7 +52,7 @@ class ConfigurationCacheDevelocityPluginIntegrationTest extends AbstractIntegrat
         '''
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @Issue("https://github.com/gradle/gradle/issues/19047")
     def "problem is reported for Kotlin lambda expression with develocity plugin"() {
         given:

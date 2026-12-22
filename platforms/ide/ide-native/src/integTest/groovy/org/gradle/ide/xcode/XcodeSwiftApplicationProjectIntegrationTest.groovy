@@ -16,7 +16,6 @@
 
 package org.gradle.ide.xcode
 
-import groovy.test.NotYetImplemented
 import org.gradle.nativeplatform.fixtures.app.SwiftApp
 import org.gradle.nativeplatform.fixtures.app.SwiftAppWithLibrary
 import org.gradle.nativeplatform.fixtures.app.SwiftSourceElement
@@ -25,6 +24,7 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import spock.lang.Ignore
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 import static org.gradle.ide.xcode.internal.XcodeUtils.toSpaceSeparatedList
 
@@ -109,7 +109,7 @@ class XcodeSwiftApplicationProjectIntegrationTest extends AbstractXcodeSwiftProj
         resultLib.assertTasksScheduled(':greeter:compileDebugSwift', ':greeter:linkDebug', ':greeter:_xcode___Greeter_Debug')
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @Issue("https://github.com/gradle/gradle-native/issues/130")
     @Requires(TestEnvironmentPreconditions.HasXCode)
     def "can create xcode project for Swift application with unbuildable library"() {

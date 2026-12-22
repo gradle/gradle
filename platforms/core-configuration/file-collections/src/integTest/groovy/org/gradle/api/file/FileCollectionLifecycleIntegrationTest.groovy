@@ -16,9 +16,9 @@
 
 package org.gradle.api.file
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import spock.lang.PendingFeature
 
 class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec implements TasksWithInputsAndOutputs {
     def "UPGRADED task #annotation configurable file collection is LENIENTLY implicitly finalized when task starts execution UNTIL NEXT MAJOR"() {
@@ -391,7 +391,7 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         output.count("value = [${file('some-file')}]") == 2
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "finalizing value on read with a ConfigurableFileCollection does not lose dependency information"() {
         buildFile """
             abstract class Generate extends DefaultTask {

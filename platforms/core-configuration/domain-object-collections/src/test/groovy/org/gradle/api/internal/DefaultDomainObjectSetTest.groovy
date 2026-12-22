@@ -15,9 +15,9 @@
  */
 package org.gradle.api.internal
 
-import groovy.test.NotYetImplemented
 import org.gradle.util.TestUtil
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class DefaultDomainObjectSetTest extends AbstractDomainObjectCollectionSpec<CharSequence> {
     DefaultDomainObjectSet<CharSequence> set = new DefaultDomainObjectSet<CharSequence>(CharSequence, callbackActionDecorator)
@@ -63,7 +63,7 @@ class DefaultDomainObjectSetTest extends AbstractDomainObjectCollectionSpec<Char
         result == [value]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "withType works with addAllLater for list"() {
         given:
         def value = Mock(Subtype)
@@ -76,7 +76,7 @@ class DefaultDomainObjectSetTest extends AbstractDomainObjectCollectionSpec<Char
         result == [value]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "withType works for addAllLater and set property"() {
         def value = Mock(Subtype)
         def property = TestUtil.objectFactory().setProperty(CharSequence)

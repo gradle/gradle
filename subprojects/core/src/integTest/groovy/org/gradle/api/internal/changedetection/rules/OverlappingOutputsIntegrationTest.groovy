@@ -677,7 +677,7 @@ class OverlappingOutputsIntegrationTest extends AbstractIntegrationSpec implemen
 
     // We ignore external.txt as an input because the file doesn't change after executing A
     // So when external.txt changes, we don't count that as a change in outputs.
-    // @NotYetImplemented
+    // @PendingFeature
     def "overlapping directory with external process and a pre-existing file"() {
         buildFile << """
             task someTask(type: OutputDirectoryTask)
