@@ -16,7 +16,7 @@ dependencies {
 
     implementation(libs.jetbrainsAnnotations)
     implementation(libs.kotlinReflect)
-    implementation(libs.kotlinxSerializationCore)
+    api(libs.kotlinxSerializationCore)
     implementation(libs.kotlinxSerializationJson)
     implementation(libs.guava)
     implementation(libs.inject)

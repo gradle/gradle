@@ -30,10 +30,10 @@ dependencies {
 
     implementation(projects.xdlApi)
 
-    implementation(libs.xdlData)
-    implementation(libs.xdlDefaults)
-    implementation(libs.xdlEval)
-    implementation(libs.xdlText)
+    api(libs.xdlData)
+    api(libs.xdlDefaults)
+    api(libs.xdlEval)
+    api(libs.xdlText)
 
     implementation(projects.baseServices)
     implementation(projects.buildProcessServices)
