@@ -31,17 +31,19 @@ import org.eclipse.jgit.util.SystemReader;
 import org.gradle.api.Named;
 import org.gradle.internal.UncheckedException;
 import org.gradle.test.fixtures.file.TestFile;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.gradle.util.internal.GFileUtils;
 import org.gradle.vcs.git.internal.GitVersionControlSystem;
-import org.junit.rules.ExternalResource;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-public class GitFileRepository extends ExternalResource implements Named, GitRepository {
+public class GitFileRepository implements JUnit4CompatibleFixture, Named, GitRepository {
     private final String repoName;
     private final File parentDirectory;
     private Git git;
@@ -81,6 +83,10 @@ public class GitFileRepository extends ExternalResource implements Named, GitRep
     }
 
     @Override
+    public void before(FixtureContext context) throws Throwable {
+        before();
+    }
+
     protected void before() throws GitAPIException {
         createGitRepo(new File(parentDirectory, repoName));
     }
@@ -98,6 +104,17 @@ public class GitFileRepository extends ExternalResource implements Named, GitRep
     }
 
     @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        try {
+            after();
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e;
+            }
+            failure.addSuppressed(e);
+        }
+    }
+
     protected void after() {
         close();
     }
