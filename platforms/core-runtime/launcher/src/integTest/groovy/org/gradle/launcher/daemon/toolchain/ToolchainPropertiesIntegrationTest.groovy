@@ -37,7 +37,7 @@ class ToolchainPropertiesIntegrationTest extends AbstractIntegrationSpec impleme
         fails("printProperty")
 
         and:
-        failure.assertHasCause(toolchainPropertyErrorMessageFor('org.gradle.java.installations.auto-detect', 'false'))
+        failure.assertThatCause(containsNormalizedString(toolchainPropertyErrorMessageFor('org.gradle.java.installations.auto-detect', 'false')))
     }
 
     def "sensible error when toolchain property is specified as a Gradle property in project gradle.properties and as a project property on the command line"() {
@@ -54,7 +54,7 @@ class ToolchainPropertiesIntegrationTest extends AbstractIntegrationSpec impleme
         fails("printProperty")
 
         and:
-        failure.assertHasCause(toolchainPropertyErrorMessageFor('org.gradle.java.installations.auto-detect', 'false'))
+        failure.assertThatCause(containsNormalizedString(toolchainPropertyErrorMessageFor('org.gradle.java.installations.auto-detect', 'false')))
     }
 
     def "does not nag when toolchain property is specified as a Gradle property on the command line"() {
@@ -160,7 +160,7 @@ class ToolchainPropertiesIntegrationTest extends AbstractIntegrationSpec impleme
         fails("printProperty")
 
         and:
-        failure.assertHasCause(toolchainPropertyMisMatchErrorFor('org.gradle.java.installations.auto-detect', 'false', 'true'))
+        failure.assertThatCause(containsNormalizedString(toolchainPropertyMisMatchErrorFor('org.gradle.java.installations.auto-detect', 'false', 'true')))
     }
 
     def printProjectProperty(String property) {

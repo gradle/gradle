@@ -136,7 +136,7 @@ public class ToolchainsJvmServices extends AbstractGradleModuleServices {
     }
 
     @Override
-    public void registerBuildSessionServices(ServiceRegistration registration) {
+    public void registerBuildTreeServices(ServiceRegistration registration) {
         registration.add(JvmToolchainsConfigurationValidator.class, DefaultJvmToolchainsConfigurationValidator.class);
     }
 

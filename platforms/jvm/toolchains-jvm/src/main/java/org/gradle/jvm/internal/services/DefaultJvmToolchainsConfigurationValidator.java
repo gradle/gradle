@@ -19,6 +19,8 @@ package org.gradle.jvm.internal.services;
 import org.gradle.StartParameter;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.internal.StartParameterInternal;
+import org.gradle.api.problems.ProblemId;
+import org.gradle.api.problems.Problems;
 import org.gradle.initialization.JvmToolchainsConfigurationValidator;
 import org.gradle.jvm.toolchain.internal.AutoInstalledInstallationSupplier;
 import org.gradle.jvm.toolchain.internal.EnvironmentVariableListInstallationSupplier;
@@ -31,9 +33,11 @@ import java.util.Properties;
 
 public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchainsConfigurationValidator {
     private final StartParameterInternal startParameter;
+    private final Problems problems;
 
-    public DefaultJvmToolchainsConfigurationValidator(StartParameterInternal startParameter) {
+    public DefaultJvmToolchainsConfigurationValidator(StartParameterInternal startParameter, Problems problems) {
         this.startParameter = startParameter;
+        this.problems = problems;
     }
 
     /**
@@ -56,15 +60,25 @@ public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchains
             if (systemProperties.containsKey(propertyName)) {
                 Object systemProperty = systemProperties.get(propertyName);
                 if (!projectProperty.equals(systemProperty)) {
-                    throw new InvalidUserDataException(
+                    InvalidUserDataException exception = new InvalidUserDataException(
                         "The Gradle property '" + propertyName + "' (set to '" + systemProperty + "') " +
                             "has a different value than the project property '" + propertyName + "' (set to '" + projectProperty + "')." +
                             " Please set them to the same value or only set the Gradle property."
                     );
+                    ProblemId problemId = problems.getGroups().getProvisioning().getToolsAndToolchains().problemId("Toolchain property set inconsistently");
+                    throw problems.getReporter().throwing(exception, problemId, spec -> spec
+                        .contextualLabel(exception.getMessage())
+                        .solution("Set the Gradle property and the project property to the same value, or only set the Gradle property")
+                    );
                 }
             } else {
-                throw new InvalidUserDataException("Specifying '" + propertyName + "' as a project property on the command line is no longer supported. " +
+                InvalidUserDataException exception = new InvalidUserDataException("Specifying '" + propertyName + "' as a project property on the command line is no longer supported. " +
                     "Instead, specify it as a Gradle property: '-D" + propertyName + "=" + projectProperty + "'.");
+                ProblemId problemId = problems.getGroups().getProvisioning().getToolsAndToolchains().problemId("Toolchain property set as project property");
+                throw problems.getReporter().throwing(exception, problemId, spec -> spec
+                    .contextualLabel(exception.getMessage())
+                    .solution("Specify '" + propertyName + "' as a Gradle property with '-D" + propertyName + "' instead of as a project property with '-P" + propertyName + "'")
+                );
             }
         }
     }

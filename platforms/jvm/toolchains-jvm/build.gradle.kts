@@ -55,6 +55,7 @@ dependencies {
     implementation(projects.domainObjectCollections)
     implementation(projects.fileTemp)
     implementation(projects.modelCore)
+    implementation(projects.problemsApi)
 
     implementation(libs.guava)
     implementation(libs.slf4jApi)
