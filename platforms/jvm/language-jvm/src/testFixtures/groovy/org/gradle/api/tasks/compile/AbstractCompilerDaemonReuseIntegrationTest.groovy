@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "explicitly requiring a daemon")
 abstract class AbstractCompilerDaemonReuseIntegrationTest extends AbstractIntegrationSpec {
@@ -97,7 +97,7 @@ abstract class AbstractCompilerDaemonReuseIntegrationTest extends AbstractIntegr
 
     @Requires(TestExecutionPreconditions.NotParallelExecutor)
     def "reuses compiler daemons within a composite build"() {
-        Assume.assumeTrue(supportsCompositeBuilds())
+        Assumptions.assumeTrue(supportsCompositeBuilds())
 
         withCompositeBuildSources()
 
