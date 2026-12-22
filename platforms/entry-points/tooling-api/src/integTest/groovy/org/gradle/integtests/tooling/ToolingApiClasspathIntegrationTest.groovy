@@ -64,7 +64,7 @@ class ToolingApiClasspathIntegrationTest extends AbstractIntegrationSpec {
         def actualSize = extractShadedTapiJarSize(output)
         def actualSizeKB = (int) Math.ceil((double) actualSize / 1024)
 
-        def expectedSizeKB = 3375
+        def expectedSizeKB = 3433
         def marginKB = 50
 
         def message = { smaller ->

@@ -70,7 +70,7 @@ dependencies {
     integTestImplementation(testFixtures(projects.reportRendering))
     integTestImplementation(testFixtures(projects.platformNative))
 
-    integTestImplementation(libs.jsoup)
+    integTestImplementation(testLibs.jsoup)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }

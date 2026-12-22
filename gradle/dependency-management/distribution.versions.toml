@@ -6,8 +6,8 @@ bouncycastle = "1.86!!"
 commonsCodec = "1.23.0!!"
 commonsCompress = "1.28.0!!"
 commonsHttpclient = "4.5.14!!"
-commonsIo = "2.20.0!!"
-commonsLang = "3.20.0!!"
+commonsIo = "2.22.0!!"
+commonsLang = "3.22.0!!"
 configurationCacheReport = "1.36!!"
 fastutil = "8.5.2!!"
 googleApiClient = "1.34.0!!" # our googleApiServicesStorage version requires 1.34.0
@@ -15,14 +15,14 @@ googleApiServicesStorage = "v1-rev20220705-1.32.1!!"
 googleHttpClient = "1.42.2!!" # Covers googleHttpClient, googleHttpClientGson, googleHttpClientApacheV2, our Google API Client version requires it
 googleOauthClient = "1.34.1!!" # our Google API Client version requires 1.34.1
 gradleFileEvents = "0.2.8!!"
-gson = "2.14.0!!"
+gson = "2.15.0!!"
 guava = "33.8.0-jre!!"
 httpcore = "4.4.16!!"
 inject = "1!!"
 ivy = "2.6.0!!"
 jansi = "2.4.2!!" # If JANSI is updated run on a Windows terminal CMD.EXE to make sure the ansi control characters are not messing up the output
 jatl = "0.2.3!!"
-javaParser = "3.27.1!!"
+javaParser = { strictly = "[3.28.2,)", prefer = "3.28.2" } # transitive dependency of groovy-groovydoc; Groovy may raise it
 jcifs = "1.3.17!!"
 jctools = "4.0.5!!"
 jetbrainsAnnotations = "24.0.1!!"
@@ -32,8 +32,7 @@ jnr = "0.10.4!!"
 joda = "2.14.0!!"
 jquery = "3.7.1!!" # used in resoures
 jsch = "0.2.16!!"
-jsoup = "1.23.2!!"
-jspecify = "1.0.0!!"
+jspecify = "1.0.1!!"
 jsr305 = "3.0.2!!"
 kotlinxSerialization = "1.11.0!!"
 kryo = "2.24.0!!"
@@ -44,10 +43,10 @@ objenesis = "2.6!!" # transitive dependency of kryo
 plexusCipher = "2.0!!"
 plexusInterpolation = "1.26!!"
 plexusSecDispatcher = "2.0!!"
-plexusUtils = "3.6.1!!"
+plexusUtils = "3.6.4!!"
 plist = "1.31!!"
 slf4j = "2.0.20!!"
-snakeyaml = "2.6!!"
+snakeyaml = "2.7!!"
 sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
 xdl = "0.2.0!!"
@@ -133,7 +132,6 @@ jnrConstants = { group = "com.github.jnr", name = "jnr-constants", version.ref =
 joda = { group = "joda-time", name = "joda-time", version.ref = "joda" }
 jquery = { group = "jquery", name = "jquery.min", version.ref = "jquery" }
 jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 jspecify = { group = "org.jspecify", name = "jspecify", version.ref = "jspecify" }
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version.ref = "jsr305" }
 julToSlf4j = { group = "org.slf4j", name = "jul-to-slf4j", version.ref = "slf4j" }

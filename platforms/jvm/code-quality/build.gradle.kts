@@ -66,7 +66,7 @@ dependencies {
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
     integTestImplementation(testFixtures(projects.languageGroovy))
-    integTestImplementation(libs.jsoup) {
+    integTestImplementation(testLibs.jsoup) {
         because("We need to validate generated HTML reports")
     }
     integTestImplementation(testFixtures(projects.resourcesHttp))

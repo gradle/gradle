@@ -128,7 +128,7 @@ dependencies {
     testImplementation(projects.platformNative)
     testImplementation(projects.io)
     testImplementation(projects.testingBase)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(libs.log4jToSlf4j)
     testImplementation(libs.jclToSlf4j)
 
