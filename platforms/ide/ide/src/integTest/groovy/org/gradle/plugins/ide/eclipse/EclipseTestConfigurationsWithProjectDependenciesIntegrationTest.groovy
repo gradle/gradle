@@ -186,10 +186,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "compile-only project dependencies are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 compileOnly project(':b')
             }
@@ -204,10 +203,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "test compile-only project dependencies are marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 testCompileOnly project(':b')
             }
@@ -222,10 +220,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies present in compile-only and test configurations are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 compileOnly project(':b')
                 testImplementation project(':b')
