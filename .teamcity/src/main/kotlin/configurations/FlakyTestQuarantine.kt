@@ -22,6 +22,7 @@ import model.StageName
 import model.TestCoverage
 import model.TestType
 import model.crossVersionTestParallelizationMethod
+import model.versionRanges
 
 // Version boundaries a cross-version quarantine build is split at when it runs without TestDistribution
 val FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES =
@@ -65,8 +66,7 @@ class FlakyTestQuarantineProject(
                     crossVersionTestParallelizationMethod(os) == ParallelizationMethod.None
                 ) {
                     val splits =
-                        (listOf("0.0") + FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES + "99.0")
-                            .zipWithNext { start, end -> listOf(start, end) }
+                        versionRanges(FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES)
                             .mapIndexed { index, range -> FlakyTestQuarantine(model, stage, testCoverage, range, index + 1) }
                     splits.forEach(this::buildType)
                     buildType(FlakyTestQuarantineSplits(model, testCoverage, splits))
