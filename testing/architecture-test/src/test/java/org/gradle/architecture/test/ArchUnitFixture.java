@@ -41,7 +41,6 @@ import org.gradle.api.specs.Spec;
 import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.test.precondition.Requires;
 import org.gradle.test.precondition.TestPrecondition;
-import org.gradle.util.EmptyStatement;
 import org.gradle.util.Matchers;
 import org.gradle.util.SetSystemProperties;
 import org.gradle.util.TestClassLoader;
@@ -485,7 +484,7 @@ public interface ArchUnitFixture {
     }
 
     class GradlePublicApi extends DescribedPredicate<JavaClass> {
-        private static final DescribedPredicate<JavaClass> TEST_FIXTURES = JavaClass.Predicates.belongToAnyOf(EmptyStatement.class, Matchers.class, Requires.class, SetSystemProperties.class, TestClassLoader.class, TestPrecondition.class, UsesNativeServices.class, UsesNativeServicesExtension.class);
+        private static final DescribedPredicate<JavaClass> TEST_FIXTURES = JavaClass.Predicates.belongToAnyOf(Matchers.class, Requires.class, SetSystemProperties.class, TestClassLoader.class, TestPrecondition.class, UsesNativeServices.class, UsesNativeServicesExtension.class);
 
         private final InGradlePublicApiPackages packages = new InGradlePublicApiPackages();
 
