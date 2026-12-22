@@ -18,12 +18,12 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ProjectLifecycleFixture
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class ConfigurationOnDemandPluginsIntegrationTest extends AbstractIntegrationSpec {
-    @Rule ProjectLifecycleFixture fixture = new ProjectLifecycleFixture(executer, temporaryFolder)
+    @Fixture ProjectLifecycleFixture fixture = new ProjectLifecycleFixture(executer, temporaryFolder)
 
     @Issue('GRADLE-3534')
     @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
