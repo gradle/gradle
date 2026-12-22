@@ -17,9 +17,10 @@
 package org.gradle.integtests.fixtures.extensions
 
 import org.gradle.integtests.fixtures.RequiredFeature
-import org.junit.Assume
-import org.junit.Rule
-import org.junit.rules.ExternalResource
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.opentest4j.TestAbortedException
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -29,7 +30,7 @@ class MultiTestLifecycleSpec extends Specification {
     @Shared
     private final Lifecycle lifecycle = new Lifecycle()
 
-    @Rule
+    @Fixture
     public final SampleRule rule = new SampleRule(lifecycle)
 
     def setupSpec() {
@@ -90,13 +91,13 @@ class MultiTestLifecycleSpec extends Specification {
 
     def "skipped test"() {
         lifecycle.pushEvent("skipped test: isFluid: ${FluidDependenciesResolveInterceptor.isFluid()}")
-        Assume.assumeTrue("can skip test", false)
+        throw new TestAbortedException("can skip test")
 
         expect:
         false
     }
 
-    static class SampleRule extends ExternalResource {
+    static class SampleRule implements JUnit4CompatibleFixture {
         private final Lifecycle lifecycle
 
         // We add a constructor parameter here, so this class can't be instantiated by the default constructor.
@@ -106,11 +107,26 @@ class MultiTestLifecycleSpec extends Specification {
         }
 
         @Override
+        void before(FixtureContext context) throws Throwable {
+            before()
+        }
+
         protected void before() throws Throwable {
             lifecycle.pushEvent("rule before")
         }
 
         @Override
+        void after(FixtureContext context, Throwable failure) {
+            try {
+                after()
+            } catch (RuntimeException | Error e) {
+                if (failure == null) {
+                    throw e
+                }
+                failure.addSuppressed(e)
+            }
+        }
+
         protected void after() {
             lifecycle.pushEvent("rule after")
         }
