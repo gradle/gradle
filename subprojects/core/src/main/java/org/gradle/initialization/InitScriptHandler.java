@@ -16,6 +16,8 @@
 package org.gradle.initialization;
 
 import org.gradle.api.internal.GradleInternal;
+import org.gradle.api.internal.StartParameterInternal;
+import org.gradle.api.problems.Problems;
 import org.gradle.configuration.InitScriptProcessor;
 import org.gradle.groovy.scripts.TextResourceScriptSource;
 import org.gradle.internal.operations.BuildOperationContext;
@@ -24,6 +26,7 @@ import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.internal.resource.TextFileResourceLoader;
 import org.gradle.internal.resource.TextResource;
+import org.gradle.internal.scripts.ScriptResolutionResultReporter;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
@@ -38,15 +41,21 @@ public class InitScriptHandler {
     private final InitScriptProcessor processor;
     private final BuildOperationRunner buildOperationRunner;
     private final TextFileResourceLoader resourceLoader;
+    private final ScriptResolutionResultReporter scriptResolutionResultReporter;
 
-    public InitScriptHandler(InitScriptProcessor processor, BuildOperationRunner buildOperationRunner, TextFileResourceLoader resourceLoader) {
+    public InitScriptHandler(InitScriptProcessor processor, BuildOperationRunner buildOperationRunner, TextFileResourceLoader resourceLoader, Problems problems) {
         this.processor = processor;
         this.buildOperationRunner = buildOperationRunner;
         this.resourceLoader = resourceLoader;
+        this.scriptResolutionResultReporter = new ScriptResolutionResultReporter(problems);
     }
 
     public void executeScripts(final GradleInternal gradle) {
-        final List<File> initScripts = gradle.getStartParameter().getAllInitScripts();
+        // Every build in the tree runs the init script of the Gradle User Home, report its resolution problems once
+        StartParameterInternal startParameter = gradle.getStartParameter();
+        final List<File> initScripts = gradle.isRootBuild()
+            ? startParameter.getAllInitScripts(scriptResolutionResultReporter::reportResolutionProblemsOf)
+            : startParameter.getAllInitScripts();
         if (initScripts.isEmpty()) {
             return;
         }

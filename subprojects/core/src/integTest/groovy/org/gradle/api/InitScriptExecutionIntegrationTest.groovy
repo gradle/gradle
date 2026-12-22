@@ -190,6 +190,7 @@ try {
     @Issue("https://github.com/gradle/gradle/issues/34110")
     def "runs init.gradle.kts when user home dir also contains init.gradle"() {
         given:
+        enableProblemsApiCheck()
         executer.requireOwnGradleUserHomeDir()
         executer.gradleUserHomeDir.file("init.gradle") << """
             println("init from Groovy")
@@ -204,6 +205,49 @@ try {
         then:
         outputContains("init from Kotlin")
         outputDoesNotContain("init from Groovy")
+
+        and:
+        verifyAll(receivedProblem) {
+            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
+            contextualLabel == "Multiple init script files were found in directory '${executer.gradleUserHomeDir}'"
+            details.contains("Selected 'init.gradle.kts', and ignoring 'init.gradle'")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "reports multiple init scripts in the user home once for a build with buildSrc and an included build"() {
+        given:
+        enableProblemsApiCheck()
+        executer.requireOwnGradleUserHomeDir()
+        executer.gradleUserHomeDir.file("init.gradle") << """
+            println("init from Groovy")
+        """
+        executer.gradleUserHomeDir.file("init.gradle.kts") << """
+            println("init from Kotlin for " + (if (gradle.parent == null) "the root build" else "a nested build"))
+        """
+        settingsFile """
+            includeBuild 'included'
+        """
+        settingsFile "included/settings.gradle", """
+            rootProject.name = 'included'
+        """
+        javaFile "buildSrc/src/main/java/Lib.java", """
+            class Lib { }
+        """
+
+        when:
+        run()
+
+        then:
+        outputContains("init from Kotlin for the root build")
+        outputContains("init from Kotlin for a nested build")
+        outputDoesNotContain("init from Groovy")
+
+        and:
+        verifyAll(receivedProblem) {
+            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
+            details.contains("Selected 'init.gradle.kts', and ignoring 'init.gradle'")
+        }
     }
 
     def "init script can inject configuration into the root project and all projects"() {

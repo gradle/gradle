@@ -18,6 +18,7 @@ package org.gradle.initialization
 
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.StartParameterInternal
+import org.gradle.api.problems.Problems
 import org.gradle.configuration.InitScriptProcessor
 import org.gradle.groovy.scripts.TextResourceScriptSource
 import org.gradle.internal.build.BuildState
@@ -30,6 +31,8 @@ import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
+import java.util.function.Consumer
+
 class InitScriptHandlerTest extends Specification {
 
     @Rule TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
@@ -41,7 +44,7 @@ class InitScriptHandlerTest extends Specification {
     def resourceLoader = Stub(TextFileResourceLoader) {
         loadFile(_, _) >> { String description, File file -> Stub(TextResource) { getFile() >> file } }
     }
-    def handler = new InitScriptHandler(processor, executor, resourceLoader)
+    def handler = new InitScriptHandler(processor, executor, resourceLoader, Stub(Problems))
     BuildState gradleOwner = null
 
     def setup() {
@@ -76,6 +79,29 @@ class InitScriptHandlerTest extends Specification {
         1 * processor.process({ TextResourceScriptSource source -> source.resource.file == script2 }, gradle)
         0 * executor._
         0 * processor._
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "asks for the resolution of the user home init script in #build"() {
+        File reported = testDirectoryProvider.createFile("reported.gradle")
+        File silent = testDirectoryProvider.createFile("silent.gradle")
+
+        given:
+        _ * gradle.rootBuild >> rootBuild
+        startParameter.getAllInitScripts(_ as Consumer) >> [reported]
+        startParameter.getAllInitScripts() >> [silent]
+
+        when:
+        handler.executeScripts(gradle)
+
+        then:
+        1 * processor.process({ TextResourceScriptSource source -> source.resource.file == (rootBuild ? reported : silent) }, gradle)
+        0 * processor._
+
+        where:
+        build              | rootBuild
+        "the root build"   | true
+        "any other build"  | false
     }
 
     @Issue("https://github.com/gradle/gradle/issues/39634")
