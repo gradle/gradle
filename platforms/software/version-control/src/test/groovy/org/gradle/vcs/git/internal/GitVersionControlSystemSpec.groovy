@@ -27,8 +27,6 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.gradle.vcs.git.GitVersionControlSpec
 import org.gradle.vcs.internal.VersionRef
-import org.junit.Rule
-import org.junit.rules.RuleChain
 import spock.lang.Issue;
 import spock.lang.Specification
 
@@ -41,14 +39,15 @@ class GitVersionControlSystemSpec extends Specification {
 
     @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    // Declared after tmpDir, so the repos close before the directory is cleaned up
+    @Fixture
     GitFileRepository repo = new GitFileRepository(tmpDir.getTestDirectory())
+    @Fixture
     GitFileRepository repo2 = new GitFileRepository(tmpDir.getTestDirectory().file('other'))
+    @Fixture
     GitFileRepository submoduleRepo = new GitFileRepository("submodule", tmpDir.testDirectory)
+    @Fixture
     GitFileRepository submoduleRepo2 = new GitFileRepository("submodule2", tmpDir.testDirectory)
-
-    // Directory clean up needs to happen after all of the repos have closed
-    @Rule
-    RuleChain rules = RuleChain.outerRule(repo).around(repo2).around(submoduleRepo).around(submoduleRepo2)
 
     def setup() {
         gitVcs = new GitVersionControlSystem()
