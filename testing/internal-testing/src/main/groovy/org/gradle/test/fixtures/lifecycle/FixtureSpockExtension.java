@@ -26,9 +26,13 @@ import org.spockframework.runtime.model.FieldInfo;
 import org.spockframework.runtime.model.IterationInfo;
 import org.spockframework.runtime.model.SpecInfo;
 
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -37,11 +41,17 @@ import java.util.Set;
 /**
  * Runs {@link Fixture} fields of Spock specifications.
  * Instance fields wrap each iteration, including setup and cleanup; shared fields wrap the whole specification.
- * Also runs {@link AfterSetup} methods after the setup methods of each iteration.
+ * Also runs {@link AfterSetup} methods after the setup methods of each iteration,
+ * and rejects JUnit 4 lifecycle annotations, which nothing runs.
  */
 public class FixtureSpockExtension implements IGlobalExtension {
+    private static final Set<String> JUNIT4_LIFECYCLE = new HashSet<>(Arrays.asList(
+        "org.junit.Before", "org.junit.After", "org.junit.BeforeClass", "org.junit.AfterClass", "org.junit.Rule", "org.junit.ClassRule"
+    ));
+
     @Override
     public void visitSpec(SpecInfo spec) {
+        rejectJUnit4Lifecycle(spec.getBottomSpec().getReflection());
         List<FieldInfo> perIteration = new ArrayList<>();
         List<FieldInfo> perSpec = new ArrayList<>();
         for (FieldInfo field : spec.getAllFields()) {
@@ -76,6 +86,26 @@ public class FixtureSpockExtension implements IGlobalExtension {
                     }
                 }
             });
+        }
+    }
+
+    private static void rejectJUnit4Lifecycle(Class<?> specClass) {
+        for (Class<?> type = specClass; type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                rejectJUnit4Lifecycle(method, type.getName() + "." + method.getName() + "()");
+            }
+            for (Field field : type.getDeclaredFields()) {
+                rejectJUnit4Lifecycle(field, type.getName() + "." + field.getName());
+            }
+        }
+    }
+
+    private static void rejectJUnit4Lifecycle(AnnotatedElement element, String name) {
+        for (Annotation annotation : element.getDeclaredAnnotations()) {
+            if (JUNIT4_LIFECYCLE.contains(annotation.annotationType().getName())) {
+                throw new InvalidSpecException("%s is annotated with @%s, which does not run here. Use setup(), cleanup(), @AfterSetup or a @Fixture instead.")
+                    .withArgs(name, annotation.annotationType().getName());
+            }
         }
     }
 

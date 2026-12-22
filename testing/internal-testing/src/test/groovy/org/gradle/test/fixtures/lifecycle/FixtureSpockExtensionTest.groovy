@@ -32,8 +32,9 @@ class FixtureSpockExtensionTest extends Specification {
         EVENTS.clear()
     }
 
-    private static TestExecutionSummary run(String source) {
-        def classes = new EmbeddedSpecCompiler().compile("""
+    private static TestExecutionSummary run(String source, ClassLoader parent = null) {
+        def compiler = parent == null ? new EmbeddedSpecCompiler() : new EmbeddedSpecCompiler(parent)
+        def classes = compiler.compile("""
             import org.gradle.test.fixtures.lifecycle.*
             $source
         """)
@@ -260,5 +261,43 @@ class FixtureSpockExtensionTest extends Specification {
         result.testsFailedCount == 1
         result.failures[0].exception.message == "boom"
         EVENTS.empty
+    }
+
+    def "rejects JUnit 4 lifecycle annotations"() {
+        given:
+        def junit4 = new GroovyClassLoader(getClass().classLoader)
+        ["Before", "Rule"].each {
+            junit4.parseClass("package org.junit; @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) @interface $it {}")
+        }
+
+        when:
+        def result = run("""
+            trait Traited {
+                @org.junit.Before void fromTrait() { FixtureSpockExtensionTest.EVENTS << "before" }
+            }
+            class Inner extends spock.lang.Specification implements Traited {
+                def "test"() {
+                    expect:
+                    FixtureSpockExtensionTest.EVENTS << "test"
+                }
+            }
+        """, junit4)
+
+        then:
+        result.failures[0].exception.message.contains("Inner.fromTrait() is annotated with @org.junit.Before, which does not run here")
+        EVENTS.empty
+
+        when:
+        result = run("""
+            abstract class Base extends spock.lang.Specification {
+                @org.junit.Rule Object rule = null
+            }
+            class Inner extends Base {
+                def "test"() { expect: true }
+            }
+        """, junit4)
+
+        then:
+        result.failures[0].exception.message.contains("Base.rule is annotated with @org.junit.Rule")
     }
 }
