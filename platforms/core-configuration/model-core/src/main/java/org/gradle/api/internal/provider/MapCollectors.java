@@ -115,9 +115,10 @@ public class MapCollectors {
             if (providerOfValue.calculatePresence(consumer)) {
                 collector.add(key, dest);
                 return Value.present();
-            } else {
-                return Value.missing();
             }
+            // Only the presence is checked for keys, so the value is calculated just to report where it is missing from
+            Value<? extends V> value = providerOfValue.calculateValue(consumer);
+            return value.isMissing() ? value.asType() : Value.missing();
         }
 
         @Override

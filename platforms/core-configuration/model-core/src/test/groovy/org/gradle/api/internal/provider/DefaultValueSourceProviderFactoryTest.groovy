@@ -311,9 +311,77 @@ class DefaultValueSourceProviderFactoryTest extends ValueSourceBasedSpec {
         })
     }
 
-    def "describable value source provides source information of missing value"() {
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing value of describable value source is reported with source display name"() {
         given:
         def provider = createProviderOf(NullValueSourceWithDisplayName) {}
+
+        when:
+        provider.get()
+
+        then:
+        def e = thrown(MissingValueException)
+        e.message == "Cannot query the value of nullValueSource because it has no value available."
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "present value of describable value source does not query its display name"() {
+        given:
+        def provider = createProviderOf(PresentValueSourceWithThrowingDisplayName) {}
+
+        expect:
+        provider.get() == "value"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing value of value source with failing display name is reported with source type"() {
+        given:
+        def provider = createProviderOf(NullValueSourceWithThrowingDisplayName) {}
+
+        expect:
+        !provider.isPresent()
+        provider.getOrNull() == null
+
+        when:
+        provider.get()
+
+        then:
+        def e = thrown(MissingValueException)
+        e.message == "Cannot query the value of value source '${NullValueSourceWithThrowingDisplayName.name}' because it has no value available."
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing value of non-describable value source is reported with source type"() {
+        given:
+        def provider = createProviderOf(EchoValueSource) {}
+
+        when:
+        provider.get()
+
+        then:
+        def e = thrown(MissingValueException)
+        e.message == "Cannot query the value of value source '${EchoValueSource.name}' because it has no value available."
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing value of value source is reported with source display name when queried after it has been obtained"() {
+        given:
+        def provider = createProviderOf(NullValueSourceWithDisplayName) {}
+
+        when:
+        def present = provider.isPresent()
+        provider.get()
+
+        then:
+        !present
+        def e = thrown(MissingValueException)
+        e.message == "Cannot query the value of nullValueSource because it has no value available."
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing value of mapped value source is reported as derived from the source"() {
+        given:
+        def provider = createProviderOf(NullValueSourceWithDisplayName) {}.map { it }
 
         when:
         provider.get()
@@ -466,6 +534,30 @@ The value of this provider is derived from: nullValueSource""")
         @Override
         String getDisplayName() {
             "nullValueSource"
+        }
+    }
+
+    static abstract class PresentValueSourceWithThrowingDisplayName implements ValueSource<String, ValueSourceParameters.None>, Describable {
+        @Override
+        String obtain() {
+            return "value"
+        }
+
+        @Override
+        String getDisplayName() {
+            throw new IllegalStateException("getDisplayName() should not be called when the value is present")
+        }
+    }
+
+    static abstract class NullValueSourceWithThrowingDisplayName implements ValueSource<String, ValueSourceParameters.None>, Describable {
+        @Override
+        String obtain() {
+            return null
+        }
+
+        @Override
+        String getDisplayName() {
+            throw new IllegalStateException("broken display name")
         }
     }
 }

@@ -27,6 +27,8 @@ import org.gradle.api.internal.provider.MapCollectors.SingleEntry;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
+import org.gradle.internal.Describables;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.jspecify.annotations.Nullable;
 
@@ -389,8 +391,17 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
         }
 
         @Override
+        protected DisplayName getDeclaredDisplayName() {
+            DisplayName mapDisplayName = DefaultMapProperty.this.getDeclaredDisplayName();
+            if (mapDisplayName == null) {
+                return Describables.quoted("map entry", key);
+            }
+            return Describables.of(Describables.quoted("entry", key), "of", mapDisplayName);
+        }
+
+        @Override
         protected Value<? extends V> calculateOwnValue(ValueConsumer consumer) {
-            Value<? extends Map<K, V>> result = DefaultMapProperty.this.calculateOwnValue(consumer);
+            Value<? extends Map<K, V>> result = DefaultMapProperty.this.calculateValue(consumer);
             if (result.isMissing()) {
                 return result.asType();
             }

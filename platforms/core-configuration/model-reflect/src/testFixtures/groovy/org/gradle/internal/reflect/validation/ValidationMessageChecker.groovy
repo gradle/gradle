@@ -42,7 +42,7 @@ trait ValidationMessageChecker {
     String missingValueMessage(@DelegatesTo(value = SimpleMessage, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
         def config = display(SimpleMessage, 'value_not_set', spec)
         config.description("doesn't have a configured value")
-            .reason("this property isn't marked as optional and no value has been configured")
+            .reason("this property isn't marked as optional and its value is missing")
             .solution("Assign a value to '${config.property}'")
             .solution("Mark property '${config.property}' as optional")
             .render()
@@ -51,7 +51,7 @@ trait ValidationMessageChecker {
     String missingNonConfigurableValueMessage(@DelegatesTo(value = SimpleMessage, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
         def config = display(SimpleMessage, 'value_not_set', spec)
         config.description("doesn't have a configured value")
-            .reason("this property isn't marked as optional and no value has been configured")
+            .reason("this property isn't marked as optional and its value is missing")
             .solution("The value of '${config.property}' is calculated, make sure a valid value can be calculated")
             .solution("Mark property '${config.property}' as optional")
             .render()

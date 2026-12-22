@@ -283,6 +283,11 @@ public class DefaultTaskProperties implements TaskProperties {
             delegate.maybeFinalizeValue();
         }
 
+        @Override
+        public boolean isAssignable() {
+            return delegate.isAssignable();
+        }
+
         @Nullable
         @Override
         public Object call() {

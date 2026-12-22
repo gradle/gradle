@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.file.ConfigurableFileTree;
 import org.gradle.api.internal.GeneratedSubclass;
 import org.gradle.api.problems.ProblemSpec;
+import org.gradle.api.provider.HasConfigurableValue;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.properties.InputFilePropertyType;
 import org.gradle.internal.typeconversion.UnsupportedNotationException;
@@ -49,7 +50,7 @@ public enum ValidationActions implements ValidationAction {
         public void doValidate(String propertyName, Object value, PropertyValidationContext context) {
             Provider<?> absentProvider = findNestedAbsentProvider(value);
             if (absentProvider != null) {
-                AbstractValidatingProperty.reportValueNotSet(propertyName, context, AbstractValidatingProperty.hasConfigurableValue(absentProvider));
+                AbstractValidatingProperty.reportValueNotSet(propertyName, context, new AbstractValidatingProperty.NestedProvider(absentProvider), absentProvider instanceof HasConfigurableValue);
             }
         }
 

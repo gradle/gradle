@@ -40,10 +40,14 @@ public abstract class EnvironmentVariableValueSource implements ValueSource<Stri
 
     @Override
     public String getDisplayName() {
-        return String.format("environment variable '%s'", variableNameOrNull());
+        @Nullable String variableName = variableNameOrNull();
+        if (variableName == null) {
+            return "an environment variable with an unset name";
+        }
+        return String.format("environment variable '%s'", variableName);
     }
 
-    private String variableNameOrNull() {
+    private @Nullable String variableNameOrNull() {
         return getParameters().getVariableName().getOrNull();
     }
 }

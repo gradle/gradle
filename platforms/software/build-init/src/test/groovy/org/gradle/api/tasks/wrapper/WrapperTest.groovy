@@ -18,6 +18,7 @@ package org.gradle.api.tasks.wrapper
 
 import org.gradle.api.tasks.AbstractTaskTest
 import org.gradle.api.tasks.TaskPropertyTestUtils
+import org.gradle.api.tasks.wrapper.internal.ExistingWrapperProperties
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.keystore.TestKeyStore
@@ -376,6 +377,22 @@ class WrapperTest extends AbstractTaskTest {
     def "result of Wrapper.getAvailableDistributionTypes() is equal to Wrapper.DistributionType.values()"() {
         expect:
         wrapper.availableDistributionTypes == Wrapper.DistributionType.values() as List
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing existing wrapper properties are described by the properties file"() {
+        given:
+        def propertiesFile = getProject().file("missing/gradle-wrapper.properties")
+        def existingProperties = getProject().providers.of(ExistingWrapperProperties) {
+            it.parameters.propertiesFile.set(propertiesFile)
+        }
+
+        when:
+        existingProperties.get()
+
+        then:
+        def e = thrown(IllegalStateException)
+        e.message == "Cannot query the value of wrapper properties file '${propertiesFile}' because it has no value available."
     }
 
     private String getBaseUrl() {

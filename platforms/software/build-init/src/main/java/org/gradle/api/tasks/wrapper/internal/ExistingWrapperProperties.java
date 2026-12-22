@@ -16,6 +16,8 @@
 
 package org.gradle.api.tasks.wrapper.internal;
 
+import org.gradle.api.Describable;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
@@ -28,7 +30,7 @@ import java.util.Properties;
 /**
  * Lazily reads the existing Wrapper properties file.
  */
-public abstract class ExistingWrapperProperties implements ValueSource<Properties, ExistingWrapperProperties.Parameters> {
+public abstract class ExistingWrapperProperties implements ValueSource<Properties, ExistingWrapperProperties.Parameters>, Describable {
     public interface Parameters extends ValueSourceParameters {
         RegularFileProperty getPropertiesFile();
     }
@@ -37,5 +39,14 @@ public abstract class ExistingWrapperProperties implements ValueSource<Propertie
     public @Nullable Properties obtain() {
         File propertiesFile = getParameters().getPropertiesFile().getAsFile().get();
         return propertiesFile.isFile() ? GUtil.loadProperties(propertiesFile) : null;
+    }
+
+    @Override
+    public String getDisplayName() {
+        @Nullable RegularFile propertiesFile = getParameters().getPropertiesFile().getOrNull();
+        if (propertiesFile == null) {
+            return "an unset wrapper properties file";
+        }
+        return String.format("wrapper properties file '%s'", propertiesFile.getAsFile());
     }
 }

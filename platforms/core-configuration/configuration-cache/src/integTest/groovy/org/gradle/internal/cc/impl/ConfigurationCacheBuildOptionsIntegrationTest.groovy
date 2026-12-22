@@ -144,7 +144,7 @@ class ConfigurationCacheBuildOptionsIntegrationTest extends AbstractConfiguratio
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == 'This property isn\'t marked as optional and no value has been configured'
+            details == "This property isn't marked as optional and its value is derived from $source 'string', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'Build_gradle.PrintString',
@@ -161,7 +161,7 @@ class ConfigurationCacheBuildOptionsIntegrationTest extends AbstractConfiguratio
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == 'This property isn\'t marked as optional and no value has been configured'
+            details == "This property isn't marked as optional and its value is derived from $source 'string', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'Build_gradle.PrintString',
@@ -170,7 +170,9 @@ class ConfigurationCacheBuildOptionsIntegrationTest extends AbstractConfiguratio
         }
 
         where:
-        operator << ['systemProperty', 'environmentVariable']
+        operator              | source
+        'systemProperty'      | 'system property'
+        'environmentVariable' | 'environment variable'
     }
 
     @Issue("https://github.com/gradle/gradle/issues/13334")

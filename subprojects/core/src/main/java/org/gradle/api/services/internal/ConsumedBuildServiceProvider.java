@@ -23,6 +23,8 @@ import org.gradle.api.services.BuildServiceRegistration;
 import org.gradle.api.services.BuildServiceRegistry;
 import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.Cast;
+import org.gradle.internal.Describables;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.service.ServiceRegistry;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +61,14 @@ public class ConsumedBuildServiceProvider<T extends BuildService<BuildServicePar
             return Value.missing();
         }
         return resolvedProvider.calculateValue(consumer);
+    }
+
+    @Override
+    protected DisplayName getDeclaredDisplayName() {
+        if (serviceName.isEmpty()) {
+            return Describables.quoted("build service of type", serviceType.getName());
+        }
+        return Describables.quoted("build service", serviceName);
     }
 
     @Nullable

@@ -236,6 +236,11 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
             return String.format("valueof(%s)", getValueSourceType().getSimpleName());
         }
 
+        @Override
+        protected @Nullable DisplayName getDeclaredDisplayName() {
+            return value.sourceDisplayName;
+        }
+
         public Class<P> getParametersType() {
             return value.parametersType;
         }
@@ -297,6 +302,11 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
         // This is sent to observers alongside the actual value by a single thread.
         // The thread then clears the reference to save memory.
         private final AtomicReference<ValueSource<T, P>> sourceRef = new AtomicReference<>();
+        // Describing the source requires its instance, so the name is only known once the value is obtained.
+        // It is kept as a value rather than a reference to the source to avoid retaining the source,
+        // and only computed for a missing value, as that is the only case where it is reported.
+        @Nullable
+        private volatile DisplayName sourceDisplayName;
 
         private LazilyObtainedValue(
             Class<? extends ValueSource<T, P>> sourceType,
@@ -311,7 +321,11 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
                     try {
                         ValueSource<T, P> source = source();
                         sourceRef.set(source);
-                        return source.obtain();
+                        @Nullable T obtained = source.obtain();
+                        if (obtained == null) {
+                            sourceDisplayName = displayNameOf(source);
+                        }
+                        return obtained;
                     } finally {
                         computationListener.afterValueObtained();
                     }
@@ -336,13 +350,20 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
             if (obtainedFrom != null) {
                 // We are the first thread to see the obtained value. Let's tell the interested parties about it.
                 valueListener.valueObtained(obtainedValue(obtained), obtainedFrom);
-                DisplayName displayName = null;
-                if (obtainedFrom instanceof Describable) {
-                    displayName = Describables.of(((Describable) obtainedFrom).getDisplayName());
-                }
-                return new ObtainedValueHolder<>(obtained, displayName);
             }
             return new ObtainedValueHolder<>(obtained);
+        }
+
+        private DisplayName displayNameOf(ValueSource<T, P> source) {
+            if (source instanceof Describable) {
+                try {
+                    return Describables.of(((Describable) source).getDisplayName());
+                } catch (RuntimeException e) {
+                    // The name is computed together with the value, so a failure here would turn a missing value into a failed one.
+                    // Fall through to the type-based name instead.
+                }
+            }
+            return Describables.quoted("value source", sourceType.getName());
         }
 
         @NonNull
@@ -367,20 +388,13 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
 
     private static class ObtainedValueHolder<T> {
         private final Try<T> obtained;
-        @Nullable
-        private final DisplayName displayName;
-
-        private ObtainedValueHolder(Try<T> obtained, @Nullable DisplayName displayName) {
-            this.obtained = obtained;
-            this.displayName = displayName;
-        }
 
         public ObtainedValueHolder(Try<T> obtained) {
-            this(obtained, null);
+            this.obtained = obtained;
         }
 
         public Value<T> asNullableValue() {
-            return Value.ofNullable(obtained.get()).pushWhenMissing(displayName);
+            return Value.ofNullable(obtained.get());
         }
 
         public ExecutionTimeValue<T> asExecutionTimeValue() {

@@ -16,8 +16,12 @@
 
 package org.gradle.api.internal.provider;
 
+import org.gradle.internal.Describables;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 class OrElseProvider<T> extends AbstractMinimalProvider<T> {
     private final ProviderInternal<T> left;
@@ -89,7 +93,24 @@ class OrElseProvider<T> extends AbstractMinimalProvider<T> {
             if (!rightValue.isMissing()) {
                 return rightValue;
             }
-            return leftValue.addPathsFrom(rightValue);
+            return missingFromEither(leftValue, rightValue);
         }
+    }
+
+    // A path to origin is a chain of providers ending in the origin, so it cannot hold two alternative sources.
+    // As a compromise, both sides are merged into a single entry naming the origin of each side,
+    // and the intermediate properties on either side are not reported.
+    private static <T> Value<T> missingFromEither(Value<?> leftValue, Value<?> rightValue) {
+        List<DisplayName> leftPath = leftValue.getPathToOrigin();
+        List<DisplayName> rightPath = rightValue.getPathToOrigin();
+        if (leftPath.isEmpty()) {
+            return rightValue.asType();
+        }
+        if (rightPath.isEmpty()) {
+            return leftValue.asType();
+        }
+        DisplayName leftOrigin = leftPath.get(leftPath.size() - 1);
+        DisplayName rightOrigin = rightPath.get(rightPath.size() - 1);
+        return Value.<T>missing().pushWhenMissing(Describables.of(leftOrigin, "or", rightOrigin));
     }
 }

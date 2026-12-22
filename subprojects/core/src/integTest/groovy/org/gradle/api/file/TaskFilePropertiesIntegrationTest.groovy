@@ -18,6 +18,7 @@ package org.gradle.api.file
 
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 import static org.gradle.integtests.fixtures.executer.TaskOrderSpecs.any
@@ -243,6 +244,7 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         failure.assertHasDescription("A problem was found with the configuration of task ':myTask' (type 'DefaultTask').")
+        String missing = nested ? "an element of 'inputProp'" : "'inputProp'"
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
@@ -250,22 +252,22 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
             contextualLabel == "Property 'inputProp' doesn't have a configured value"
             solutions == [
                 configurable
-                    ? "Assign a value to 'inputProp'"
-                    : "The value of 'inputProp' is calculated, make sure a valid value can be calculated",
+                    ? "Assign a value to " + missing
+                    : "The value of " + missing + " is calculated, make sure a valid value can be calculated",
                 "Mark property 'inputProp' as optional"
             ]
         }
 
         where:
-        description                                | declaration                                                                                  | configurable
-        "inputs.files(fileProperty)"               | 'inputs.files(objects.fileProperty()).withPropertyName("inputProp")'                         | true
-        "inputs.files([fileProperty])"             | 'inputs.files([objects.fileProperty()]).withPropertyName("inputProp")'                       | true
-        "inputs.files(fileProperty, fileProperty)" | 'inputs.files(objects.fileProperty(), objects.fileProperty()).withPropertyName("inputProp")' | true
-        "inputs.files(file, fileProperty)"         | 'inputs.files(file("input.txt"), objects.fileProperty()).withPropertyName("inputProp")'      | true
-        "inputs.files(provider)"                   | 'inputs.files(providers.provider { null }).withPropertyName("inputProp")'                    | false
-        "inputs.files([provider])"                 | 'inputs.files([providers.provider { null }]).withPropertyName("inputProp")'                  | false
-        "inputs.file(fileProperty)"                | 'inputs.file(objects.fileProperty()).withPropertyName("inputProp")'                          | true
-        "inputs.property(property)"                | 'inputs.property("inputProp", objects.property(String))'                                     | true
+        description                                | declaration                                                                                  | configurable | nested
+        "inputs.files(fileProperty)"               | 'inputs.files(objects.fileProperty()).withPropertyName("inputProp")'                         | true         | false
+        "inputs.files([fileProperty])"             | 'inputs.files([objects.fileProperty()]).withPropertyName("inputProp")'                       | true         | true
+        "inputs.files(fileProperty, fileProperty)" | 'inputs.files(objects.fileProperty(), objects.fileProperty()).withPropertyName("inputProp")' | true         | true
+        "inputs.files(file, fileProperty)"         | 'inputs.files(file("input.txt"), objects.fileProperty()).withPropertyName("inputProp")'      | true         | true
+        "inputs.files(provider)"                   | 'inputs.files(providers.provider { null }).withPropertyName("inputProp")'                    | false        | false
+        "inputs.files([provider])"                 | 'inputs.files([providers.provider { null }]).withPropertyName("inputProp")'                  | false        | true
+        "inputs.file(fileProperty)"                | 'inputs.file(objects.fileProperty()).withPropertyName("inputProp")'                          | true         | false
+        "inputs.property(property)"                | 'inputs.property("inputProp", objects.property(String))'                                     | true         | false
     }
 
     @Issue("https://github.com/gradle/gradle/issues/38410")
@@ -310,9 +312,76 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
             definition.id.displayName == 'Value not set'
             contextualLabel.endsWith("'inputProp' doesn't have a configured value")
             solutions == [
-                "Assign a value to 'inputProp'",
+                "Assign a value to an element of 'inputProp'",
                 "Mark property 'inputProp' as optional"
             ]
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "required annotated InputFiles #inputFiles with an absent provider is reported with its source (setup: '#setup', ENV: #envValue)"() {
+        buildFile """
+            interface SomeExtension {
+                RegularFileProperty getFile()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @InputFiles
+                @PathSensitive(PathSensitivity.ABSOLUTE)
+                List<Object> inputFiles = []
+
+                @TaskAction
+                void executeTask() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            def env = providers.environmentVariable('ENV')
+            def envFile = layout.projectDirectory.file(env)
+            $setup
+
+            tasks.register("myTask", MyTask) {
+                inputFiles = $inputFiles
+            }
+        """
+        if (envValue != null) {
+            executer.withEnvironmentVars(ENV: envValue)
+        }
+
+        enableProblemsApiCheck()
+
+        when:
+        fails "myTask"
+
+        then:
+        // The configuration cache does not keep the properties a missing value comes from (https://github.com/gradle/gradle/issues/36637),
+        // so the origin is lost when the missing value is an unset property
+        def configCache = GradleContextualExecuter.isConfigCache()
+        String expectedDetails
+        String expectedSolution
+        if (configCache && !originKeptWithCc) {
+            expectedDetails = "This property isn't marked as optional and one of its elements is missing"
+            expectedSolution = "Assign a value to an element of 'inputFiles'"
+        } else {
+            def derivedFrom = via != null && !configCache ? "$origin (via $via)" : origin
+            expectedDetails = "This property isn't marked as optional and one of its elements is derived from $derivedFrom, which has no value"
+            expectedSolution = "Make sure $origin has a value"
+        }
+        verifyAll(receivedProblem) {
+            contextualLabel == "Type 'MyTask' property 'inputFiles' doesn't have a configured value"
+            details == expectedDetails
+            solutions == [
+                expectedSolution,
+                "Mark property 'inputFiles' as optional"
+            ]
+        }
+
+        where:
+        inputFiles           | setup                             | envValue    | origin                               | via                                  | originKeptWithCc
+        "[custom.file]"      | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
+        "[custom.file]"      | "custom.file = envFile"           | null        | "environment variable 'ENV'"         | "extension 'custom' property 'file'" | true
+        "[envFile]"          | ""                                | null        | "environment variable 'ENV'"         | null                                 | true
+        "[custom.file, env]" | "custom.file = file('input.txt')" | null        | "environment variable 'ENV'"         | null                                 | true
+        "[custom.file, env]" | ""                                | "input.txt" | "extension 'custom' property 'file'" | null                                 | false
+        "[custom.file, env]" | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
     }
 }

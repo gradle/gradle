@@ -117,7 +117,11 @@ public abstract class AbstractMinimalProvider<T> implements ProviderInternal<T>,
 
     @Override
     public Value<? extends T> calculateValue(ValueConsumer consumer) {
-        return calculateOwnValue(consumer).pushWhenMissing(getDeclaredDisplayName());
+        Value<? extends T> value = calculateOwnValue(consumer);
+        if (value.isMissing()) {
+            return value.pushWhenMissing(getDeclaredDisplayName());
+        }
+        return value;
     }
 
     @Override
