@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures.extensions
 import org.gradle.integtests.fixtures.RequiredFeature
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.opentest4j.TestAbortedException
 import spock.lang.Shared
 import spock.lang.Specification
@@ -97,7 +97,7 @@ class MultiTestLifecycleSpec extends Specification {
         false
     }
 
-    static class SampleRule implements JUnit4CompatibleFixture {
+    static class SampleRule implements LifecycleFixture {
         private final Lifecycle lifecycle
 
         // We add a constructor parameter here, so this class can't be instantiated by the default constructor.

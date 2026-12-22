@@ -17,7 +17,7 @@
 package org.gradle.util;
 
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -27,7 +27,7 @@ import java.util.Properties;
 /**
  * A test fixture which restores system properties at the end of the test.
  */
-public class SetSystemProperties implements JUnit4CompatibleFixture {
+public class SetSystemProperties implements LifecycleFixture {
     private final Properties properties;
     private final Map<String, Object> customProperties = new HashMap<String, Object>();
     private static final String[] IMMUTABLE_SYSTEM_PROPERTIES = new String[]{"java.io.tmpdir"};

@@ -19,7 +19,7 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.handler.codec.http.HttpRequest
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.littleshoot.proxy.HttpFilters
 import org.littleshoot.proxy.HttpFiltersSourceAdapter
 import org.littleshoot.proxy.HttpProxyServer
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * A Proxy Server used for testing that proxies are correctly supported.
  */
-class TestProxyServer implements JUnit4CompatibleFixture {
+class TestProxyServer implements LifecycleFixture {
     int port
 
     private HttpProxyServer proxyServer

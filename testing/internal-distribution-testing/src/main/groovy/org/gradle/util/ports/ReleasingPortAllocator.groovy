@@ -17,12 +17,12 @@
 package org.gradle.util.ports
 
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 
 /**
  * A TestRule that releases any assigned ports after the test executes.
  */
-class ReleasingPortAllocator implements PortAllocator, JUnit4CompatibleFixture {
+class ReleasingPortAllocator implements PortAllocator, LifecycleFixture {
     final PortAllocator delegate
     List<Integer> portsAllocated = new ArrayList<>()
 

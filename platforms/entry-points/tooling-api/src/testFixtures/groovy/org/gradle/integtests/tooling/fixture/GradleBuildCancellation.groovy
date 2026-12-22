@@ -19,13 +19,13 @@ package org.gradle.integtests.tooling.fixture
 import groovy.transform.stc.ClosureParams
 import groovy.transform.stc.SimpleType
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.tooling.CancellationToken
 import org.gradle.tooling.CancellationTokenSource
 import org.gradle.tooling.GradleConnector
 import org.gradle.tooling.ProjectConnection
 
-class GradleBuildCancellation implements JUnit4CompatibleFixture, CancellationTokenSource {
+class GradleBuildCancellation implements LifecycleFixture, CancellationTokenSource {
     CancellationTokenSource cancellationTokenSource
 
     @Override

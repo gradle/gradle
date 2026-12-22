@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures.jvm
 import org.gradle.api.JavaVersion
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.util.ports.DefaultPortDetector
 import org.gradle.util.ports.FixedAvailablePortAllocator
 import org.opentest4j.TestAbortedException
@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * A utility for communicating with a VM in debug mode using JDWP.
  */
-class JDWPUtil implements JUnit4CompatibleFixture {
+class JDWPUtil implements LifecycleFixture {
     private static final int ATTACH_TIMEOUT_SECONDS = 30
 
     String host

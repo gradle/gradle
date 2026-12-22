@@ -19,14 +19,14 @@ import org.gradle.api.Action
 import org.gradle.api.internal.artifacts.BaseRepositoryFactory
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.util.internal.ConfigureUtil
 
 
 import static org.gradle.test.fixtures.plugin.PluginBuilder.PLUGIN_MARKER_SUFFIX
 
-class MavenHttpPluginRepository extends MavenHttpRepository implements HttpPluginRepository, JUnit4CompatibleFixture {
+class MavenHttpPluginRepository extends MavenHttpRepository implements HttpPluginRepository, LifecycleFixture {
     public static final String PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY = BaseRepositoryFactory.PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY
 
     static MavenHttpPluginRepository asGradlePluginPortal(GradleExecuter executer, MavenFileRepository backingRepository) {

@@ -18,7 +18,7 @@ package org.gradle.test.fixtures.server
 
 import org.gradle.test.fixtures.ResettableExpectations
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.jspecify.annotations.Nullable
 import org.slf4j.Logger
 
@@ -29,7 +29,7 @@ import org.slf4j.Logger
  * - but handlers, as well as failures, need to be thread-safe
  *
  */
-abstract class ServerWithExpectations implements JUnit4CompatibleFixture, ResettableExpectations {
+abstract class ServerWithExpectations implements LifecycleFixture, ResettableExpectations {
 
     protected Throwable failure
 

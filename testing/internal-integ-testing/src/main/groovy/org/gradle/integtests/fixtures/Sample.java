@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.dsl.GradleDsl;
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
  * {@link org.gradle.integtests.fixtures.UsesSample} annotation on the test method to determine which sample the
  * test requires. If not found, uses the default sample provided in the constructor.
  */
-public class Sample implements JUnit4CompatibleFixture {
+public class Sample implements LifecycleFixture {
     private final Logger logger = LoggerFactory.getLogger(Sample.class);
     private final String defaultSampleName;
     private final String testSampleDirName;

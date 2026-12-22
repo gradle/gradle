@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runs fixtures around a test like nested JUnit 4 rules: the first fixture is the outermost.
+ * Runs fixtures nested around a test: the first fixture is the outermost.
  */
 final class FixtureRunner {
     interface Body {

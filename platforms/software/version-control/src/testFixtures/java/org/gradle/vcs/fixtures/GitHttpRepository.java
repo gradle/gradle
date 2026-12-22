@@ -25,7 +25,7 @@ import org.gradle.api.Action;
 import org.gradle.internal.ErroringAction;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.gradle.test.fixtures.server.http.BlockingHttpServer;
 
 import java.io.ByteArrayOutputStream;
@@ -35,7 +35,7 @@ import java.net.URI;
 import java.util.zip.GZIPInputStream;
 import org.jspecify.annotations.Nullable;
 
-public class GitHttpRepository implements JUnit4CompatibleFixture, GitRepository {
+public class GitHttpRepository implements LifecycleFixture, GitRepository {
     private final BlockingHttpServer server;
     private final GitFileRepository backingRepo;
 
