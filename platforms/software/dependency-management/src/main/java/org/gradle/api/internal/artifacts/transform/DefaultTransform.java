@@ -385,7 +385,7 @@ public class DefaultTransform implements Transform {
                             .id(problem.getGradleGroup().getPluginValidation().problemId("Artifact transform should not declare output")) // TODO (donat) missing test coverage
                             .contextualLabel("declares an output")
                             .documentedAt(userManual("validation_problems", ARTIFACT_TRANSFORM_SHOULD_NOT_DECLARE_OUTPUT.toLowerCase(Locale.ROOT)))
-                            .details("is annotated with an output annotation")
+                            .details("Is annotated with an output annotation")
                             .solution("Remove the output property and use the TransformOutputs parameter from transform(TransformOutputs) instead")
                     );
                 }
