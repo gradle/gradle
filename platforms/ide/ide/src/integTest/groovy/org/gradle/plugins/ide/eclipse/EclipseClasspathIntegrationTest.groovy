@@ -18,7 +18,6 @@ package org.gradle.plugins.ide.eclipse
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.TestResources
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.junit.Rule
 import org.junit.Test
@@ -157,7 +156,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         libraries[3].assertHasJar(anotherJar)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     @Test
     void includesTransitiveRepoFileDependencies() {
         //given
@@ -165,39 +163,34 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         def someOtherArtifactJar = mavenRepo.module('someGroup', 'someOtherArtifact', '1.0').publish().artifactFile
 
         //when
-        createDirs("a", "b", "c")
-        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask """
-            include 'a', 'b', 'c'""", """
-            subprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        def javaEclipseProject = """
+            apply plugin: 'java'
+            apply plugin: 'eclipse'
 
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
-
-            configure(project(":a")){
-                dependencies {
-                    implementation 'someGroup:someOtherArtifact:1.0'
-
-                    implementation project(':b')
-                }
-            }
-
-            configure(project(":b")){
-                dependencies {
-                    implementation project(':c')
-                }
-            }
-
-            configure(project(":c")){
-                dependencies {
-                    implementation 'someGroup:someArtifact:1.0'
-                }
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
         """
+        buildFile "a/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation 'someGroup:someOtherArtifact:1.0'
+
+                implementation project(':b')
+            }
+        """
+        buildFile "b/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation project(':c')
+            }
+        """
+        buildFile "c/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation 'someGroup:someArtifact:1.0'
+            }
+        """
+        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
+        runEclipseTask """
+            include 'a', 'b', 'c'""", ""
 
         def libs = classpath("a").libs
         assert classpath("a").projects.collect { it.name } == ["b", "c"]
@@ -206,7 +199,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         libs[1].assertHasJar(someArtifactJar)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void includesTransitiveImplementationDependencies() {
         //given
@@ -214,41 +206,36 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         def someOtherArtifactJar = mavenRepo.module('someGroup', 'someOtherArtifact', '1.0').publish().artifactFile
 
         //when
-        createDirs("a", "b", "c")
-        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask """
-            include 'a', 'b', 'c'""", """
-            subprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        def javaEclipseProject = """
+            apply plugin: 'java'
+            apply plugin: 'eclipse'
 
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
-
-            configure(project(":a")){
-                dependencies {
-                    implementation 'someGroup:someOtherArtifact:1.0'
-
-                    implementation project(':b')
-                }
-            }
-
-            configure(project(":b")){
-                apply plugin: 'java-library'
-                dependencies {
-                    api project(':c')
-                }
-            }
-
-            configure(project(":c")){
-                apply plugin: 'java-library'
-                dependencies {
-                    implementation 'someGroup:someArtifact:1.0'
-                }
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
         """
+        buildFile "a/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation 'someGroup:someOtherArtifact:1.0'
+
+                implementation project(':b')
+            }
+        """
+        buildFile "b/build.gradle", javaEclipseProject + """
+            apply plugin: 'java-library'
+            dependencies {
+                api project(':c')
+            }
+        """
+        buildFile "c/build.gradle", javaEclipseProject + """
+            apply plugin: 'java-library'
+            dependencies {
+                implementation 'someGroup:someArtifact:1.0'
+            }
+        """
+        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
+        runEclipseTask """
+            include 'a', 'b', 'c'""", ""
 
         def libs = classpath("a").libs
         assert classpath("a").projects.collect { it.name } == ["b", "c"]
@@ -257,78 +244,68 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         libs[1].assertHasJar(someArtifactJar)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     @Test
     void transitiveProjectDependenciesMappedAsDirectDependencies() {
         given:
-        createDirs("a", "b", "c")
-        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask """
-            include 'a', 'b', 'c'""", """
-            subprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        def javaEclipseProject = """
+            apply plugin: 'java'
+            apply plugin: 'eclipse'
 
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
-
-            configure(project(":a")){
-                dependencies {
-                    implementation project(':b')
-                }
-            }
-
-            configure(project(":b")){
-                dependencies {
-                    implementation project(':c')
-                }
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
         """
+        buildFile "a/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation project(':b')
+            }
+        """
+        buildFile "b/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation project(':c')
+            }
+        """
+        buildFile "c/build.gradle", javaEclipseProject
+        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
+        runEclipseTask """
+            include 'a', 'b', 'c'""", ""
 
         then:
         def eclipseClasspath = classpath("a")
         assert eclipseClasspath.projects.collect { it.name } == ['b', 'c']
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void transitiveFileDependenciesMappedAsDirectDependencies() {
-        createDirs("a", "b", "c")
-        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask """
-            include 'a', 'b', 'c'""", """
-            subprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        def javaEclipseProject = """
+            apply plugin: 'java'
+            apply plugin: 'eclipse'
 
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
-
-            configure(project(":a")){
-                dependencies {
-                    implementation files("bar.jar")
-                    implementation project(':b')
-                }
-            }
-
-            configure(project(":b")){
-                dependencies {
-                    implementation project(':c')
-                    implementation files("baz.jar")
-
-                }
-            }
-
-            configure(project(":c")){
-                dependencies {
-                    implementation files("foo.jar")
-                }
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
         """
+        buildFile "a/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation files("bar.jar")
+                implementation project(':b')
+            }
+        """
+        buildFile "b/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation project(':c')
+                implementation files("baz.jar")
+
+            }
+        """
+        buildFile "c/build.gradle", javaEclipseProject + """
+            dependencies {
+                implementation files("foo.jar")
+            }
+        """
+        expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
+        runEclipseTask """
+            include 'a', 'b', 'c'""", ""
 
         def eclipseClasspath = classpath("a")
         assert eclipseClasspath.projects.collect { it.name } == ['b', 'c']
@@ -337,44 +314,37 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         eclipseClasspath.libs[2].assertHasJar(file("c/foo.jar"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void classpathContainsConflictResolvedDependencies() {
         def someLib1Jar = mavenRepo.module('someGroup', 'someLib', '1.0').publish().artifactFile
         def someLib2Jar = mavenRepo.module('someGroup', 'someLib', '2.0').publish().artifactFile
 
         def settingsFile = file("settings.gradle")
-        createDirs("a", "b")
         settingsFile << """ include 'a', 'b'"""
-        def buildFile = file("build.gradle")
-        buildFile << """
-            subprojects {
-                apply plugin: 'java-library'
-                apply plugin: 'eclipse'
+        def javaLibraryEclipseProject = """
+            apply plugin: 'java-library'
+            apply plugin: 'eclipse'
 
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
-
-            configure(project(":a")){
-                dependencies {
-                    implementation ('someGroup:someLib') {
-                        if (project.hasProperty("strictDeps")) {
-                            version {
-                                strictly '1.0'
-                            }
+        """
+        buildFile "a/build.gradle", javaLibraryEclipseProject + """
+            dependencies {
+                implementation ('someGroup:someLib') {
+                    if (project.hasProperty("strictDeps")) {
+                        version {
+                            strictly '1.0'
                         }
                     }
-
-                    implementation project(':b')
                 }
+
+                implementation project(':b')
             }
-
-            configure(project(":b")){
-                dependencies {
-                    api 'someGroup:someLib:2.0'
-                }
+        """
+        buildFile "b/build.gradle", javaLibraryEclipseProject + """
+            dependencies {
+                api 'someGroup:someLib:2.0'
             }
         """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -571,19 +541,19 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         libraries[1].assertHasJar(file("bar.txt"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void handlesPlusMinusConfigurationsForProjectDeps() {
         //when
         createDirs("foo", "bar", "unwanted")
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'foo', 'bar', 'unwanted'",
-            """
-            allprojects {
-              apply plugin: 'java'
-              apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'foo', 'bar', 'unwanted'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
             }
-            
+            """,
+            """
             configurations {
               someConfig
               someOtherConfig
@@ -952,28 +922,23 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
     }
 
     @Issue("GRADLE-1502")
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void createsLinkedResourcesForSourceDirectoriesWhichAreNotUnderTheProjectDirectory() {
         file('someGroovySrc').mkdirs()
 
-        def settingsFile = file('settings.gradle')
-        createDirs("api")
-        settingsFile << "include 'api'"
-
-        def buildFile = file('build.gradle')
-        buildFile << """
-            allprojects {
-              apply plugin: 'java'
-              apply plugin: 'eclipse'
-              apply plugin: 'groovy'
+        settingsFile """
+            include 'api'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
+                project.apply plugin: 'groovy'
             }
+        """
 
-            project(':api') {
-                sourceSets {
-                    main {
-                        groovy.srcDirs = ['../someGroovySrc']
-                    }
+        buildFile "api/build.gradle", """
+            sourceSets {
+                main {
+                    groovy.srcDirs = ['../someGroovySrc']
                 }
             }
         """
@@ -1032,7 +997,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         result.assertTasksScheduled(':generateForMain', ':generateForTest', ':eclipseClasspath', ':eclipseJdt', ':eclipseProject', ':eclipse')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void doesNotBreakWhenSomeDependenciesCannotBeResolved() {
         //given
@@ -1040,16 +1004,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         def localJar = file('someDependency.jar').createFile()
 
         createDirs("someApiProject")
-        file("settings.gradle") << "include 'someApiProject'\n"
+        settingsFile """
+            include 'someApiProject'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
+            }
+        """
 
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
-            }
-
             repositories {
                 maven { url = "${mavenRepo.uri}" }
             }
@@ -1151,7 +1116,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         classpath.assertHasLibs('compileOnly-1.0.jar', 'testCompileOnly-1.0.jar')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void compileOnlyDependenciesAreNotExported() {
         // given
@@ -1159,31 +1123,29 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'compile', '1.0').publish()
 
         // when
-        createDirs("a", "b")
+        buildFile "a/build.gradle", """
+            dependencies {
+                compileOnly 'org.gradle.test:compileOnly:1.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
+                implementation 'org.gradle.test:compile:1.0'
+            }
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'a', 'b'", """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'a', 'b'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
 
-                repositories {
+                project.repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(':a') {
-                dependencies {
-                    compileOnly 'org.gradle.test:compileOnly:1.0'
-                }
-            }
-
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                    implementation 'org.gradle.test:compile:1.0'
-                }
-            }
-        """
+        """, ""
 
         // then
         def classpathA = classpath('a')
@@ -1195,7 +1157,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         classpathB.assertHasLibs('compile-1.0.jar')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void "test compile only dependencies mapped to classpath and not exported"() {
         // given
@@ -1203,31 +1164,29 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'compile', '1.0').publish()
 
         // when
-        createDirs("a", "b")
+        buildFile "a/build.gradle", """
+            dependencies {
+                testCompileOnly 'org.gradle.test:compileOnly:1.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
+                implementation 'org.gradle.test:compile:1.0'
+            }
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'a', 'b'", """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'a', 'b'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
 
-                repositories {
+                project.repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(':a') {
-                dependencies {
-                    testCompileOnly 'org.gradle.test:compileOnly:1.0'
-                }
-            }
-
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                    implementation 'org.gradle.test:compile:1.0'
-                }
-            }
-        """.stripIndent()
+        """, ""
 
         // then
         def classpathA = classpath('a')
@@ -1244,7 +1203,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
      * put duplicate dependencies on the classpath. The order will always be arbitrary and break one
      * use case or another.
      */
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void "conflicting versions of the same library for compile and compile-only mapped to classpath"() {
         // given
@@ -1252,31 +1210,29 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        createDirs("a", "b")
+        buildFile "a/build.gradle", """
+            dependencies {
+                implementation 'org.gradle.test:conflictingDependency:1.0'
+                compileOnly 'org.gradle.test:conflictingDependency:2.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
+            }
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'a', 'b'", """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'a', 'b'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
 
-                repositories {
+                project.repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(':a') {
-                dependencies {
-                    implementation 'org.gradle.test:conflictingDependency:1.0'
-                    compileOnly 'org.gradle.test:conflictingDependency:2.0'
-                }
-            }
-
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                }
-            }
-        """.stripIndent()
+        """, ""
 
         // then
         def classpathA = classpath('a')
@@ -1293,7 +1249,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
      * put duplicate dependencies on the classpath. The order will always be arbitrary and break one
      * use case or another.
      */
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void "conflicting versions of the same library for runtime and compile-only mapped to classpath"() {
         // given
@@ -1301,31 +1256,29 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        createDirs("a", "b")
+        buildFile "a/build.gradle", """
+            dependencies {
+                runtimeOnly 'org.gradle.test:conflictingDependency:1.0'
+                compileOnly 'org.gradle.test:conflictingDependency:2.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
+            }
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'a', 'b'", """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'a', 'b'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
 
-                repositories {
+                project.repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(':a') {
-                dependencies {
-                    runtimeOnly 'org.gradle.test:conflictingDependency:1.0'
-                    compileOnly 'org.gradle.test:conflictingDependency:2.0'
-                }
-            }
-
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                }
-            }
-        """.stripIndent()
+        """, ""
 
         // then
         def classpathA = classpath('a')
@@ -1342,7 +1295,6 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
      * put duplicate dependencies on the classpath. The order will always be arbitrary and break one
      * use case or another.
      */
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void "conflicting versions of the same library for test-compile and testcompile-only mapped to classpath"() {
         // given
@@ -1350,31 +1302,29 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        createDirs("a", "b")
+        buildFile "a/build.gradle", """
+            dependencies {
+                testImplementation 'org.gradle.test:conflictingDependency:1.0'
+                testCompileOnly 'org.gradle.test:conflictingDependency:2.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
+            }
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        runEclipseTask "include 'a', 'b'", """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        runEclipseTask """
+            include 'a', 'b'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
 
-                repositories {
+                project.repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(':a') {
-                dependencies {
-                    testImplementation 'org.gradle.test:conflictingDependency:1.0'
-                    testCompileOnly 'org.gradle.test:conflictingDependency:2.0'
-                }
-            }
-
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                }
-            }
-        """.stripIndent()
+        """, ""
 
         // then
         def classpathA = classpath('a')

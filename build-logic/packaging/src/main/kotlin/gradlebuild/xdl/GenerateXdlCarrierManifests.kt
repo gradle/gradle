@@ -16,9 +16,11 @@
 
 package gradlebuild.xdl
 
+import gradlebuild.basics.PublicApi
 import gradlebuild.basics.util.ReproduciblePropertiesWriter
 import gradlebuild.packaging.NO_KOTLIN_DSL_EXTENSIONS_MARKER
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -32,6 +34,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.util.Properties
+import javax.lang.model.SourceVersion
 
 /**
  * Writes the manifest resources for every plugin carrier in the module. A plugin carrier is an
@@ -58,7 +61,9 @@ import java.util.Properties
  * (`xdl.gradleplugin.internal.PluginRegistrationReader` / `CarrierNaming`): the `implementationClass`
  * symbol declared in the `plugin { }` block if present, else the deterministically-named generated
  * carrier. The two must stay identical so the `java-gradle-plugin` path (external authors) and this
- * distribution path can never disagree on a carrier's entry point.
+ * distribution path can never disagree on a carrier's entry point. [carrierFqn] re-implements
+ * `CarrierNaming`'s rule, since build-logic cannot depend on `:xdl-plugins`; the
+ * `DeclarativePluginsDistributionIntegrationTest` pins the FQN end-to-end so the two cannot drift.
  */
 @DisableCachingByDefault(because = "Not worth caching")
 abstract class GenerateXdlCarrierManifests : DefaultTask() {
@@ -92,6 +97,19 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
         carriers.forEach { (carrier, text) ->
             val pluginId = carrier.name.removeSuffix(".xdl")
 
+            // The carrier is always generated at its derived package, whatever the descriptor's
+            // implementationClass. A built-in plugin ships in the distribution, so a carrier in a public Gradle API
+            // package would surface in the public-API javadoc and be checked as public API — which it is not. Fail
+            // the build of the ecosystem so its author picks an id whose carrier package is not public API.
+            val carrierPackage = carrierFqn(pluginId).substringBeforeLast('.')
+            if (PublicApi.isPublicApiPackage(carrierPackage)) {
+                throw GradleException(
+                    "The built-in plugin id '$pluginId' derives a carrier in package '$carrierPackage', which is a " +
+                        "public Gradle API package. Pick an id whose carrier package is not public API — e.g. not " +
+                        "under org.gradle.api.*, org.gradle.jvm.*, org.gradle.plugins.*, etc."
+                )
+            }
+
             val implementationClass = IMPLEMENTATION_CLASS.find(text)?.groupValues?.get(1) ?: carrierFqn(pluginId)
             val descriptor = Properties().apply {
                 setProperty("implementation-class", implementationClass)
@@ -108,21 +126,36 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
         }
     }
 
-    private companion object {
+    internal companion object {
         val PLUGIN_BLOCK = Regex("""(?m)^\s*plugin\s*\{""")
 
         /** A `plugin { implementationClass :some.Fqn }` override; the value is an XDL symbol (`:Fqn`). */
         val IMPLEMENTATION_CLASS = Regex("""(?m)^\s*implementationClass\s+:\s*([\w.]+)""")
 
         /**
-         * The generated carrier FQN for a plugin id, mirroring `xdl.gradleplugin.internal.CarrierNaming`:
-         * the id PascalCased over `.`/`-`/`_` separators + `Plugin`, in package `xdl.generated.plugins`.
+         * The generated carrier FQN for a plugin id, re-implementing `xdl.gradleplugin.internal.CarrierNaming`: a
+         * package of the id's `.`-segments each escaped to a legal Java identifier plus an `xdl` marker, and a class
+         * named after the id's last segment. So `org.gradle.declarative-plugins` gives
+         * `org.gradle.declarative$h$plugins.xdl.DeclarativePluginsPlugin`. Build-logic cannot depend on `:xdl-plugins`,
+         * so this copy must stay in step with `CarrierNaming` (the distribution integ test pins it).
          */
         fun carrierFqn(pluginId: String): String {
-            val simpleName = pluginId.split('.', '-', '_')
-                .filter { it.isNotEmpty() }
-                .joinToString("") { segment -> segment.replaceFirstChar { it.uppercaseChar() } } + "Plugin"
-            return "xdl.generated.plugins.$simpleName"
+            val pkg = pluginId.split('.').filter { it.isNotEmpty() }
+                .joinToString(separator = ".", postfix = ".xdl") { escapeSegment(it) }
+            val pascal = pluginId.substringAfterLast('.').split('-', '_').filter { it.isNotEmpty() }
+                .joinToString("") { it.replaceFirstChar(Char::uppercaseChar) }
+            val simpleName = (pascal + "Plugin").let { if (it.first().isDigit()) "_$it" else it }
+            return "$pkg.$simpleName"
+        }
+
+        /** A plugin-id segment escaped to a legal Java package identifier; see `CarrierNaming.escapeSegment`. */
+        private fun escapeSegment(segment: String): String {
+            val prefix = when {
+                SourceVersion.isKeyword(segment, SourceVersion.RELEASE_17) -> "\$k\$"
+                segment.firstOrNull()?.isDigit() == true -> "\$n\$"
+                else -> ""
+            }
+            return prefix + segment.replace("-", "\$h\$")
         }
     }
 }

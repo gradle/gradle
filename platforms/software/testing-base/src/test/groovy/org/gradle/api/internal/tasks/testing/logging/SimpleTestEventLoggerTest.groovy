@@ -27,6 +27,7 @@ import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestDescriptorInternal
 import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.internal.tasks.testing.results.DefaultTestResult
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector
 import org.gradle.api.tasks.testing.TestOutputEvent
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.internal.logging.text.StyledTextOutputFactory
@@ -50,7 +51,7 @@ class SimpleTestEventLoggerTest extends Specification {
         def logger = new SimpleTestEventLogger(textOutputFactory)
 
         def descriptor = new DefaultTestDescriptor(0, "Class", "method", "Class", "method()")
-        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new AssertionFailureDetails("message", "Exception", "stack", null, null), [])], null)
+        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new AssertionFailureDetails("message", "Exception", "stack", null, null), [], TestRetrySelector.notRetryable())], null)
         def complete = new TestCompleteEvent(0, TestResult.ResultType.FAILURE)
 
         when:
@@ -70,7 +71,7 @@ method() {failure}FAILED{normal}
         def logger = new SimpleTestEventLogger(textOutputFactory)
 
         def descriptor = new DefaultTestDescriptor(0, "Class", "method", "Class", "method()")
-        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new DefaultTestFailureDetails("message", "TestFrameworkException", "stack"), [])], null)
+        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new DefaultTestFailureDetails("message", "TestFrameworkException", "stack"), [], TestRetrySelector.notRetryable())], null)
         def complete = new TestCompleteEvent(0, TestResult.ResultType.FAILURE)
 
         when:
@@ -89,7 +90,7 @@ method() {failure}FAILED{normal}
         def logger = new SimpleTestEventLogger(textOutputFactory)
 
         def descriptor = new DefaultTestDescriptor(0, "Class", "method", "Class", "method()")
-        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new FileComparisonFailureDetails("message", "TestFrameworkException", "stack", "expected", "actual", new byte[0], new byte[0]), [])], null)
+        def result = new DefaultTestResult(TestResult.ResultType.FAILURE, 0, 0, 0, 0, 0, [new DefaultTestFailure(null, new FileComparisonFailureDetails("message", "TestFrameworkException", "stack", "expected", "actual", new byte[0], new byte[0]), [], TestRetrySelector.notRetryable())], null)
         def complete = new TestCompleteEvent(0, TestResult.ResultType.FAILURE)
 
         when:

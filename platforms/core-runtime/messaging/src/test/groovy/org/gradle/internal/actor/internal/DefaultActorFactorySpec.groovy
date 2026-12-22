@@ -20,6 +20,7 @@ import org.gradle.internal.concurrent.ThreadSafe
 import org.gradle.internal.dispatch.DispatchException
 import org.gradle.internal.dispatch.MethodInvocation
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 
 class DefaultActorFactorySpec extends ConcurrentSpec {
     private final TargetObject target = Mock()
@@ -118,11 +119,13 @@ class DefaultActorFactorySpec extends ConcurrentSpec {
     }
 
     def blockingActorDispatchesMethodInvocationFromOneThreadAtATime() {
+        def gate = new ContentionGate()
         def target = {param ->
             if (param == 'param') {
                 instant.param1Start
-                thread.block()
-                instant.param1End
+                gate.hold {
+                    instant.param1End
+                }
             } else if (param == 'param2') {
                 instant.param2Start
             }
@@ -132,12 +135,15 @@ class DefaultActorFactorySpec extends ConcurrentSpec {
         def proxy = actor.getProxy(TargetObject)
 
         when:
-        start {
-            proxy.doStuff('param')
-        }
         async {
-            thread.blockUntil.param1Start
-            proxy.doStuff('param2')
+            start {
+                proxy.doStuff('param')
+            }
+            start {
+                thread.blockUntil.param1Start
+                proxy.doStuff('param2')
+            }
+            gate.awaitContention()
         }
 
         then:

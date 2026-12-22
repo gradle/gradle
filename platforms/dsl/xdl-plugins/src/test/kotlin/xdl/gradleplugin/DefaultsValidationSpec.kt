@@ -53,6 +53,15 @@ class DefaultsValidationSpec : FunSpec({
         validate("plugin {\n  defaults [\n    Logging { level \"info\" }\n  ]\n}\n")
     }
 
+    test("a descriptor whose id is outside the plugin-id grammar is refused, located in the .xdl") {
+        // The id comes from the descriptor's file name, here `a${'$'}b`, which holds a `$`.
+        val ex = shouldThrow<CodegenException> {
+            Codegen.generate(listOf(pluginSchema), imports, mapOf("a\$b.xdl" to "plugin {\n}\n"))
+        }
+        ex.message!! shouldContain "a\$b.xdl"
+        ex.message!! shouldContain "plugin id 'a\$b'"
+    }
+
     test("a plugin default targeting an unknown trait fails codegen, located in the .xdl") {
         val ex = shouldThrow<CodegenException> {
             validate("plugin {\n  defaults [\n    LoggingX { level \"info\" }\n  ]\n}\n")
@@ -77,12 +86,12 @@ class DefaultsValidationSpec : FunSpec({
         ex.message!! shouldContain "pluginX"
     }
 
-    test("a schema in the carrier package is refused, located at the declaration it would lose") {
-        // `MyPlugin` has the name of the carrier of `my`; see `checkCarrierPathsAreFree` in `Codegen.kt`.
+    test("a schema at a carrier's path is refused, located at the declaration it would lose") {
+        // `MyPlugin` in `my.xdl` has the path of the carrier of `my`; see `checkCarrierPathsAreFree`.
         val clashing = NamedSchema(
             "clash.xdls",
             """
-            package xdl.generated.plugins
+            package my.xdl
 
             record MyPlugin {
               n: Int
@@ -94,16 +103,15 @@ class DefaultsValidationSpec : FunSpec({
         }
         ex.message!! shouldBe
             "clash.xdls:3:8:the facade for 'MyPlugin' would be written to " +
-            "'xdl/generated/plugins/MyPlugin.java', where a generated plugin carrier already is; " +
-            "package 'xdl.generated.plugins' is reserved for the carriers codegen generates from " +
-            "each '<plugin-id>.xdl' descriptor — declare 'MyPlugin' in another package"
+            "'my/xdl/MyPlugin.java', where codegen generates a plugin carrier from a " +
+            "'<plugin-id>.xdl' descriptor — declare 'MyPlugin' in another package"
     }
 
-    test("a schema in the carrier package whose name no carrier takes still generates") {
+    test("a schema in a carrier's package whose name no carrier takes still generates") {
         val sibling = NamedSchema(
             "sibling.xdls",
             """
-            package xdl.generated.plugins
+            package my.xdl
 
             record Untouched {
               n: Int
@@ -111,7 +119,7 @@ class DefaultsValidationSpec : FunSpec({
             """.trimIndent(),
         )
         val output = Codegen.generate(listOf(sibling), imports, mapOf("my.xdl" to "plugin {\n}\n"))
-        output.javaFiles.keys shouldContain "xdl/generated/plugins/Untouched.java"
-        output.javaFiles.keys shouldContain "xdl/generated/plugins/MyPlugin.java"
+        output.javaFiles.keys shouldContain "my/xdl/Untouched.java"
+        output.javaFiles.keys shouldContain "my/xdl/MyPlugin.java"
     }
 })

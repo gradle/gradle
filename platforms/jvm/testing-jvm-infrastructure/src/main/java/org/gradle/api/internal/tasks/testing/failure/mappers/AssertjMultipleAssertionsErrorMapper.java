@@ -16,8 +16,10 @@
 
 package org.gradle.api.internal.tasks.testing.failure.mappers;
 
+import org.gradle.api.internal.tasks.testing.DefaultTestFailure;
 import org.gradle.api.internal.tasks.testing.failure.TestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.ThrowableToTestFailureMapper;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 
 import java.util.ArrayList;
@@ -39,8 +41,8 @@ public class AssertjMultipleAssertionsErrorMapper extends TestFailureMapper {
     }
 
     @Override
-    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper) throws Exception {
-        return TestFailure.fromTestAssertionFailure(throwable, null, null, mapInnerFailures(throwable, rootMapper));
+    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper, TestRetrySelector retrySelector) throws Exception {
+        return DefaultTestFailure.fromTestAssertionFailure(throwable, null, null, mapInnerFailures(throwable, rootMapper), retrySelector);
     }
 
     @SuppressWarnings("unchecked")

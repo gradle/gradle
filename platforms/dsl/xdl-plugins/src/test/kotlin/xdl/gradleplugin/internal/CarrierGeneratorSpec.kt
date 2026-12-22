@@ -53,10 +53,10 @@ class CarrierGeneratorSpec : FunSpec({
         """.trimIndent()
         val c = carrier("com.example.foo", src, dependsOn = listOf("com.example.base"))
 
-        c.path shouldBe "xdl/generated/plugins/ComExampleFooPlugin.java"
-        c.source shouldContain "package xdl.generated.plugins;"
+        c.path shouldBe "com/example/foo/xdl/FooPlugin.java"
+        c.source shouldContain "package com.example.foo.xdl;"
         c.source shouldContain
-            "public class ComExampleFooPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings>"
+            "public class FooPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings>"
         c.source shouldContain "pluginId = \"com.example.foo\""
         // The `defaults` member starts with the slot, and not with the `reactions` line before it.
         c.source shouldContain "defaults = \"defaults ["

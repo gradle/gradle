@@ -64,7 +64,7 @@ import xdl.gradleplugin.internal.PluginRegistrationsSource
  * registrations, and not the descriptor files, are an input of the cache.
  *
  * The `implementationClass` of a plugin is the descriptor's, else the carrier class that `xdlCodegen` generates for
- * the descriptor, such as `xdl.generated.plugins.ComExampleFooPlugin` for `com.example.foo`. A class that the
+ * the descriptor, such as `com.example.foo.xdl.FooPlugin` for `com.example.foo`. A class that the
  * descriptor names must apply that carrier, since a build reads the reactions, the defaults and the presets of a plugin
  * from its applied carrier. A descriptor that does not parse registers nothing, and `xdlCodegen` reports its error.
  */

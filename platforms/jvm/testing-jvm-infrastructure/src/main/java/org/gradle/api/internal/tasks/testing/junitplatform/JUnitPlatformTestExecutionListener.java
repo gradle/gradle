@@ -27,6 +27,9 @@ import org.gradle.api.internal.tasks.testing.DefaultTestSuiteDescriptor;
 import org.gradle.api.internal.tasks.testing.TestCompleteEvent;
 import org.gradle.api.internal.tasks.testing.TestDescriptorInternal;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.api.internal.tasks.testing.TestStartEvent;
 import org.gradle.api.internal.tasks.testing.failure.DefaultThrowableToTestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.TestFailureMapper;
@@ -72,11 +75,13 @@ import org.junit.platform.launcher.TestPlan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -163,7 +168,10 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     @Nullable
     private volatile TestPlan currentTestPlan;
 
-    public JUnitPlatformTestExecutionListener(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator, Collection<Path> testDefinitionDirs) {
+    private final TestRetrySelectorResolver retrySelectorResolver;
+
+    public JUnitPlatformTestExecutionListener(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator, Collection<Path> testDefinitionDirs, TestRetrySelectorResolver retrySelectorResolver) {
+        this.retrySelectorResolver = retrySelectorResolver;
         this.resultProcessor = resultProcessor;
         this.clock = clock;
         this.idGenerator = idGenerator;
@@ -303,7 +311,8 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
                 // JUnitTestExecutor.accept emits the analogous JUnit 4 failure.
                 TestDescriptorInternal syntheticTestDescriptor = createSyntheticTestDescriptorForContainer(testIdentifier);
                 resultProcessor.started(syntheticTestDescriptor, startEvent(getId(testIdentifier)));
-                resultProcessor.failure(syntheticTestDescriptor.getId(), TestFailure.fromTestFrameworkFailure(failure));
+                TestRetrySelector retrySelector = retrySelectorFor(testIdentifier, syntheticTestDescriptor);
+                resultProcessor.failure(syntheticTestDescriptor.getId(), DefaultTestFailure.fromTestFrameworkFailure(failure, null, retrySelector));
                 resultProcessor.completed(syntheticTestDescriptor.getId(), completeEvent());
             }
         }
@@ -313,9 +322,53 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
         }
     }
 
+    /**
+     * Tells the test retry how to select the given failed test.
+     */
+    private TestRetrySelector retrySelectorFor(TestIdentifier testIdentifier, TestDescriptorInternal descriptor) {
+        // The classes that the test engine has loaded for the test and for the containers that the test is part of, starting with the outermost.
+        // The outermost class is what a test worker processes when it runs the test.
+        List<Class<?>> testClasses = new ArrayList<>();
+        File file = null;
+        Optional<TestIdentifier> current = Optional.of(testIdentifier);
+        while (current.isPresent()) {
+            Optional<ClassSource> classSource = getClassSource(current.get());
+            if (classSource.isPresent()) {
+                try {
+                    Class<?> testClass = classSource.get().getJavaClass();
+                    if (!testClasses.contains(testClass)) {
+                        testClasses.add(0, testClass);
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    // The test engine names a class that cannot be loaded, so the class is only known by its name
+                }
+            }
+            if (file == null) {
+                file = getFileSource(current.get()).map(FileSource::getFile).orElse(null);
+            }
+            current = getParent(current.get());
+        }
+
+        if (!testIdentifier.isTest()) {
+            // The tests of the container may not have run, so all of them run again
+            return retrySelectorResolver.selectClass(descriptor.getClassName(), testClasses);
+        }
+        if (testClasses.isEmpty() && file != null) {
+            // A test worker processes a directory of test definitions as a whole, and a test filter cannot select a part of a file.
+            // So all tests of the file run again.
+            Optional<String> fileName = TestSelectionMatcher.nameForFile(file, testDefinitionDirs);
+            if (fileName.isPresent()) {
+                return retrySelectorResolver.selectFile(descriptor.getClassName(), fileName.get());
+            }
+        }
+        return retrySelectorResolver.selectTestByUniqueId(testIdentifier.getUniqueId(), descriptor.getClassName(), descriptor.getName(), testClasses);
+    }
+
     private void reportTestFailure(TestIdentifier testIdentifier, Throwable failure) {
-        TestFailure testFailure = FAILURE_MAPPER.createFailure(failure, testIdentifier.isTest());
-        resultProcessor.failure(getId(testIdentifier), testFailure);
+        Object testId = getId(testIdentifier);
+        TestDescriptorInternal descriptor = Objects.requireNonNull(getDescriptor(testIdentifier.getUniqueId()));
+        TestRetrySelector retrySelector = retrySelectorFor(testIdentifier, descriptor);
+        resultProcessor.failure(testId, FAILURE_MAPPER.createFailure(failure, testIdentifier.isTest(), retrySelector));
     }
 
     private void reportStartedUnlessAlreadyStarted(TestIdentifier testIdentifier) {
