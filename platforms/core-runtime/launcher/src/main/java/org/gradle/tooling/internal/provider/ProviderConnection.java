@@ -277,7 +277,7 @@ public class ProviderConnection {
             BuildActionExecutor<ConnectionOperationParameters, ClientBuildRequestContext> executor = createExecutor(providerParameters, parameters);
             boolean interactiveConsole = providerParameters.getStandardInput() != null;
             ClientBuildRequestContext context = new ClientBuildRequestContext(new GradleLauncherMetaData(), providerParameters.getStartTime(), interactiveConsole, cancellationToken, buildEventConsumer);
-            BuildActionResult result = executor.execute(action, new ConnectionOperationParameters(parameters.daemonParams, parameters.tapiSystemProperties, providerParameters, parameters.clientDeprecationLogger), context);
+            BuildActionResult result = executor.execute(action, new ConnectionOperationParameters(parameters.daemonParams, parameters.tapiSystemProperties, providerParameters), context);
             throwFailure(result);
             return payloadSerializer.deserialize(result.getResult());
         } finally {
@@ -337,7 +337,7 @@ public class ProviderConnection {
             stoppable.add(requestSpecificLogging);
             executor = clientServices.get(DaemonClient.class);
         }
-        return new LoggingBridgingBuildActionExecuter(new DaemonBuildActionExecuter(executor), loggingManager, outputEventListener, stoppable);
+        return new LoggingBridgingBuildActionExecuter(new DaemonBuildActionExecuter(executor, params.clientDeprecationLogger), loggingManager, outputEventListener, stoppable);
     }
 
     private Parameters initParams(ProviderOperationParameters operationParameters) {
