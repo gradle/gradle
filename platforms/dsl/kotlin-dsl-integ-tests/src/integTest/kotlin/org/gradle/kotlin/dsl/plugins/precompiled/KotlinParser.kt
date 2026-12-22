@@ -18,8 +18,7 @@ package org.gradle.kotlin.dsl.plugins.precompiled
 
 import org.jetbrains.kotlin.cli.jvm.compiler.IdeaStandaloneExecutionSetup
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreApplicationEnvironment
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreApplicationEnvironmentMode
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreProjectEnvironment
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreProjectEnvironmentBase
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.com.intellij.psi.PsiManager
 import org.jetbrains.kotlin.com.intellij.testFramework.LightVirtualFile
@@ -43,9 +42,9 @@ object KotlinParser {
         val disposable = Disposer.newDisposable()
         try {
             IdeaStandaloneExecutionSetup.doSetup()
-            val applicationEnvironment = KotlinCoreApplicationEnvironment.create(disposable, KotlinCoreApplicationEnvironmentMode.UnitTest)
+            val applicationEnvironment = KotlinCoreApplicationEnvironment.create(disposable)
             applicationEnvironment.registerParserDefinition(KotlinParserDefinition())
-            val projectEnvironment = KotlinCoreProjectEnvironment(disposable, applicationEnvironment)
+            val projectEnvironment = object : KotlinCoreProjectEnvironmentBase(disposable, applicationEnvironment) {}
             val manager = PsiManager.getInstance(projectEnvironment.project)
             return f(manager)
         } finally {
