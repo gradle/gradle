@@ -57,7 +57,7 @@ import org.gradle.tooling.internal.consumer.DefaultGradleConnector
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
 import org.gradle.wrapper.GradleUserHomeLookup
-import org.junit.AssumptionViolatedException
+import org.opentest4j.TestAbortedException
 import org.spockframework.runtime.extension.IMethodInvocation
 import spock.lang.Retry
 
@@ -212,7 +212,7 @@ abstract class BaseGradleRunnerIntegrationTest extends AbstractIntegrationSpec {
     static String getLowestMajorGradleVersion() {
         def gradleVersion = LOWEST_MAJOR_GRADLE_VERSION
         if (gradleVersion == null) {
-            throw new AssumptionViolatedException("No version of Gradle supports Java ${Jvm.current()}")
+            throw new TestAbortedException("No version of Gradle supports Java ${Jvm.current()}")
         }
         return gradleVersion
     }
