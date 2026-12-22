@@ -31,7 +31,6 @@ val testLibs = versionCatalogs.named("testLibs")
 dependencies {
     "testImplementation"(platform(testLibs.findLibrary("junitBom").get()))
     "testImplementation"(testLibs.findLibrary("spock").get())
-    "testImplementation"(testLibs.findLibrary("spockJUnit4").get())
     "testRuntimeOnly"(testLibs.findLibrary("junitPlatform").get())
 }
 

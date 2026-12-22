@@ -66,7 +66,6 @@ if (project.name != "gradle-kotlin-dsl-accessors" && project.name != "test" /* r
         testFixturesImplementation(platform(project(":distributions-dependencies")))
 
         // add a set of default dependencies for fixture implementation
-        testFixturesImplementation(testLibs.findLibrary("junit").get())
         testFixturesImplementation(libs.findLibrary("groovy").get())
         testFixturesImplementation(testLibs.findLibrary("spock").get())
         testFixturesRuntimeOnly(testLibs.findLibrary("bytebuddy").get())

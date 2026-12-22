@@ -103,7 +103,6 @@ fun Project.addDependenciesAndConfigurations(prefix: String) {
             "${prefix}TestImplementation"(project)
             "${prefix}TestImplementation"(testLibs.findLibrary("junitJupiter").get())
             "${prefix}TestRuntimeOnly"(testLibs.findLibrary("junitPlatform").get())
-            "${prefix}TestRuntimeOnly"(testLibs.findLibrary("junit5Vintage").get())
             "${prefix}TestImplementation"(project(":internal-distribution-testing"))
             "${prefix}TestFullDistributionRuntimeClasspath"(project(":distributions-full"))
             // Add the agent JAR to the test runtime classpath so the InProcessGradleExecuter can find the module and spawn daemons.

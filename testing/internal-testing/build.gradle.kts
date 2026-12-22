@@ -15,7 +15,6 @@ dependencies {
     api(libs.groovy)
     api(testLibs.hamcrest)
     api(libs.jspecify)
-    api(testLibs.junit)
     api(testLibs.junit5JupiterApi)
     api(testLibs.spock)
 
@@ -45,9 +44,6 @@ dependencies {
     testImplementation(testLibs.junitPlatform) {
         because("Tests run specs through the launcher")
     }
-
-    // Javadoc-only: for groovy.test.NotYetImplemented reference in ToBeImplemented
-    javadocReferences(testLibs.groovyTest)
 }
 
 jvmCompile {

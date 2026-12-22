@@ -59,6 +59,9 @@ dependencies {
     testImplementation(testFixtures(projects.platformBase))
     testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.time))
+    testImplementation(testLibs.junit) {
+        because("Tests check how JUnit 4 assumption failures are reported")
+    }
 
     testImplementation(libs.commonsIo)
 

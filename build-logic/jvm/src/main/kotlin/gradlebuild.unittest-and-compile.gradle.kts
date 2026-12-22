@@ -141,17 +141,12 @@ fun addDependencies() {
     val testLibs = project.versionCatalogs.named("testLibs")
 
     dependencies {
-        testCompileOnly(testLibs.findLibrary("junit").get())
-        testRuntimeOnly(testLibs.findLibrary("junit5Vintage").get())
         testImplementation(libs.findLibrary("groovy").get())
         testImplementation(libs.findLibrary("groovyAnt").get())
         testImplementation(libs.findLibrary("groovyJson").get())
-        testImplementation(testLibs.findLibrary("groovyTest").get())
         testImplementation(libs.findLibrary("groovyXml").get())
         testImplementation(testLibs.findLibrary("spock").get())
         testImplementation(testLibs.findLibrary("junitJupiter").get())
-        testImplementation(testLibs.findLibrary("junit5Vintage").get())
-        testImplementation(testLibs.findLibrary("spockJUnit4").get())
         testImplementation(testLibs.findLibrary("mockitoCore").get())
         testImplementation(testLibs.findLibrary("develocityTestAnnotation").get())
         testRuntimeOnly(testLibs.findLibrary("bytebuddy").get())

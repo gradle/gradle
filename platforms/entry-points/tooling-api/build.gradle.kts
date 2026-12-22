@@ -52,10 +52,6 @@ dependencies {
     testFixturesImplementation(libs.commonsIo)
     testFixturesImplementation(libs.slf4jApi)
 
-    testFixturesRuntimeOnly(testLibs.spockJUnit4) {
-        because("Reports JUnit 4 assumptions in cross-version specs as skipped")
-    }
-
     integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.persistentCache)
     integTestImplementation(projects.kotlinDslToolingModels)

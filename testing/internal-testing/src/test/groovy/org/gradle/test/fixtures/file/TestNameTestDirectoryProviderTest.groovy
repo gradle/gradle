@@ -17,7 +17,6 @@
 package org.gradle.test.fixtures.file
 
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.junit.AssumptionViolatedException
 import org.opentest4j.TestAbortedException
 import spock.lang.Specification
 
@@ -63,13 +62,10 @@ class TestNameTestDirectoryProviderTest extends Specification {
         when:
         provider.before(context)
         def dir = provider.testDirectory
-        provider.after(context, abort)
+        provider.after(context, new TestAbortedException())
 
         then:
         !dir.exists()
-
-        where:
-        abort << [new TestAbortedException(), new AssumptionViolatedException("skipped")]
     }
 
     def "keeps the directory when cleanup is suppressed"() {

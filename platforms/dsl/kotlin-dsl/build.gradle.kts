@@ -125,7 +125,7 @@ dependencies {
     testImplementation(testLibs.archunit)
     testImplementation(libs.kotlinxCoroutinesJvm)
     testImplementation(testLibs.awaitility)
-    testImplementation(testLibs.kotlinTestJunit)
+    testImplementation(testLibs.kotlinTestJunit5)
 
     integTestImplementation(projects.buildOption) {
         because("KotlinSettingsScriptIntegrationTest makes uses of FeatureFlag")
@@ -162,7 +162,6 @@ dependencies {
 
     testFixturesImplementation(libs.kotlinCompilerEmbeddable)
 
-    testFixturesImplementation(testLibs.junit)
     testFixturesImplementation(testLibs.mockitoKotlin)
     testFixturesImplementation(testLibs.jacksonKotlin)
     testFixturesImplementation(libs.asm)

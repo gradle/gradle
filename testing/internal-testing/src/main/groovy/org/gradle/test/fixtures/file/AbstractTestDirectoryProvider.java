@@ -22,7 +22,6 @@ import org.gradle.test.fixtures.ConcurrentTestUtil;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
 import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.jspecify.annotations.Nullable;
-import org.junit.internal.AssumptionViolatedException;
 import org.opentest4j.TestAbortedException;
 
 import java.io.IOException;
@@ -89,7 +88,7 @@ public abstract class AbstractTestDirectoryProvider implements LifecycleFixture,
     @Override
     public void after(FixtureContext context, @Nullable Throwable failure) {
         // Keep the directory of a failed test for inspection, but not of a skipped one
-        if (failure == null || failure instanceof TestAbortedException || failure instanceof AssumptionViolatedException) {
+        if (failure == null || failure instanceof TestAbortedException) {
             cleanup(context.getTestClass(), context.getAnnotation(LeaksFileHandles.class), context.getDisplayName());
         }
     }
