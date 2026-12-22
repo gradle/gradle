@@ -26,7 +26,7 @@ import org.gradle.internal.declarativedsl.analysis.getDataType
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class OriginReplacementTest {

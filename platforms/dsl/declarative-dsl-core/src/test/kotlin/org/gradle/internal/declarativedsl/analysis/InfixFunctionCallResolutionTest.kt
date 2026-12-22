@@ -20,8 +20,8 @@ import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.TopLevelFunctionDiscovery
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import kotlin.reflect.KFunction
 
 class InfixFunctionCallResolutionTest {
@@ -29,14 +29,14 @@ class InfixFunctionCallResolutionTest {
     @Test
     fun `resolves a correct infix 'to' function call`() {
         val result = schema.resolve("""myStringPair = "a" to "b"""")
-        Assert.assertEquals("to", (result.assignments.single().rhs as ObjectOrigin.NewObjectFromTopLevelFunction).function.simpleName)
+        Assertions.assertEquals("to", (result.assignments.single().rhs as ObjectOrigin.NewObjectFromTopLevelFunction).function.simpleName)
     }
 
     @Test
     fun `fails to resolve a call to the 'to' infix function written with the dot notation`() {
         val result = schema.resolve("""myStringPair = str().to("str")""")
-        Assert.assertEquals(2, result.errors.size)
-        Assert.assertTrue(result.errors.any { (it.errorReason as? ErrorReason.UnresolvedFunctionCallSignature)?.functionCall?.name == "to" })
+        Assertions.assertEquals(2, result.errors.size)
+        Assertions.assertTrue(result.errors.any { (it.errorReason as? ErrorReason.UnresolvedFunctionCallSignature)?.functionCall?.name == "to" })
     }
 
     @Suppress("unused")

@@ -25,8 +25,8 @@ import org.gradle.internal.declarativedsl.schemaBuilder.DeclarativeDslSchemaBuil
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.gradle.internal.declarativedsl.schemaUtils.singleFunctionNamed
 import org.gradle.internal.declarativedsl.schemaUtils.typeFor
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 
@@ -44,7 +44,7 @@ class FunctionExtractorTest {
         assertThrows<DeclarativeDslSchemaBuildingException> {
             schemaFromTypes(ReceiverTwo::class, listOf(ReceiverTwo::class))
         }.run {
-            Assert.assertEquals("""
+            Assertions.assertEquals("""
                 |An @Adding function with a Unit return type may not accept configuring lambdas
                 |  in member 'fun org.gradle.internal.declarativedsl.schemaBuidler.FunctionExtractorTest.ReceiverTwo.adding(org.gradle.internal.declarativedsl.schemaBuidler.FunctionExtractorTest.ReceiverTwo.() -> kotlin.Unit): kotlin.Unit'
                 |  in class 'org.gradle.internal.declarativedsl.schemaBuidler.FunctionExtractorTest.ReceiverTwo'
@@ -72,7 +72,7 @@ class FunctionExtractorTest {
     @Test
     fun `functions returning a Map or Pair type get rejected with a clear message`() {
         assertFailsWith<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasMapFactory::class, listOf(HasMapFactory::class)) }.run {
-            Assert.assertEquals(
+            Assertions.assertEquals(
                 """
                     |Illegal type 'kotlin.collections.Map<kotlin.String, kotlin.String>': functions returning Map types are not supported
                     |  in return value type 'kotlin.collections.Map<kotlin.String, kotlin.String>'
@@ -83,7 +83,7 @@ class FunctionExtractorTest {
         }
 
         assertFailsWith<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasMapSubtypeFactory::class, listOf(HasMapSubtypeFactory::class)) }.run {
-            Assert.assertEquals(
+            Assertions.assertEquals(
                 """
                     |Illegal type 'kotlin.collections.Map<K, V>': functions returning Map types are not supported
                     |  in return value type 'kotlin.collections.Map<K, V>'
@@ -94,7 +94,7 @@ class FunctionExtractorTest {
         }
 
         assertFailsWith<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasAddingMapFactory::class, listOf(HasAddingMapFactory::class)) }.run {
-            Assert.assertEquals(
+            Assertions.assertEquals(
                 """
                     |Illegal type 'kotlin.collections.Map<K, V>': functions returning Map types are not supported
                     |  in return value type 'kotlin.collections.Map<K, V>'
@@ -105,7 +105,7 @@ class FunctionExtractorTest {
         }
 
         assertFailsWith<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasPairFactory::class, listOf(HasPairFactory::class)) }.run {
-            Assert.assertEquals(
+            Assertions.assertEquals(
                 """
                     |Illegal type 'kotlin.Pair<kotlin.String, kotlin.String>': functions returning Pair types are not supported
                     |  in return value type 'kotlin.Pair<kotlin.String, kotlin.String>'

@@ -20,31 +20,31 @@ import org.gradle.declarative.dsl.model.annotations.Adding
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class EnumResolutionTest {
     @Test
     fun `fails to resolve a non-existent enum entry`() {
         val result = schema.resolve("enum = QUX")
-        Assert.assertEquals(2, result.errors.size)
-        Assert.assertTrue(result.errors.any { it.errorReason is ErrorReason.UnresolvedAssignmentRhs })
-        Assert.assertTrue(result.errors.any { it.errorReason is ErrorReason.UnresolvedReference })
+        Assertions.assertEquals(2, result.errors.size)
+        Assertions.assertTrue(result.errors.any { it.errorReason is ErrorReason.UnresolvedAssignmentRhs })
+        Assertions.assertTrue(result.errors.any { it.errorReason is ErrorReason.UnresolvedReference })
     }
 
     @Test
     fun `resolves unqualified references to enums in a property position`() {
         val result = schema.resolve("enum = BAR")
-        Assert.assertTrue(result.assignments.single().rhs is ObjectOrigin.EnumConstantOrigin)
+        Assertions.assertTrue(result.assignments.single().rhs is ObjectOrigin.EnumConstantOrigin)
     }
 
     @Test
     fun `resolves unqualified references to enums in a generic factory argument position`() {
         val result = schema.resolve("boxOfEnum = boxOf(BAR)")
         val rhs = result.assignments.single().rhs
-        Assert.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
+        Assertions.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
         (rhs as ObjectOrigin.FunctionInvocationOrigin).parameterBindings.bindingMap.values.single().let {
-            Assert.assertTrue(it.objectOrigin is ObjectOrigin.EnumConstantOrigin)
+            Assertions.assertTrue(it.objectOrigin is ObjectOrigin.EnumConstantOrigin)
         }
     }
 
@@ -52,9 +52,9 @@ class EnumResolutionTest {
     fun `resolves unqualified references to enums in a model function argument position`() {
         val result = schema.resolve("addEnum(BAZ)")
         val rhs = result.additions.single().dataObject
-        Assert.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
+        Assertions.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
         (rhs as ObjectOrigin.FunctionInvocationOrigin).parameterBindings.bindingMap.values.single().let {
-            Assert.assertTrue(it.objectOrigin is ObjectOrigin.EnumConstantOrigin)
+            Assertions.assertTrue(it.objectOrigin is ObjectOrigin.EnumConstantOrigin)
         }
     }
 
@@ -62,9 +62,9 @@ class EnumResolutionTest {
     fun `resolves unqualified references to enums in a generic function argument position`() {
         val result = schema.resolve("addBoxOfEnum(boxOf(FOO))")
         val rhs = result.additions.single().dataObject
-        Assert.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
+        Assertions.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
         (rhs as ObjectOrigin.FunctionInvocationOrigin).parameterBindings.bindingMap.values.single().let {
-            Assert.assertTrue(it.objectOrigin is ObjectOrigin.FunctionInvocationOrigin)
+            Assertions.assertTrue(it.objectOrigin is ObjectOrigin.FunctionInvocationOrigin)
         }
     }
 
@@ -72,11 +72,11 @@ class EnumResolutionTest {
     fun `resolves unqualified references to enums in a transitively generic vararg function call position`() {
         val result = schema.resolve("myListOfMyListOfEnum = myListOf(myListOf(FOO), myListOf(BAR, BAZ))")
         val rhs = result.assignments.single().rhs
-        Assert.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
+        Assertions.assertTrue(rhs is ObjectOrigin.FunctionInvocationOrigin)
         (rhs as ObjectOrigin.FunctionInvocationOrigin).parameterBindings.bindingMap.values.single().let {
             val arg = it.objectOrigin
-            Assert.assertTrue(arg is ObjectOrigin.GroupedVarargValue)
-            Assert.assertTrue((arg as ObjectOrigin.GroupedVarargValue).elementValues.all { argElement ->
+            Assertions.assertTrue(arg is ObjectOrigin.GroupedVarargValue)
+            Assertions.assertTrue((arg as ObjectOrigin.GroupedVarargValue).elementValues.all { argElement ->
                 ((argElement as ObjectOrigin.FunctionInvocationOrigin).parameterBindings.bindingMap.values.single().objectOrigin as ObjectOrigin.GroupedVarargValue).elementValues.all { varargValue ->
                     varargValue is ObjectOrigin.EnumConstantOrigin
                 }
