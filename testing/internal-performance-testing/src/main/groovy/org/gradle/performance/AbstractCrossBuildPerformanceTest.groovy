@@ -29,7 +29,7 @@ import org.gradle.performance.results.CrossBuildPerformanceResults
 import org.gradle.performance.results.CrossBuildResultsStore
 import org.gradle.performance.results.WritableResultsStore
 import org.gradle.test.fixtures.lifecycle.Fixture
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.performance.results.ResultsStoreHelper.createResultsStoreWhenDatabaseAvailable
 
@@ -47,7 +47,7 @@ class AbstractCrossBuildPerformanceTest extends AbstractPerformanceTest {
     private CrossBuildPerformanceTestRunner runner
 
     def setup() {
-        Assume.assumeFalse(Boolean.getBoolean(CROSS_VERSION_ONLY_PROPERTY_NAME))
+        Assumptions.assumeFalse(Boolean.getBoolean(CROSS_VERSION_ONLY_PROPERTY_NAME))
         runner = new CrossBuildPerformanceTestRunner(
             new GradleBuildExperimentRunner(gradleProfilerReporter, outputDirSelector),
             RESULTS_STORE.reportAlso(dataReporter),
