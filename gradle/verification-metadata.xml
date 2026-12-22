@@ -557,7 +557,10 @@
          </trusted-key>
          <trusted-key id="F60DB6893AB3825459528EADCC54B93C018511A4" group="com.beust" name="jcommander"/>
          <trusted-key id="F9514E84AE3708288374BBBE097586CFEA37F9A6" group="org.owasp.encoder" name="encoder"/>
-         <trusted-key id="FA1703B1D287CAEA3A60F931E0130A3ED5A2079E" group="org.webjars"/>
+         <trusted-key id="FA1703B1D287CAEA3A60F931E0130A3ED5A2079E">
+            <trusting group="org.webjars"/>
+            <trusting group="org.webjars.npm"/>
+         </trusted-key>
          <trusted-key id="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A">
             <trusting group="org.apache.maven.doxia"/>
             <trusting group="org.codehaus.plexus"/>

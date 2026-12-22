@@ -23,6 +23,7 @@ bytebuddy = { group = "net.bytebuddy", name = "byte-buddy", version.ref = "byteb
 codenarc = { module = "org.codenarc:CodeNarc-Groovy4", version = "4.0.0" }
 commonsIo = { module = "commons-io:commons-io", version = "2.22.0" }
 commonsLang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
+d3 = { module = "org.webjars.npm:d3", version = "7.9.2" }
 dependencyAnalysisPlugin = { module = "com.autonomousapps:dependency-analysis-gradle-plugin", version = "3.4.0" }
 detektPlugin = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.8" }
 develocityConventions = { module = "io.github.gradle.develocity-conventions-plugin:io.github.gradle.develocity-conventions-plugin.gradle.plugin", version = "0.16.0" }
