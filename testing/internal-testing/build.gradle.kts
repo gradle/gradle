@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.slf4jApi)
     implementation(testLibs.testcontainers)
     implementation(testLibs.dockerJavaApi)
+    implementation(testLibs.opentest4j)
 
     compileOnly(libs.kotlinStdlib)
 
