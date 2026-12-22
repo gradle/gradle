@@ -7,6 +7,7 @@ import model.CIBuildModel
 import model.DefaultFunctionalTestBucketProvider
 import model.JsonBasedGradleSubprojectProvider
 import promotion.PromotionProject
+import util.ThrottleTestProject
 import util.UtilPerformanceProject
 import util.UtilProject
 import java.io.File
@@ -28,6 +29,7 @@ class GradleBuildToolRootProject(
             subProject(PromotionProject(model.branch))
             subProject(UtilProject)
             subProject(UtilPerformanceProject)
+            subProject(ThrottleTestProject)
         }
 
         params {
