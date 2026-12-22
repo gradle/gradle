@@ -16,6 +16,7 @@
 
 package org.gradle.api.plugins
 
+import java.util.concurrent.atomic.AtomicLong
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Dependency
 import org.gradle.api.internal.tasks.JvmConstants

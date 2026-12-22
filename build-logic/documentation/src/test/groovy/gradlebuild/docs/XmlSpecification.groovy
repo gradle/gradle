@@ -15,6 +15,7 @@
  */
 package gradlebuild.docs
 
+import java.util.concurrent.atomic.AtomicLong
 import org.w3c.dom.*
 import org.xml.sax.InputSource
 import spock.lang.Specification
