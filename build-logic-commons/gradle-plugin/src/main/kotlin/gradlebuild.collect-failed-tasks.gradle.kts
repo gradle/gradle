@@ -18,6 +18,7 @@ import com.gradle.develocity.agent.gradle.DevelocityConfiguration
 import dev.detekt.gradle.Detekt
 import gradlebuild.basics.parentOrRoot
 import org.gradle.api.internal.TaskInternal
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import javax.inject.Inject
 
 /**
@@ -54,6 +55,7 @@ abstract class FailedTaskCollector : TaskLifecycleListener<Task> {
 
 if (System.getenv("TEAMCITY_VERSION") != null) {
     tasks.withType<AbstractCompile>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<KotlinCompile>().addLifecycleListener(FailedTaskCollector::class.java)
     tasks.withType<Checkstyle>().addLifecycleListener(FailedTaskCollector::class.java)
     tasks.withType<CodeNarc>().addLifecycleListener(FailedTaskCollector::class.java)
     tasks.withType<Detekt>().addLifecycleListener(FailedTaskCollector::class.java)
