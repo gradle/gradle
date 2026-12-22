@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing.junit;
 import org.gradle.api.internal.tasks.testing.ClassTestDefinition;
 import org.gradle.api.internal.tasks.testing.TestDefinitionConsumer;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.actor.Actor;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.id.IdGenerator;
@@ -31,8 +32,8 @@ public class JUnitTestDefinitionProcessor extends AbstractJUnitTestDefinitionPro
     private final JUnitSpec spec;
     private final Clock clock;
 
-    public JUnitTestDefinitionProcessor(JUnitSpec spec, IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock) {
-        super(actorFactory);
+    public JUnitTestDefinitionProcessor(JUnitSpec spec, IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock, TestRetrySelectorResolver retrySelectorResolver) {
+        super(actorFactory, retrySelectorResolver);
         this.spec = spec;
         this.idGenerator = idGenerator;
         this.clock = clock;
@@ -56,7 +57,8 @@ public class JUnitTestDefinitionProcessor extends AbstractJUnitTestDefinitionPro
             spec,
             clock,
             idGenerator,
-            threadSafeResultProcessor
+            threadSafeResultProcessor,
+            retrySelectorResolver
         );
     }
 }

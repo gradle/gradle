@@ -16,7 +16,8 @@
 
 package org.gradle.internal.lazy
 
-import spock.lang.Specification
+import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
@@ -24,7 +25,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Supplier
 
-class LazyTest extends Specification {
+class LazyTest extends ConcurrentSpec {
 
     def "#factoryName supplier code is executed once with use"() {
         def supplier = Mock(Supplier)
@@ -155,29 +156,35 @@ class LazyTest extends Specification {
     }
 
     def "locking lazy can handle concurrent threads"() {
-        def supplier = Mock(Supplier)
+        def gate = new ContentionGate()
+        def supplier = Stub(Supplier) {
+            get() >> { gate.hold { 123 } }
+        }
         Lazy<Integer> lazy = Lazy.locking().of(supplier)
 
         when:
-        int concurrency = 20
-        AtomicInteger total = addAndGetLazyConcurrently(concurrency, lazy)
+        def total = new AtomicInteger()
+        contend(gate) { total.addAndGet(lazy.get()) }
 
         then:
-        1 * supplier.get() >> 123
-        total.get() == 123 * concurrency
+        gate.entries == 1
+        total.get() == 123 * 2
     }
 
     def "locking lazy can handle concurrent threads with map"() {
-        def supplier = Mock(Supplier)
+        def gate = new ContentionGate()
+        def supplier = Stub(Supplier) {
+            get() >> { gate.hold { 123 } }
+        }
         Lazy<Integer> lazy = Lazy.locking().of(supplier).map { 2 * it }
 
         when:
-        int concurrency = 20
-        AtomicInteger total = addAndGetLazyConcurrently(concurrency, lazy)
+        def total = new AtomicInteger()
+        contend(gate) { total.addAndGet(lazy.get()) }
 
         then:
-        1 * supplier.get() >> 123
-        total.get() == 123 * concurrency * 2
+        gate.entries == 1
+        total.get() == 123 * 2 * 2
     }
 
     def "atomic lazy can handle concurrent threads"() {

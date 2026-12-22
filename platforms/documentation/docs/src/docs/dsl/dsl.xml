@@ -589,6 +589,9 @@
                 <td>org.gradle.api.tasks.testing.Test</td>
             </tr>
             <tr>
+                <td>org.gradle.testretry.TestRetryTaskExtension</td>
+            </tr>
+            <tr>
                 <td>org.gradle.api.artifacts.dsl.Dependencies</td>
             </tr>
             <tr>

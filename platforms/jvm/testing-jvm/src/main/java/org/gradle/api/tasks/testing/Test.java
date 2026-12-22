@@ -90,6 +90,7 @@ import org.gradle.process.JavaForkOptions;
 import org.gradle.process.ProcessForkOptions;
 import org.gradle.process.internal.JavaForkOptionsFactory;
 import org.gradle.process.internal.worker.WorkerProcessFactory;
+import org.gradle.testretry.TestRetryTaskExtension;
 import org.gradle.util.internal.ConfigureUtil;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -214,6 +215,10 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         getJavaLauncher().convention(createJavaLauncherConvention());
         getJavaLauncher().finalizeValueOnRead();
         getDryRun().convention(false);
+        // TODO: Remove these conventions once the conventions of the retry configuration are set in one place for every test task.
+        //  They are set here because these properties are task inputs, and only JvmTestSuitePlugin sets the conventions otherwise.
+        getRetry().getFailOnPassedAfterRetry().convention(false);
+        getRetry().getFailOnSkippedAfterRetry().convention(true);
         testFramework = objectFactory.property(TestFramework.class).convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
     }
 
@@ -791,10 +796,30 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
                 getServices().get(WorkerLeaseService.class),
                 getServices().get(StartParameter.class).getMaxWorkerCount(),
                 getServices().get(Clock.class),
-                (DefaultTestFilter) getFilter());
+                (DefaultTestFilter) getFilter(),
+                getRetry());
         } else {
             return testExecuter;
         }
+    }
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.10.0
+     */
+    @Nested
+    @Incubating
+    public abstract TestRetryTaskExtension getRetry();
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.10.0
+     */
+    @Incubating
+    public void retry(Action<? super TestRetryTaskExtension> action) {
+        action.execute(getRetry());
     }
 
     @Override

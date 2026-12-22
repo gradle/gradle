@@ -16,27 +16,23 @@
 package org.gradle.plugins.ide.eclipse
 
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class EclipseClasspathIntegrationSpec extends AbstractEclipseIntegrationSpec {
 
     // TODO this should be part of EclipseClasspathIntegrationTest, but it uses a legacy superclass
 
     @Issue("https://github.com/gradle/gradle/issues/10393")
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def  "Does not contain duplicate project dependencies"() {
         setup:
-        buildFile <<  """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+        settingsFile """
+            include 'producer', 'consumer'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
             }
         """
-        settingsFile << """
-            include 'producer', 'consumer'
-        """
 
-        file('producer/build.gradle').text = """
+        buildFile "producer/build.gradle", """
 
             task testJar(type: Jar) {
                 archiveClassifier = "test"
@@ -49,7 +45,7 @@ class EclipseClasspathIntegrationSpec extends AbstractEclipseIntegrationSpec {
             configurations.testArtifacts.outgoing.artifact(testJar)
         """
 
-        file('consumer/build.gradle').text = """
+        buildFile "consumer/build.gradle", """
             dependencies {
                 testImplementation(project(":producer"))
                 testImplementation(project(['path' : ":producer", 'configuration' : "testArtifacts"]))

@@ -76,6 +76,13 @@ class FileTestSelectionMatcher {
      * unjudgeable file to a different matcher has to ask for the name to tell them apart.
      */
     public Optional<String> nameFor(File file) {
+        return nameFor(file, roots);
+    }
+
+    /**
+     * The name that a file is judged by for the given search roots, see {@link #nameFor(File)}.
+     */
+    static Optional<String> nameFor(File file, Collection<Path> roots) {
         try {
             Path path = file.toPath().toRealPath();
             for (Path root : roots) {

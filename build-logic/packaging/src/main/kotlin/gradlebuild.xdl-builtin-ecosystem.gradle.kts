@@ -59,6 +59,10 @@ xdlBuiltinEcosystem.schemaModules.convention(listOf("gradle-${project.name.remov
 
 val generatedDir = layout.buildDirectory.dir("generated/xdl-carrier-manifests")
 
+// The carrier's package and class are derived from the plugin id, the same rule the generator's
+// `xdlCodegen` applies, so the manifest's implementation-class matches the carrier codegen emits. A
+// built-in plugin's id is fully qualified (e.g. `org.gradle.declarative-plugins`), so its carrier
+// lands under `org.gradle`.
 val writeXdlCarrierManifests = tasks.register<GenerateXdlCarrierManifests>("writeXdlCarrierManifests") {
     description = "Generates the plugin descriptor, built-in-ecosystem marker and companion modules for each plugin carrier in the module"
     group = "build"

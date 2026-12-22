@@ -16,3 +16,43 @@
 
 rootProject.name="master"
 include "api", "common", "webservice", "groovyproject", "javabaseproject", "webAppWithVars", "webAppJava6"
+
+gradle.lifecycle.beforeProject { project ->
+    project.apply plugin: 'eclipse'
+
+    project.group = 'org.gradle'
+
+    project.plugins.withType(JavaBasePlugin) {
+        project.java.sourceCompatibility = 1.5
+    }
+
+    if (project.path != ':') {
+        project.repositories {
+            mavenCentral()
+        }
+
+        project.group = 'org.gradle'
+        project.version = '1.0'
+    }
+
+    if (project.path in [':api', ':common', ':webAppJava6', ':webAppWithVars', ':webservice']) {
+        project.apply plugin: 'eclipse-wtp'
+    }
+
+    project.afterEvaluate { p ->
+        if (p.hasProperty('eclipseClasspath')) {
+            p.eclipse {
+                classpath {
+                    downloadJavadoc = true
+                }
+                jdt.javaRuntimeName = "JavaSE-1.7"
+            }
+        }
+        p.cleanEclipse.doLast {
+            assert !p.file(".classpath").exists()
+            assert !p.file(".project").exists()
+            assert !p.file('.settings').exists() || p.file('.settings').listFiles().length == 0
+        }
+        p.cleanEclipse.notCompatibleWithConfigurationCache("accesses file() from doLast action")
+    }
+}

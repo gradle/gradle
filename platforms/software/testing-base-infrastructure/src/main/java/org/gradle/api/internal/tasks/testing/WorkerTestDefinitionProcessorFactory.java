@@ -13,13 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package org.gradle.api.internal.tasks.testing;
 
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.time.Clock;
 
 public interface WorkerTestDefinitionProcessorFactory<D extends TestDefinition> {
-    TestDefinitionProcessor<D> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock);
+    /**
+     * Creates a processor that runs tests in a test worker.
+     *
+     * @param retrySelectorResolver decides how a failed test is selected when it is retried, for the processor to create the failure of the test with
+     */
+    TestDefinitionProcessor<D> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock, TestRetrySelectorResolver retrySelectorResolver);
 }

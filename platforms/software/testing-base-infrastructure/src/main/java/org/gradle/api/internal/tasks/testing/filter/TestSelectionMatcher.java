@@ -87,6 +87,15 @@ public class TestSelectionMatcher {
     }
 
     /**
+     * The name that a test filter selects the given file by, when the file is in one of the given directories of test definitions.
+     *
+     * @see FileTestSelectionMatcher#nameFor(File)
+     */
+    public static Optional<String> nameForFile(File file, Collection<Path> testDefinitionDirs) {
+        return FileTestSelectionMatcher.nameFor(file, testDefinitionDirs);
+    }
+
+    /**
      * Returns true if the given class and method matches any include pattern and is not discarded by any exclude pattern.
      *
      * @see ClassTestSelectionMatcher

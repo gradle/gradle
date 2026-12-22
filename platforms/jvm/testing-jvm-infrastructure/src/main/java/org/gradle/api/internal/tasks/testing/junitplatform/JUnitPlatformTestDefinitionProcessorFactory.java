@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing.junitplatform;
 import org.gradle.api.internal.tasks.testing.TestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.TestDefinition;
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.id.IdGenerator;
@@ -38,9 +39,9 @@ class JUnitPlatformTestDefinitionProcessorFactory implements WorkerTestDefinitio
     }
 
     @Override
-    public TestDefinitionProcessor<TestDefinition> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock) {
+    public TestDefinitionProcessor<TestDefinition> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock, TestRetrySelectorResolver retrySelectorResolver) {
         try {
-            return new JUnitPlatformTestDefinitionProcessor(spec, idGenerator, actorFactory, clock);
+            return new JUnitPlatformTestDefinitionProcessor(spec, idGenerator, actorFactory, clock, retrySelectorResolver);
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(e);
         }

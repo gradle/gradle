@@ -34,12 +34,12 @@ import xdl.eval.SchemaRegistry
  */
 object CarrierGenerator {
 
-    /** A carrier: the path of its file, such as `xdl/generated/plugins/ComExampleFooPlugin.java`, and its source. */
+    /** A carrier: the path of its file, such as `com/example/foo/xdl/FooPlugin.java`, and its source. */
     class Carrier(val path: String, val source: String)
 
     /**
      * The carrier of [pluginId], from [config], the descriptor that [configSource] parses to. Its `dependsOn` lists
-     * [dependsOn] in its order.
+     * [dependsOn] in its order. The carrier's package is derived from the id ([CarrierNaming]).
      */
     fun generate(pluginId: String, config: ConfigFile, configSource: String, dependsOn: List<String>, registry: SchemaRegistry): Carrier {
         val pluginBody = PluginDescriptor.body(config)
@@ -48,12 +48,12 @@ object CarrierGenerator {
         val presetsText = pluginBody?.let { presetsMapText(it, configSource, registry) } ?: ""
 
         val fqn = CarrierNaming.carrierFqn(pluginId)
-        val simpleName = CarrierNaming.carrierSimpleName(pluginId)
+        val simpleName = fqn.substringAfterLast('.')
         val pkg = fqn.substringBeforeLast('.')
 
         val source = buildString {
             append("package $pkg;\n\n")
-            // TODO: Refuse, located, a schema type of `CarrierNaming.PACKAGE` that captures the first segment of a
+            // TODO: Refuse, located, a schema type of the carrier's package that captures the first segment of a
             // qualified name the carrier spells. Examples are `org` in `org.gradle.api.Plugin` and the first segment
             // of a reaction class. Today a `record org` in that package makes javac fail here with
             // `cannot find symbol`, with no located refusal.
@@ -70,8 +70,8 @@ object CarrierGenerator {
             for (reaction in reactions) append("@org.gradle.api.xdl.BindReaction($reaction.class)\n")
             append("public class $simpleName implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {\n")
             // TODO: Spell `Override` so that javac does not resolve it to a schema type of that name. Today javac fails
-            // here when a schema declares a type named `Override` in `CarrierNaming.PACKAGE`, with the error
-            // `xdl.generated.plugins.Override cannot be converted to java.lang.annotation.Annotation`.
+            // here when a schema declares a type named `Override` in the carrier's package, with the error
+            // `<carrier-package>.Override cannot be converted to java.lang.annotation.Annotation`.
             append("    @Override\n")
             append("    public void apply(org.gradle.api.initialization.Settings settings) {}\n")
             append("}\n")

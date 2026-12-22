@@ -281,7 +281,7 @@ class PresetValidationSpec : FunSpec({
                     """.trimIndent(),
                 ),
             )
-            val carrier = output.javaFiles.getValue("xdl/generated/plugins/ComExamplePPlugin.java")
+            val carrier = output.javaFiles.getValue("com/example/p/xdl/PPlugin.java")
             carrier shouldContain "dependsOn = {\"com.example.q\"}"
         }
 

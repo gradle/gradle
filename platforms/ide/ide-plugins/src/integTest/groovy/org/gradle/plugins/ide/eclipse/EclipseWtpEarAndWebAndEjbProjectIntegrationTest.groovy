@@ -15,49 +15,44 @@
  */
 package org.gradle.plugins.ide.eclipse
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class EclipseWtpEarAndWebAndEjbProjectIntegrationTest extends AbstractEclipseIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "generates configuration files for an ear project and ejb and web projects it bundles"() {
-        createDirs("ear", "web", "java")
-        settingsFile << "include 'ear', 'web', 'java'"
+        settingsFile "include 'ear', 'web', 'java'"
 
         file('java/src/main/java').mkdirs()
         file('web/src/main/java').mkdirs()
         file('web/src/main/webapp').mkdirs()
 
-        buildFile << """
-            subprojects {
-                apply plugin: 'eclipse-wtp'
+        def wtpProject = """
+            apply plugin: 'eclipse-wtp'
 
-               ${mavenCentralRepository()}
+            ${mavenCentralRepository()}
+        """
+        buildFile "ear/build.gradle", wtpProject + """
+            apply plugin: 'ear'
+
+            dependencies {
+                deploy project(':java')
+                deploy project(path: ':web')
             }
-            project(':ear') {
-                apply plugin: 'ear'
+        """
+        buildFile "web/build.gradle", wtpProject + """
+            apply plugin: 'war'
 
-                dependencies {
-                    deploy project(':java')
-                    deploy project(path: ':web')
-                }
+            dependencies {
+                providedCompile 'javax.servlet:javax.servlet-api:3.1.0'
+                testImplementation "junit:junit:4.13.2"
             }
-            project(':web') {
-                apply plugin: 'war'
+        """
+        buildFile "java/build.gradle", wtpProject + """
+            apply plugin: 'java'
 
-                dependencies {
-                    providedCompile 'javax.servlet:javax.servlet-api:3.1.0'
-                    testImplementation "junit:junit:4.13.2"
-                }
-            }
-            project(':java') {
-                apply plugin: 'java'
-
-                dependencies {
-                    implementation 'com.google.guava:guava:33.8.0-jre'
-                    implementation files('foo')
-                    implementation 'javax.servlet:javax.servlet-api:3.1.0'
-                    testImplementation "junit:junit:4.13.2"
-                }
+            dependencies {
+                implementation 'com.google.guava:guava:33.8.0-jre'
+                implementation files('foo')
+                implementation 'javax.servlet:javax.servlet-api:3.1.0'
+                testImplementation "junit:junit:4.13.2"
             }
         """
 

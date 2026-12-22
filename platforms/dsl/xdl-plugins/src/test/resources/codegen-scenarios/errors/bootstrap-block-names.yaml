@@ -112,8 +112,8 @@
       }
   warnings: []
   java:
-    xdl/generated/plugins/ComAcmeDemoPlugin.java: |
-      package xdl.generated.plugins;
+    com/acme/demo/xdl/DemoPlugin.java: |
+      package com.acme.demo.xdl;
 
       @org.gradle.api.xdl.PluginDefaults(
           pluginId = "com.acme.demo",
@@ -121,7 +121,7 @@
           presets = "presets [\n    mine: javaLib {\n      name \"app\"\n      shared {}\n    }\n  ]",
           dependsOn = {"dep.audit"}
       )
-      public class ComAcmeDemoPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+      public class DemoPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
           @Override
           public void apply(org.gradle.api.initialization.Settings settings) {}
       }
