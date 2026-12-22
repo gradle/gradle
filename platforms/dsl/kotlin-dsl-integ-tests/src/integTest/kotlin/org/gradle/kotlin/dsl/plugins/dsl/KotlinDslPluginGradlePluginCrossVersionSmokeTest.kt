@@ -28,35 +28,29 @@ import org.gradle.util.internal.VersionNumber
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 
-@RunWith(Parameterized::class)
-class KotlinDslPluginGradlePluginCrossVersionSmokeTest(
-    kotlinVersionString: String
-) : AbstractKotlinIntegrationTest() {
-
-    private
-    val kotlinVersion = VersionNumber.parse(kotlinVersionString)
+class KotlinDslPluginGradlePluginCrossVersionSmokeTest : AbstractKotlinIntegrationTest() {
 
     companion object {
 
-        @Parameterized.Parameters(name = "{0}")
         @JvmStatic
         fun testedKotlinVersions() = KotlinGradlePluginVersions().latestsStableOrRC
     }
 
-    @Test
+    @ParameterizedTest(name = "kotlin-dsl plugin in buildSrc and production code using kotlin-gradle-plugin[{0}]")
+    @MethodSource("testedKotlinVersions")
     @Requires(
         TestExecutionPreconditions.NotEmbeddedExecutor::class,
         reason = "newer Kotlin version always leaks on the classpath when running embedded"
     )
     @LeaksFileHandles("Kotlin Compiler Daemon working directory")
-    fun `kotlin-dsl plugin in buildSrc and production code using kotlin-gradle-plugin`() {
+    fun `kotlin-dsl plugin in buildSrc and production code using kotlin-gradle-plugin`(kotlinVersionString: String) {
 
-        KotlinGradlePluginVersions.assumeCurrentJavaVersionIsSupportedByJunit4(kotlinVersion)
+        val kotlinVersion = VersionNumber.parse(kotlinVersionString)
+        KotlinGradlePluginVersions.assumeCurrentJavaVersionIsSupportedBy(kotlinVersion)
         if (kotlinVersion < VersionNumber.parse(KotlinGradlePluginVersions().latestStable)) {
             executer.noDeprecationChecks()
         }

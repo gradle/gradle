@@ -27,9 +27,8 @@ import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.kotlin.dsl.embeddedKotlinVersion
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.util.internal.VersionNumber
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.Closeable
 import java.net.HttpURLConnection.HTTP_MOVED_TEMP
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
@@ -47,15 +46,10 @@ import java.net.HttpURLConnection.HTTP_OK
  * A [SyntheticKgpRepo] serves the synthetic version's metadata by rewriting
  * the embedded version's artifacts from the Gradle Plugin Portal.
  */
-@RunWith(Parameterized::class)
-class KotlinDslPluginWithExplicitKGPVersionTest(
-    private val kotlinVersionString: String,
-    private val versionLabel: String
-) : AbstractKotlinIntegrationTest() {
+class KotlinDslPluginWithExplicitKGPVersionTest : AbstractKotlinIntegrationTest() {
 
     companion object {
 
-        @Parameterized.Parameters(name = "KGP {0} ({1})")
         @JvmStatic
         fun testedKotlinVersions(): List<Array<String>> {
             val embeddedVersion = VersionNumber.parse(embeddedKotlinVersion)
@@ -84,11 +78,12 @@ class KotlinDslPluginWithExplicitKGPVersionTest(
 
     private var syntheticKgpRepo: SyntheticKgpRepo? = null
 
-    @Test
-    fun `can apply kotlin-dsl plugin with explicit different kotlin-jvm plugin version`() {
+    @ParameterizedTest(name = "KGP {0} ({1})")
+    @MethodSource("testedKotlinVersions")
+    fun `can apply kotlin-dsl plugin with explicit different kotlin-jvm plugin version`(kotlinVersionString: String, versionLabel: String) {
 
         if (isSynthetic(versionLabel)) {
-            setupSyntheticKgpRepo()
+            setupSyntheticKgpRepo(kotlinVersionString)
         }
 
         syntheticKgpRepo.use {
@@ -125,7 +120,7 @@ class KotlinDslPluginWithExplicitKGPVersionTest(
         }
     }
 
-    private fun setupSyntheticKgpRepo() {
+    private fun setupSyntheticKgpRepo(kotlinVersionString: String) {
         syntheticKgpRepo = SyntheticKgpRepo(kotlinVersionString, embeddedKotlinVersion)
         syntheticKgpRepo!!.start()
 

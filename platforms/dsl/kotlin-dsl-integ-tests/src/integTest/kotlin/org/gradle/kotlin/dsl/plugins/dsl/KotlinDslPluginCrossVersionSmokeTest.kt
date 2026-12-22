@@ -24,11 +24,9 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions.NotEmbeddedExecutor
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.hamcrest.Matchers.not
-import org.junit.Assume.assumeThat
-import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
@@ -45,12 +43,11 @@ class KotlinDslPluginCrossVersionSmokeTest : AbstractKotlinIntegrationTest() {
 
     private val oldestSupportedKotlinDslPluginVersion = "6.2.0"
 
-    @Before
+    @BeforeEach
     fun setup() {
-        assumeThat(
-            "beta JDK is not usable with older Kotlin due to version parsing issues",
-            System.getProperty("java.runtime.version"),
-            not(containsString("beta"))
+        assumeTrue(
+            !System.getProperty("java.runtime.version").contains("beta"),
+            "beta JDK is not usable with older Kotlin due to version parsing issues"
         )
 
         fun canBeHandledByKotlin(javaVersion: JavaVersion): Boolean {
@@ -58,7 +55,7 @@ class KotlinDslPluginCrossVersionSmokeTest : AbstractKotlinIntegrationTest() {
             val javaVersionOfKotlinTarget = JavaVersion.forClassVersion(equivalentKotlinJvmTarget.majorVersion)
             return javaVersionOfKotlinTarget >= javaVersion
         }
-        assumeTrue("Kotlin can't yet handle Java version ${Jvm.current().javaVersion}", canBeHandledByKotlin(Jvm.current().javaVersion!!))
+        assumeTrue(canBeHandledByKotlin(Jvm.current().javaVersion!!), "Kotlin can't yet handle Java version ${Jvm.current().javaVersion}")
     }
 
     @Test
