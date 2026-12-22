@@ -126,6 +126,6 @@ class DaemonToolchainPropertiesIntegrationTest extends AbstractIntegrationSpec i
         fails("help")
 
         and:
-        failure.assertThatDescription(containsNormalizedString(toolchainPropertyMisMatchErrorFor('org.gradle.java.installations.paths', Jvm.current().javaHome.absolutePath, otherJvm.javaHome.absolutePath)))
+        failure.assertThatDescription(containsNormalizedString(toolchainPropertyErrorMessageFor('org.gradle.java.installations.paths', otherJvm.javaHome.absolutePath)))
     }
 }

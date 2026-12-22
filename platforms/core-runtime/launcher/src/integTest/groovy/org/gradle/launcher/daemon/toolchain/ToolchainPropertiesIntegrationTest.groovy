@@ -160,7 +160,7 @@ class ToolchainPropertiesIntegrationTest extends AbstractIntegrationSpec impleme
         fails("printProperty")
 
         and:
-        failure.assertThatCause(containsNormalizedString(toolchainPropertyMisMatchErrorFor('org.gradle.java.installations.auto-detect', 'false', 'true')))
+        failure.assertThatCause(containsNormalizedString(toolchainPropertyErrorMessageFor('org.gradle.java.installations.auto-detect', 'true')))
     }
 
     def printProjectProperty(String property) {

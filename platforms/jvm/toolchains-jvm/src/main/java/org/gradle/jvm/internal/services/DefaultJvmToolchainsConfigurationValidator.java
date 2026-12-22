@@ -41,46 +41,41 @@ public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchains
     }
 
     /**
-     * Validates that the given property is set as a Gradle property.
+     * Validates that the given property is not set as a project property.
      *
      * ToolchainBuildOptions takes care of capturing toolchain configuration system properties in the launcher and
      * shipping them to the daemon as project properties in {@link StartParameter}.  So, whether a property is set as
-     * a system property or as a project property, it should still be available as a "Gradle property".  Here we check
-     * if it was specified as a project property, but not a system property, and, if so, throw an error.
+     * a system property or as a project property, it should still be available as a "Gradle property".  Specifying a
+     * toolchain property as a project property is no longer supported, so if the property is set as a project
+     * property we report a problem.
      *
-     * It's conceivable that it could be set as both a system property and a project property for migration purposes,
-     * which is fine.  If so, we ensure that they have the same value, and if not, throw an exception.
+     * Setting it as both a system property and a project property with the same value is allowed as a valid
+     * migration state, so in that case we don't report a problem.
      */
     @Override
     public void validatePropertyConfiguration(String propertyName) {
         Map<String, String> projectProperties = startParameter.getProjectPropertiesUntracked();
-        if (projectProperties.containsKey(propertyName)) {
-            String projectProperty = projectProperties.get(propertyName);
-            Properties systemProperties = System.getProperties();
-            if (systemProperties.containsKey(propertyName)) {
-                Object systemProperty = systemProperties.get(propertyName);
-                if (!projectProperty.equals(systemProperty)) {
-                    InvalidUserDataException exception = new InvalidUserDataException(
-                        "The Gradle property '" + propertyName + "' (set to '" + systemProperty + "') " +
-                            "has a different value than the project property '" + propertyName + "' (set to '" + projectProperty + "')." +
-                            " Please set them to the same value or only set the Gradle property."
-                    );
-                    ProblemId problemId = problems.getGroups().getProvisioning().getToolsAndToolchains().problemId("Toolchain property set inconsistently");
-                    throw problems.getReporter().throwing(exception, problemId, spec -> spec
-                        .contextualLabel(exception.getMessage())
-                        .solution("Set the Gradle property and the project property to the same value, or only set the Gradle property")
-                    );
-                }
-            } else {
-                InvalidUserDataException exception = new InvalidUserDataException("Specifying '" + propertyName + "' as a project property on the command line is no longer supported. " +
-                    "Instead, specify it as a Gradle property: '-D" + propertyName + "=" + projectProperty + "'.");
-                ProblemId problemId = problems.getGroups().getProvisioning().getToolsAndToolchains().problemId("Toolchain property set as project property");
-                throw problems.getReporter().throwing(exception, problemId, spec -> spec
-                    .contextualLabel(exception.getMessage())
-                    .solution("Specify '" + propertyName + "' as a Gradle property with '-D" + propertyName + "' instead of as a project property with '-P" + propertyName + "'")
-                );
-            }
+        if (!projectProperties.containsKey(propertyName)) {
+            return;
         }
+
+        String projectProperty = projectProperties.get(propertyName);
+        Properties systemProperties = System.getProperties();
+        if (systemProperties.containsKey(propertyName) && projectProperty.equals(systemProperties.get(propertyName))) {
+            // Set as both a system property and a project property with the same value: an allowed migration state.
+            return;
+        }
+
+        // The property is set as a project property, which is no longer supported.  This covers the case where it is
+        // only set as a project property, as well as the case where it is also set as a system property but with a
+        // different value.
+        InvalidUserDataException exception = new InvalidUserDataException("Specifying '" + propertyName + "' as a project property on the command line is no longer supported. " +
+            "Instead, specify it as a Gradle property: '-D" + propertyName + "=" + projectProperty + "'.");
+        ProblemId problemId = problems.getGroups().getProvisioning().getToolsAndToolchains().problemId("Toolchain property set as project property");
+        throw problems.getReporter().throwing(exception, problemId, spec -> spec
+            .contextualLabel(exception.getMessage())
+            .solution("Specify '" + propertyName + "' as a Gradle property with '-D" + propertyName + "' instead of as a project property with '-P" + propertyName + "'")
+        );
     }
 
     /**

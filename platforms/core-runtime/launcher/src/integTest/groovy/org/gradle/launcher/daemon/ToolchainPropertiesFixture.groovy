@@ -26,10 +26,4 @@ trait ToolchainPropertiesFixture {
         return "Specifying '${propertyName}' as a project property on the command line is no longer supported. " +
             "Instead, specify it as a Gradle property: '-D${propertyName}=${value}'."
     }
-
-    String toolchainPropertyMisMatchErrorFor(String propertyName, String gradlePropertyValue, String projectPropertyValue) {
-        return "The Gradle property '${propertyName}' (set to '${gradlePropertyValue}')" +
-            " has a different value than the project property '${propertyName}' (set to '${projectPropertyValue}')." +
-            " Please set them to the same value or only set the Gradle property."
-    }
 }
