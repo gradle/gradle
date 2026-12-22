@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 the original author or authors.
+ * Copyright 2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,13 +18,31 @@ package org.gradle.cache.internal.btree
 
 import spock.lang.Specification
 
-class BlockPointerTest extends Specification {
+class BTreeIndexNodeCacheTest extends Specification {
 
-    def "detects corrupt pointers"() {
+    def "trim evicts the least recently used clean nodes"() {
+        given:
+        def a = node(100)
+        def b = node(200)
+        def c = node(300)
+        def cache = new BTreeIndexNodeCache(2 * a.bytes.length + 2 * 96)
+        cache.put(a)
+        cache.put(b)
+        cache.put(c)
+        cache.get(100)
+
         when:
-        BlockPointer.pos(-10)
+        cache.trim()
+
         then:
-        def e = thrown(CorruptedCacheException)
-        e.message.contains("-10")
+        cache.get(100).is(a)
+        cache.get(200) == null
+        cache.get(300).is(c)
+    }
+
+    private static BTreeIndexNode node(long pos) {
+        def node = BTreeIndexNode.empty(4)
+        node.pos = pos
+        return node
     }
 }
