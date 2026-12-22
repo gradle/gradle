@@ -18,18 +18,18 @@ package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.build.BuildTestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.gradle.vcs.git.GitVersionControlSpec
-import org.junit.Rule
 import spock.lang.Issue
 
 @Issue("https://github.com/gradle/gradle/issues/13506")
 @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "handles CC explicitly")
 class SourceDependencyConfigurationCacheIntegrationTest extends AbstractIntegrationSpec implements SourceDependencies {
 
-    @Rule
+    @Fixture
     GitFileRepository repo = new GitFileRepository('dep', temporaryFolder.getTestDirectory())
 
     BuildTestFile depProject
