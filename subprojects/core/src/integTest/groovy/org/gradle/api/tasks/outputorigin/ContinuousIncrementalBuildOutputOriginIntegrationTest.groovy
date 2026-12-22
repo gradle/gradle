@@ -21,8 +21,8 @@ import org.gradle.integtests.fixtures.AbstractContinuousIntegrationTest
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.ClosureBackedAction
-import org.junit.Rule
 
 class ContinuousIncrementalBuildOutputOriginIntegrationTest extends AbstractContinuousIntegrationTest {
 
@@ -38,10 +38,10 @@ class ContinuousIncrementalBuildOutputOriginIntegrationTest extends AbstractCont
         }
     }
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(delegatingExecuter, temporaryFolder)
 
-    @Rule
+    @Fixture
     public final OriginFixture originBuildInvocationIdFixture = new OriginFixture(delegatingExecuter, temporaryFolder)
 
     String getBuildInvocationId() {

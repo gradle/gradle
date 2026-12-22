@@ -21,8 +21,8 @@ import org.gradle.api.Action
 import org.gradle.integtests.fixtures.AbstractContinuousIntegrationTest
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.ClosureBackedAction
-import org.junit.Rule
 
 class ContinuousScopeIdsIntegrationTest extends AbstractContinuousIntegrationTest {
 
@@ -37,7 +37,7 @@ class ContinuousScopeIdsIntegrationTest extends AbstractContinuousIntegrationTes
         }
     }
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(delegatingExecuter, temporaryFolder)
 
     void afterBuild() {
