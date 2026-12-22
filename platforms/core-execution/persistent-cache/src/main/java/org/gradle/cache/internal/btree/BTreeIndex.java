@@ -46,6 +46,10 @@ final class BTreeIndex {
     private final BTreeIndexPath path = new BTreeIndexPath();
 
     BTreeIndex(BTreeIndexNodeStore nodes, short maxEntries) {
+        if (maxEntries < 4 || maxEntries % 2 != 0) {
+            // With an odd maximum, two siblings can merge into exactly a full node, which leaves nothing to split
+            throw new IllegalArgumentException("Maximum entries per index node must be even and at least 4, but was " + maxEntries);
+        }
         this.nodes = nodes;
         this.maxEntries = maxEntries;
         this.minEntries = maxEntries / 2;

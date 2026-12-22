@@ -57,7 +57,7 @@ class BTreeCrashTest extends Specification {
         tally.count(Outcome.UNDETECTED) * 4 <= tally.cutPoints
 
         where:
-        workload << (0..<4 * SCALE).collect { int seed -> new Workload(seed, (short) ([4, 5, 8, 4][seed % 4]), 3 + seed % 3, 120, 60, 300) }
+        workload << (0..<4 * SCALE).collect { int seed -> new Workload(seed, (short) ([4, 6, 8, 4][seed % 4]), 3 + seed % 3, 120, 60, 300) }
     }
 
     def "production nodes survive a kill at every write (#workload)"() {
