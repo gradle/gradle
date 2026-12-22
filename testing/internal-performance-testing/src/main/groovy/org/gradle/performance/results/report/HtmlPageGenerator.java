@@ -73,7 +73,7 @@ public abstract class HtmlPageGenerator<T> extends ReportRenderer<T, Writer> {
             .src(rootDir + "js/jquery.flot.selection.min.js")
             .end();
         html.script()
-            .src(rootDir + "js/report.js")
+            .src(rootDir + "js/performanceTable.js")
             .end();
         html.script()
             .src(rootDir + "js/performanceGraph.js")

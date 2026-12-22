@@ -72,10 +72,11 @@ dependencies {
     }
 }
 
+val reportResourcesDir = layout.buildDirectory.dir("generated-resources/report-resources")
 val reportResources = tasks.register<Copy>("reportResources") {
     group = "build"
     description = "Copies the JavaScript resources used by performance test reports into the generated resources directory."
-    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/reporting"))
+    into(reportResourcesDir.map { it.dir("org/gradle/performance/results/report") })
     val archiveOperations = project.serviceOf<ArchiveOperations>()
     from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
         include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
@@ -85,6 +86,6 @@ val reportResources = tasks.register<Copy>("reportResources") {
 }
 
 sourceSets.main {
-    output.dir(reportResources.map { it.destinationDir.parentFile.parentFile.parentFile })
+    output.dir(mapOf("builtBy" to reportResources), reportResourcesDir)
 }
 
