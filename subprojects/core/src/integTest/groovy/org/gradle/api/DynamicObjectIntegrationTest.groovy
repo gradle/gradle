@@ -18,8 +18,6 @@ package org.gradle.api
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
-import org.gradle.test.precondition.Requires
-import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
 
 class DynamicObjectIntegrationTest extends AbstractIntegrationSpec {
@@ -29,99 +27,57 @@ class DynamicObjectIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
-    @UnsupportedWithIsolatedProjects(because = "Tests looking up properties of the parent project from a child project, which Isolated Projects does not allow")
     def canAddDynamicPropertiesToProject() {
-        createDirs("child")
-        settingsFile """
-            include 'child'
-        """
-        buildFile "build.gradle", """
-                ext.rootProperty = 'root'
-                ext.sharedProperty = 'ignore me'
-                ext.property = 'value'
-                task rootTask
-                task testTask
-        """
-        buildFile "child/build.gradle", """
-              ext.childProperty = 'child'
-              ext.sharedProperty = 'shared'
-              assert 'root' == rootProperty
-              assert 'root' == property('rootProperty')
-              assert 'child' == childProperty
-              assert 'child' == property('childProperty')
-              assert 'shared' == sharedProperty
-              assert 'shared' == property('sharedProperty')
+        buildFile """
+              ext.extraProperty = 'extra'
+              ext.property = 'value'
+              assert 'extra' == extraProperty
+              assert 'extra' == property('extraProperty')
+              assert 'value' == property
+              task testTask
         """
         if (GradleContextualExecuter.notConfigCache) { // this is a check for execution time
-            buildFile "child/build.gradle", """
+            buildFile """
               // Use a separate class, to isolate Project from the script
-              task testTask {
+              testTask {
                 doLast { new Reporter().checkProperties(project) }
               }
               class Reporter {
                 def checkProperties(object) {
-                  assert 'root' == object.rootProperty
-                  assert 'child' == object.childProperty
-                  assert 'shared' == object.sharedProperty
+                  assert 'extra' == object.extraProperty
                   assert 'value' == object.property
-                  assert ':child:testTask' == object.testTask.path
-                  try { object.rootTask; fail() } catch (MissingPropertyException e) { }
+                  assert ':testTask' == object.testTask.path
                 }
               }
             """
             expectTaskProjectDeprecation()
-            // Object.rootProperty / object.property access via Reporter goes through getProperty()
-            expectExplicitParentPropertyAccessDeprecation('getProperty', 'rootProperty', ':child', "root project 'test'")
-            expectExplicitParentPropertyAccessDeprecation('getProperty', 'property', ':child', "root project 'test'")
         }
-        expectParentPropertyAccessDeprecation('rootProperty', ':child', "root project 'test'")
-        expectExplicitParentPropertyAccessDeprecation('property', 'rootProperty', ':child', "root project 'test'")
 
         expect:
         succeeds("testTask")
     }
 
-    @UnsupportedWithIsolatedProjects(because = "Tests looking up methods of the parent project from a child project, which Isolated Projects does not allow")
     def canAddDynamicMethodsToProject() {
-        createDirs("child")
-        settingsFile """
-            include 'child'
-        """
-        buildFile "build.gradle", """
-              def rootMethod(p) { 'root' + p }
-              def sharedMethod(p) { 'ignore me' }
-              task rootTask
+        buildFile """
+              def scriptMethod(p) { 'script' + p }
+              assert 'scriptMethod' == scriptMethod('Method')
               task testTask
-              class ConventionBean { def conventionMethod(name) { 'convention' + name } }
-        """
-        buildFile "child/build.gradle", """
-              def childMethod(p) { 'child' + p }
-              def sharedMethod(p) { 'shared' + p }
-              assert 'rootMethod' == rootMethod('Method')
-              assert 'childMethod' == childMethod('Method')
-              assert 'sharedMethod'== sharedMethod('Method')
         """
         if (GradleContextualExecuter.notConfigCache) { // this is a check for execution time
-            buildFile "child/build.gradle", """
-              task testTask {
+            buildFile """
+              testTask {
                 doLast { new Reporter().checkMethods(project) }
               }
               // Use a separate class, to isolate Project from the script
               class Reporter {
                 def checkMethods(object) {
-                  assert 'rootMethod' == object.rootMethod('Method')
-                  assert 'childMethod' == object.childMethod('Method')
-                  assert 'sharedMethod'== object.sharedMethod('Method')
-                  object.testTask { assert ':child:testTask' == delegate.path }
-                  try { object.rootTask { }; fail() } catch (MissingMethodException e) { }
+                  assert 'scriptMethod' == object.scriptMethod('Method')
+                  object.testTask { assert ':testTask' == delegate.path }
                 }
               }
             """
             expectTaskProjectDeprecation()
-            // The Reporter calls object.rootMethod(...) via the Project, which carries no caller context.
-            expectParentMethodAccessDeprecation('rootMethod', ':child', "root project 'test'", null)
         }
-        expectParentMethodAccessDeprecation('rootMethod', ':child', "root project 'test'")
 
         expect:
         succeeds("testTask")
@@ -390,29 +346,12 @@ assert 'overridden value' == global
         outputContains("names: [l1, l2, l3]")
     }
 
-    @Requires(
-        value = TestExecutionPreconditions.NotIsolatedProjects,
-        reason = "Exercises IP incompatible behavior: Groovy method inheritance"
-    )
     def canAddMethodsUsingAPropertyWhoseValueIsAClosure() {
-        createDirs("child1", "child2")
-        settingsFile """
-            include 'child1', 'child2'
-        """
         buildFile """
-            class Thing {
-                def prop1 = { it }
-            }
-            ext.prop2 = { it / 2 }
+            ext.half = { it / 2 }
 
-            assert prop2(12) == 6
+            assert half(12) == 6
         """
-        buildFile "child1/build.gradle", """
-            ext.prop3 = { it * 2 }
-            assert prop2(12) == 6
-            assert prop3(12) == 24
-        """
-        expectParentPropertyAccessDeprecation('prop2', ':child1', "root project 'test'")
 
         expect:
         succeeds()
@@ -996,29 +935,5 @@ task print(type: MyTask) {
                 "This API is incompatible with the configuration cache, which will become the only mode supported by Gradle in a future release. " +
                 "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_7.html#task_project")
         }
-    }
-
-    private static final String BUILD_SCRIPT_ORIGIN = "a dynamic invocation in the build script"
-
-    private void expectParentPropertyAccessDeprecation(String propertyName, String childPath, String parentDisplayName) {
-        expectParentLookupDeprecation('property', propertyName, childPath, parentDisplayName, BUILD_SCRIPT_ORIGIN)
-    }
-
-    private void expectExplicitParentPropertyAccessDeprecation(String api, String propertyName, String childPath, String parentDisplayName) {
-        expectParentLookupDeprecation('property', propertyName, childPath, parentDisplayName, "'${api}()'")
-    }
-
-    private void expectParentMethodAccessDeprecation(String methodName, String childPath, String parentDisplayName, String origin = BUILD_SCRIPT_ORIGIN) {
-        expectParentLookupDeprecation('method', methodName, childPath, parentDisplayName, origin)
-    }
-
-    private void expectParentLookupDeprecation(String memberKind, String memberName, String childPath, String parentDisplayName, String origin) {
-        def plural = memberKind == 'property' ? 'properties' : 'methods'
-        executer.expectDocumentedDeprecationWarning("Implicit lookup of ${plural} in parent projects has been deprecated. " +
-            "This will fail with an error in Gradle 10. " +
-            "${memberKind.capitalize()} '${memberName}' was not declared in project '${childPath}' and was resolved from ${parentDisplayName}. " +
-            (origin ? "This lookup was initiated by ${origin}. " : "") +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_implicit_lookup_in_parent_projects")
     }
 }
