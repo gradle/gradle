@@ -23,7 +23,6 @@ import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.kotlin.dsl.resolver.GradleInstallation
 import org.gradle.kotlin.dsl.support.expectedKotlinDslPluginsVersion
 import org.gradle.test.fixtures.dsl.GradleDsl
-import org.junit.Before
 import org.junit.jupiter.api.BeforeEach
 import java.io.File
 
@@ -42,7 +41,6 @@ abstract class AbstractKotlinIntegrationTest : AbstractIntegrationTest() {
     protected
     open val injectLocalTestRepositories = true
 
-    @Before
     @BeforeEach
     fun injectLocallyBuiltKotlinDslPluginsRepositories() {
         if (injectLocalTestRepositories) doInjectLocallyBuiltKotlinDslPluginsRepositories()
@@ -69,7 +67,6 @@ abstract class AbstractKotlinIntegrationTest : AbstractIntegrationTest() {
         }
     }
 
-    @Before
     @BeforeEach
     fun setUpDefaultSettings() {
         withDefaultSettings()
@@ -89,7 +86,6 @@ abstract class AbstractKotlinIntegrationTest : AbstractIntegrationTest() {
             System.getProperty("kotlinDslTestsExtraRepo")?.let(::File)
         ).map(File::normalisedPath)
 
-    @Before
     @BeforeEach
     fun useRepositoryMirrors() {
         executer.withRepositoryMirrors()
