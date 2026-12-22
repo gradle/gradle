@@ -18,8 +18,8 @@ package org.gradle.kotlin.dsl.integration
 
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.test.fixtures.file.LeaksFileHandles
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.io.File
 
 
@@ -56,9 +56,9 @@ class KotlinDslAssignmentIntegrationTest : AbstractKotlinIntegrationTest() {
 
         // Then
         assertEquals(
-            "File 'build/myTask/hello-world.txt' content",
             "Hello world",
-            outputFile.readText()
+            outputFile.readText(),
+            "File 'build/myTask/hello-world.txt' content"
         )
     }
 
@@ -72,9 +72,9 @@ class KotlinDslAssignmentIntegrationTest : AbstractKotlinIntegrationTest() {
 
         // Then
         assertEquals(
-            "File 'build/myTask/hello-world.txt' content",
             "Hello world",
-            outputFile.readText()
+            outputFile.readText(),
+            "File 'build/myTask/hello-world.txt' content"
         )
     }
 
