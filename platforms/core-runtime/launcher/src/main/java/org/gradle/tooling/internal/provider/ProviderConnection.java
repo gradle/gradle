@@ -31,8 +31,8 @@ import org.gradle.initialization.NoOpBuildEventConsumer;
 import org.gradle.initialization.layout.BuildLayoutFactory;
 import org.gradle.internal.build.event.BuildEventSubscriptions;
 import org.gradle.internal.concurrent.CompositeStoppable;
-import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.internal.logging.LoggingManagerFactory;
@@ -313,6 +313,8 @@ public class ProviderConnection {
         LoggingManagerInternal loggingManager;
         OutputEventListener outputEventListener;
         BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> executor;
+        // Each operation needs a logger of its own, as operations on a connection can run one after another or concurrently
+        ClientDeprecationLogger clientDeprecationLogger = new ClientDeprecationLogger();
         InputStream standardInput = operationParameters.getStandardInput();
         if (standardInput == null) {
             standardInput = SafeStreams.emptyInput();
@@ -327,17 +329,17 @@ public class ProviderConnection {
                 sharedServices.get(UserInputReader.class),
                 standardInput,
                 sharedServices.get(BuildExecutor.class)
-            )), params.clientDeprecationLogger);
+            )), clientDeprecationLogger);
         } else {
             ServiceRegistry requestSpecificLogging = LoggingServiceRegistry.newNestedLogging();
             loggingManager = requestSpecificLogging.get(LoggingManagerFactory.class).createLoggingManager();
             outputEventListener = requestSpecificLogging.get(OutputEventListener.class);
-            ServiceRegistry clientServices = daemonClientFactory.createBuildClientServices(requestSpecificLogging, params.daemonParams, params.requestContext, params.buildLayout.toLayoutConfiguration(), standardInput, Optional.ofNullable(operationParameters.getBuildProgressListener()), params.clientDeprecationLogger);
+            ServiceRegistry clientServices = daemonClientFactory.createBuildClientServices(requestSpecificLogging, params.daemonParams, params.requestContext, params.buildLayout.toLayoutConfiguration(), standardInput, Optional.ofNullable(operationParameters.getBuildProgressListener()), clientDeprecationLogger);
             stoppable.add(clientServices);
             stoppable.add(requestSpecificLogging);
             executor = clientServices.get(DaemonClient.class);
         }
-        return new LoggingBridgingBuildActionExecuter(new DaemonBuildActionExecuter(executor, params.clientDeprecationLogger), loggingManager, outputEventListener, stoppable);
+        return new LoggingBridgingBuildActionExecuter(new DaemonBuildActionExecuter(executor, clientDeprecationLogger), loggingManager, outputEventListener, stoppable);
     }
 
     private Parameters initParams(ProviderOperationParameters operationParameters) {
@@ -442,7 +444,6 @@ public class ProviderConnection {
         final Map<String, String> tapiEnvironmentVariables;
         final StartParameterInternal startParameter;
         final DaemonRequestContext requestContext;
-        final ClientDeprecationLogger clientDeprecationLogger = new ClientDeprecationLogger();
 
         public Parameters(DaemonParameters daemonParams, BuildLayoutResult buildLayout, AllProperties properties, Map<String, String> tapiSystemProperties, Map<String, String> tapiEnvironmentVariables, StartParameterInternal startParameter, DaemonRequestContext requestContext) {
             this.daemonParams = daemonParams;
