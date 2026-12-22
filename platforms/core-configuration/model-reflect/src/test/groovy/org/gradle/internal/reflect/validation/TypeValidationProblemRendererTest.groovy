@@ -50,6 +50,25 @@ Possible solutions:
   2. Remove the annotation."""
     }
 
+    def "keeps the case of the details"() {
+        given:
+        def problem = problemWithDetails("gradlew help --task test is not allowed")
+
+        expect:
+        render(problem) == """A test problem.
+
+Reason: gradlew help --task test is not allowed."""
+    }
+
+    private static ProblemInternal problemWithDetails(String details) {
+        def problems = TestUtil.problemsService()
+        def context = DefaultTypeValidationContext.withoutRootType(false, problems)
+        context.visitTypeError { TypeAwareProblemBuilder problem ->
+            problem.id(problem.gradleGroup.pluginValidation.problemId("Test problem")).contextualLabel("A test problem").details(details)
+        }
+        return context.errors.first()
+    }
+
     private static ProblemInternal problemWithSolutions(String... solutions) {
         def problems = TestUtil.problemsService()
         def context = DefaultTypeValidationContext.withoutRootType(false, problems)

@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static java.util.Optional.ofNullable;
-import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.gradle.util.internal.TextUtil.endLineWithDot;
 
 public class TypeValidationProblemRenderer {
@@ -43,7 +42,7 @@ public class TypeValidationProblemRenderer {
         formatter.node(endLineWithDot(Optional.ofNullable(problem.getContextualLabel()).orElseGet(() -> ProblemIdInternal.displayNameOf(problem.getDefinition().getId()))));
         ofNullable(problem.getDetails()).ifPresent(reason -> {
             formatter.blankLine();
-            formatter.node("Reason: " + capitalize(endLineWithDot(problem.getDetails())));
+            formatter.node("Reason: " + endLineWithDot(problem.getDetails()));
         });
         if (renderSolutions) {
             List<String> allSolutions = new ArrayList<>(problem.getSolutions().size() + problem.getSolutions().size());
