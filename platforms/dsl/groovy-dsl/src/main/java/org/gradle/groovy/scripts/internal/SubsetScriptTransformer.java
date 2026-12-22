@@ -44,6 +44,21 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
         this.transformer = transformer;
     }
 
+    private static final class InnerClassesFieldHolder {
+        // Groovy 6 returns an unmodifiable iterator from ClassNode.getInnerClasses()
+        static final Field FIELD = findInnerClassesField();
+
+        private static Field findInnerClassesField() {
+            try {
+                Field field = ClassNode.class.getDeclaredField("innerClasses");
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                throw new IllegalStateException("Failed to access ClassNode.innerClasses field", e);
+            }
+        }
+    }
+
     @Override
     protected int getPhase() {
         return Phases.CONVERSION;
@@ -94,16 +109,15 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
 
         // Remove all the inner classes and methods from the main class
         if (scriptClass != null) {
-            // Groovy 6 returns an unmodifiable iterator from ClassNode.getInnerClasses()
-            try {
-                Field innerClassesField = ClassNode.class.getDeclaredField("innerClasses");
-                innerClassesField.setAccessible(true);
-                @SuppressWarnings("unchecked") List<InnerClassNode> innerClasses = (List<InnerClassNode>) innerClassesField.get(scriptClass);
-                if (innerClasses != null) {
-                    innerClasses.clear();
+            Iterator<InnerClassNode> innerClasses = scriptClass.getInnerClasses();
+            while (innerClasses.hasNext()) {
+                innerClasses.next();
+                try {
+                    innerClasses.remove();
+                } catch (UnsupportedOperationException e) {
+                    clearInnerClassesReflectively(scriptClass);
+                    break;
                 }
-            } catch (Exception e) {
-                throw UncheckedException.throwAsUncheckedException(e);
             }
 
             for (MethodNode methodNode : new ArrayList<>(scriptClass.getMethods())) {
@@ -114,6 +128,17 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
         }
 
         source.getAST().getMethods().clear();
+    }
+
+    private static void clearInnerClassesReflectively(ClassNode scriptClass) {
+        try {
+            @SuppressWarnings("unchecked") List<InnerClassNode> innerClasses = (List<InnerClassNode>) InnerClassesFieldHolder.FIELD.get(scriptClass);
+            if (innerClasses != null) {
+                innerClasses.clear();
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Failed to clear ClassNode.innerClasses field", e);
+        }
     }
 
 }
