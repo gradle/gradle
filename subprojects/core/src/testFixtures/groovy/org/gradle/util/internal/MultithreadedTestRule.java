@@ -17,7 +17,6 @@
 package org.gradle.util.internal;
 
 import groovy.lang.Closure;
-import junit.framework.AssertionFailedError;
 import org.codehaus.groovy.runtime.InvokerInvocationException;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.DefaultExecutorFactory;
@@ -27,6 +26,7 @@ import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.hamcrest.Matcher;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
+import org.opentest4j.AssertionFailedError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
