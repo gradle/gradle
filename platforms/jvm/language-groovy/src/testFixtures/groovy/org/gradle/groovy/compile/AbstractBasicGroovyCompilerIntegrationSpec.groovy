@@ -33,7 +33,7 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Ignore
 import spock.lang.Issue
 
@@ -60,7 +60,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     def "compileGoodCode"() {
         if (module == "groovy-all") {
             // No groovy-all for indy variant
-            Assume.assumeTrue(versionClassifier != "indy")
+            Assumptions.assumeTrue(versionClassifier != "indy")
         }
         groovyDependency = groovyModuleDependency(module, versionNumber)
 
@@ -74,7 +74,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "compileWithAnnotationProcessor"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -92,7 +92,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "can compile with annotation processor that takes arguments"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -126,7 +126,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "disableIncrementalCompilationWithAnnotationProcessor"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -145,7 +145,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "compileBadCodeWithAnnotationProcessor"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -236,7 +236,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "jointCompileWithAnnotationProcessor"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -275,7 +275,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "jointCompileBadCodeWithAnnotationProcessor"() {
-        Assume.assumeFalse(versionLowerThan("1.7"))
+        Assumptions.assumeFalse(versionLowerThan("1.7"))
 
         when:
         writeAnnotationProcessingBuild(
@@ -361,7 +361,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "groovyToolClassesAreNotVisible"() {
-        Assume.assumeFalse(versionLowerThan("3.0"))
+        Assumptions.assumeFalse(versionLowerThan("3.0"))
 
         expect:
         fails("compileGroovy")
@@ -391,7 +391,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "canCompileAgainstGroovyClassThatDependsOnExternalClass"() {
-        Assume.assumeFalse(versionLowerThan("3.0"))
+        Assumptions.assumeFalse(versionLowerThan("3.0"))
 
         buildFile << "dependencies { implementation '${groovyModuleDependency("groovy-test", versionNumber)}' }"
         expect:
@@ -406,7 +406,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "configurationScriptNotSupported"() {
-        Assume.assumeTrue(versionLowerThan("2.1"))
+        Assumptions.assumeTrue(versionLowerThan("2.1"))
 
         expect:
         fails("compileGroovy")
@@ -414,8 +414,8 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "useConfigurationScript"() {
-        Assume.assumeFalse(versionLowerThan("2.1"))
-        Assume.assumeFalse('Test must run with 9+, cannot guarantee that with a lower toolchain', getClass().name.contains("LowerToolchain"))
+        Assumptions.assumeFalse(versionLowerThan("2.1"))
+        Assumptions.assumeFalse(getClass().name.contains("LowerToolchain"), 'Test must run with 9+, cannot guarantee that with a lower toolchain')
 
         expect:
         fails("compileGroovy")
@@ -423,7 +423,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "failsBecauseOfMissingConfigFile"() {
-        Assume.assumeFalse(versionLowerThan("2.1"))
+        Assumptions.assumeFalse(versionLowerThan("2.1"))
         expectReindentedValidationMessage()
         enableProblemsApiCheck()
 
@@ -441,7 +441,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
     }
 
     def "failsBecauseOfInvalidConfigFile"() {
-        Assume.assumeFalse(versionLowerThan("2.1"))
+        Assumptions.assumeFalse(versionLowerThan("2.1"))
         expect:
         fails("compileGroovy")
         failure.assertHasCause("Could not execute Groovy compiler configuration script: ${file('groovycompilerconfig.groovy')}")
@@ -454,7 +454,7 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
         OsTestPreconditions.NotWindows
     ])
     def "compileJavaFx8Code"() {
-        Assume.assumeFalse("Setup invalid with toolchains", getClass().name.contains('Toolchain') && !getClass().name.contains('SameToolchain'))
+        Assumptions.assumeFalse(getClass().name.contains('Toolchain') && !getClass().name.contains('SameToolchain'), "Setup invalid with toolchains")
 
         expect:
         succeeds("compileGroovy")

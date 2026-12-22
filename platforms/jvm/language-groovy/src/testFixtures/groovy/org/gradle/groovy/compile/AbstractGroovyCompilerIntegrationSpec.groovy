@@ -16,7 +16,7 @@
 package org.gradle.groovy.compile
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.dsl.GradleDsl
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
@@ -84,7 +84,7 @@ abstract class AbstractGroovyCompilerIntegrationSpec extends AbstractBasicGroovy
     @Issue("GRADLE-3235")
     def gradle3235() {
         // This test requires https://issues.apache.org/jira/browse/GROOVY-8480 which is in Groovy 2.5.0+
-        Assume.assumeFalse(versionLowerThan('2.5.0'))
+        Assumptions.assumeFalse(versionLowerThan('2.5.0'))
 
         def useJavaxServlet = versionLowerThan("5.0.0")
         given:
@@ -160,7 +160,7 @@ abstract class AbstractGroovyCompilerIntegrationSpec extends AbstractBasicGroovy
     }
 
     def canJointCompileWithJavaCompilerExecutable() {
-        Assume.assumeTrue("Setup invalid with toolchains", !getClass().name.contains('Toolchain'))
+        Assumptions.assumeTrue(!getClass().name.contains('Toolchain'), "Setup invalid with toolchains")
         args("-PjdkHome=${Jvm.current().getJavaHome().absolutePath}")
 
         expect:
