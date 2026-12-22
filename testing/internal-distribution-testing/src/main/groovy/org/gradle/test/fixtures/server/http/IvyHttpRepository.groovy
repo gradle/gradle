@@ -54,7 +54,11 @@ class IvyHttpRepository implements RemoteIvyRepository, HttpRepository {
         return new HttpDirectoryResource(server, "$contextPath/$organisation/$module/", backingRepository.moduleDir(organisation, module))
     }
 
-    IvyHttpModule module(String organisation, String module, String revision = "1.0") {
+    IvyHttpModule module(String organisation, String module) {
+        return this.module(organisation, module, "1.0")
+    }
+
+    IvyHttpModule module(String organisation, String module, String revision) {
         def path = backingRepository.getDirPath(organisation, module, revision as String)
         return new IvyHttpModule(this, server, contextPath, "$contextPath/$path", backingRepository.module(organisation, module, revision))
     }
