@@ -24,7 +24,8 @@ val antVersion = "1.10.15"
 val asmVersion = "9.8"
 val awsS3Version = "1.12.780"
 val bouncycastleVersion = "1.86"
-val jacksonVersion = "2.18.12"
+val jacksonVersion = "2.21.10"
+val jacksonAnnotationsVersion = "2.21" // Annotations are versioned by minor only since 2.20
 val jaxbVersion = "3.0.0"
 val junit5Version = "5.8.2"
 val mavenVersion = "3.9.5"
@@ -105,7 +106,7 @@ dependencies {
         api(libs.httpcore)              { version { strictly("4.4.14") }}
         api(libs.inject)                { version { strictly("1") }}
         api(libs.ivy)                   { version { strictly("2.5.3") }}
-        api(libs.jacksonAnnotations)    { version { strictly(jacksonVersion) }}
+        api(libs.jacksonAnnotations)    { version { strictly(jacksonAnnotationsVersion) }}
         api(libs.jacksonCore)           { version { strictly(jacksonVersion) }}
         api(libs.jacksonDatabind)       { version { strictly(jacksonVersion) }}
         api(libs.jacksonDatatypeJdk8)   { version { strictly(jacksonVersion) }}
@@ -157,7 +158,7 @@ dependencies {
         api(libs.plexusClassworlds)     { version { strictly("2.7.0"); because("transitive dependency of Maven modules to process POM metadata") }}
         api(libs.plexusSecDispatcher)   { version { strictly("2.0"); because("transitive dependency of Maven modules to process POM metadata") }}
         api(libs.plexusUtils)           { version { strictly("3.6.1"); because("transitive dependency of Maven modules to process POM metadata") }}
-        api(libs.plist)                 { version { strictly("1.31") }}
+        api(libs.plist)                 { version { strictly("1.32.0") }}
         api(libs.servletApi)            { version { strictly("3.1.0") }}
         api(libs.slf4jApi)              { version { strictly(slf4jVersion) }}
         api(libs.slf4jSimple)           { version { rejectAll(); because("We only need the logging API, we supply our own binding, which cause duplicate binding on class path error") }}
