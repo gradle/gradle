@@ -21,7 +21,7 @@ import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestExecu
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.hamcrest.CoreMatchers
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 abstract class AbstractTestFrameworkIntegrationTest extends AbstractIntegrationSpec implements VerifiesGenericTestReportResults {
 
@@ -151,7 +151,7 @@ abstract class AbstractTestFrameworkIntegrationTest extends AbstractIntegrationS
     }
 
     def "test results capture test output"() {
-        Assume.assumeTrue(capturesTestOutput())
+        Assumptions.assumeTrue(capturesTestOutput())
         given:
         createPassingFailingTest()
 
