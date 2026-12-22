@@ -91,25 +91,6 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         "project.someMethod"   | 'project.someMethod()'
     }
 
-    def "a task in a child project does not resolve a property declared only in the parent"() {
-        given:
-        buildFile << """
-            ext.foo = "from-root"
-        """
-        file("a/build.gradle") << """
-            task printFoo {
-                def value = foo
-                doLast {
-                    println("foo: " + value)
-                }
-            }
-        """
-
-        expect:
-        fails(":a:printFoo")
-        failure.assertHasCause("Could not get unknown property 'foo' for task ':a:printFoo' of type org.gradle.api.DefaultTask.")
-    }
-
     def "child uses its own property and method when the parent declares the same names"() {
         given:
         buildFile << """

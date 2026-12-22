@@ -172,14 +172,10 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject {
         return delegateObjects.hasMethod(name, arguments);
     }
 
-    private DynamicInvokeResult doTryInvokeMethod(String name, @Nullable Object... arguments) {
-        return delegateObjects.tryInvokeMethod(name, arguments);
-    }
-
     @Override
     public DynamicInvokeResult tryInvokeMethod(String name, @Nullable Object... arguments) {
         // First, try to find an actual method on the delegates
-        DynamicInvokeResult result = doTryInvokeMethod(name, arguments);
+        DynamicInvokeResult result = delegateObjects.tryInvokeMethod(name, arguments);
         if (result.isFound()) {
             return result;
         }

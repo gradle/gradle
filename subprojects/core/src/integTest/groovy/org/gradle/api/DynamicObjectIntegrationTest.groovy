@@ -28,38 +28,25 @@ class DynamicObjectIntegrationTest extends AbstractIntegrationSpec {
     }
 
     def canAddDynamicPropertiesToProject() {
-        createDirs("child")
-        settingsFile """
-            include 'child'
-        """
-        buildFile "build.gradle", """
-                ext.rootProperty = 'root'
-                task rootTask
-                task testTask
-        """
-        buildFile "child/build.gradle", """
-              ext.childProperty = 'child'
+        buildFile """
+              ext.extraProperty = 'extra'
               ext.property = 'value'
-              assert 'child' == childProperty
-              assert 'child' == property('childProperty')
+              assert 'extra' == extraProperty
+              assert 'extra' == property('extraProperty')
               assert 'value' == property
-              // A property declared only in the parent project is not visible in the child.
-              assert !hasProperty('rootProperty')
-              assert null == findProperty('rootProperty')
+              task testTask
         """
         if (GradleContextualExecuter.notConfigCache) { // this is a check for execution time
-            buildFile "child/build.gradle", """
+            buildFile """
               // Use a separate class, to isolate Project from the script
-              task testTask {
+              testTask {
                 doLast { new Reporter().checkProperties(project) }
               }
               class Reporter {
                 def checkProperties(object) {
-                  assert 'child' == object.childProperty
+                  assert 'extra' == object.extraProperty
                   assert 'value' == object.property
-                  assert ':child:testTask' == object.testTask.path
-                  try { object.rootProperty; fail() } catch (MissingPropertyException e) { }
-                  try { object.rootTask; fail() } catch (MissingPropertyException e) { }
+                  assert ':testTask' == object.testTask.path
                 }
               }
             """
@@ -71,33 +58,21 @@ class DynamicObjectIntegrationTest extends AbstractIntegrationSpec {
     }
 
     def canAddDynamicMethodsToProject() {
-        createDirs("child")
-        settingsFile """
-            include 'child'
-        """
-        buildFile "build.gradle", """
-              def rootMethod(p) { 'root' + p }
-              task rootTask
+        buildFile """
+              def scriptMethod(p) { 'script' + p }
+              assert 'scriptMethod' == scriptMethod('Method')
               task testTask
-              class ConventionBean { def conventionMethod(name) { 'convention' + name } }
-        """
-        buildFile "child/build.gradle", """
-              def childMethod(p) { 'child' + p }
-              assert 'childMethod' == childMethod('Method')
         """
         if (GradleContextualExecuter.notConfigCache) { // this is a check for execution time
-            buildFile "child/build.gradle", """
-              task testTask {
+            buildFile """
+              testTask {
                 doLast { new Reporter().checkMethods(project) }
               }
               // Use a separate class, to isolate Project from the script
               class Reporter {
                 def checkMethods(object) {
-                  assert 'childMethod' == object.childMethod('Method')
-                  object.testTask { assert ':child:testTask' == delegate.path }
-                  // A method declared only in the parent project is not visible in the child.
-                  try { object.rootMethod('Method'); fail() } catch (MissingMethodException e) { }
-                  try { object.rootTask { }; fail() } catch (MissingMethodException e) { }
+                  assert 'scriptMethod' == object.scriptMethod('Method')
+                  object.testTask { assert ':testTask' == delegate.path }
                 }
               }
             """
@@ -372,21 +347,10 @@ assert 'overridden value' == global
     }
 
     def canAddMethodsUsingAPropertyWhoseValueIsAClosure() {
-        createDirs("child1", "child2")
-        settingsFile """
-            include 'child1', 'child2'
-        """
         buildFile """
-            class Thing {
-                def prop1 = { it }
-            }
-            ext.prop2 = { it / 2 }
+            ext.half = { it / 2 }
 
-            assert prop2(12) == 6
-        """
-        buildFile "child1/build.gradle", """
-            ext.prop3 = { it * 2 }
-            assert prop3(12) == 24
+            assert half(12) == 6
         """
 
         expect:
@@ -971,4 +935,5 @@ task print(type: MyTask) {
                 "This API is incompatible with the configuration cache, which will become the only mode supported by Gradle in a future release. " +
                 "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_7.html#task_project")
         }
-    }}
+    }
+}

@@ -222,7 +222,7 @@ Values added explicitly to the extra properties extension take precedence over G
 . An extension with the requested name.
 . A task with the requested name.
 
-The lookup stops at the current project.
+The lookup does not search the properties of any other project.
 To read a value from another project, reference it explicitly, for example with `rootProject.ext.foo` or `parent.ext.foo`.
 
 Explicit `set()` calls on the extra properties extension always take precedence over any Gradle-property source.

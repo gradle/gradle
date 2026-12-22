@@ -323,7 +323,7 @@ A child project now treats a property or method that only a parent project defin
 | Lists the properties of the child project only
 |===
 
-`findProperty()`, `hasProperty()` and `val foo: String? by project` change their result without an error, so the build may go on with a different value.
+`findProperty()`, `hasProperty()` and `val foo: String? by project` change their result without an error, so the build may proceed with a different value from before.
 To find these usages, run the build with the latest Gradle 9 release and `--warning-mode all` before you upgrade.
 Each lookup that a parent project resolves reports a deprecation warning that names the property, the project and the kind of usage.
 
