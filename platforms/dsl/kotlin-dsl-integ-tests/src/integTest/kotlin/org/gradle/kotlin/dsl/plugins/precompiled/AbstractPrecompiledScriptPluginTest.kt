@@ -19,12 +19,12 @@ package org.gradle.kotlin.dsl.plugins.precompiled
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.kotlin.dsl.fixtures.classLoaderFor
 
-import org.junit.Before
+import org.junit.jupiter.api.BeforeEach
 
 
 open class AbstractPrecompiledScriptPluginTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun setupPluginTest() {
         executer.beforeExecute {
             // Ignore stacktraces when the Kotlin daemon fails
