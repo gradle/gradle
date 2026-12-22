@@ -72,6 +72,10 @@ dependencies {
             setOf("barchart-udt-bundle", "guava", "commons-cli")
         )
 
+        withModule<AlignKotlinWithEmbeddedVersionRule>(libs.jacksonKotlin) {
+            params(libs.kotlinVersion)
+        }
+
         // TODO: Gradle profiler should use the bundled tooling API.
         //   This should actually be handled by conflict resolution, though it doesn't seem to work.
         //   See https://github.com/gradle/gradle/issues/12002.
@@ -239,6 +243,24 @@ abstract class DowngradeXmlApisRule : ComponentMetadataRule {
                 filter { it.group == "xml-apis" }.forEach {
                     it.version { require("1.4.01") }
                     it.because("Gradle has trouble with the versioning scheme and pom redirects in higher versions")
+                }
+            }
+        }
+    }
+}
+
+
+// The Jackson Kotlin module asks for a newer Kotlin than the embedded one, while still targeting Kotlin API 1.9.
+// Letting it upgrade kotlin-stdlib breaks the runtime classpath manifests, which name the embedded Kotlin jars.
+abstract class AlignKotlinWithEmbeddedVersionRule @Inject constructor(
+    private val embeddedKotlinVersion: String
+) : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants {
+            withDependencies {
+                filter { it.group == "org.jetbrains.kotlin" }.forEach {
+                    it.version { require(embeddedKotlinVersion) }
+                    it.because("Tests must run with the Kotlin version embedded in the distribution")
                 }
             }
         }
