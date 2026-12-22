@@ -1,4 +1,5 @@
 import gradlebuild.configureAsRuntimeLibrary
+import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     id("gradlebuild.distribution.api-java")
@@ -12,9 +13,6 @@ dependency management types should be included here."""
 val implementationResources = configurations.dependencyScope("implementationResources")
 val implementationResourcesPath = configurations.resolvable("implementationResourcesPath") {
     extendsFrom(implementationResources)
-    // jquery comes from the googleApisJs Ivy repository, which has no metadata, so its only variant carries no
-    // attributes and this request does not change what is selected. It is declared so the resolvable states what
-    // it wants, and so it keeps resolving if jquery moves to a Maven repository, as flot already has.
     configureAsRuntimeLibrary()
 }
 
@@ -49,7 +47,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.jatl)
 
-    implementationResources(variantOf(libs.jquery) { artifactType("js") })
+    implementationResources(libs.jquery) { isTransitive = false }
 
     testFixturesApi(testFixtures(projects.platformNative))
     testFixturesApi(testFixtures(projects.logging))
@@ -85,11 +83,13 @@ gradleModule {
 val reportResources = tasks.register<Copy>("reportResources") {
     group = "build"
     description = "Copies the JavaScript resources used by the HTML dependency report into the generated resources directory."
-    from(implementationResourcesPath)
-    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/api/tasks/diagnostics/htmldependencyreport"))
-    rename { oldName ->
-        oldName.split("-").first() + ".js"
+    val archiveOperations = project.serviceOf<ArchiveOperations>()
+    from(implementationResourcesPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
+        include("**/jquery.min.js")
+        eachFile { path = name }
+        includeEmptyDirs = false
     }
+    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/api/tasks/diagnostics/htmldependencyreport"))
 }
 
 tasks.processResources.configure {

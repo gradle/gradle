@@ -186,6 +186,7 @@
             <trusting group="org.jetbrains" name="annotations"/>
             <trusting group="org.jetbrains.intellij.deps.kotlinx" name="kotlinx-coroutines-core-jvm"/>
          </trusted-key>
+         <trusted-key id="341C2AE47D5FF3A7EDFB5989E57A697A70CFE5F9" group="org.webjars"/>
          <trusted-key id="34441E504A937F43EB0DAEF96A65176A0FB1CD0B">
             <trusting group="org.apache.groovy"/>
             <trusting group="org.apache.groovy" name="groovy"/>
@@ -556,6 +557,7 @@
          </trusted-key>
          <trusted-key id="F60DB6893AB3825459528EADCC54B93C018511A4" group="com.beust" name="jcommander"/>
          <trusted-key id="F9514E84AE3708288374BBBE097586CFEA37F9A6" group="org.owasp.encoder" name="encoder"/>
+         <trusted-key id="FA1703B1D287CAEA3A60F931E0130A3ED5A2079E" group="org.webjars"/>
          <trusted-key id="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A">
             <trusting group="org.apache.maven.doxia"/>
             <trusting group="org.codehaus.plexus"/>
@@ -789,11 +791,6 @@
             <sha256 value="993302b16cd7056f21e779cc577d175a810bb4900ef73cd8fbf2b50f928ba9ce" origin="Verified"/>
          </artifact>
       </component>
-      <component group="flot" name="flot" version="0.8.1">
-         <artifact name="flot-0.8.1-min.js">
-            <sha256 value="889e1e07300265211222ad70b0644b9af0954eb2f9eaf06544c0e436967f434f" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
       <component group="gradle.plugin.org.jetbrains.gradle.plugin.idea-ext" name="gradle-idea-ext" version="1.4.1">
          <artifact name="gradle-idea-ext-1.4.1.jar">
             <sha256 value="ba7a051e4c151cfe1d4a8c460a3200d587a6970c08ff2b843233dae1287b1576" origin="Verified" reason="Artifact is not signed"/>
@@ -855,11 +852,6 @@
       <component group="javax.servlet" name="servlet-api" version="2.4">
          <artifact name="servlet-api-2.4.jar">
             <sha256 value="243f8b5577f59bffdd30fd15cc25fc13004a6b08773a61cc32e48726c3633b7c" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
-      <component group="jquery" name="jquery.min" version="3.7.1">
-         <artifact name="jquery.min-3.7.1.js">
-            <sha256 value="fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="me.champeau.jmh" name="jmh-gradle-plugin" version="0.7.4">
