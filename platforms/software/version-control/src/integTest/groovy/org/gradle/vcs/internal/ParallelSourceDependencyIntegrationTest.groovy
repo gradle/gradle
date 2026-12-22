@@ -21,11 +21,10 @@ import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.vcs.fixtures.GitHttpRepository
-import org.junit.Rule
 
 class ParallelSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Fixture BlockingHttpServer httpServer = new BlockingHttpServer()
-    @Rule GitHttpRepository repo = new GitHttpRepository(httpServer, "test", temporaryFolder.getTestDirectory())
+    @Fixture GitHttpRepository repo = new GitHttpRepository(httpServer, "test", temporaryFolder.getTestDirectory())
 
     def setup() {
         httpServer.start()
