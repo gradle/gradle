@@ -17,6 +17,8 @@ package org.gradle.testing.junit.jupiter
 
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.testing.AbstractTestRetryIntegrationTest
+import org.gradle.util.internal.VersionNumber
+import org.junit.Assume
 
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
 import static org.gradle.testing.fixture.JUnitCoverage.LATEST_PLATFORM_VERSION
@@ -192,24 +194,35 @@ class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationT
     }
 
     def "handles setup failure caused by errors in discovery"() {
+        // Before 5.13.0, an error while resolving one class aborts discovery of all tests
+        Assume.assumeTrue("Discovery errors are reported per class since 5.13.0", VersionNumber.parse(version) >= VersionNumber.parse("5.13.0"))
+
         given:
-        buildFile << """
+        buildFile """
+            sourceSets {
+                compileOnlyStubs
+            }
             dependencies {
-                testCompileOnly gradleApi()
+                // Visible when compiling the tests, but not on the test runtime classpath
+                testCompileOnly sourceSets.compileOnlyStubs.output
             }
             test {
                 retry.maxRetries = 2
                 testLogging.events "failed"
             }
         """
-        file("src/test/java/acme/DiscoveryClassLoadingErrorTest.java") << """
+        javaFile "src/compileOnlyStubs/java/acme/MissingAtRuntime.java", """
             package acme;
 
-            import org.gradle.api.Task;
+            public class MissingAtRuntime {
+            }
+        """
+        javaFile "src/test/java/acme/DiscoveryClassLoadingErrorTest.java", """
+            package acme;
 
             public class DiscoveryClassLoadingErrorTest {
                 // Relies on a class that is not present at runtime, which does not fail at link time but during discovery
-                public Task dummyTaskMethod() {
+                public MissingAtRuntime dummyMethod() {
                     return null;
                 }
 
@@ -225,6 +238,52 @@ class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationT
         then:
         failure.assertHasCause("There were failing tests")
         output.count("initializationError FAILED") == 3
+    }
+
+    def "handles setup failure caused by #scenario"() {
+        given:
+        buildFile """
+            sourceSets {
+                compileOnlyStubs
+            }
+            dependencies {
+                // Visible when compiling the tests, but not on the test runtime classpath
+                testCompileOnly sourceSets.compileOnlyStubs.output
+            }
+            test {
+                retry.maxRetries = 2
+                testLogging.events "failed"
+            }
+        """
+        javaFile "src/compileOnlyStubs/java/acme/MissingAtRuntime.java", """
+            package acme;
+
+            public class MissingAtRuntime {
+            }
+        """
+        javaFile "src/test/java/acme/ClassSetupErrorTest.java", """
+            package acme;
+
+            public class ClassSetupErrorTest {
+                ${member}
+
+                @org.junit.jupiter.api.Test
+                public void unimportantTestMethod() {
+                }
+            }
+        """
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("There were failing tests")
+        output.count("initializationError FAILED") == 3
+
+        where:
+        scenario                                   | member
+        "a field of a type missing at runtime"     | "static MissingAtRuntime field;"
+        "a non-static @BeforeAll method"           | "@org.junit.jupiter.api.BeforeAll void setup() {}"
     }
 
     def "retries the whole class of a suite when it matches the class retry criteria by name"() {
