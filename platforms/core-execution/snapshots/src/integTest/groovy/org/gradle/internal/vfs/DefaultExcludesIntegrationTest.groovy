@@ -23,44 +23,6 @@ import spock.lang.Issue
 class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
     private static final EXCLUDED_FILE_NAME = "my-excluded-file.txt"
-    private static final DEFAULT_EXCLUDES = [
-        "**/%*%",
-        "**/.#*",
-        "**/._*",
-        "**/#*#",
-        "**/*~",
-        "**/.DS_Store",
-
-        "**/CVS",
-        "**/CVS/**",
-        "**/.cvsignore",
-
-        "**/SCCS",
-        "**/SCCS/**",
-
-        "**/.bzr",
-        "**/.bzr/**",
-        "**/.bzrignore",
-
-        "**/vssver.scc",
-
-        "**/.hg",
-        "**/.hg/**",
-        "**/.hgtags",
-        "**/.hgignore",
-        "**/.hgsubstate",
-        "**/.hgsub",
-
-        "**/.svn",
-        "**/.svn/**",
-
-        "**/.git",
-        "**/.git/**",
-        "**/.gitignore",
-        "**/.gitmodules",
-        "**/.gitattributes"
-    ]
-
     def outputDir = file("build/output")
     def excludedFile = file("input/${EXCLUDED_FILE_NAME}")
     def copyOfExcludedFile = outputDir.file(EXCLUDED_FILE_NAME)
@@ -76,103 +38,287 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         """
     }
 
-    def "default excludes defined in settings.gradle are used"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
-
-        def outputDir = file("build/output")
-        file("input/inputFile.txt").text = "input"
-        def excludedFile = file("input/${EXCLUDED_FILE_NAME}")
-        excludedFile.text = "initial"
-        def copyOfExcludedFile = outputDir.file(EXCLUDED_FILE_NAME)
-
-        when:
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
-
-        when:
-        excludedFile.text = "changed"
-        run "copyTask"
-        then:
-        skipped(":copyTask")
-    }
-
     def "default excludes are reset if nothing is defined in settings"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
 
         when:
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
         !copyOfExcludedFile.exists()
-
-        when:
-        excludedFile.text = "changed"
-        run "copyTask"
-        then:
-        skipped(":copyTask")
 
         when:
         settingsFile.text = ""
-        excludedFile.text = "changedAgain"
+        excludedFile.text = "changed"
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
         copyOfExcludedFile.exists()
     }
 
-    def "fails when default excludes are changed during the build"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
-
-        buildFile << """
-            copyTask.doFirst {
-                ${removeDefaultExclude(EXCLUDED_FILE_NAME)}
-            }
+    def "a DirectoryScanner change in a settings script has no effect"() {
+        file("input/.gitignore").text = "ignored"
+        settingsFile """
+            ${DirectoryScanner.name}.addDefaultExclude('**/${EXCLUDED_FILE_NAME}')
+            ${DirectoryScanner.name}.removeDefaultExclude('**/.gitignore')
+        """
+        buildFile """
+            // DirectoryScanner is static, so undo the change for later builds in this process
             copyTask.doLast {
                 ${DirectoryScanner.name}.resetDefaultExcludes()
             }
         """
-        List<String> defaultExcludesFromSettings = (DEFAULT_EXCLUDES  + ['**/' + EXCLUDED_FILE_NAME]).toSorted()
-        List<String> defaultExcludesInTask = DEFAULT_EXCLUDES.toSorted()
 
         when:
-        fails "copyTask"
-
+        run "copyTask"
         then:
-        failure.assertHasCause "Cannot change default excludes during the build. They were changed from ${defaultExcludesFromSettings} to ${defaultExcludesInTask}. Configure default excludes in the settings script instead."
+        executedAndNotSkipped(":copyTask")
+        copyOfExcludedFile.exists()
+        !outputDir.file(".gitignore").exists()
+    }
+
+    def "patterns excluded via settings.fileSystem are used"() {
+        file("input/.gitignore") << "some content"
+
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+        !file("build/output/.gitignore").exists()
+
+        when:
+        excludedFile.text = "changed"
+        run "copyTask"
+        then:
+        skipped(":copyTask")
+    }
+
+    def "excluding a pattern keeps the built-in default excludes (#description)"() {
+        file("input/.gitignore") << "some content"
+
+        settingsFile configuration
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+        !file("build/output/.gitignore").exists()
+
+        where:
+        description  | configuration
+        "block"      | "fileSystem { excludedPatterns.add('**/${EXCLUDED_FILE_NAME}') }"
+        "block, set" | "fileSystem { excludedPatterns = ['**/${EXCLUDED_FILE_NAME}'] }"
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27225")
-    def "default excludes are removed properly"() {
-        def defaultExclude = '.gitignore'
-        def defaultExcludeFile = file("input/$defaultExclude")
-        defaultExcludeFile << "some content"
+    def "included patterns of the root settings and of the buildSrc settings switch off built-in default excludes"() {
+        file("input/.gitignore").text = "some content"
+        file("input/.gitattributes").text = "some content"
 
-        settingsFile << removeDefaultExclude(defaultExclude)
+        settingsFile """
+            fileSystem.includedPatterns.add('**/.gitignore')
+        """
+        settingsFile "buildSrc/settings.gradle", """
+            fileSystem.includedPatterns.add('**/.gitattributes')
+        """
+        buildFile "buildSrc/build.gradle", ""
 
         when:
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        file("build/output/$defaultExclude").exists()
+        file("build/output/.gitignore").exists()
+        file("build/output/.gitattributes").exists()
 
         when:
-        defaultExcludeFile.text = "changed"
+        file("input/.gitignore").text = "changed"
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
+        file("build/output/.gitignore").text == "changed"
     }
 
-    private static String addDefaultExclude(String excludedFileName = EXCLUDED_FILE_NAME) {
+    def "the patterns are already locked when settingsEvaluated actions run"() {
+        initScriptFile "init.gradle", """
+            settingsEvaluated { settings ->
+                settings.fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+            }
         """
-            ${DirectoryScanner.name}.addDefaultExclude('**/${ excludedFileName}')
-        """
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        fails "copyTask"
+        then:
+        failure.assertHasDescription("The value for property 'fileSystem.excludedPatterns' is final and cannot be changed any further.")
     }
 
-    private static String removeDefaultExclude(String defaultExcludedFileName) {
+    def "an init script can set the patterns in beforeSettings"() {
+        file('input/from-settings.txt').text = "from settings"
+        initScriptFile "init.gradle", """
+            beforeSettings { settings ->
+                settings.fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+            }
         """
-            ${DirectoryScanner.name}.removeDefaultExclude('**/${defaultExcludedFileName}')
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/from-settings.txt')
         """
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+        !outputDir.file('from-settings.txt').exists()
+    }
+
+    def "a settings script can replace the patterns that an init script set"() {
+        file('input/from-settings.txt').text = "from settings"
+        initScriptFile "init.gradle", """
+            beforeSettings { settings ->
+                settings.fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+            }
+        """
+        settingsFile """
+            fileSystem.excludedPatterns = ['**/from-settings.txt']
+        """
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        copyOfExcludedFile.exists()
+        !outputDir.file('from-settings.txt').exists()
+    }
+
+    def "a settings plugin can add patterns that the settings script configures later"() {
+        settingsFile """
+            pluginManagement {
+                includeBuild("build-logic")
+            }
+            plugins {
+                id("my-settings")
+            }
+            myExcludes.patterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
+        buildFile "build-logic/build.gradle", """
+            plugins {
+                id("groovy-gradle-plugin")
+            }
+        """
+        groovyFile "build-logic/src/main/groovy/my-settings.settings.gradle", """
+            interface MyExcludes {
+                SetProperty<String> getPatterns()
+            }
+            def extension = extensions.create("myExcludes", MyExcludes)
+            fileSystem.excludedPatterns.addAll(extension.patterns)
+        """
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+    }
+
+    def "a build run by a GradleBuild task takes over the patterns (#outerSettings)"() {
+        settingsFile """
+            $outerSettings
+        """
+        buildFile """
+            tasks.register("nested", GradleBuild) {
+                dir = file("nested")
+                tasks = ["copyNested"]
+            }
+        """
+        settingsFile "nested/settings.gradle", "rootProject.name = 'nested'"
+        buildFile "nested/build.gradle", """
+            tasks.register("copyNested", Copy) {
+                from("input")
+                into("output")
+            }
+        """
+        file("nested/input/${EXCLUDED_FILE_NAME}").text = "excluded"
+        file("nested/input/.gitignore").text = "ignored"
+
+        when:
+        run "nested"
+        then:
+        file("nested/output/${EXCLUDED_FILE_NAME}").exists() == excludedFileCopied
+        file("nested/output/.gitignore").exists() == gitignoreCopied
+
+        where:
+        outerSettings                                                   | excludedFileCopied | gitignoreCopied
+        "fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')"   | false              | false
+        "fileSystem.includedPatterns.add('**/.gitignore')"              | true               | true
+    }
+
+    def "the patterns of a build that a GradleBuild task runs early apply to the outer build"() {
+        settingsFile """
+            pluginManagement {
+                includeBuild("build-logic")
+            }
+            plugins {
+                id("my-settings")
+            }
+        """
+        buildFile "build-logic/build.gradle", """
+            plugins {
+                id("groovy-gradle-plugin")
+            }
+            def nested = tasks.register("nested", GradleBuild) {
+                dir = file("nested")
+                tasks = ["help"]
+            }
+            tasks.named("jar") {
+                dependsOn(nested)
+            }
+        """
+        groovyFile "build-logic/src/main/groovy/my-settings.settings.gradle", ""
+        settingsFile "build-logic/nested/settings.gradle", "fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')"
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+    }
+
+    @Issue(["https://github.com/gradle/gradle/issues/26600", "https://github.com/gradle/gradle/issues/28802"])
+    def "a pattern set created without a service follows a change of the default excludes between builds"() {
+        given:
+        executer.requireIsolatedDaemons()
+        executer.requireDaemon()
+        buildFile """
+            tasks.register("usePatternSet") {
+                def patterns = new PatternSet()
+                doLast {
+                    def file = [getRelativePath: { new RelativePath(true, "${EXCLUDED_FILE_NAME}") }] as FileTreeElement
+                    println("matches: " + patterns.asSpec.isSatisfiedBy(file))
+                }
+            }
+        """
+
+        when:
+        run "usePatternSet"
+        then:
+        outputContains("matches: true")
+
+        when:
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
+        run "usePatternSet"
+        then:
+        outputContains("matches: false")
     }
 }

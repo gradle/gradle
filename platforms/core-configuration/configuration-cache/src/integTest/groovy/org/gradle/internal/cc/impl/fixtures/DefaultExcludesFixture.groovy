@@ -16,7 +16,6 @@
 
 package org.gradle.internal.cc.impl.fixtures
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.fixtures.file.TestFile
@@ -125,9 +124,13 @@ class DefaultExcludesFixture {
             dir.file(dsl.fileNameFor("settings"))
         }
 
-        static String addDefaultExclude(String excludedFileName) {
+        /**
+         * Snippet to be inserted into a settings.gradle(.kts) file to register an additional default exclude.
+         * Uses the Settings.fileSystem API.
+         */
+        static String addDefaultExcludeForSettings(String excludedFileName) {
             """
-            ${DirectoryScanner.name}.addDefaultExclude("**/${excludedFileName}")
+            fileSystem.excludedPatterns.add("**/${excludedFileName}")
             """
         }
     }
@@ -146,7 +149,7 @@ class DefaultExcludesFixture {
 
         @Override
         void applyDefaultExcludes(AbstractIntegrationSpec spec, GradleDsl dsl) {
-            settingsFile(spec.testDirectory, dsl) << addDefaultExclude(excludedFileName())
+            settingsFile(spec.testDirectory, dsl) << addDefaultExcludeForSettings(excludedFileName())
         }
 
         @Override
@@ -171,7 +174,7 @@ class DefaultExcludesFixture {
         void applyDefaultExcludes(AbstractIntegrationSpec spec, GradleDsl dsl) {
             TestFile includedBuildDir = spec.testDirectory.file("build-logic")
             settingsFile(spec.testDirectory, dsl) << 'includeBuild("build-logic")'
-            settingsFile(includedBuildDir, dsl) << addDefaultExclude(excludedFileName())
+            settingsFile(includedBuildDir, dsl) << addDefaultExcludeForSettings(excludedFileName())
         }
 
         @Override
@@ -195,7 +198,7 @@ class DefaultExcludesFixture {
         @Override
         void applyDefaultExcludes(AbstractIntegrationSpec spec, GradleDsl dsl) {
             TestFile buildSrcDir = spec.testDirectory.file("buildSrc")
-            settingsFile(buildSrcDir, dsl) << addDefaultExclude(excludedFileName())
+            settingsFile(buildSrcDir, dsl) << addDefaultExcludeForSettings(excludedFileName())
         }
 
         @Override

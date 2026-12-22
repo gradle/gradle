@@ -577,6 +577,48 @@ To migrate, see <<migrating_from_ant.adoc#migrating_from_ant,Migrating Builds Fr
 
 This change does not remove the Ant classes, such as Ant's filters, from the classpath of build scripts.
 
+[[removal_of_directoryscanner_default_excludes]]
+=== Removal of default file-system excludes configuration via Ant's `DirectoryScanner`
+
+Gradle 10.0.0 takes its default file-system excludes only from its built-in patterns and from `Settings.fileSystem`.
+Changing them through `org.apache.tools.ant.DirectoryScanner` was <<upgrading_version_9.adoc#directoryscanner_default_excludes_deprecation,deprecated in Gradle 9.10.0>>.
+
+Calls such as `DirectoryScanner.addDefaultExclude(...)` and `DirectoryScanner.removeDefaultExclude(...)` now have no effect on Gradle, and Gradle logs no warning for them.
+A build that still relies on them copies, archives and snapshots a different set of files than before.
+
+Gradle also no longer writes its default excludes to `DirectoryScanner`.
+Code that uses Ant classes directly gets the default excludes of Ant.
+
+Use link:{javadocPath}/org/gradle/api/initialization/Settings.html#getFileSystem()[`fileSystem`] in the settings script instead.
+Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`, and `DirectoryScanner.removeDefaultExclude(pattern)` with `includedPatterns.add(pattern)`:
+
+=====
+[.multi-language-sample]
+======
+.settings.gradle.kts
+[source,kotlin]
+----
+fileSystem {
+    excludedPatterns.add("**/node_modules/**")
+    includedPatterns.add("**/.gitignore")
+}
+----
+======
+[.multi-language-sample]
+======
+.settings.gradle
+[source,groovy]
+----
+fileSystem {
+    excludedPatterns.add("**/node_modules/**")
+    includedPatterns.add("**/.gitignore")
+}
+----
+======
+=====
+
+See <<working_with_files.adoc#sec:change_default_excludes,Working with Files>> for details.
+
 [[removal_of_dependency_factory_create_project]]
 === Removal of `DependencyFactory.create(Project)`
 

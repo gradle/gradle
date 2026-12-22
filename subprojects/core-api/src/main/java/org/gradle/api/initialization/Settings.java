@@ -23,6 +23,7 @@ import org.gradle.api.UnknownProjectException;
 import org.gradle.api.cache.CacheConfigurations;
 import org.gradle.api.file.BuildLayout;
 import org.gradle.api.initialization.dsl.ScriptHandler;
+import org.gradle.api.initialization.files.FileSystemSettings;
 import org.gradle.api.initialization.resolve.DependencyResolutionManagement;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.plugins.ExtensionAware;
@@ -480,4 +481,36 @@ public interface Settings extends PluginAware, ExtensionAware {
     @Incubating
     @HiddenInDefinition
     void defaults(Action<? super SharedModelDefaults> action);
+
+    /**
+     * Returns the file-system settings, such as the default exclude patterns used
+     * when scanning the file system for file collections (copy, archive, file trees, etc.).
+     *
+     * <p>The patterns apply to all builds of a composite, see {@link FileSystemSettings}.</p>
+     *
+     * @return the file-system settings
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    FileSystemSettings getFileSystem();
+
+    /**
+     * Configures the {@linkplain #getFileSystem() file-system settings}.
+     *
+     * <p>For example, to exclude a directory by default and to see version-control metadata that
+     * Gradle excludes by default:</p>
+     * <pre>
+     * fileSystem {
+     *     excludedPatterns.add("**&#47;node_modules&#47;**")
+     *     includedPatterns.add("**&#47;.gitignore")
+     * }
+     * </pre>
+     *
+     * @param action the configuration to apply
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    void fileSystem(Action<? super FileSystemSettings> action);
 }
