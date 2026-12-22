@@ -33,7 +33,7 @@ import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * A test fixture which helps locate test resources.
@@ -82,7 +82,7 @@ public class Resources implements JUnit4CompatibleFixture {
     public TestFile getResource(String name) {
         assertNotNull(declaringTestClass);
         TestFile file = findResource(name);
-        assertNotNull(String.format("Could not locate resource '%s' for test class %s.", name, declaringTestClass.getName()), file);
+        assertNotNull(file, String.format("Could not locate resource '%s' for test class %s.", name, declaringTestClass.getName()));
         return file;
     }
 
