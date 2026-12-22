@@ -18,8 +18,6 @@ package org.gradle.cache.internal.btree;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import static java.util.Objects.requireNonNull;
 
@@ -32,7 +30,7 @@ final class BTreeIndexNodeStore {
     private final BTreeFreeList freeList;
     private final BTreeIndexNodeCache cache;
     private final short maxEntries;
-    private final List<BTreeIndexNode> changed = new ArrayList<>();
+    private final BTreeDirtyBlocks<BTreeIndexNode> dirty;
     // Allocated on first use and dropped on close: a build holds many cache instances, most of them idle
     private byte @Nullable [] readBuffer;
     // Stays null when the cache could neither be opened nor rebuilt
@@ -43,6 +41,7 @@ final class BTreeIndexNodeStore {
         this.freeList = freeList;
         this.maxEntries = maxEntries;
         this.cache = new BTreeIndexNodeCache(cacheBytes);
+        this.dirty = new BTreeDirtyBlocks<>(file, BTreeIndexNode.NAME);
     }
 
     /**
@@ -101,10 +100,7 @@ final class BTreeIndexNodeStore {
     }
 
     void changed(BTreeIndexNode node) {
-        if (!node.isDirty()) {
-            node.markDirty();
-            changed.add(node);
-        }
+        dirty.add(node);
     }
 
     CorruptedCacheException corrupted(long pos) {
@@ -114,10 +110,11 @@ final class BTreeIndexNodeStore {
     void flush() throws IOException {
         // A crash between two writes must not leave a pointer to a block that is not written yet,
         // nor a block that is in use and free at once: it can only leave blocks that are neither
-        writeChanged(true);
+        dirty.writeNew();
         freeList.flushAllocations();
-        writeChanged(false);
-        changed.clear();
+        dirty.writeRemaining();
+        dirty.forEach(cache::resized);
+        dirty.clear();
         BTreeHeaderBlock header = this.header;
         if (header != null && header.isDirty()) {
             header.write(file, maxEntries);
@@ -138,24 +135,14 @@ final class BTreeIndexNodeStore {
      */
     void close() {
         cache.clear();
-        changed.clear();
+        dirty.clear();
         readBuffer = null;
     }
 
     void discardAll() {
-        changed.clear();
+        dirty.clear();
         cache.clear();
         header = null;
-    }
-
-    private void writeChanged(boolean onlyNew) throws IOException {
-        for (int i = 0; i < changed.size(); i++) {
-            BTreeIndexNode node = changed.get(i);
-            if (node.isToBeWritten() && (!onlyNew || node.isNew())) {
-                node.write(file, BTreeIndexNode.NAME);
-                cache.resized(node);
-            }
-        }
     }
 
     private byte[] readBuffer() {

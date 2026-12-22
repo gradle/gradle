@@ -478,7 +478,8 @@ class BTreeWriteFailureTest extends Specification {
                 return
             }
             StackTraceElement[] stack = Thread.currentThread().stackTrace
-            boolean isNodeWrite = stack.any { StackTraceElement frame -> frame.className == BTreeIndexNodeStore.name && frame.methodName == "writeChanged" }
+            boolean isFreeListWrite = stack.any { StackTraceElement frame -> frame.className == BTreeFreeList.name }
+            boolean isNodeWrite = !isFreeListWrite && stack.any { StackTraceElement frame -> frame.className == BTreeDirtyBlocks.name }
             boolean isNewBlock = stack.any { StackTraceElement frame -> frame.className == BTreeFile.name && frame.methodName == "writeBlock" }
             boolean isHeaderWrite = stack.any { StackTraceElement frame -> frame.className == BTreeHeaderBlock.name && frame.methodName == "write" }
             boolean isExistingNodeWrite = isNodeWrite && !isNewBlock

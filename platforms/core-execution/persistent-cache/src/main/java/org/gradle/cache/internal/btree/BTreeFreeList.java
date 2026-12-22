@@ -20,8 +20,6 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import static java.util.Objects.requireNonNull;
 
@@ -43,7 +41,7 @@ final class BTreeFreeList {
 
     private final BTreeFile file;
     private final int maxEntries;
-    private final List<Block> dirty = new ArrayList<>();
+    private final BTreeDirtyBlocks<Block> dirty;
     private final LongArrayList pendingPos = new LongArrayList();
     private final IntArrayList pendingSize = new IntArrayList();
     private @Nullable Block root;
@@ -56,6 +54,7 @@ final class BTreeFreeList {
     BTreeFreeList(BTreeFile file, int maxEntries) {
         this.file = file;
         this.maxEntries = maxEntries;
+        this.dirty = new BTreeDirtyBlocks<>(file, BLOCK_NAME);
     }
 
     /**
@@ -251,10 +250,7 @@ final class BTreeFreeList {
     }
 
     private void changed(Block block) {
-        if (!block.isDirty()) {
-            block.markDirty();
-            dirty.add(block);
-        }
+        dirty.add(block);
     }
 
     void flush() throws IOException {
@@ -267,7 +263,7 @@ final class BTreeFreeList {
      * Call before anything in the file points at those blocks.
      */
     void flushAllocations() throws IOException {
-        writeDirty(false);
+        dirty.writeRemaining();
         dirty.clear();
     }
 
@@ -293,23 +289,14 @@ final class BTreeFreeList {
         pendingPos.removeElements(0, count);
         pendingSize.removeElements(0, count);
         // A new block holds entries moved from the block that links to it
-        writeDirty(true);
+        dirty.writeNew();
         Block unlisting = unlistedByRound;
         if (unlisting != null && unlisting.isToBeWritten()) {
             unlisting.write(file, BLOCK_NAME);
         }
         unlistedByRound = null;
-        writeDirty(false);
+        dirty.writeRemaining();
         dirty.clear();
-    }
-
-    private void writeDirty(boolean onlyNew) throws IOException {
-        for (int i = 0; i < dirty.size(); i++) {
-            Block block = dirty.get(i);
-            if (block.isToBeWritten() && (!onlyNew || block.isNew())) {
-                block.write(file, BLOCK_NAME);
-            }
-        }
     }
 
     private Block root() {
