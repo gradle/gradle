@@ -19,14 +19,14 @@ package org.gradle.api.tasks.outputorigin
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class ManualUpToDateOutputOriginIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(executer, temporaryFolder)
 
-    @Rule
+    @Fixture
     public final OriginFixture originBuildInvocationId = new OriginFixture(executer, temporaryFolder)
 
     String getBuildInvocationId() {
