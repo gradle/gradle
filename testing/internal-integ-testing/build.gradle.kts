@@ -44,9 +44,6 @@ dependencies {
         because("Some tests require a git reportitory - see AbstractIntegrationSpec.initGitDir(")
     }
     api(libs.jsr305)
-    api(testLibs.junit) {
-        because("Part of the public API, used by spock AST transformer")
-    }
     api(testLibs.junit5JupiterApi)
     api(providedLibs.mavenResolverApi) {
         because("For ApiMavenResolver. API we interact with to resolve Maven graphs & artifacts")

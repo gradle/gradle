@@ -19,7 +19,6 @@ dependencies {
     performanceTestImplementation(libs.commonsLang)
     performanceTestImplementation(libs.commonsIo)
     performanceTestImplementation(testLibs.gradleProfiler)
-    performanceTestImplementation(testLibs.junit)
 
     performanceTestRuntimeOnly(projects.coreApi)
 

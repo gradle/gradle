@@ -59,7 +59,6 @@ dependencies {
     implementation(testLibs.commonsMath)
     implementation(testLibs.hikariCP)
     implementation(testLibs.joptSimple)
-    implementation(testLibs.junit)
     implementation(testLibs.junit5JupiterApi)
 
     runtimeOnly(libs.jclToSlf4j)

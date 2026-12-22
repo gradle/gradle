@@ -52,10 +52,6 @@ dependencies {
     testFixturesImplementation(libs.commonsIo)
     testFixturesImplementation(libs.slf4jApi)
 
-    testFixturesRuntimeOnly(testLibs.spockJUnit4) {
-        because("Required for @org.junit.Rule, used in ToolingApiSpecification")
-    }
-
     integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.persistentCache)
     integTestImplementation(projects.kotlinDslToolingModels)
