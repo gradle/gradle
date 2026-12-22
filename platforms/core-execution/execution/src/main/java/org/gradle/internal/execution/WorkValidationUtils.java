@@ -19,6 +19,7 @@ package org.gradle.internal.execution;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.api.problems.internal.ProblemInternal;
+import org.gradle.internal.deprecation.DeprecationMessageBuilder;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -27,6 +28,7 @@ import java.util.List;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static org.gradle.internal.deprecation.DeprecationLogger.deprecateIndirectBehaviour;
 import static org.gradle.internal.deprecation.DeprecationMessageBuilder.withDocumentation;
+import static org.gradle.util.internal.TextUtil.endLineWithDot;
 
 public class WorkValidationUtils {
 
@@ -53,14 +55,19 @@ public class WorkValidationUtils {
     }
 
     public static void reportAsDeprecation(Iterable<? extends ProblemInternal> problems) {
-        problems.forEach(warning ->
-            withDocumentation(warning, deprecateIndirectBehaviour(singleLineWarning(warning))
+        reportAsDeprecation(problems, true);
+    }
+
+    public static void reportAsDeprecation(Iterable<? extends ProblemInternal> problems, boolean optimizationsDisabled) {
+        problems.forEach(warning -> {
+            DeprecationMessageBuilder.DeprecateBehaviour deprecation = deprecateIndirectBehaviour(singleLineWarning(warning))
                 // the validation problem already has an identity; the rendered line carries the type and property
-                .withProblemName(ProblemIdInternal.displayNameOf(warning.getDefinition().getId()))
-                .withContext("Execution optimizations are disabled to ensure correctness.")
-                .willBecomeAnErrorInGradle10())
-                .nagUser()
-        );
+                .withProblemName(ProblemIdInternal.displayNameOf(warning.getDefinition().getId()));
+            if (optimizationsDisabled) {
+                deprecation = deprecation.withContext("Execution optimizations are disabled to ensure correctness.");
+            }
+            withDocumentation(warning, deprecation.willBecomeAnErrorInGradle10()).nagUser();
+        });
     }
 
     /**
@@ -71,7 +78,7 @@ public class WorkValidationUtils {
             ? problem.getContextualLabel()
             : ProblemIdInternal.displayNameOf(problem.getDefinition().getId());
         String details = problem.getDetails();
-        return details != null ? label + ". Reason: " + details.replaceAll("\\s+", " ") : label;
+        return endLineWithDot(details != null ? label + ". Reason: " + details.replaceAll("\\s+", " ") : label);
     }
 
     private static <T> List<T> truncate(List<? extends T> problems) {

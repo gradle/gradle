@@ -180,6 +180,20 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
                 }
             }
         """
+        if (annotation == "@InputFile") {
+            [
+                listPropertyInput: 'ListProperty<ResolvedArtifactResult>',
+                mapPropertyInput: 'MapProperty<String, ResolvedArtifactResult>',
+                setPropertyInput: 'SetProperty<ResolvedArtifactResult>',
+            ].each { propertyName, propertyType ->
+                executer.expectDocumentedDeprecationWarning(
+                    "Type 'TaskWithInput' property '$propertyName' has @InputFile annotation used on property of type '$propertyType'. " +
+                    "Reason: A property of type '$propertyType' represents a collection of files, but @InputFile expects a regular file. " +
+                    "This behavior has been deprecated. This will fail with an error in Gradle 10. Execution optimizations are disabled to ensure correctness. " +
+                    documentationRegistry.getDocumentationRecommendationFor("information", "validation_problems", "incorrect_use_of_file_annotation")
+                )
+            }
+        }
 
         when:
         fails "verify"
@@ -188,10 +202,22 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
         failureDescriptionStartsWith("Some problems were found with the configuration of task ':verify' (type 'TaskWithInput').")
         def expectedDetails = "ResolvedArtifactResult is not supported on task properties annotated with $annotation".toString()
         def expectedContextualLabelPattern = ~/Type 'TaskWithInput' property '[^']+' has \Q$annotation\E annotation used on property of type '[^']+'/
-        receivedProblems.size().times { index ->
-            verifyAll(receivedProblem(index)) {
+        if (annotation == "@InputFile") {
+            ['ListProperty', 'MapProperty', 'SetProperty'].each { collectionType ->
+                verifyAll(findReceivedProblem { it.fqid == 'Gradle:Deprecation:Incorrect use of @InputFile annotation' && it.contextualLabel.contains("type '$collectionType<") }) {
+                    severity == Severity.WARNING
+                }
+                verifyAll(findReceivedProblem { it.fqid == 'Gradle:Plugin Validation:Incorrect use of @InputFile annotation' && it.contextualLabel.contains("type '$collectionType<") }) {
+                    severity == Severity.WARNING
+                    details.startsWith("A property of type '$collectionType<")
+                    details.endsWith("represents a collection of files, but @InputFile expects a regular file")
+                }
+            }
+        }
+        // One per annotated property, including the nested one
+        7.times {
+            verifyAll(findReceivedProblem { it.fqid == 'Gradle:Plugin Validation:Unsupported value type' }) {
                 severity == Severity.ERROR
-                fqid == 'Gradle:Plugin Validation:Unsupported value type'
                 definition.id.displayName == 'Unsupported value type'
                 contextualLabel ==~ expectedContextualLabelPattern
                 details == expectedDetails

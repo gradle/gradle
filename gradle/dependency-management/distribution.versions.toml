@@ -44,7 +44,7 @@ plexusCipher = "2.0!!"
 plexusInterpolation = "1.26!!"
 plexusSecDispatcher = "2.0!!"
 plexusUtils = "3.6.4!!"
-plist = "1.31!!"
+plist = "1.32.0!!"
 slf4j = "2.0.20!!"
 snakeyaml = "2.7!!"
 sshd = "2.20.1!!"
@@ -111,7 +111,7 @@ guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 httpcore = { group = "org.apache.httpcomponents", name = "httpcore", version.ref = "httpcore" }
 inject = { group = "javax.inject", name = "javax.inject", version.ref = "inject" }
 ivy = { group = "org.apache.ivy", name = "ivy", version.ref = "ivy" }
-jacksonAnnotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.22!!" } # jackson-annotations is released without a patch digit for .0 minors (matches jackson 2.22.0)
+jacksonAnnotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.23!!" } # jackson-annotations is released without a patch digit for .0 minors (matches jackson 2.23.0)
 jacksonCore = { group = "com.fasterxml.jackson.core", name = "jackson-core", version.ref = "jackson" }
 jacksonDatabind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
 jacksonDatatypeJdk8 = { group = "com.fasterxml.jackson.datatype", name = "jackson-datatype-jdk8", version.ref = "jackson" }

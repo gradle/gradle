@@ -166,6 +166,30 @@ If your build asserts on an attribute value read from a `ResolutionResult` or fr
 Build operations and published Gradle Module Metadata already reported the name, so assertions against those are unaffected.
 Do not reintroduce the old string by overriding `getName()` to return `toString()`; see <<variant_attributes.adoc#sec:creating-attributes, Creating attributes>> for why the two must agree.
 
+[[map_property_replaced_entries]]
+==== `MapProperty` ignores the providers of replaced entries
+
+When you add an entry to a link:{javadocPath}/org/gradle/api/provider/MapProperty.html[`MapProperty`] with `put(key, provider)` and then replace it, Gradle now ignores the provider of the first entry.
+An entry is replaced when a later `put(key, value)`, `put(key, provider)` or `putAll(map)` adds the same key:
+
+[source,kotlin]
+.build.gradle.kts
+----
+val versions = objects.mapProperty<String, String>()
+versions.put("library", providers.gradleProperty("libraryVersion")) // Ignored
+versions.put("library", "1.0")
+----
+
+This changes the behavior of the property in the following ways:
+
+- Gradle does not query the provider of the replaced entry.
+Previously, Gradle queried it and discarded the result, so a failure in the provider failed the build.
+- The property does not carry the task dependencies of the replaced entry.
+If the provider of the replaced entry comes from a task output, a task that uses the property as an input no longer causes that other task to run.
+If your build relies on the other task running, declare the dependency explicitly, for example with `dependsOn`.
+
+An entry that is replaced only by `putAll(provider)` behaves as before, because Gradle does not know the keys until it queries that provider.
+
 [[v9_upgrade_to_asm_9_11_1]]
 ==== Upgrade to ASM 9.11.1
 
@@ -476,6 +500,18 @@ tasks.test {
 ----
 
 Build logic that looks up the `retry` extension or uses the `org.gradle.testretry.TestRetryTaskExtension` type should use link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getRetry()[`Test.getRetry()`] instead.
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, `@OutputDirectory` on a `RegularFileProperty`, or `@InputFile` on a collection of files.
+The <<validation_problems.adoc#the_validate_plugins_task,`validatePlugins` task>> reports it as a warning, and fails with an error when `failOnWarning` is set, which is the default.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
