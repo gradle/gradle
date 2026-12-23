@@ -90,6 +90,8 @@ class Gradleception(
         params {
             // Override the default commit id so the build steps produce reproducible distribution
             param("env.BUILD_COMMIT_ID", "HEAD")
+            // The last step runs with `--no-configuration-cache`, which Isolated Projects does not allow
+            param("env.GRADLE_OPTS", "-Dorg.gradle.isolated-projects=false")
         }
 
         if (buildJvm.version != BuildToolBuildJvm.version) {
