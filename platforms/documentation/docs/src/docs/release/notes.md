@@ -100,7 +100,8 @@ fileSystem {
 }
 ```
 
-The legacy `DirectoryScanner` mutation is now deprecated and will be removed in Gradle 10.
+Gradle 10 no longer reads `DirectoryScanner`: a build that changes its default excludes has no effect on Gradle.
+See the [upgrade guide](userguide/upgrading_major_version_10.html#removal_of_directoryscanner_default_excludes) for how to migrate.
 
 See the [Working with Files](userguide/working_with_files.html#sec:change_default_excludes) section in the Gradle User Manual for more information.
 
