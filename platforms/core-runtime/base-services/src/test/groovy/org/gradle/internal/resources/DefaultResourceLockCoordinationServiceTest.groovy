@@ -68,7 +68,7 @@ class DefaultResourceLockCoordinationServiceTest extends ConcurrentSpec {
         def count = 0
 
         when:
-        async {
+        this.async {
             start {
                 coordinationService.withStateLock(lockAction {
                     try {
@@ -114,7 +114,7 @@ class DefaultResourceLockCoordinationServiceTest extends ConcurrentSpec {
         Thread blockingThread = null
 
         when:
-        async {
+        this.async {
             start {
                 coordinationService.withStateLock(lockAction {
                     try {
@@ -366,7 +366,7 @@ class DefaultResourceLockCoordinationServiceTest extends ConcurrentSpec {
         def keepBlocking = new AtomicBoolean(true)
 
         when:
-        async {
+        this.async {
             start {
                 boolean acquired = coordinationService.withStateLock(tryLockWhile({ keepBlocking.get() } as java.util.function.BooleanSupplier, lock))
                 instant.returned
@@ -392,7 +392,7 @@ class DefaultResourceLockCoordinationServiceTest extends ConcurrentSpec {
         def lock = resourceLock("lock", true)
 
         when:
-        async {
+        this.async {
             start {
                 coordinationService.withStateLock(tryLockWhile({ true } as java.util.function.BooleanSupplier, lock))
                 instant.acquired
@@ -467,7 +467,7 @@ class DefaultResourceLockCoordinationServiceTest extends ConcurrentSpec {
         def lock = resourceLock("lock1")
 
         when:
-        async {
+        this.async {
             start {
                 coordinationService.withStateLock(DefaultResourceLockCoordinationService.lock(lock))
                 coordinationService.withStateLock { state ->

@@ -145,4 +145,47 @@ class BasicCallInterceptionTest extends AbstractCallInterceptionTest {
         "boolean setter"      | "dynamic"   | "setTestFlag(boolean)"                        | { testFlag = true }                  | true
         "non-existent setter" | "dynamic"   | "setNonExistentProperty(String)-non-existent" | { nonExistentProperty = "value" }    | true
     }
+
+    def 'repeated property writes stay intercepted across call site relinking'() {
+        given:
+        def receiver = new InterceptorTestReceiver()
+        def setter = instrumentedClasses.instrumentedClosure { InterceptorTestReceiver target, String value ->
+            target.testString = value
+        }
+
+        when:
+        setter.call(receiver, "first")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+
+        when:
+        receiver.intercepted = null
+        setter.call(receiver, "second")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+    }
+
+    def 'repeated delegated property writes stay intercepted across call site relinking'() {
+        given:
+        def receiver = new InterceptorTestReceiver()
+        def setter = instrumentedClasses.instrumentedClosure { String value ->
+            testString = value
+        }
+        setter.delegate = receiver
+
+        when:
+        setter.call("first")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+
+        when:
+        receiver.intercepted = null
+        setter.call("second")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+    }
 }

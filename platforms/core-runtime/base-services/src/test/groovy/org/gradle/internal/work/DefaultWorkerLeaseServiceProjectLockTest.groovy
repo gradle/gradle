@@ -55,7 +55,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times {
                 start {
                     started.countDown()
@@ -79,7 +79,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times {
                 start {
                     started.countDown()
@@ -113,7 +113,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 start {
                     def projectLock = workerLeaseService.getProjectLock(path(":"), path(":project${i}"))
@@ -139,7 +139,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 start {
                     started.countDown()
@@ -172,7 +172,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 start {
                     started.countDown()
@@ -256,7 +256,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def taskLease = workerLeaseService.getTaskExecutionLock(path(":"), path(":project"))
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks([taskLease]) {
                     instant.worker1Locked
@@ -283,7 +283,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def projectLock = workerLeaseService.getProjectLock(path(":"), path(":project"))
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks([projectLock]) {
                     instant.projectLocked
@@ -329,7 +329,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def projectLock = projectLocks[0]
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks(projectLocks) {
                     instant.allLocked
@@ -354,7 +354,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def projectLock = workerLeaseService.getProjectLock(path(":"), path(":a"))
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks(otherBuildProjectLocks) {
                     instant.allLocked
@@ -378,7 +378,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def projectLocks = allProjectLocksOf(":", [":a", ":b"])
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks(projectLocks) {
                     instant.allLocked
@@ -404,7 +404,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def otherBuildProjectLocks = allProjectLocksOf(":other", [":other:a", ":other:b"])
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks(otherBuildProjectLocks) {
                     instant.allLocked
@@ -429,7 +429,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def contendedLock = projectLocks[1]
 
         when:
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks([contendedLock]) {
                     instant.oneLocked
@@ -521,7 +521,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def projectLock = workerLeaseService.getProjectLock(path(":"), path(":project"))
 
         when:
-        async {
+        this.async {
             start {
                 def workerLease = workerLeaseService.newWorkerLease()
                 workerLeaseService.withLocks([projectLock, workerLease]) {
@@ -559,7 +559,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def statistics = new DefaultResourceLockStatistics(buildOperationRunner)
         def workerLeaseService = workerLeaseService(true, 1, statistics)
         boolean thread2Executed = false
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks([projectLock]) {
                     instant.thread1
@@ -669,7 +669,7 @@ class DefaultWorkerLeaseServiceProjectLockTest extends AbstractWorkerLeaseServic
         def statistics = new DefaultResourceLockStatistics(buildOperationRunner)
         def workerLeaseService = workerLeaseService(true, 1, statistics)
         boolean thread2Executed = false
-        async {
+        this.async {
             start {
                 workerLeaseService.withLocks([workerLease]) {
                     instant.thread1

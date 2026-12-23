@@ -174,7 +174,7 @@ class ExclusiveCacheAccessingWorkerTest extends ConcurrentSpec {
 
         when:
         start(cacheAccessWorker)
-        async {
+        this.async {
             thread.blockUntil.waiting
             cacheAccessWorker.stop()
         }

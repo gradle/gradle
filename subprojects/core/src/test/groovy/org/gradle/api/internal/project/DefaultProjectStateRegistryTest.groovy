@@ -153,7 +153,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         createProject(state, project)
 
         when:
-        async {
+        this.async {
             workerThread {
                 assert !state.hasMutableState()
                 state.applyToMutableState {
@@ -198,7 +198,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             workerThread {
                 rootState.applyToMutableState {
                     instant.start
@@ -233,7 +233,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projectLock2 = workerLeaseService.getProjectLock(build.getIdentityPath(), project2.getIdentityPath())
 
         expect:
-        async {
+        this.async {
             workerThread {
                 state1.applyToMutableState {
                     instant.start1
@@ -294,7 +294,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 assert !state.hasMutableState()
                 projects.withMutableStateOfAllProjects {
@@ -333,7 +333,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 projects.withMutableStateOfAllProjects {
                     instant.start
@@ -362,7 +362,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 state.applyToMutableState {
                     instant.start
@@ -393,7 +393,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 state1.applyToMutableState {
                     assert state1.hasMutableState()
@@ -423,7 +423,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 projects.withMutableStateOfAllProjects {
                     assert state1.hasMutableState()
@@ -453,7 +453,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def rootProjects = registry.projectsFor(rootBuild.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 rootProjects.withMutableStateOfAllProjects {
                     instant.start
@@ -484,7 +484,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def otherProjects = registry.projectsFor(otherBuild.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 state.applyToMutableState {
                     instant.start
@@ -510,7 +510,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def projects = registry.projectsFor(build.buildIdentity)
 
         when:
-        async {
+        this.async {
             workerThread {
                 projects.withMutableStateOfAllProjects {
                     def state = registry.stateFor(projectId("p1"))
@@ -537,7 +537,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def state2 = registry.stateFor(projectId("p2"))
 
         when:
-        async {
+        this.async {
             start {
                 state1.applyToMutableState { p ->
                     assert state1.hasMutableState()
@@ -581,7 +581,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         createProject(state2, project2)
 
         when:
-        async {
+        this.async {
             def action = {
                 state1.forceAccessToMutableState {
                     assert state1.hasMutableState()
@@ -706,7 +706,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def calculatedValue = new DefaultCalculatedModelValue<>(state1, workerLeaseService, "initial")
 
         when:
-        async {
+        this.async {
             workerThread {
                 state1.applyToMutableState {
                     calculatedValue.update {
@@ -745,7 +745,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def calculatedValue = new DefaultCalculatedModelValue<>(state1, workerLeaseService, "initial")
 
         when:
-        async {
+        this.async {
             workerThread {
                 state1.applyToMutableState {
                     calculatedValue.update {
@@ -780,7 +780,7 @@ class DefaultProjectStateRegistryTest extends ConcurrentSpec {
         def calculatedValue = new DefaultCalculatedModelValue<>(state1, workerLeaseService, "initial")
 
         when:
-        async {
+        this.async {
             workerThread {
                 state1.applyToMutableState {
                     instant.start

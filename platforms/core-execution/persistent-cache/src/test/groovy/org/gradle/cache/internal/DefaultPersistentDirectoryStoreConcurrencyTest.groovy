@@ -52,7 +52,7 @@ class DefaultPersistentDirectoryStoreConcurrencyTest extends ConcurrentSpec {
         store.open()
 
         when:
-        async {
+        this.async {
             200.times { index ->
                 start {
                     store.createIndexedCache(index.toString(), String, new NullSafeStringSerializer())

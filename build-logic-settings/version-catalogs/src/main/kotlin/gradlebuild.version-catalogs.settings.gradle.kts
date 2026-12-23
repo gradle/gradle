@@ -38,7 +38,7 @@ val basePath = run {
  * Version-catalog aliases that must change together when bundling a non-default Groovy major,
  * loaded from `groovy-versions.properties` (keyed as `groovy<major>.<alias>`).
  *
- * CodeNarc is intentionally excluded: it has no Groovy 5 build, and its analysis runtime is
+ * CodeNarc is intentionally excluded: it has no Groovy 5+ build, and its analysis runtime is
  * independent of the Groovy version bundled into the distribution.
  */
 val groovyMajorOverrides: Map<String, String> = loadGroovyMajorOverrides()
@@ -96,7 +96,7 @@ fun loadGroovyMajorOverrides(): Map<String, String> {
  * Applies [groovyMajorOverrides] to a catalog that feeds the Gradle distribution.
  *
  * Deliberately not applied to `buildLibs`: build-logic runs on the bootstrap Gradle and
- * compiles against `localGroovy()`, and its CodeNarc has no Groovy 5 build, so swapping only
+ * compiles against `localGroovy()`, and its CodeNarc has no Groovy 5+ build, so swapping only
  * its Groovy and Spock would leave it on an inconsistent mix.
  *
  * Must be called before `from()`, because `version()` is first-wins and the imported TOML is

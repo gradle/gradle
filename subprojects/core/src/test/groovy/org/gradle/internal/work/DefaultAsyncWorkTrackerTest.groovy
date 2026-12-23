@@ -34,7 +34,7 @@ class DefaultAsyncWorkTrackerTest extends ConcurrentSpec {
         def operation = Mock(BuildOperationRef)
 
         when:
-        async {
+        this.async {
             5.times { i ->
                 workerThread {
                     asyncWorkTracker.registerWork(operation, blockingWorkCompletion("allStarted"))
@@ -62,7 +62,7 @@ class DefaultAsyncWorkTrackerTest extends ConcurrentSpec {
         def operation2 = Mock(BuildOperationRef)
 
         when:
-        async {
+        this.async {
             workerThread {
                 asyncWorkTracker.registerWork(operation1, blockingWorkCompletion("completeWorker1"))
                 instant.worker1Started
@@ -104,7 +104,7 @@ class DefaultAsyncWorkTrackerTest extends ConcurrentSpec {
         def operation2 = Mock(BuildOperationRef)
 
         when:
-        async {
+        this.async {
             workerThread {
                 asyncWorkTracker.registerWork(operation1, blockingWorkCompletion("completeWorker1"))
                 instant.worker1Started
@@ -132,7 +132,7 @@ class DefaultAsyncWorkTrackerTest extends ConcurrentSpec {
         def operation1 = Mock(BuildOperationRef)
 
         when:
-        async {
+        this.async {
             workerThread {
                 asyncWorkTracker.registerWork(operation1, new AsyncWorkCompletion() {
                     @Override
@@ -219,7 +219,7 @@ class DefaultAsyncWorkTrackerTest extends ConcurrentSpec {
         def operation1 = Mock(BuildOperationRef)
 
         when:
-        async {
+        this.async {
             workerThread {
                 asyncWorkTracker.registerWork(operation1, new AsyncWorkCompletion() {
                     @Override

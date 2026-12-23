@@ -22,7 +22,7 @@ import java.util.function.Predicate
 
 class InvalidJvmInstallationCacheInvalidatorTest extends Specification {
     def 'closing triggers cache invalidation'() {
-        def cache = Mock(ConditionalInvalidation<JvmInstallationMetadata>)
+        def cache = Mock(ConditionalInvalidation)
 
         given:
         def invalidator = new InvalidJvmInstallationCacheInvalidator(cache)

@@ -101,7 +101,7 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
         } as Closeable)
 
         when:
-        async {
+        this.async {
             start() {
                 registry.close()
             }

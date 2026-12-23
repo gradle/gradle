@@ -44,7 +44,7 @@ class TestNamedProvider<T> implements ProviderInternal<T>, Named {
 
     @Override
     T get() {
-        return T
+        return t
     }
 
     @Override

@@ -82,7 +82,7 @@ class DefaultWorkerExecutorParallelTest extends ConcurrentSpec {
 
     def "work can be submitted concurrently using #isolationMode"() {
         when:
-        async {
+        this.async {
             6.times {
                 start {
                     thread.blockUntil.allStarted
