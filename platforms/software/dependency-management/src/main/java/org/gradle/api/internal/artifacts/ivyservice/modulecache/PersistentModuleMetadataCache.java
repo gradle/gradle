@@ -26,9 +26,12 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.Attribu
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentIdentifierSerializer;
 import org.gradle.api.internal.artifacts.repositories.metadata.IvyMutableModuleMetadataFactory;
 import org.gradle.api.internal.artifacts.repositories.metadata.MavenMutableModuleMetadataFactory;
+import org.gradle.api.internal.artifacts.repositories.metadata.MetadataFileSource;
 import org.gradle.cache.IndexedCache;
 import org.gradle.internal.component.external.model.ModuleComponentResolveMetadata;
 import org.gradle.internal.component.external.model.MutableModuleComponentResolveMetadata;
+import org.gradle.internal.component.model.ModuleSources;
+import org.gradle.internal.file.FileAccessTracker;
 import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.resource.local.DefaultPathKeyFileStore;
 import org.gradle.internal.serialize.AbstractSerializer;
@@ -42,6 +45,7 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
     private IndexedCache<ModuleComponentAtRepositoryKey, ModuleMetadataCacheEntry> cache;
     private final ModuleMetadataStore moduleMetadataStore;
     private final ArtifactCacheLockingAccessCoordinator artifactCacheLockingManager;
+    private final FileAccessTracker metadataFileAccessTracker;
 
     public PersistentModuleMetadataCache(
         BuildCommencedTimeProvider timeProvider,
@@ -54,11 +58,13 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
         IvyMutableModuleMetadataFactory ivyMetadataFactory,
         Interner<String> stringInterner,
         ModuleSourcesSerializer moduleSourcesSerializer,
-        ChecksumService checksumService
+        ChecksumService checksumService,
+        FileAccessTracker metadataFileAccessTracker
     ) {
         super(timeProvider);
         moduleMetadataStore = new ModuleMetadataStore(new DefaultPathKeyFileStore(checksumService, artifactCacheMetadata.getMetaDataStoreDirectory()), new ModuleMetadataSerializer(attributeContainerSerializer, capabilitySelectorSerializer, mavenMetadataFactory, ivyMetadataFactory, moduleSourcesSerializer), moduleIdentifierFactory, stringInterner);
         this.artifactCacheLockingManager = cacheAccessCoordinator;
+        this.metadataFileAccessTracker = metadataFileAccessTracker;
     }
 
     private IndexedCache<ModuleComponentAtRepositoryKey, ModuleMetadataCacheEntry> getCache() {
@@ -75,7 +81,7 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
     @Override
     protected CachedMetadata get(ModuleComponentAtRepositoryKey key) {
         final IndexedCache<ModuleComponentAtRepositoryKey, ModuleMetadataCacheEntry> cache = getCache();
-        return artifactCacheLockingManager.useCache(() -> {
+        CachedMetadata cachedMetadata = artifactCacheLockingManager.useCache(() -> {
             ModuleMetadataCacheEntry entry = cache.getIfPresent(key);
             if (entry == null) {
                 return null;
@@ -91,6 +97,20 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
             }
             return new DefaultCachedMetadata(entry, entry.configure(metadata), timeProvider);
         });
+        if (cachedMetadata != null && !cachedMetadata.isMissing()) {
+            // Outside the cache lock, which marking does not need
+            markMetadataFilesAccessed(cachedMetadata.getModuleSources());
+        }
+        return cachedMetadata;
+    }
+
+    /**
+     * The binary descriptor replaces reading the metadata files it was created from ({@code .pom}, {@code .module}, parent POMs, ...),
+     * so record that these files are used, or the cleanup of unused entries would delete them.
+     * Dependency verification needs them.
+     */
+    private void markMetadataFilesAccessed(ModuleSources sources) {
+        sources.withSources(MetadataFileSource.class, source -> metadataFileAccessTracker.markAccessed(source.getArtifactFile()));
     }
 
     @Override

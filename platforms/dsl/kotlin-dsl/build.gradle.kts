@@ -68,6 +68,7 @@ dependencies {
     implementation(projects.serviceLookup)
     implementation(projects.serviceProvider)
     implementation(projects.snapshots)
+    implementation(projects.time)
     implementation(projects.projectFeatures)
     implementation(projects.wrapperShared)
 
@@ -154,6 +155,7 @@ dependencies {
     testFixturesImplementation(projects.internalIntegTesting)
     testFixturesImplementation(projects.unitTestFixtures)
     testFixturesImplementation(projects.serviceRegistryImpl)
+    testFixturesImplementation(projects.time)
 
     testFixturesImplementation(testFixtures(projects.core))
     testFixturesImplementation(testFixtures(projects.hashing))
