@@ -58,6 +58,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     private final List<List<String>> sharedBroadcasts = []
     private final List<List<String>> snapshotBroadcasts = []
 
+    private final BuildInvocationDefaultExcludes invocation = new BuildInvocationDefaultExcludes()
     private DefaultFileSystemDefaultExcludesProvider provider
 
     def setup() {
@@ -74,7 +75,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         listenerManager.createAnonymousBroadcaster(FileSystemDefaultExcludesListener) >> broadcaster
         listenerManager.addListener(_) >> { args -> registeredListeners << args[0] }
 
-        provider = new DefaultFileSystemDefaultExcludesProvider(listenerManager)
+        provider = new DefaultFileSystemDefaultExcludesProvider(listenerManager, invocation)
         provider.registerBuild(ROOT)
         afterStart()
     }
@@ -199,10 +200,61 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         }
 
         when:
-        new DefaultFileSystemDefaultExcludesProvider(listenerManager).registerBuild(ROOT)
+        new DefaultFileSystemDefaultExcludesProvider(listenerManager, new BuildInvocationDefaultExcludes()).registerBuild(ROOT)
 
         then:
         DirectoryScanner.defaultExcludes as Set == BASELINE as Set
+    }
+
+    def "the session of a build that a GradleBuild task runs shares the excludes of the invocation"() {
+        given:
+        DirectoryScanner.addDefaultExclude("**/fromAnt")
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+        def nestedShared = []
+        def nestedSnapshots = []
+        def nestedListeners = []
+        def listenerManager = Stub(ListenerManager) {
+            createAnonymousBroadcaster(FileSystemDefaultExcludesListener) >> Stub(AnonymousListenerBroadcast) {
+                getSource() >> ({ List<String> shared, List<String> snapshots ->
+                    nestedShared << shared
+                    nestedSnapshots << snapshots
+                } as FileSystemDefaultExcludesListener)
+            }
+            addListener(_) >> { args -> nestedListeners << args[0] }
+        }
+
+        when: "the session starts"
+        def nested = new DefaultFileSystemDefaultExcludesProvider(listenerManager, invocation)
+        nested.registerBuild(OTHER)
+
+        then: "it keeps the DirectoryScanner changes and gets the current excludes"
+        DirectoryScanner.defaultExcludes as Set == baselinePlus("**/fromAnt")
+        nestedShared.last() as Set == baselinePlus("**/fromAnt")
+        nested.snapshotExcludes as Set == baselinePlus("**/fromAnt")
+
+        when: "its build switches off a default exclude"
+        def fileSystem = TestUtil.objectFactory().newInstance(FileSystemSettings)
+        fileSystem.includedPatterns.add("**/.gitignore")
+        def settings = Stub(Settings) {
+            getFileSystem() >> fileSystem
+            getGradle() >> Stub(GradleInternal) { getIdentityPath() >> OTHER }
+        }
+        (nestedListeners.find { it instanceof BuildListener } as BuildListener).settingsEvaluated(settings)
+
+        then: "the snapshots of both sessions keep the file"
+        !inSnapshots().contains("**/.gitignore")
+        !nestedSnapshots.last().contains("**/.gitignore")
+        provider.getExcludesMissingFromSnapshots(ROOT) == ["**/.gitignore", "**/x"]
+        nested.getExcludesMissingFromSnapshots(OTHER).empty
+
+        when:
+        def broadcasts = snapshotBroadcasts.size()
+        nested.close()
+        settingsEvaluated(ROOT, included: ["**/.hgignore"])
+
+        then: "a closed session gets no more changes"
+        snapshotBroadcasts.size() == broadcasts + 1
+        nestedSnapshots.last().contains("**/.hgignore")
     }
 
     def "registering a build again keeps its patterns"() {

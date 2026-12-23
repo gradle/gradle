@@ -56,6 +56,7 @@ import org.gradle.internal.execution.OutputSnapshotter;
 import org.gradle.internal.execution.impl.DefaultFileCollectionFingerprinterRegistry;
 import org.gradle.internal.execution.impl.DefaultInputFingerprinter;
 import org.gradle.internal.execution.impl.DefaultOutputSnapshotter;
+import org.gradle.internal.file.BuildInvocationDefaultExcludes;
 import org.gradle.internal.file.DefaultFileSystemDefaultExcludesProvider;
 import org.gradle.internal.file.FileMetadataAccessor;
 import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
@@ -135,6 +136,11 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     @Override
     public void registerGradleUserHomeServices(ServiceRegistration registration) {
         registration.addProvider(new GradleUserHomeServices());
+    }
+
+    @Override
+    public void registerCrossBuildSessionServices(ServiceRegistration registration) {
+        registration.add(BuildInvocationDefaultExcludes.class);
     }
 
     @Override
@@ -318,8 +324,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     static class BuildSessionServices implements ServiceRegistrationProvider {
 
         @Provides
-        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
-            return new DefaultFileSystemDefaultExcludesProvider(listenerManager);
+        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager, BuildInvocationDefaultExcludes defaultExcludes) {
+            return new DefaultFileSystemDefaultExcludesProvider(listenerManager, defaultExcludes);
         }
 
         @Provides
@@ -353,7 +359,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             FileSystemAccess.WriteListener writeListener,
             DirectorySnapshotterStatistics.Collector statisticsCollector,
             ProjectCacheDir projectCacheDir,
-            FileWatchingFilter fileWatchingFilter
+            FileWatchingFilter fileWatchingFilter,
+            FileSystemDefaultExcludesProvider defaultExcludesProvider
         ) {
             fileWatchingFilter.addCurrentSessionImmutableLocation(projectCacheDir.getDir());
             listenerManager.addListener(new BuildSessionLifecycleListener() {
@@ -370,7 +377,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
                 root,
                 writeListener,
                 statisticsCollector,
-                GradleDefaultExcludes.DEFAULT_EXCLUDES
+                // An earlier session of this invocation may have changed them: a build that a GradleBuild task runs starts later
+                defaultExcludesProvider.getSnapshotExcludes()
             );
 
             listenerManager.addListener(buildSessionsScopedVirtualFileSystem);

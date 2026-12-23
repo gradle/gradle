@@ -83,6 +83,11 @@ public interface FileSystemDefaultExcludesProvider {
     @Nullable
     ImmutableList<String> getCustomOutputExcludes(Path buildPath);
 
+    /**
+     * The default excludes that shared snapshots apply: the shared excludes that no build switches off.
+     */
+    ImmutableList<String> getSnapshotExcludes();
+
     State getState();
 
     void restoreState(State state);

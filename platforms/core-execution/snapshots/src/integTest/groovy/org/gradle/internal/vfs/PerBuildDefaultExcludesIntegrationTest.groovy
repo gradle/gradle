@@ -17,6 +17,7 @@
 package org.gradle.internal.vfs
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 
 /**
  * The patterns of {@code Settings.fileSystem} apply to the build that sets them, and to no other build of the composite.
@@ -322,6 +323,54 @@ class PerBuildDefaultExcludesIntegrationTest extends AbstractIntegrationSpec {
         file("nested/output").assertHasDescendants("a.txt", "secret.txt", ".gitignore")
     }
 
+    def "a build that a GradleBuild task runs and the build that runs it read a shared directory with their own patterns (#readsFirst reads first)"() {
+        given:
+        file("shared/a.txt").text = "a"
+        file("shared/.gitignore").text = "ignored"
+        def read = { String dir ->
+            """
+                tasks.register("read") {
+                    def out = layout.buildDirectory.file("read.txt")
+                    inputs.dir("$dir")
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = "read" }
+                }
+            """
+        }
+        settingsFile INCLUDE_GITIGNORE
+        settingsFile "nested/settings.gradle", "rootProject.name = 'nested'"
+        buildFile "nested/build.gradle", """
+            ${read("../shared")}
+            tasks.named("read") {
+                doLast { println("nested build read the directory") }
+            }
+        """
+        buildFile """
+            ${read("shared")}
+            def nested = tasks.register("nested", GradleBuild) {
+                dir = file("nested")
+                tasks = ["read"]
+            }
+            ${readsFirst == "the nested build" ? 'tasks.named("read") { mustRunAfter(nested) }' : 'nested.configure { mustRunAfter("read") }'}
+        """
+
+        when:
+        run "read", "nested"
+        then:
+        executedAndNotSkipped(":read")
+        outputContains("nested build read the directory")
+
+        when: "the file that only the outer build sees changes"
+        file("shared/.gitignore").text = "changed"
+        run "read", "nested"
+        then:
+        executedAndNotSkipped(":read")
+        outputDoesNotContain("nested build read the directory")
+
+        where:
+        readsFirst << ["the nested build", "the outer build"]
+    }
+
     def "a DirectoryScanner change in the settings of #owner applies to the builds that run afterwards and is deprecated"() {
         given:
         composite((owner): "org.apache.tools.ant.DirectoryScanner.addDefaultExclude('**/secret.txt')")
@@ -353,6 +402,50 @@ class PerBuildDefaultExcludesIntegrationTest extends AbstractIntegrationSpec {
 
         where:
         owner << ["buildSrc", "build-logic", "other"]
+    }
+
+    def "a DirectoryScanner change of the outer build applies to a build that a GradleBuild task runs, and after it"() {
+        given:
+        settingsFile "org.apache.tools.ant.DirectoryScanner.addDefaultExclude('**/secret.txt')"
+        ["input", "nested/input"].each {
+            file("$it/a.txt").text = "a"
+            file("$it/secret.txt").text = "secret"
+        }
+        def copyDir = """
+            tasks.register("copyDir", Copy) {
+                from("input")
+                into("output")
+            }
+        """
+        settingsFile "nested/settings.gradle", "rootProject.name = 'nested'"
+        buildFile "nested/build.gradle", copyDir
+        buildFile """
+            $copyDir
+            def nested = tasks.register("nested", GradleBuild) {
+                dir = file("nested")
+                tasks = ["copyDir"]
+            }
+            tasks.named("copyDir") { dependsOn(nested) }
+        """
+
+        when:
+        executer.expectDocumentedDeprecationWarning(DefaultExcludesIntegrationTest.DIRECTORY_SCANNER_DEPRECATION)
+        run "copyDir"
+
+        then:
+        file("nested/output").assertHasDescendants("a.txt")
+        file("output").assertHasDescendants("a.txt")
+
+        when:
+        file("input/secret.txt").text = "changed"
+        if (!GradleContextualExecuter.configCache) {
+            // A build from the configuration cache skips the settings script
+            executer.expectDocumentedDeprecationWarning(DefaultExcludesIntegrationTest.DIRECTORY_SCANNER_DEPRECATION)
+        }
+        run "copyDir"
+
+        then:
+        skipped(":copyDir")
     }
 
     def "a DirectoryScanner change of an earlier build in the same daemon has no effect"() {
