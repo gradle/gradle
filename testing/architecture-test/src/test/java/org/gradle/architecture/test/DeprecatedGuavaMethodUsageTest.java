@@ -20,7 +20,9 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import java.util.Comparator;
 import java.util.Map;
+import java.util.SortedMap;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -78,6 +80,10 @@ public class DeprecatedGuavaMethodUsageTest {
             .callMethod(com.google.common.collect.Maps.class, "newIdentityHashMap")
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newTreeMap")
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newTreeMap", SortedMap.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newTreeMap", Comparator.class)
             .because("These Map creation factory methods are deprecated, see the notes on their Javadoc");
 
     @ArchTest
