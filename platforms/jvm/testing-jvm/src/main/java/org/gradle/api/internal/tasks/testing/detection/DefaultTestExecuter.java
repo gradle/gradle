@@ -155,7 +155,7 @@ public class DefaultTestExecuter implements TestExecuter<JvmTestExecutionSpec> {
         // The first round runs the tests that the test task selects
         List<TestDefinition> retryDefinitions = null;
         for (int round = 0; ; round++) {
-            RetryTestResultProcessor roundProcessor = new RetryTestResultProcessor(resultProcessor, failedTests, failOnSkippedAfterRetry);
+            RetryTestResultProcessor roundProcessor = new RetryTestResultProcessor(resultProcessor, failedTests, failOnSkippedAfterRetry, round > 0);
             executeRound(testExecutionSpec, roundProcessor, classCriteria, retryDefinitions);
             hasNonRetryableFailures |= roundProcessor.hasNonRetryableFailures();
             failedTests = roundProcessor.getFailedTests();

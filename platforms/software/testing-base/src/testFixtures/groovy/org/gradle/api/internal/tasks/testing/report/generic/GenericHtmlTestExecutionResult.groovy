@@ -365,6 +365,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
                     }
 
                     @Override
+                    TestPathRootExecutionResult assertRetried(boolean retried) {
+                        assert false
+                        return this
+                    }
+
+                    @Override
+                    TestPathRootExecutionResult assertChildrenRetried(String... testNames) {
+                        assert testNames.length == 0
+                        return this
+                    }
+
+                    @Override
                     TestPathRootExecutionResult assertDisplayName(Matcher<? super String> matcher) {
                         assert false
                         return this
@@ -593,6 +605,7 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         private Multimap<String, TestInfo> testsSucceeded = LinkedListMultimap.create()
         private Multimap<String, TestInfo> testsFailures = LinkedListMultimap.create()
         private Multimap<String, TestInfo> testsSkipped = LinkedListMultimap.create()
+        private Multimap<String, TestInfo> testsRetried = LinkedListMultimap.create()
 
         HtmlTestPathRootExecutionResult(Element html, String displayName) {
             this.html = html
@@ -617,11 +630,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         private extractTestCaseTo(Element element, String cssSelector, Multimap<String, TestInfo> target) {
             def hasNameColumn = hasNameColumn(element)
             element.select(cssSelector).each {
-                def testDisplayName = it.text().trim()
+                // The marker of a retried execution is not part of the name
+                def nameCell = it.clone()
+                def retriedMarkers = nameCell.select('span.retried')
+                retriedMarkers.remove()
+                def testDisplayName = nameCell.text().trim()
                 def testName = hasNameColumn ? it.nextElementSibling().text().trim() : testDisplayName
                 def testInfo = new TestInfo(testName, testDisplayName)
                 testsExecuted.put(testName, testInfo)
                 target.put(testName, testInfo)
+                if (!retriedMarkers.isEmpty()) {
+                    testsRetried.put(testName, testInfo)
+                }
             }
         }
 
@@ -733,6 +753,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         @Override
         TestPathRootExecutionResult assertHasResult(TestResult.ResultType expectedResultType) {
             assert getResultType() == expectedResultType
+            return this
+        }
+
+        @Override
+        TestPathRootExecutionResult assertRetried(boolean retried) {
+            assertThat("retried marker in " + displayName, html.selectFirst('> .retried > span.retried') != null, equalTo(retried))
+            return this
+        }
+
+        @Override
+        TestPathRootExecutionResult assertChildrenRetried(String... testNames) {
+            assertThat("in " + displayName, testsRetried.keys(), equalTo(ImmutableMultiset.copyOf(testNames)))
             return this
         }
 

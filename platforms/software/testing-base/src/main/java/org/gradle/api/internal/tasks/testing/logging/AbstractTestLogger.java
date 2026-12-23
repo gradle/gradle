@@ -51,10 +51,22 @@ public abstract class AbstractTestLogger {
     }
 
     protected void logEvent(TestDescriptor descriptor, TestLogEvent event, @Nullable String details) {
+        logEvent(descriptor, event, false, details);
+    }
+
+    /**
+     * Logs an event, marking it as an event of a test executed by a retry if {@code retried} is true.
+     */
+    protected void logEvent(TestDescriptor descriptor, TestLogEvent event, boolean retried, @Nullable String details) {
         StyledTextOutput output = textOutputFactory.create("TestEventLogger", logLevel);
         if (!descriptor.equals(lastSeenTestDescriptor) || event != lastSeenTestEvent) {
             output.println().append(getEventPath(descriptor));
-            output.withStyle(getStyle(event)).println(event.toString());
+            if (retried) {
+                output.withStyle(getStyle(event)).text(event.toString());
+                output.println(" (retried)");
+            } else {
+                output.withStyle(getStyle(event)).println(event.toString());
+            }
         }
         lastSeenTestDescriptor = descriptor;
         lastSeenTestEvent = event;

@@ -53,4 +53,11 @@ public interface TestEventReporterInternal extends TestEventReporter {
      * Internal method to send already formed metadata events
      */
     void metadata(TestMetadataEvent metadataEvent);
+
+    /**
+     * Marks the test as executed by a retry of the built-in test retry, so its result is reported as retried, see {@link org.gradle.api.tasks.testing.TestResult#isRetried()}.
+     * <p>
+     * May not be called before {@link #started(Instant)} or after the test completed.
+     */
+    void markRetried();
 }

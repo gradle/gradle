@@ -370,4 +370,12 @@ public abstract class PerRootInfo {
     }
 
     public abstract Iterable<TestMetadataEvent> getMetadatas();
+
+    /**
+     * Returns whether this node is a leaf that was executed by a retry of the built-in test retry.
+     * Containers are never retried, as only leaves are kept as separate runs.
+     */
+    public boolean isRetried() {
+        return isLeaf() && getResults().get(0).isRetried();
+    }
 }

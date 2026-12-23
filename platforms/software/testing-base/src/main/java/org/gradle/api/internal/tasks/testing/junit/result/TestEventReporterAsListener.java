@@ -83,6 +83,9 @@ public final class TestEventReporterAsListener implements TestListenerInternal, 
             if (testResult.getResultType() == null) {
                 throw new IllegalArgumentException("Result type is required");
             }
+            if (testResult.isRetried()) {
+                reporter.markRetried();
+            }
             switch (testResult.getResultType()) {
                 case SUCCESS:
                     reporter.succeeded(Instant.ofEpochMilli(completeEvent.getEndTime()));

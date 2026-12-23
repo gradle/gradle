@@ -77,6 +77,14 @@ div.success, .successRate.success {
     color: #c09853;
 }
 
+span.retried {
+    cursor: help;
+}
+
+div.retried {
+    font-size: 180%;
+}
+
 div.failures, .successRate.failures {
     background-color: #ecdada;
     border-color: #b60808;
