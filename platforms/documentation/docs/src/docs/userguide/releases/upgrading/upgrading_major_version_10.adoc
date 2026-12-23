@@ -274,6 +274,14 @@ Both were deprecated in Gradle 9.1.0:
 * <<upgrading_version_9.adoc#reporting_extension_file,`file(String)`>>: use `getBaseDirectory()` with `file(String)` or `dir(String)` instead.
 * <<upgrading_version_9.adoc#reporting_extension_api_doc_title,`getApiDocTitle()`>>: there is no direct replacement for this method.
 
+[[removal_of_idea_plugin_compatibility_constants]]
+=== Removal of `IdeaPlugin.SOURCE_COMPATIBILITY` and `IdeaPlugin.TARGET_COMPATIBILITY`
+
+The `SOURCE_COMPATIBILITY` and `TARGET_COMPATIBILITY` constants of `IdeaPlugin` are no longer part of the public API.
+They were internal helpers of the plugin and exposed Guava's `Function` type.
+
+To get the same values, call `getSourceCompatibility()` or `getTargetCompatibility()` on the project's `JavaPluginExtension`.
+
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 

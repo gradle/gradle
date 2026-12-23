@@ -37,7 +37,6 @@ dependencies {
     api(projects.toolingApi)
 
     api(libs.groovy)
-    api(libs.guava)
     api(libs.inject)
     api(libs.jspecify)
 
@@ -59,6 +58,7 @@ dependencies {
     implementation(projects.war)
 
     implementation(libs.commonsLang)
+    implementation(libs.guava)
 
     runtimeOnly(projects.languageJvm)
     runtimeOnly(projects.testingBase)
