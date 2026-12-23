@@ -149,7 +149,6 @@
             <trusting group="org.codehaus.woodstox" name="stax2-api"/>
             <trusting group="^com[.]fasterxml[.]jackson($|([.].*))" regex="true"/>
          </trusted-key>
-         <trusted-key id="29BEA2A645F2D6CED7FB12E02B172E3E156466E8" group="^org[.]apache[.]maven($|([.].*))" regex="true"/>
          <trusted-key id="29C0DA29E8C10B1B8F54093B618DFA9690C9E933" group="^org[.]jetbrains($|([.].*))" regex="true"/>
          <trusted-key id="2BCBDD0F23EA1CAFCC11D4860374CF2E8DD1BDFD" group="org.sonatype.plexus"/>
          <trusted-key id="2BE67AC00D699E04E840B7FE29967E804D85663F">
@@ -178,6 +177,9 @@
          </trusted-key>
          <trusted-key id="31FAE244A81D64507B47182E1B2718089CE964B8" group="com.thoughtworks.qdox"/>
          <trusted-key id="32118CF76C9EC5D918E54967CA80D1F0EB6CA4BA">
+            <trusting group="org.codehaus.plexus" name="plexus-classworlds"/>
+            <trusting group="org.codehaus.plexus" name="plexus-component-annotations"/>
+            <trusting group="org.codehaus.plexus" name="plexus-interpolation"/>
             <trusting group="org.codehaus.plexus" name="plexus-utils"/>
             <trusting group="org.codehaus.plexus" name="plexus-xml"/>
          </trusted-key>
@@ -357,6 +359,10 @@
             <trusting group="^org[.]jetbrains($|([.].*))" regex="true"/>
             <trusting group="^org[.]rnorth($|([.].*))" regex="true"/>
          </trusted-key>
+         <trusted-key id="88BE34F94BDB2B5357044E2E3A387D43964143E3">
+            <trusting group="org.apache.maven.resolver"/>
+            <trusting group="org.eclipse.sisu"/>
+         </trusted-key>
          <trusted-key id="8A10792983023D5D14C93B488D7F1BEC1E2ECAE7" group="^com[.]fasterxml($|([.].*))" regex="true"/>
          <trusted-key id="8B16E798477BE6DC10127D11AA6917FA45E67F20" group="org.spire-math" name="jawn-parser_2.12"/>
          <trusted-key id="8B22A34D7812A3E5BB496362F4030798D861A159" group="org.jetbrains.compose.hot-reload" name="hot-reload-agent"/>
@@ -409,7 +415,6 @@
             <trusting group="org.apache.commons" name="commons-text"/>
          </trusted-key>
          <trusted-key id="B8D44699D150AAD887FDCF8BD6131C504DEBCC09" group="com.kohlschutter.junixsocket"/>
-         <trusted-key id="B91AB7D2121DC6B0A61AA182D7742D58455ECC7C" group="org.codehaus.plexus" name="plexus-classworlds"/>
          <trusted-key id="BA926F64CA647B6D853A38672E2010F8A7FF4A41">
             <trusting group="org.codehaus.plexus"/>
             <trusting group="org.sonatype.aether"/>
@@ -452,7 +457,6 @@
             <trusting group="org.apache.commons"/>
             <trusting group="^org[.]apache($|([.].*))" regex="true"/>
          </trusted-key>
-         <trusted-key id="CF17E92C9FFA55316B5DB83901D734EE5EE9C3F8" group="org.eclipse.sisu"/>
          <trusted-key id="CF4B3A3F53BEF9A2CE2CBFB895962C5E716C39AA" group="com.autonomousapps"/>
          <trusted-key id="CFBE6E7934FB211224EE1C2B0C0A9468268C79AE" group="org.jetbrains"/>
          <trusted-key id="D022218DCC08AAD6EF3AF876B3DE72E647D35161" group="org.testcontainers" name="testcontainers"/>
@@ -529,7 +533,6 @@
          <trusted-key id="F254B35617DC255D9344BCFA873A8E86B4372146">
             <trusting group="org.apache.maven" name="maven-model"/>
             <trusting group="org.codehaus.mojo" name="animal-sniffer-annotations"/>
-            <trusting group="org.codehaus.plexus" name="plexus-interpolation"/>
             <trusting group="org.eclipse.jetty"/>
             <trusting group="org.eclipse.jetty.websocket"/>
             <trusting group="^org[.]apache[.]maven($|([.].*))" regex="true"/>
@@ -560,10 +563,6 @@
          <trusted-key id="FA1703B1D287CAEA3A60F931E0130A3ED5A2079E">
             <trusting group="org.webjars"/>
             <trusting group="org.webjars.npm"/>
-         </trusted-key>
-         <trusted-key id="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A">
-            <trusting group="org.apache.maven.doxia"/>
-            <trusting group="org.codehaus.plexus"/>
          </trusted-key>
          <trusted-key id="FA7929F83AD44C4590F6CC6815C71C0A4E0B8EDD" group="net.java.dev.jna"/>
          <trusted-key id="FB11D4BB7B244678337AAD8BC7BF26D0BB617866">
