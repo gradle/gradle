@@ -152,9 +152,18 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         and:
         provider.getCustomOutputExcludes(ROOT) == null
         provider.getCustomOutputExcludes(OTHER) as Set == baselineMinus("**/.gitignore")
+    }
 
-        and: "outputs that builds share do not depend on the patterns"
-        provider.sharedExcludesMissingFromSnapshots == ["**/.gitignore"]
+    def "tells which of the common excludes at some time the snapshots do not apply now"() {
+        when:
+        settingsEvaluated(OTHER, excluded: ["**/x"])
+        def whileRootHasNoPatterns = provider.commonDefaultExcludes
+        settingsEvaluated(ROOT, excluded: ["**/x"], included: ["**/.gitignore"])
+
+        then:
+        whileRootHasNoPatterns == BASELINE
+        provider.commonDefaultExcludes as Set == baselineMinus("**/.gitignore") + ["**/x"]
+        provider.getExcludesMissingFromSnapshots(whileRootHasNoPatterns) == ["**/.gitignore"]
     }
 
     def "snapshots contain the files of a registered build before its settings are evaluated"() {

@@ -58,18 +58,24 @@ public interface FileSystemDefaultExcludesProvider {
     ImmutableList<String> getCommonExcludesMissingFromSnapshots();
 
     /**
+     * The default excludes that all builds have in common. They apply to files that belong to no build.
+     *
+     * <p>They change while the builds are configured: a build has no patterns until its settings script has run.</p>
+     */
+    ImmutableList<String> getCommonDefaultExcludes();
+
+    /**
+     * Of the given default excludes, those that shared snapshots do not apply.
+     */
+    ImmutableList<String> getExcludesMissingFromSnapshots(Collection<String> defaultExcludes);
+
+    /**
      * The default excludes for the outputs of the given build that shared snapshots do not apply.
      *
      * <p>Outputs contain the files that match the excluded patterns of the build. Another build can load the outputs
      * from the build cache, and must get all files.</p>
      */
     ImmutableList<String> getOutputExcludesMissingFromSnapshots(Path buildPath);
-
-    /**
-     * The default excludes for outputs that builds share, such as transform workspaces, that shared snapshots do not apply.
-     * They do not depend on the patterns of any build.
-     */
-    ImmutableList<String> getSharedExcludesMissingFromSnapshots();
 
     /**
      * The default excludes for the outputs of the given build, or null when they are the built-in ones.

@@ -146,14 +146,19 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     }
 
     @Override
-    public ImmutableList<String> getOutputExcludesMissingFromSnapshots(Path buildPath) {
-        Resolved resolved = current;
-        return Resolved.minus(resolved.getOutputExcludes(buildPath), resolved.snapshotExcludes);
+    public ImmutableList<String> getCommonDefaultExcludes() {
+        return current.commonExcludes;
     }
 
     @Override
-    public ImmutableList<String> getSharedExcludesMissingFromSnapshots() {
-        return current.sharedMissingFromSnapshots;
+    public ImmutableList<String> getExcludesMissingFromSnapshots(Collection<String> defaultExcludes) {
+        return Resolved.minus(ImmutableList.copyOf(defaultExcludes), current.snapshotExcludes);
+    }
+
+    @Override
+    public ImmutableList<String> getOutputExcludesMissingFromSnapshots(Path buildPath) {
+        Resolved resolved = current;
+        return Resolved.minus(resolved.getOutputExcludes(buildPath), resolved.snapshotExcludes);
     }
 
     @Override
@@ -243,6 +248,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
          * so they can leave out only these.
          */
         private final ImmutableList<String> snapshotExcludes;
+        private final ImmutableList<String> commonExcludes;
         private final ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots;
         private final ImmutableList<String> commonMissingFromSnapshots;
         private final ImmutableList<String> sharedMissingFromSnapshots;
@@ -252,6 +258,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             ImmutableMap<Path, Patterns> patternsByBuild,
             ImmutableMap<Path, ImmutableList<String>> ownExcludes,
             ImmutableList<String> snapshotExcludes,
+            ImmutableList<String> commonExcludes,
             ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots,
             ImmutableList<String> commonMissingFromSnapshots,
             ImmutableList<String> sharedMissingFromSnapshots
@@ -260,6 +267,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             this.patternsByBuild = patternsByBuild;
             this.ownExcludes = ownExcludes;
             this.snapshotExcludes = snapshotExcludes;
+            this.commonExcludes = commonExcludes;
             this.missingFromSnapshots = missingFromSnapshots;
             this.commonMissingFromSnapshots = commonMissingFromSnapshots;
             this.sharedMissingFromSnapshots = sharedMissingFromSnapshots;
@@ -287,7 +295,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             ImmutableMap<Path, ImmutableList<String>> own = ownExcludes.build();
             ImmutableMap.Builder<Path, ImmutableList<String>> missing = ImmutableMap.builder();
             own.forEach((build, excludes) -> missing.put(build, minus(excludes, snapshotExcludes)));
-            return new Resolved(shared, patternsByBuild, own, snapshotExcludes, missing.build(), minus(commonExcludes, snapshotExcludes), minus(shared, snapshotExcludes));
+            return new Resolved(shared, patternsByBuild, own, snapshotExcludes, commonExcludes, missing.build(), minus(commonExcludes, snapshotExcludes), minus(shared, snapshotExcludes));
         }
 
         /**

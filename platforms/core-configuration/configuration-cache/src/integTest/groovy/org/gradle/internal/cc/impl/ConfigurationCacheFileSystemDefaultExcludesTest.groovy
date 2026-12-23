@@ -238,6 +238,83 @@ class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurat
         "other" | "[a.txt]"
     }
 
+    def "reuses the entry when the settings script reads files and has '#pattern'"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile "projects/a/build.gradle", ""
+        buildFile "projects/node_modules/x/build.gradle", ""
+        settingsFile """
+            $pattern
+            println("found " + fileTree('projects') { include '**/build.gradle' }.files.size())
+        """
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+        // The patterns of a build apply when its settings script has run
+        outputContains("found 2")
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateLoaded()
+
+        when:
+        buildFile "projects/node_modules/y/build.gradle", ""
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+        outputContains("found 3")
+
+        where:
+        pattern << ["", "fileSystem.excludedPatterns.add('**/node_modules/**')"]
+    }
+
+    def "reuses the entry with a plugin build and an init script with '#pattern'"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        initScriptFile "init.gradle", "gradle.beforeSettings { settings -> $pattern }"
+        file("build-logic/input/a.txt").text = "a"
+        file("build-logic/input/secret.txt").text = "secret"
+        settingsFile "build-logic/settings.gradle", ""
+        buildFile "build-logic/build.gradle", """
+            plugins { id("java-gradle-plugin") }
+            gradlePlugin { plugins { my { id = "my.settings"; implementationClass = "MyPlugin" } } }
+            def generate = tasks.register("generate") {
+                def out = layout.buildDirectory.file("out.txt")
+                inputs.dir("input")
+                outputs.file(out)
+                doLast { out.get().asFile.text = "x" }
+            }
+            tasks.named("processResources") { dependsOn(generate) }
+        """
+        javaFile "build-logic/src/main/java/MyPlugin.java", """
+            public class MyPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+                public void apply(org.gradle.api.initialization.Settings s) {}
+            }
+        """
+        settingsFile """
+            pluginManagement { includeBuild("build-logic") }
+            plugins { id("my.settings") }
+        """
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateLoaded()
+
+        where:
+        pattern << ["", "settings.fileSystem.excludedPatterns.add('**/secret.txt')"]
+    }
+
     private static final String EXCLUDE_GENERATED = "fileSystem.excludedPatterns.add('**/generated/**')"
     private static final String EXCLUDE_SECRET = "fileSystem.excludedPatterns.add('**/secret.txt')"
 

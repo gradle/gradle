@@ -45,13 +45,15 @@ import org.gradle.internal.configuration.problems.StructuredMessageBuilder
 import org.gradle.internal.encryption.EncryptionService
 import org.gradle.internal.event.ListenerManager
 import org.gradle.internal.execution.FileCollectionFingerprinterRegistry
-import org.gradle.internal.execution.FileCollectionSnapshotter
 import org.gradle.internal.execution.WorkExecutionTracker
 import org.gradle.internal.execution.impl.DefaultFileNormalizationSpec
 import org.gradle.internal.execution.model.InputNormalizer
 import org.gradle.internal.extensions.core.directoryChildrenNamesHash
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider
+import org.gradle.internal.file.Stat
 import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.fingerprint.LineEndingSensitivity
+import org.gradle.internal.fingerprint.impl.DefaultFileCollectionSnapshotter
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.instrumentation.agent.AgentStatus
 import org.gradle.internal.scripts.ProjectScopedScriptResolution
@@ -59,6 +61,8 @@ import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.service.scopes.ParallelListener
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter
+import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.util.Path
 import org.gradle.util.internal.BuildCommencedTimeProvider
 import java.io.File
@@ -77,7 +81,9 @@ class ConfigurationCacheFingerprintController internal constructor(
     private val startParameter: ConfigurationCacheStartParameter,
     private val modelParameters: BuildModelParameters,
     private val inputFileCheckerHost: ConfigurationCacheInputFileChecker.Host,
-    private val fileCollectionSnapshotter: FileCollectionSnapshotter,
+    private val fileSystemAccess: FileSystemAccess,
+    private val stat: Stat,
+    private val defaultExcludesProvider: FileSystemDefaultExcludesProvider,
     fingerprinterRegistry: FileCollectionFingerprinterRegistry,
     private val buildCommencedTimeProvider: BuildCommencedTimeProvider,
     private val listenerManager: ListenerManager,
@@ -99,6 +105,17 @@ class ConfigurationCacheFingerprintController internal constructor(
 
     interface Host {
         val valueSourceProviderFactory: ValueSourceProviderFactory
+    }
+
+    /**
+     * Reads the files with the given default excludes: the ones that applied when the fingerprint was written.
+     */
+    private
+    fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode {
+        val snapshotter = DefaultFileCollectionSnapshotter(fileSystemAccess, stat) {
+            DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes))
+        }
+        return fileCollectionFingerprinter.fingerprint(snapshotter.snapshot(fileCollection), null).hash
     }
 
     private
@@ -429,10 +446,11 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun displayNameOf(file: File): String =
             inputFileCheckerHost.displayNameOf(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override val defaultExcludes: List<String>
+            get() = defaultExcludesProvider.commonDefaultExcludes
+
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode =
+            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, defaultExcludes)
 
         override fun reportInput(input: PropertyProblem) =
             report.onInput(input)
@@ -495,10 +513,8 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun hashCodeOfDirectoryContent(file: File): HashCode =
             directoryChildrenNamesHash(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode =
+            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, defaultExcludes)
 
         override fun instantiateValueSourceOf(obtainedValue: ObtainedValue) =
             (host.valueSourceProviderFactory as DefaultValueSourceProviderFactory).instantiateValueSource(
