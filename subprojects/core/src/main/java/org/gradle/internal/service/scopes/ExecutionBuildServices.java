@@ -15,6 +15,7 @@
  */
 package org.gradle.internal.service.scopes;
 
+import com.google.common.collect.ImmutableList;
 import org.gradle.StartParameter;
 import org.gradle.api.internal.cache.StringInterner;
 import org.gradle.api.internal.changedetection.state.DefaultExecutionHistoryCacheAccess;
@@ -97,6 +98,7 @@ import org.gradle.internal.vfs.VirtualFileSystem;
 import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.util.GradleVersion;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.function.Supplier;
@@ -164,7 +166,6 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         ImmutableWorkspaceMetadataStore immutableWorkspaceMetadataStore,
         OutputChangeListener outputChangeListener,
         WorkInputListeners workInputListeners, OutputFilesRepository outputFilesRepository,
-        OutputSnapshotter sharedOutputSnapshotter,
         OverlappingOutputDetector overlappingOutputDetector,
         StartParameter startParameter,
         Stat stat,
@@ -175,26 +176,27 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         UniqueId buildId = buildInvocationScopeId.getId();
         Supplier<OutputsCleaner> skipEmptyWorkOutputsCleanerSupplier = () -> new OutputsCleaner(deleter, buildOutputCleanupRegistry::isOutputOwnedByBuild, buildOutputCleanupRegistry::isOutputOwnedByBuild);
         boolean emitBuildCacheDebugLogging = startParameter.isBuildCacheDebugLogging();
-        // Several builds can use the same immutable workspace, so its outputs must look the same to all of them.
-        // The outputs of mutable work belong to this build, and contain the files that it includes.
+        // Outputs contain the files that this build includes. Builds with other default excludes for outputs
+        // use other immutable workspaces and build cache keys, so that they never share outputs with files missing.
         Path buildPath = buildIdentity.getBuildPath();
         defaultExcludesProvider.registerBuild(buildPath);
-        OutputSnapshotter buildOutputSnapshotter = new DefaultOutputSnapshotter(
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes = () -> defaultExcludesProvider.getCustomOutputExcludes(buildPath);
+        OutputSnapshotter outputSnapshotter = new DefaultOutputSnapshotter(
             new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getOutputExcludesMissingFromSnapshots(buildPath)))
         );
 
         // @formatter:off
         // CHECKSTYLE:OFF
         Step<IdentityContext, WorkspaceResult> immutablePipeline =
-            new AssignImmutableWorkspaceStep<>(deleter, fileSystemAccess, immutableWorkspaceMetadataStore, sharedOutputSnapshotter, workerLeaseService,
+            new AssignImmutableWorkspaceStep<>(deleter, fileSystemAccess, immutableWorkspaceMetadataStore, outputSnapshotter, workerLeaseService,
             new MarkSnapshottingInputsStartedStep<>(
             new CaptureImmutableStateBeforeExecutionStep<>(
             new ValidateStep.Immutable<>(problemHandler,
-            new ResolveImmutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging,
+            new ResolveImmutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging, customOutputExcludes,
             new MarkSnapshottingInputsFinishedStep<>(
             new NeverUpToDateStep<>(
             new BuildCacheStep<>(buildCacheController, deleter, fileSystemAccess, outputChangeListener,
-            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, sharedOutputSnapshotter, NO_FILTER,
+            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, outputSnapshotter, NO_FILTER,
             new BroadcastChangingOutputsStep<>(outputChangeListener,
             new PreCreateOutputParentsStep<>(
             new TimeoutStep<>(timeoutHandler, currentBuildOperationRef,
@@ -208,16 +210,16 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
             new LoadPreviousExecutionStateStep<>(
             new MarkSnapshottingInputsStartedStep<>(
             new SkipEmptyMutableWorkStep(problemHandler, outputChangeListener, workInputListeners, skipEmptyWorkOutputsCleanerSupplier,
-            new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, buildOutputSnapshotter, overlappingOutputDetector,
+            new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, outputSnapshotter, overlappingOutputDetector,
             new ValidateStep.Mutable<>(problemHandler,
             new ResolveChangesStep<>(changeDetector,
-            new ResolveMutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging, () -> defaultExcludesProvider.getCustomOutputExcludes(buildPath),
+            new ResolveMutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging, customOutputExcludes,
             new MarkSnapshottingInputsFinishedStep<>(
             new SkipUpToDateStep<>(
             new StoreExecutionStateStep<>(
             new BuildCacheStep<>(buildCacheController, deleter, fileSystemAccess, outputChangeListener,
             new ResolveInputChangesStep<>(
-            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, buildOutputSnapshotter, new OverlappingOutputsFilter(),
+            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, outputSnapshotter, new OverlappingOutputsFilter(),
             new BroadcastChangingOutputsStep<>(outputChangeListener,
             new RemovePreviousOutputsStep<>(deleter, outputChangeListener,
             new PreCreateOutputParentsStep<>(
@@ -227,7 +229,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         )))))))))))))))))))));
 
         return new DefaultExecutionEngine(
-            new IdentifyStep<>(buildOperationRunner, classLoaderHierarchyHasher,
+            new IdentifyStep<>(buildOperationRunner, classLoaderHierarchyHasher, customOutputExcludes,
             new IdentityCacheStep<>(buildOperationProgressEventEmitter,
             new ExecuteWorkBuildOperationFiringStep<>(buildOperationRunner,
             new ChoosePipelineStep<>(

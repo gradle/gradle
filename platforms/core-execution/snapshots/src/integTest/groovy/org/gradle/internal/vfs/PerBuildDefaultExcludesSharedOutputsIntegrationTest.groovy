@@ -20,8 +20,8 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 
 /**
- * Builds with different patterns in {@code Settings.fileSystem} can share outputs through the build cache and through
- * the workspaces of immutable transforms.
+ * Builds with different patterns in {@code Settings.fileSystem} share outputs through the build cache and through
+ * the workspaces of immutable transforms only when the outputs contain the same files.
  */
 class PerBuildDefaultExcludesSharedOutputsIntegrationTest extends AbstractIntegrationSpec implements DirectoryBuildCacheFixture {
 
@@ -112,9 +112,76 @@ class PerBuildDefaultExcludesSharedOutputsIntegrationTest extends AbstractIntegr
         run "resolve"
         then:
         outputDoesNotContain("have been modified")
+        if (ownWorkspace) {
+            outputContains("transforming")
+        } else {
+            outputDoesNotContain("transforming")
+        }
+
+        when:
+        settingsFile.text = ""
+        run "resolve"
+        then:
+        outputDoesNotContain("have been modified")
         outputDoesNotContain("transforming")
 
         where:
-        settings << [EXCLUDE_SECRET, INCLUDE_GITIGNORE]
+        settings          | ownWorkspace
+        EXCLUDE_SECRET    | false
+        // The outputs contain other files, so the transform runs again in a workspace of its own
+        INCLUDE_GITIGNORE | true
+    }
+
+    def "a transform result from the build cache has all files with '#settings'"() {
+        given:
+        executer.requireOwnGradleUserHomeDir("the workspaces of immutable transforms are in the user home")
+        file("lib.txt").text = "lib"
+        settingsFile settings
+        buildFile """
+            import org.gradle.api.artifacts.transform.TransformParameters
+
+            @CacheableTransform
+            abstract class Unpack implements TransformAction<TransformParameters.None> {
+                @PathSensitive(PathSensitivity.NAME_ONLY)
+                @InputArtifact abstract Provider<FileSystemLocation> getInput()
+                void transform(TransformOutputs outputs) {
+                    println("transforming")
+                    def dir = outputs.dir("unpacked")
+                    new File(dir, "a.txt").text = "a"
+                    new File(dir, "$name").text = "x"
+                }
+            }
+            def type = Attribute.of("artifactType", String)
+            configurations { create("tool") }
+            dependencies {
+                registerTransform(Unpack) { from.attribute(type, "txt"); to.attribute(type, "unpacked") }
+                tool files("lib.txt")
+            }
+            def unpacked = configurations.tool.incoming.artifactView { attributes { attribute(type, "unpacked") } }.files
+            tasks.register("resolve") {
+                inputs.files(unpacked)
+                doLast { println("files: " + unpacked.singleFile.list().sort()) }
+            }
+        """
+
+        when:
+        withBuildCache().run "resolve"
+        then:
+        outputContains("transforming")
+        outputContains("files: $files")
+
+        when:
+        executer.requireOwnGradleUserHomeDir("a user home without the workspace")
+        executer.withGradleUserHomeDir(file("other-user-home"))
+        withBuildCache().run "resolve"
+        then:
+        outputDoesNotContain("transforming")
+        outputContains("files: $files")
+
+        where:
+        settings          | name         | files
+        ""                | "b.txt"      | "[a.txt, b.txt]"
+        EXCLUDE_SECRET    | "secret.txt" | "[a.txt, secret.txt]"
+        INCLUDE_GITIGNORE | ".gitignore" | "[.gitignore, a.txt]"
     }
 }

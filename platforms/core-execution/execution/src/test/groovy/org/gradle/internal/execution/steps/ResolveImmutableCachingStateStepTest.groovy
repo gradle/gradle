@@ -21,7 +21,7 @@ import com.google.common.collect.ImmutableList
 class ResolveImmutableCachingStateStepTest extends AbstractResolveCachingStateStepTest<ImmutableValidationFinishedContext, ResolveImmutableCachingStateStep<ImmutableValidationFinishedContext>> {
     @Override
     ResolveImmutableCachingStateStep<ImmutableValidationFinishedContext> createStep() {
-        return new ResolveImmutableCachingStateStep<>(buildCache, false, delegate)
+        return new ResolveImmutableCachingStateStep<>(buildCache, false, { null }, delegate)
     }
 
     def "calculates cache key when execution state is available"() {

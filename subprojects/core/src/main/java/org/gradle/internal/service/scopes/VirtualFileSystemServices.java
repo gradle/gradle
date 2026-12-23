@@ -385,10 +385,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
         }
 
         @Provides
-        OutputSnapshotter createOutputSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, FileSystemDefaultExcludesProvider defaultExcludesProvider) {
-            return new DefaultOutputSnapshotter(
-                new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getSharedExcludesMissingFromSnapshots()))
-            );
+        OutputSnapshotter createOutputSnapshotter(FileCollectionSnapshotter fileCollectionSnapshotter) {
+            return new DefaultOutputSnapshotter(fileCollectionSnapshotter);
         }
 
         @Provides

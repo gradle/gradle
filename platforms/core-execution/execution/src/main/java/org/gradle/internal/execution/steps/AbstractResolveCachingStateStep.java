@@ -27,12 +27,16 @@ import org.gradle.internal.execution.caching.CachingStateFactory;
 import org.gradle.internal.execution.caching.impl.DefaultCachingStateFactory;
 import org.gradle.internal.execution.history.BeforeExecutionState;
 import org.gradle.internal.hash.HashCode;
+import org.gradle.internal.hash.Hasher;
+import org.gradle.internal.hash.Hashing;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.helpers.NOPLogger;
 
 import java.util.Formatter;
 import java.util.List;
+import java.util.function.Supplier;
 
 public abstract class AbstractResolveCachingStateStep<C extends ValidationFinishedContext> implements Step<C, CachingResult> {
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractResolveCachingStateStep.class);
@@ -43,13 +47,20 @@ public abstract class AbstractResolveCachingStateStep<C extends ValidationFinish
 
     private final BuildCacheController buildCache;
     private final boolean emitDebugLogging;
+    private final Supplier<@Nullable ImmutableList<String>> customOutputExcludes;
 
+    /**
+     * @param customOutputExcludes the default excludes for outputs, or null when they are the built-in ones.
+     * Work with the same inputs stores other files when they differ, so they are part of the cache key.
+     */
     public AbstractResolveCachingStateStep(
         BuildCacheController buildCache,
-        boolean emitDebugLogging
+        boolean emitDebugLogging,
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes
     ) {
         this.buildCache = buildCache;
         this.emitDebugLogging = emitDebugLogging;
+        this.customOutputExcludes = customOutputExcludes;
     }
 
     @Override
@@ -90,7 +101,22 @@ public abstract class AbstractResolveCachingStateStep<C extends ValidationFinish
     }
 
     protected HashCode calculateCacheKey(C context, BeforeExecutionState beforeExecutionState, CachingStateFactory cachingStateFactory) {
-        return cachingStateFactory.calculateCacheKey(beforeExecutionState);
+        return withCustomOutputExcludes(cachingStateFactory.calculateCacheKey(beforeExecutionState));
+    }
+
+    private HashCode withCustomOutputExcludes(HashCode cacheKey) {
+        ImmutableList<String> excludes = customOutputExcludes.get();
+        if (excludes == null) {
+            return cacheKey;
+        }
+        if (emitDebugLogging) {
+            LOGGER.warn("Appending default excludes for outputs to build cache key: {}", excludes);
+        }
+        Hasher hasher = Hashing.newHasher();
+        hasher.putHash(cacheKey);
+        hasher.putInt(excludes.size());
+        excludes.forEach(hasher::putString);
+        return hasher.hash();
     }
 
     protected abstract void checkIfWorkIsCacheable(UnitOfWork work, C context, ImmutableList.Builder<CachingDisabledReason> cachingDisabledReasonsBuilder);
