@@ -16,10 +16,10 @@
 package org.gradle.internal.resource.transport.http;
 
 import com.google.common.base.Preconditions;
-import com.google.common.base.Suppliers;
 import org.apache.http.conn.ssl.DefaultHostnameVerifier;
 import org.gradle.authentication.Authentication;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.verifier.HttpRedirectVerifier;
 
 import javax.net.ssl.HostnameVerifier;
@@ -30,7 +30,6 @@ import javax.net.ssl.X509TrustManager;
 import java.security.GeneralSecurityException;
 import java.security.cert.X509Certificate;
 import java.util.Collection;
-import java.util.function.Supplier;
 
 public class DefaultHttpSettings implements HttpSettings {
 
@@ -226,7 +225,7 @@ public class DefaultHttpSettings implements HttpSettings {
     };
 
     private static final SslContextFactory ALL_TRUSTING_SSL_CONTEXT_FACTORY = new SslContextFactory() {
-        private final Supplier<SSLContext> sslContextSupplier = Suppliers.memoize(this::createAllTrustingSslContext);
+        private final Lazy<SSLContext> sslContextSupplier = Lazy.locking().of(this::createAllTrustingSslContext);
 
         private SSLContext createAllTrustingSslContext() {
             try {

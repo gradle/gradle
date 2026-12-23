@@ -54,6 +54,7 @@ dependencies {
     implementation(projects.fileCollections)
     implementation(projects.fileTemp)
     implementation(projects.files)
+    implementation(projects.functional)
     implementation(projects.launcher)
     implementation(projects.logging)
     implementation(projects.native)
