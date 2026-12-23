@@ -1439,6 +1439,13 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      * <p>If you call this method within an <code>afterEvaluate</code> action, the passed action executes after all
      * previously added <code>afterEvaluate</code> actions finish executing.</p>
      *
+     * <p>Avoid using this method to configure tasks, wire properties, or react to plugin application, because the
+     * result depends on the order in which the actions were added. Use lazy
+     * {@link org.gradle.api.provider.Property} types and
+     * {@link org.gradle.api.plugins.PluginManager#withPlugin(String, Action)} instead. See
+     * <a href="https://docs.gradle.org/current/userguide/best_practices_general.html#avoid_after_evaluate">Avoid
+     * afterEvaluate</a> for the reasons, and for the cases where this method may still be appropriate.</p>
+     *
      * @param action the action to execute.
      * @since 0.7
      */
@@ -1459,6 +1466,9 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
 
     /**
      * <p>Adds a closure to call immediately after this project is evaluated.</p>
+     *
+     * <p>Avoid using this method to configure tasks, wire properties, or react to plugin application. See
+     * {@link #afterEvaluate(Action)} for the reasons and the alternatives.</p>
      *
      * @param closure The closure to call.
      * @see Project#afterEvaluate(Action)

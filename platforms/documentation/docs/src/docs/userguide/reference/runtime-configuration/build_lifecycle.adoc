@@ -189,6 +189,8 @@ This timeline provides a comprehensive overview of the Gradle build flow **when 
 | link:{javadocPath}/org/gradle/api/Project.html#afterEvaluate(groovy.lang.Closure)[`project.afterEvaluate`]
 | `build.gradle(.kts)`
 | *Not recommended.* Runs after a specific project is evaluated; useful for reacting to another project's configuration.
+The result depends on the order in which callbacks are registered.
+See <<best_practices_general.adoc#avoid_after_evaluate,Avoid `afterEvaluate`>>.
 
 |
 | 14
