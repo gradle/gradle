@@ -45,7 +45,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         listenerManager.addListener(new RootBuildLifecycleListener() {
             @Override
             public void afterStart() {
-                applyDefaultExcludes(state.reset());
+                state.reset(DefaultFileSystemDefaultExcludesProvider.this::applyDefaultExcludes);
             }
         });
 
@@ -56,7 +56,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 FileSystemSettings fileSystem = settings.getFileSystem();
                 Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
                 Set<String> included = finalValueOf(fileSystem.getIncludedPatterns());
-                applyDefaultExcludes(state.add(excluded, included));
+                state.add(excluded, included, DefaultFileSystemDefaultExcludesProvider.this::applyDefaultExcludes);
             }
         });
     }
@@ -70,6 +70,9 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         return property.get();
     }
 
+    /**
+     * Runs while the shared state is locked.
+     */
     private void applyDefaultExcludes(ImmutableList<String> excludes) {
         currentDefaultExcludes = excludes;
         broadcast.getSource().onDefaultExcludesChanged(excludes);
@@ -82,6 +85,6 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     @Override
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        applyDefaultExcludes(state.replaceWith(excludes));
+        state.replaceWith(excludes, this::applyDefaultExcludes);
     }
 }

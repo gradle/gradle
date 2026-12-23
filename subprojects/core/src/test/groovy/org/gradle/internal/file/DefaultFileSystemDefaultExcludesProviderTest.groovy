@@ -151,6 +151,25 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         currentExcludes() == (baselineMinus("**/.git") + ["**/outer", "**/nested"]) as Set
     }
 
+    def "build sessions that change the patterns at the same time publish in the order of their changes"() {
+        given:
+        def published = Collections.synchronizedList([])
+        def otherSession = new Thread({
+            state.add(["**/b"] as Set, [] as Set) { published << it }
+        })
+
+        when: "another session changes the patterns while this one still publishes"
+        state.add(["**/a"] as Set, [] as Set) { excludes ->
+            otherSession.start()
+            otherSession.join(500)
+            published << excludes
+        }
+        otherSession.join()
+
+        then:
+        published == [BASELINE + ["**/a"], BASELINE + ["**/a", "**/b"]]
+    }
+
     def "restoring from the configuration cache reapplies the stored set"() {
         when:
         provider.updateCurrentDefaultExcludes(baselinePlus("**/restored"))

@@ -25,6 +25,7 @@ import org.gradle.internal.service.scopes.ServiceScope;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The patterns of {@link FileSystemSettings} of every settings script of one Gradle invocation.
@@ -32,6 +33,9 @@ import java.util.Set;
  * <p>Each build has its own settings, and the default excludes are global, so the patterns of all builds add up.
  * A build run by a {@code GradleBuild} task has its own build session. It shares this state with the outer build,
  * so it starts from the patterns of the outer build.</p>
+ *
+ * <p>Each method hands the default excludes that result to a consumer while it holds the lock of this state.
+ * Build sessions that run at the same time therefore publish their lists in the order in which they changed the patterns.</p>
  *
  * <p>The sets keep their order, because the file system access compares the resulting lists and drops
  * its state when they differ.</p>
@@ -45,36 +49,36 @@ public class FileSystemDefaultExcludesState {
     /**
      * Forgets all patterns.
      *
-     * @return the default excludes that result
+     * @param publisher receives the default excludes that result
      */
-    public synchronized ImmutableList<String> reset() {
+    public synchronized void reset(Consumer<? super ImmutableList<String>> publisher) {
         excludedPatterns.clear();
         includedPatterns.clear();
-        return resolve();
+        publisher.accept(resolve());
     }
 
     /**
      * Adds the patterns of one settings script.
      *
-     * @return the default excludes that result
+     * @param publisher receives the default excludes that result
      */
-    public synchronized ImmutableList<String> add(Set<String> excluded, Set<String> included) {
+    public synchronized void add(Set<String> excluded, Set<String> included, Consumer<? super ImmutableList<String>> publisher) {
         excludedPatterns.addAll(excluded);
         includedPatterns.addAll(included);
-        return resolve();
+        publisher.accept(resolve());
     }
 
     /**
      * Replaces all patterns with the ones that give the given default excludes.
      *
-     * @return the default excludes that result
+     * @param publisher receives the default excludes that result
      */
-    public synchronized ImmutableList<String> replaceWith(Set<String> defaultExcludes) {
+    public synchronized void replaceWith(Set<String> defaultExcludes, Consumer<? super ImmutableList<String>> publisher) {
         excludedPatterns.clear();
         includedPatterns.clear();
         excludedPatterns.addAll(Sets.difference(defaultExcludes, GradleDefaultExcludes.DEFAULT_EXCLUDES_SET));
         includedPatterns.addAll(Sets.difference(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, defaultExcludes));
-        return resolve();
+        publisher.accept(resolve());
     }
 
     /**
