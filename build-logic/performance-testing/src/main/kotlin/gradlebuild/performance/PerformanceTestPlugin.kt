@@ -386,7 +386,6 @@ class PerformanceTestExtension(
     ): TaskProvider<T> {
         return doRegisterTestProject(testProject, testProjectGeneratorTask, configurationAction) {
             jvmArgumentProviders.add(project.androidStudioSystemProperties(performanceTestAndroidStudioJvmArgs + additionalStudioJvmArgs))
-            environment("JAVA_HOME", LazyEnvironmentVariable { javaLauncher.get().metadata.installationPath.asFile.absolutePath })
         }
     }
 
@@ -469,6 +468,7 @@ class PerformanceTestExtension(
 
             maxParallelForks = 1
             useJUnitPlatform()
+            environment("JAVA_HOME", LazyEnvironmentVariable { javaLauncher.get().metadata.installationPath.asFile.absolutePath })
             // We need 5G of heap to parse large JFR recordings when generating flamegraphs.
             // If we drop JFR as profiler and switch to something else, we can reduce the memory.
             jvmArgs("-Xmx8g", "-XX:+HeapDumpOnOutOfMemoryError")
