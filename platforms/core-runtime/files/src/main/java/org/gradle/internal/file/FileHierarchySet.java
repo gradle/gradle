@@ -19,6 +19,7 @@ package org.gradle.internal.file;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableList;
+import org.jspecify.annotations.Nullable;
 
 import javax.annotation.CheckReturnValue;
 import java.io.File;
@@ -228,7 +229,7 @@ public abstract class FileHierarchySet {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -338,10 +339,6 @@ public abstract class FileHierarchySet {
             return FilePathUtil.sizeOfCommonPrefix(prefix, path, offset);
         }
 
-        /**
-         * This uses an optimized version of {@link String#regionMatches(int, String, int, int)}
-         * which does not check for negative indices or integer overflow.
-         */
         boolean isChildOfOrThis(String filePath, int offset) {
             if (prefix.isEmpty()) {
                 return true;
@@ -353,10 +350,8 @@ public abstract class FileHierarchySet {
             if (pathLength < endOfThisSegment) {
                 return false;
             }
-            for (int i = prefixLength - 1, j = endOfThisSegment - 1; i >= 0; i--, j--) {
-                if (prefix.charAt(i) != filePath.charAt(j)) {
-                    return false;
-                }
+            if (!filePath.regionMatches(offset, prefix, 0, prefixLength)) {
+                return false;
             }
             return endOfThisSegment == pathLength || filePath.charAt(endOfThisSegment) == File.separatorChar;
         }
@@ -386,7 +381,7 @@ public abstract class FileHierarchySet {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

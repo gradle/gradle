@@ -17,7 +17,9 @@
 package org.gradle.integtests.fixtures.build
 
 import groovy.transform.CompileStatic
+import org.gradle.integtests.fixtures.BuildGradleKtsTestFile
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
+import org.gradle.integtests.fixtures.SettingsGradleKtsTestFile
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.fixtures.file.TestFile
 
@@ -35,6 +37,7 @@ trait KotlinDslTestProjectInitiation {
     String repositoriesBlock = """
         repositories {
             ${RepoScriptBlockUtil.gradlePluginRepositoryDefinition(GradleDsl.KOTLIN)}
+            ${RepoScriptBlockUtil.extraRepositoriesDefinition(GradleDsl.KOTLIN)}
         }
     """.stripIndent()
 
@@ -48,7 +51,14 @@ trait KotlinDslTestProjectInitiation {
         def precompiledJar = withEmptyJar("classes_b_precompiled.jar")
 
         def some = withFile("some.gradle.kts", getBuildScriptDependency(someJar))
-        def settings = withSettings("""${getBuildScriptDependency(settingsJar)}
+        def settings = withSettings("""
+            pluginManagement {
+                repositories {
+                    ${RepoScriptBlockUtil.gradlePluginRepositoryDefinition(GradleDsl.KOTLIN)}
+                    ${RepoScriptBlockUtil.extraRepositoriesDefinition(GradleDsl.KOTLIN)}
+                }
+            }
+            ${getBuildScriptDependency(settingsJar)}
             apply(from = "some.gradle.kts")
             include("a", "b")
         """)
@@ -245,20 +255,22 @@ trait KotlinDslTestProjectInitiation {
         return new ProjectSourceRoots(file(projectDir), ["main"], ["java", "kotlin"])
     }
 
-    TestFile getBuildFileKts() {
-        file(defaultBuildKotlinFileName)
+    BuildGradleKtsTestFile getBuildFileKts() {
+        def file = file(defaultBuildKotlinFileName)
+        new BuildGradleKtsTestFile(file.parentFile, file.name)
     }
 
-    TestFile getBuildKotlinFile() {
+    BuildGradleKtsTestFile getBuildKotlinFile() {
         getBuildFileKts()
     }
 
-    TestFile getSettingsKotlinFile() {
+    SettingsGradleKtsTestFile getSettingsKotlinFile() {
         getSettingsFileKts()
     }
 
-    TestFile getSettingsFileKts() {
-        file(settingsKotlinFileName)
+    SettingsGradleKtsTestFile getSettingsFileKts() {
+        def file = file(settingsKotlinFileName)
+        new SettingsGradleKtsTestFile(file.parentFile, file.name)
     }
 
     String getSettingsKotlinFileName() {

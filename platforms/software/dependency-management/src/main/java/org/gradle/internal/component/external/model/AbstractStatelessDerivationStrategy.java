@@ -15,6 +15,8 @@
  */
 package org.gradle.internal.component.external.model;
 
+import org.jspecify.annotations.Nullable;
+
 public abstract class AbstractStatelessDerivationStrategy implements VariantDerivationStrategy {
     private final int hashCode;
 
@@ -23,7 +25,7 @@ public abstract class AbstractStatelessDerivationStrategy implements VariantDeri
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

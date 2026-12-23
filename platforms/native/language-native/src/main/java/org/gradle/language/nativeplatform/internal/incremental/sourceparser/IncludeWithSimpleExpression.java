@@ -22,6 +22,7 @@ import com.google.common.collect.Interners;
 import org.gradle.language.nativeplatform.internal.Expression;
 import org.gradle.language.nativeplatform.internal.Include;
 import org.gradle.language.nativeplatform.internal.IncludeType;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An #include directive whose body is an expression with no arguments.
@@ -73,7 +74,7 @@ public class IncludeWithSimpleExpression extends AbstractInclude {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

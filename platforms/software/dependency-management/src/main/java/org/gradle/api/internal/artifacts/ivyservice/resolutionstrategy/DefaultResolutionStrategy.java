@@ -29,7 +29,6 @@ import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.internal.artifacts.ComponentSelectionRulesInternal;
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter;
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
 import org.gradle.api.internal.artifacts.GlobalDependencyResolutionRules;
 import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory;
 import org.gradle.api.internal.artifacts.configurations.CachePolicy;
@@ -38,10 +37,10 @@ import org.gradle.api.internal.artifacts.configurations.MutationValidator;
 import org.gradle.api.internal.artifacts.configurations.ResolutionStrategyInternal;
 import org.gradle.api.internal.artifacts.dsl.ModuleComponentSelectorParsers;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyLockingProvider;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionsInternal;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
-import org.gradle.internal.ImmutableActionSet;
 import org.gradle.internal.rules.SpecRuleAction;
 import org.gradle.internal.typeconversion.NormalizedTimeUnit;
 import org.gradle.internal.typeconversion.NotationParser;
@@ -234,15 +233,15 @@ public class DefaultResolutionStrategy implements ResolutionStrategyInternal {
     }
 
     @Override
-    public ImmutableActionSet<DependencySubstitutionInternal> getDependencySubstitutionRule() {
-        ImmutableActionSet<DependencySubstitutionInternal> result = ImmutableActionSet.empty();
+    public DependencySubstitutionRules getDependencySubstitutionRules() {
+        DependencySubstitutionRules result = DependencySubstitutionRules.EMPTY;
         Set<ModuleComponentSelector> forcedModules = getParsedForcedModules();
         if (!forcedModules.isEmpty()) {
-            result = result.add(new ModuleForcingResolveRule(forcedModules));
+            result = result.add(new ModuleForcingResolveRule(forcedModules), false);
         }
-        result = result.add(dependencySubstitutions.getRuleAction());
+        result = result.addAll(dependencySubstitutions.getRules());
         if (useGlobalDependencySubstitutionRules.get()) {
-            result = result.add(globalDependencySubstitutionRules.getDependencySubstitutionRules().getRuleAction());
+            result = result.addAll(globalDependencySubstitutionRules.getDependencySubstitutionRuleProvider().getRules());
         }
         return result;
     }
@@ -255,8 +254,8 @@ public class DefaultResolutionStrategy implements ResolutionStrategyInternal {
     @Override
     public boolean resolveGraphToDetermineTaskDependencies() {
         return assumeFluidDependencies
-            || dependencySubstitutions.rulesMayAddProjectDependency()
-            || (useGlobalDependencySubstitutionRules.get() && globalDependencySubstitutionRules.getDependencySubstitutionRules().rulesMayAddProjectDependency())
+            || dependencySubstitutions.getRules().mayAddProjectDependency()
+            || (useGlobalDependencySubstitutionRules.get() && globalDependencySubstitutionRules.getDependencySubstitutionRuleProvider().getRules().mayAddProjectDependency())
             || vcsResolver.hasRules();
     }
 

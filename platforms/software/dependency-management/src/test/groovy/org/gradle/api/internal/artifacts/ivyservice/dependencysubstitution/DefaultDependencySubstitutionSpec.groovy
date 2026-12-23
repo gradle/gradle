@@ -17,57 +17,63 @@
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution
 
 import com.google.common.collect.ImmutableList
+import org.gradle.api.Action
+import org.gradle.api.artifacts.DependencySubstitution
 import org.gradle.api.artifacts.component.ComponentSelector
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.component.ProjectComponentSelector
 import org.gradle.api.artifacts.result.ComponentSelectionCause
+import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
+import org.gradle.api.internal.catalog.parser.StrictVersionParser
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
+import org.gradle.internal.build.BuildState
+import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
 import org.gradle.internal.component.model.IvyArtifactName
+import org.gradle.internal.typeconversion.NotationParser
 import org.gradle.internal.typeconversion.UnsupportedNotationException
+import org.gradle.util.AttributeTestUtil
 import org.gradle.util.Path
+import org.gradle.util.TestUtil
+import org.gradle.util.internal.SimpleMapInterner
 import spock.lang.Specification
 
-import static org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons.FORCED
+import java.util.function.BinaryOperator
+
 import static org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons.SELECTED_BY_RULE
 
 class DefaultDependencySubstitutionSpec extends Specification {
-    ComponentSelector componentSelector = Mock(ComponentSelector)
+
+    ComponentSelector requested = DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId("org", "foo"), "1.0")
     List<IvyArtifactName> artifacts = []
-    def details = newSubstitution()
 
-    private DefaultDependencySubstitution newSubstitution() {
-        new DefaultDependencySubstitution(
-            DependencyManagementTestUtil.componentSelectionDescriptorFactory(),
-            componentSelector,
-            ImmutableList.copyOf(artifacts)
-        )
-    }
-
-    def "can override target and selection reason for project"() {
+    def "the last target selected by a rule wins"() {
         when:
-        details.useTarget("org:foo:2.0", FORCED)
-        details.useTarget("org:foo:3.0", SELECTED_BY_RULE)
+        def result = apply {
+            it.useTarget("org:foo:2.0")
+            it.useTarget("org:foo:3.0")
+        }
 
         then:
-        details.requested == componentSelector
-        details.configuredTargetSelector.group == "org"
-        details.configuredTargetSelector.module == "foo"
-        details.configuredTargetSelector.version == "3.0"
-        details.ruleDescriptors == [FORCED, SELECTED_BY_RULE]
+        result.target.toString() == "org:foo:3.0"
+        result.ruleDescriptors == [SELECTED_BY_RULE]
     }
 
     def "does not allow null target"() {
         when:
-        details.useTarget(null)
+        apply {
+            it.useTarget(null)
+        }
 
         then:
         thrown(UnsupportedNotationException)
 
         when:
-        details.useTarget(null, SELECTED_BY_RULE)
+        apply {
+            it.useTarget(null, "reason")
+        }
 
         then:
         thrown(UnsupportedNotationException)
@@ -75,23 +81,27 @@ class DefaultDependencySubstitutionSpec extends Specification {
 
     def "can specify target module"() {
         when:
-        details.useTarget("org:bar:2.0")
+        def result = apply {
+            it.useTarget("org:bar:2.0")
+        }
 
         then:
-        details.configuredTargetSelector instanceof ModuleComponentSelector
-        details.configuredTargetSelector.toString() == 'org:bar:2.0'
-        details.ruleDescriptors == [SELECTED_BY_RULE]
+        result.target instanceof ModuleComponentSelector
+        result.target.toString() == 'org:bar:2.0'
+        result.ruleDescriptors == [SELECTED_BY_RULE]
     }
 
     def "can specify custom selection reason"() {
         when:
-        details.useTarget("org:bar:2.0", 'with custom reason')
+        def result = apply {
+            it.useTarget("org:bar:2.0", 'with custom reason')
+        }
 
         then:
-        details.configuredTargetSelector instanceof ModuleComponentSelector
-        details.configuredTargetSelector.toString() == 'org:bar:2.0'
-        details.ruleDescriptors.last().cause == ComponentSelectionCause.SELECTED_BY_RULE
-        details.ruleDescriptors.last().description == 'with custom reason'
+        result.target instanceof ModuleComponentSelector
+        result.target.toString() == 'org:bar:2.0'
+        result.ruleDescriptors.last().cause == ComponentSelectionCause.SELECTED_BY_RULE
+        result.ruleDescriptors.last().description == 'with custom reason'
     }
 
     def "can specify target project"() {
@@ -104,26 +114,32 @@ class DefaultDependencySubstitutionSpec extends Specification {
         project.owner >> projectState
 
         when:
-        details.useTarget(project)
+        def result = apply {
+            it.useTarget(project)
+        }
 
         then:
-        details.configuredTargetSelector instanceof ProjectComponentSelector
-        details.configuredTargetSelector.projectPath == ":bar"
-        details.ruleDescriptors == [SELECTED_BY_RULE]
+        result.target instanceof ProjectComponentSelector
+        result.target.projectPath == ":bar"
+        result.ruleDescriptors == [SELECTED_BY_RULE]
     }
 
     def "can substitute with a different artifact"() {
         when:
-        details.artifactSelection {
-            it.selectArtifact(type, ext, classifier)
+        def result = apply {
+            it.artifactSelection {
+                it.selectArtifact(type, ext, classifier)
+            }
         }
 
         then:
-        details.configuredTargetSelector == null
-        details.configuredArtifactSelectors.size() == 1
-        details.configuredArtifactSelectors[0].type == type
-        details.configuredArtifactSelectors[0].extension == ext
-        details.configuredArtifactSelectors[0].classifier == classifier
+        result.target == null
+        result.artifacts.size() == 1
+        result.artifacts[0].name == "foo"
+        result.artifacts[0].type == type
+        result.artifacts[0].extension == ext
+        result.artifacts[0].classifier == classifier
+        result.ruleDescriptors == [SELECTED_BY_RULE]
 
         where:
         type  | ext   | classifier
@@ -143,8 +159,10 @@ class DefaultDependencySubstitutionSpec extends Specification {
         def selectors = null
 
         when:
-        details.artifactSelection {
-            selectors = it.requestedSelectors
+        apply {
+            it.artifactSelection {
+                selectors = it.requestedSelectors
+            }
         }
 
         then:
@@ -152,10 +170,11 @@ class DefaultDependencySubstitutionSpec extends Specification {
 
         when:
         artifacts << artifact
-        details = newSubstitution()
-        details.artifactSelection {
-            assert it.hasSelectors()
-            selectors = it.requestedSelectors
+        apply {
+            it.artifactSelection {
+                assert it.hasSelectors()
+                selectors = it.requestedSelectors
+            }
         }
 
         then:
@@ -164,4 +183,23 @@ class DefaultDependencySubstitutionSpec extends Specification {
         selectors[0].extension == artifact.extension
         selectors[0].classifier == artifact.classifier
     }
+
+    private DependencySubstitutionResult apply(Action<? super DependencySubstitution> rule) {
+        def substitutions = DefaultDependencySubstitutions.create(
+            Stub(BuildState),
+            SELECTED_BY_RULE,
+            { substitute, requested -> substitute } as BinaryOperator,
+            TestUtil.instantiatorFactory().decorateScheme().withServices(TestUtil.services()).instantiator(),
+            TestUtil.instantiatorFactory().decorateScheme().forType(DefaultDependencySubstitution),
+            StrictVersionParser.forDependencyNotation(SimpleMapInterner.notThreadSafe(), TestUtil.problemsService()),
+            AttributeTestUtil.attributesFactory(),
+            DependencyManagementTestUtil.componentSelectionDescriptorFactory(),
+            Stub(NotationParser),
+            Stub(NotationParser)
+        )
+        substitutions.all(rule)
+        def applicator = new DefaultDependencySubstitutionApplicator(substitutions.rules, TestUtil.inMemoryCacheFactory())
+        applicator.applySubstitutions(requested, ImmutableList.copyOf(artifacts)).get()
+    }
+
 }

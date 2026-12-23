@@ -29,7 +29,7 @@ repositories {
 dependencies {
 // end::specify-groovy-version[]
     implementation(localGroovy())
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
 // tag::specify-groovy-version[]
     "codenarc"("org.codehaus.groovy:groovy-all:3.0.3")
     "codenarc"("org.codenarc:CodeNarc:1.6.1")
@@ -69,7 +69,7 @@ tasks.withType<Checkstyle>().configureEach {
 // tag::customize-pmd[]
 pmd {
     isConsoleOutput = true
-    toolVersion = "7.16.0"
+    toolVersion = "7.29.0"
     rulesMinimumPriority = 5
     ruleSets = listOf("category/java/errorprone.xml", "category/java/bestpractices.xml")
 }

@@ -2,22 +2,8 @@
   {
     "name": "ant",
     "path": "platforms/software/ant",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-api",
-    "path": "platforms/software/ant-api",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-impl",
-    "path": "platforms/software/ant-impl",
     "unitTests": true,
-    "functionalTests": true,
+    "functionalTests": false,
     "crossVersionTests": false
   },
   {
@@ -204,14 +190,14 @@
   },
   {
     "name": "build-operations",
-    "path": "platforms/core-runtime/build-operations",
+    "path": "platforms/observability/build-operations",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "build-operations-trace",
-    "path": "platforms/core-runtime/build-operations-trace",
+    "path": "platforms/observability/build-operations-trace",
     "unitTests": false,
     "functionalTests": true,
     "crossVersionTests": false
@@ -260,7 +246,7 @@
   },
   {
     "name": "cli",
-    "path": "platforms/core-runtime/cli",
+    "path": "platforms/entry-points/cli",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -282,7 +268,7 @@
   {
     "name": "code-quality-workers",
     "path": "platforms/jvm/code-quality-workers",
-    "unitTests": true,
+    "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
@@ -442,42 +428,42 @@
   },
   {
     "name": "declarative-dsl-api",
-    "path": "platforms/core-configuration/declarative-dsl-api",
+    "path": "platforms/dsl/declarative-dsl-api",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-core",
-    "path": "platforms/core-configuration/declarative-dsl-core",
+    "path": "platforms/dsl/declarative-dsl-core",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-evaluator",
-    "path": "platforms/core-configuration/declarative-dsl-evaluator",
+    "path": "platforms/dsl/declarative-dsl-evaluator",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-provider",
-    "path": "platforms/core-configuration/declarative-dsl-provider",
+    "path": "platforms/dsl/declarative-dsl-provider",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-tooling-builders",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-builders",
+    "path": "platforms/dsl/declarative-dsl-tooling-builders",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": true
   },
   {
     "name": "declarative-dsl-tooling-models",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-models",
+    "path": "platforms/dsl/declarative-dsl-tooling-models",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -488,6 +474,13 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
+  },
+  {
+    "name": "dependency-management-resources",
+    "path": "platforms/software/dependency-management-resources",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
   },
   {
     "name": "dependency-management-serialization-codecs",
@@ -701,7 +694,7 @@
   },
   {
     "name": "gradle-cli-main",
-    "path": "platforms/core-runtime/gradle-cli-main",
+    "path": "platforms/entry-points/gradle-cli-main",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -726,6 +719,20 @@
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
+  },
+  {
+    "name": "groovy-dsl",
+    "path": "platforms/dsl/groovy-dsl",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "groovy-dsl-plugins",
+    "path": "platforms/dsl/groovy-dsl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": true
   },
   {
     "name": "groovy-loader",
@@ -760,6 +767,13 @@
     "path": "platforms/core-execution/hashing-services",
     "unitTests": true,
     "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "help-plugin",
+    "path": "platforms/essential-plugins/help-plugin",
+    "unitTests": true,
+    "functionalTests": true,
     "crossVersionTests": false
   },
   {
@@ -981,49 +995,49 @@
   },
   {
     "name": "kotlin-dsl",
-    "path": "platforms/core-configuration/kotlin-dsl",
+    "path": "platforms/dsl/kotlin-dsl",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-integ-tests",
-    "path": "platforms/core-configuration/kotlin-dsl-integ-tests",
+    "path": "platforms/dsl/kotlin-dsl-integ-tests",
     "unitTests": false,
     "functionalTests": true,
     "crossVersionTests": true
   },
   {
     "name": "kotlin-dsl-plugins",
-    "path": "platforms/core-configuration/kotlin-dsl-plugins",
+    "path": "platforms/dsl/kotlin-dsl-plugins",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-provider-plugins",
-    "path": "platforms/core-configuration/kotlin-dsl-provider-plugins",
+    "path": "platforms/dsl/kotlin-dsl-provider-plugins",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-tooling-builders",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-builders",
+    "path": "platforms/dsl/kotlin-dsl-tooling-builders",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": true
   },
   {
     "name": "kotlin-dsl-tooling-model-impls",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-model-impls",
+    "path": "platforms/dsl/kotlin-dsl-tooling-model-impls",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-tooling-models",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-models",
+    "path": "platforms/dsl/kotlin-dsl-tooling-models",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1065,14 +1079,14 @@
   },
   {
     "name": "logging",
-    "path": "platforms/core-runtime/logging",
+    "path": "platforms/observability/logging",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "logging-api",
-    "path": "platforms/core-runtime/logging-api",
+    "path": "platforms/observability/logging-api",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1094,13 +1108,6 @@
   {
     "name": "model-core",
     "path": "platforms/core-configuration/model-core",
-    "unitTests": true,
-    "functionalTests": true,
-    "crossVersionTests": false
-  },
-  {
-    "name": "model-groovy",
-    "path": "platforms/core-configuration/model-groovy",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1177,14 +1184,14 @@
   },
   {
     "name": "plugin-development",
-    "path": "platforms/extensibility/plugin-development",
+    "path": "platforms/plugin-dev/plugin-development",
     "unitTests": true,
     "functionalTests": true,
-    "crossVersionTests": true
+    "crossVersionTests": false
   },
   {
     "name": "plugin-use",
-    "path": "platforms/extensibility/plugin-use",
+    "path": "platforms/core-configuration/plugin-use",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1246,13 +1253,6 @@
     "crossVersionTests": false
   },
   {
-    "name": "plugins-model-native",
-    "path": "platforms/native/plugins-model-native",
-    "unitTests": true,
-    "functionalTests": true,
-    "crossVersionTests": false
-  },
-  {
     "name": "plugins-test-report-aggregation",
     "path": "platforms/jvm/plugins-test-report-aggregation",
     "unitTests": false,
@@ -1275,35 +1275,42 @@
   },
   {
     "name": "problems",
-    "path": "platforms/ide/problems",
+    "path": "platforms/observability/problems",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "problems-api",
-    "path": "platforms/ide/problems-api",
+    "path": "platforms/observability/problems-api",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "problems-impl",
-    "path": "platforms/ide/problems-impl",
+    "path": "platforms/observability/problems-impl",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "problems-rendering",
-    "path": "platforms/ide/problems-rendering",
+    "path": "platforms/observability/problems-rendering",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "problems-report-html",
+    "path": "platforms/observability/problems-report-html",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "problems-reporting",
-    "path": "platforms/ide/problems-reporting",
+    "path": "platforms/observability/problems-reporting",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1387,14 +1394,14 @@
   },
   {
     "name": "report-rendering",
-    "path": "platforms/core-runtime/report-rendering",
+    "path": "platforms/observability/report-rendering",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "reporting",
-    "path": "platforms/software/reporting",
+    "path": "platforms/reporting-plugins/reporting",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1590,7 +1597,7 @@
   },
   {
     "name": "test-kit",
-    "path": "platforms/extensibility/test-kit",
+    "path": "platforms/plugin-dev/test-kit",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1660,7 +1667,7 @@
   },
   {
     "name": "tooling-api",
-    "path": "platforms/ide/tooling-api",
+    "path": "platforms/entry-points/tooling-api",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
@@ -1674,8 +1681,8 @@
   },
   {
     "name": "tooling-api-provider",
-    "path": "platforms/core-runtime/tooling-api-provider",
-    "unitTests": false,
+    "path": "platforms/entry-points/tooling-api-provider",
+    "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
@@ -1695,7 +1702,7 @@
   },
   {
     "name": "unit-test-fixtures",
-    "path": "platforms/extensibility/unit-test-fixtures",
+    "path": "platforms/plugin-dev/unit-test-fixtures",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1751,16 +1758,121 @@
   },
   {
     "name": "wrapper-main",
-    "path": "platforms/core-runtime/wrapper-main",
+    "path": "platforms/entry-points/wrapper-main",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
   },
   {
-    "name": "wrapper-shared",
-    "path": "platforms/core-runtime/wrapper-shared",
+    "name": "wrapper-plugin",
+    "path": "platforms/essential-plugins/wrapper-plugin",
     "unitTests": true,
     "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "wrapper-shared",
+    "path": "platforms/entry-points/wrapper-shared",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-api",
+    "path": "platforms/dsl/xdl-api",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-benchmark",
+    "path": "platforms/dsl/xdl-benchmark",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-common-ecosystem",
+    "path": "platforms/dsl/xdl-common-ecosystem",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-integ-tests",
+    "path": "platforms/dsl/xdl-integ-tests",
+    "unitTests": false,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-lsp-extension",
+    "path": "platforms/dsl/xdl-lsp-extension",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development",
+    "path": "platforms/dsl/xdl-plugin-development",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development-plugin",
+    "path": "platforms/dsl/xdl-plugin-development-plugin",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugins",
+    "path": "platforms/dsl/xdl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-provider",
+    "path": "platforms/dsl/xdl-provider",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-runtime",
+    "path": "platforms/dsl/xdl-runtime",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-skills",
+    "path": "platforms/dsl/xdl-skills",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-sync",
+    "path": "platforms/dsl/xdl-sync",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-builders",
+    "path": "platforms/dsl/xdl-tooling-builders",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-models",
+    "path": "platforms/dsl/xdl-tooling-models",
+    "unitTests": false,
+    "functionalTests": false,
     "crossVersionTests": false
   }
 ]

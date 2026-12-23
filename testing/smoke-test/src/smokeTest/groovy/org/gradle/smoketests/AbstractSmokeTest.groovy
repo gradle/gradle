@@ -45,7 +45,6 @@ import static org.gradle.test.fixtures.server.http.MavenHttpPluginRepository.PLU
 abstract class AbstractSmokeTest extends Specification {
 
     protected static final DocumentationRegistry DOCS = new DocumentationRegistry()
-    protected static final String DEPRECATED_PARENT_PROPERTY_ACCESS_URL = DOCS.getDocumentationFor("upgrading_version_9", "deprecated_implicit_lookup_in_parent_projects")
 
     protected static final AndroidGradlePluginVersions AGP_VERSIONS = new AndroidGradlePluginVersions()
 
@@ -162,6 +161,7 @@ abstract class AbstractSmokeTest extends Specification {
         def args = tasks.toList() +
             outputParameters() +
             repoMirrorParameters() +
+            extraRepositoriesParameters() +
             configurationCacheParameters() +
             isolatedProjectsParameters() +
             toolchainParameters()
@@ -214,6 +214,12 @@ abstract class AbstractSmokeTest extends Specification {
             '--warning-mode=all',
             "-D${LoggingDeprecatedFeatureHandler.ORG_GRADLE_DEPRECATION_TRACE_PROPERTY_NAME}=false" as String,
         ]
+    }
+
+    protected List<String> extraRepositoriesParameters() {
+        def initScript = RepoScriptBlockUtil.extraRepositoriesInitScriptFile()
+        def initScriptParameters = initScript == null ? [] : ['--init-script', initScript.absolutePath]
+        return initScriptParameters + RepoScriptBlockUtil.locallyBuiltKotlinDslPluginsArguments()
     }
 
     private static List<String> repoMirrorParameters() {
@@ -274,6 +280,18 @@ abstract class AbstractSmokeTest extends Specification {
 
     protected static String googleRepository(GradleDsl dsl = GROOVY) {
         RepoScriptBlockUtil.googleRepository(dsl)
+    }
+
+    protected static String mavenCentralRepositoryDefinition(GradleDsl dsl = GROOVY) {
+        RepoScriptBlockUtil.mavenCentralRepositoryDefinition(dsl)
+    }
+
+    protected static String googleRepositoryDefinition(GradleDsl dsl = GROOVY) {
+        RepoScriptBlockUtil.googleRepositoryDefinition(dsl)
+    }
+
+    protected static String gradlePluginRepositoryDefinition(GradleDsl dsl = GROOVY) {
+        RepoScriptBlockUtil.gradlePluginRepositoryDefinition(dsl)
     }
 
     void copyRemoteProject(String remoteProject, File targetDir) {

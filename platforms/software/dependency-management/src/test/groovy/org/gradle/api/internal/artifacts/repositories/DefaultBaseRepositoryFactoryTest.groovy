@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts.repositories
 
 import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.internal.CollectionCallbackActionDecorator
+import org.gradle.api.internal.artifacts.BaseRepositoryFactory
 import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
 import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory
 import org.gradle.api.internal.artifacts.dsl.DefaultRepositoryHandler
@@ -29,7 +30,6 @@ import org.gradle.api.internal.artifacts.mvnsettings.LocalMavenRepositoryLocator
 import org.gradle.api.internal.artifacts.mvnsettings.MavenMirrorResolver
 import org.gradle.api.internal.artifacts.repositories.metadata.IvyMutableModuleMetadataFactory
 import org.gradle.api.internal.artifacts.repositories.metadata.MavenMutableModuleMetadataFactory
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory
 import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.filestore.DefaultArtifactIdentifierFileStore
@@ -39,6 +39,7 @@ import org.gradle.internal.authentication.DefaultAuthenticationSchemeRegistry
 import org.gradle.internal.resource.cached.DefaultExternalResourceFileStore
 import org.gradle.internal.resource.local.FileResourceRepository
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder
+import org.gradle.internal.resource.transport.RepositoryTransportFactory
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -119,6 +120,26 @@ class DefaultBaseRepositoryFactoryTest extends Specification {
         then:
         repo instanceof DefaultMavenArtifactRepository
         repo.url == centralUrl
+
+        then:
+        def contentDescriptor = (repo as DefaultMavenArtifactRepository).getRepositoryDescriptorCopy()
+            as DefaultMavenRepositoryContentDescriptor
+        contentDescriptor.releases == true
+        contentDescriptor.snapshots == false
+    }
+
+    def testCreateGradlePluginPortal() {
+        given:
+        def portalUrl = new URI(BaseRepositoryFactory.PLUGIN_PORTAL_DEFAULT_URL)
+
+        when:
+        fileResolver.resolveUri(BaseRepositoryFactory.PLUGIN_PORTAL_DEFAULT_URL) >> portalUrl
+
+        def repo = factory.createGradlePluginPortal()
+
+        then:
+        repo instanceof DefaultMavenArtifactRepository
+        repo.url == portalUrl
 
         then:
         def contentDescriptor = (repo as DefaultMavenArtifactRepository).getRepositoryDescriptorCopy()

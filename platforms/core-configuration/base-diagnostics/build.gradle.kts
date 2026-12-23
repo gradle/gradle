@@ -11,25 +11,16 @@ dependencies {
     api(projects.core)
     api(projects.coreApi)
     api(projects.enterpriseLogging)
-    api(projects.fileCollections)
-
-    // TODO: Remove this dependency when possible, it shouldn't actually be needed by this project
-    api(projects.jvmServices) {
-        because("This is a transitive dependency of the core project, and should be removed when possible.")
-    }
-
-    api(projects.logging)
-    api(projects.modelCore)
     api(projects.reportRendering)
-    api(projects.serviceProvider)
     api(projects.stdlibJavaExtensions)
 
     api(libs.guava)
     api(libs.inject)
     api(libs.jspecify)
 
-    implementation(projects.concurrent)
     implementation(projects.functional)
+    implementation(projects.modelCore)
+    implementation(projects.logging)
     implementation(projects.loggingApi)
     implementation(projects.projectFeatures)
 

@@ -16,6 +16,8 @@
 
 package org.gradle.internal.reflect;
 
+import org.jspecify.annotations.Nullable;
+
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -73,7 +75,7 @@ public class MethodSet implements Iterable<Method> {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (this == obj) {
                 return true;
             } else if (obj == null || getClass() != obj.getClass()) {

@@ -36,7 +36,6 @@ import static org.gradle.api.file.FileVisitorUtil.assertCanStopVisiting
 import static org.gradle.api.file.FileVisitorUtil.assertVisits
 import static org.gradle.api.internal.file.TestFiles.directoryFileTreeFactory
 import static org.gradle.api.internal.file.TestFiles.resolver
-import static org.gradle.api.tasks.AntBuilderAwareUtil.assertSetContainsForAllTypes
 
 class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
     TaskDependencyFactory taskDependencyFactory = DefaultTaskDependencyFactory.withNoAssociatedProject()
@@ -179,25 +178,12 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
         1 * listener.fileCollectionObserved(fileTree)
     }
 
-    def testCanAddToAntTask() {
-        File included1 = new File(testDir, 'subDir/included1')
-        File included2 = new File(testDir, 'subDir2/included2')
-        [included1, included2].each { File file ->
-            file.parentFile.mkdirs()
-            file.text = 'some text'
-        }
-
-        expect:
-        assertSetContainsForAllTypes(fileTree, 'subDir/included1', 'subDir2/included2')
-    }
-
     def testIsEmptyWhenBaseDirDoesNotExist() {
         fileTree.dir = new File(testDir, 'does not exist')
 
         expect:
         fileTree.files.empty
         fileTree.empty
-        assertSetContainsForAllTypes(fileTree)
         assertVisits(fileTree, [], [])
     }
 
@@ -225,7 +211,6 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         expect:
         fileTree.files == [included1, included2] as Set
-        assertSetContainsForAllTypes(fileTree, 'subDir/included1', 'subDir2/included2')
         assertVisits(fileTree, ['subDir/included1', 'subDir2/included2'], ['subDir', 'subDir2'])
         fileTree.contains(included1)
         !fileTree.contains(excluded1)
@@ -249,7 +234,6 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         expect:
         filtered.files == [included1, included2] as Set
-        assertSetContainsForAllTypes(filtered, 'subDir/included1', 'subDir2/included2')
         assertVisits(filtered, ['subDir/included1', 'subDir2/included2'], ['subDir', 'subDir2'])
         filtered.contains(included1)
         !filtered.contains(excluded1)
@@ -271,7 +255,6 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         expect:
         filtered.files == [included1, included2] as Set
-        assertSetContainsForAllTypes(filtered, 'subDir/included1', 'subDir2/included2')
         assertVisits(filtered, ['subDir/included1', 'subDir2/included2'], ['subDir', 'subDir2'])
         filtered.contains(included1)
         !filtered.contains(excluded1)
@@ -298,7 +281,6 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         expect:
         filtered.files == [included1, included2] as Set
-        assertSetContainsForAllTypes(filtered, 'subDir/included1', 'subDir2/included2')
         assertVisits(filtered, ['subDir/included1', 'subDir2/included2'], ['subDir', 'subDir2'])
         filtered.contains(included1)
         !filtered.contains(excluded1)

@@ -22,9 +22,7 @@ import org.gradle.api.Incubating;
 import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
-import org.gradle.api.tasks.AntBuilderAware;
 import org.gradle.api.tasks.util.internal.IntersectionPatternSet;
-import org.gradle.api.tasks.util.internal.PatternSetAntBuilderDelegate;
 import org.gradle.api.tasks.util.internal.PatternSpecFactory;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeMigratedToLazy;
 import org.gradle.internal.typeconversion.NotationParser;
@@ -41,7 +39,7 @@ import java.util.Set;
  * @since 0.7
  */
 @NotToBeMigratedToLazy
-public class PatternSet implements AntBuilderAware, PatternFilterable {
+public class PatternSet implements PatternFilterable {
 
     private static final NotationParser<Object, String> PARSER = NotationParserBuilder.toType(String.class).fromCharSequence().toComposite();
     private final PatternSpecFactory patternSpecFactory;
@@ -421,15 +419,5 @@ public class PatternSet implements AntBuilderAware, PatternFilterable {
     public PatternSet exclude(Closure closure) {
         exclude(Specs.<FileTreeElement>convertClosureToSpec(closure));
         return this;
-    }
-
-    @Override
-    public Object addToAntBuilder(Object node, String childNodeName) {
-
-        if (!nullToEmpty(includeSpecs).isEmpty() || !nullToEmpty(excludeSpecs).isEmpty()) {
-            throw new UnsupportedOperationException("Cannot add include/exclude specs to Ant node. Only include/exclude patterns are currently supported.");
-        }
-
-        return new PatternSetAntBuilderDelegate(getIncludesView(), getExcludesView(), isCaseSensitive()).addToAntBuilder(node, childNodeName);
     }
 }

@@ -18,6 +18,7 @@ package org.gradle.plugins.ide.eclipse.model;
 
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Access rule associated to a classpath entry.
@@ -74,7 +75,7 @@ public class AccessRule {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

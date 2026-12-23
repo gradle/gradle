@@ -8,20 +8,20 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.google.guava:guava:18.0'
+    implementation 'com.google.guava:guava:33.8.0-jre'
 }
 
 tasks.register('printGuavaMetadata') {
     dependsOn configurations.compileClasspath
 
     ArtifactResolutionQuery query = dependencies.createArtifactResolutionQuery()
-            .forModule('com.google.guava', 'guava', '18.0')
+            .forModule('com.google.guava', 'guava', '33.8.0-jre')
             .withArtifacts(MavenModule, MavenPomArtifact)
     ArtifactResolutionResult result = query.execute()
 
     def artifactFiles = result.resolvedComponents.collect { component ->
         Set<ArtifactResult> mavenPomArtifacts = component.getArtifacts(MavenPomArtifact)
-        ArtifactResult guavaPomArtifact = mavenPomArtifacts.find { it.file.name == 'guava-18.0.pom' }
+        ArtifactResult guavaPomArtifact = mavenPomArtifacts.find { it.file.name == 'guava-33.8.0-jre.pom' }
         guavaPomArtifact.file
     }
 

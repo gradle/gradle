@@ -16,7 +16,6 @@
 
 package org.gradle.java.fixtures
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import org.gradle.test.fixtures.GradleModuleMetadata
 import org.gradle.test.fixtures.maven.MavenPom
@@ -32,15 +31,13 @@ abstract class AbstractJavaProjectTestFixturesIntegrationTest extends AbstractTe
     def setup() {
         settingsFile << """
             rootProject.name = 'root'
-        """
 
-        buildFile << """
-            allprojects {
+            gradle.lifecycle.beforeProject {
                 apply plugin: '${pluginName}'
 
                 ${mavenCentralRepository()}
 
-                dependencies { testImplementation 'junit:junit:4.13' }
+                dependencies { testImplementation 'junit:junit:4.13.2' }
             }
         """
     }
@@ -82,7 +79,7 @@ abstract class AbstractJavaProjectTestFixturesIntegrationTest extends AbstractTe
 ---
 ${compileClasspathPackaging ? 'libs/root-1.0-test-fixtures.jar' : 'classes/java/testFixtures'}
 ${pluginName == 'java' || compileClasspathPackaging ? 'libs/root-1.0.jar' : 'classes/java/main'}
-junit-4.13.jar
+junit-4.13.2.jar
 hamcrest-core-1.3.jar
 ---
 """
@@ -99,7 +96,7 @@ classes/java/test
 resources/test
 libs/root-1.0-test-fixtures.jar
 libs/root-1.0.jar
-junit-4.13.jar
+junit-4.13.2.jar
 hamcrest-core-1.3.jar
 ---
 """
@@ -198,7 +195,6 @@ hamcrest-core-1.3.jar
         succeeds 'compileTestJava'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, capabilities are not IP safe")
     def "can consume test fixtures of subproject"() {
         settingsFile << """
             include 'sub'
@@ -226,7 +222,6 @@ hamcrest-core-1.3.jar
         )
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, capabilities are not IP safe")
     def "changing coordinates of subproject doesn't break consumption of fixtures"() {
         settingsFile << """
             include 'sub'
@@ -397,15 +392,14 @@ hamcrest-core-1.3.jar
         then:
         resolve.expectGraph {
             root(":", ":root:unspecified") {
-                module('junit:junit:4.13') {
-                    configuration = 'compile' // external POM
+                module('junit:junit:4.13.2') {
+                    variant('compile') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")
                 }
                 module('com.acme:external-module:1.3') {
                     variant("testFixturesApiElements", [
                             'org.gradle.status': 'release', 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar'
                     ])
-                    firstLevelConfigurations = ['testFixturesApiElements']
                     module('com.acme:external-module:1.3') {
                         variant("api", ['org.gradle.status': 'release', 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                         artifact(name: 'external-module')
@@ -421,21 +415,20 @@ hamcrest-core-1.3.jar
         then:
         resolve.expectGraph {
             root(":", ":root:unspecified") {
-                module('junit:junit:4.13') {
-                    configuration = 'runtime' // external POM
+                module('junit:junit:4.13.2') {
+                    variant('runtime') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")
                 }
                 module('com.acme:external-module:1.3') {
                     variant("testFixturesRuntimeElements", [
                             'org.gradle.status': 'release', 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar'
                     ])
-                    firstLevelConfigurations = ['testFixturesRuntimeElements']
                     module('com.acme:external-module:1.3') {
                         variant("runtime", ['org.gradle.status': 'release', 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                         artifact(name: 'external-module')
                     }
                     module("org.apache.commons:commons-lang3:3.9") {
-                        configuration = 'runtime' // external POM
+                        variant('runtime') // external POM
                     }
                     artifact(name: 'external-module', classifier: 'test-fixtures')
                 }

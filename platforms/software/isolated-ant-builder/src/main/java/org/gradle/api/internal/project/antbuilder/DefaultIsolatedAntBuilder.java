@@ -85,9 +85,8 @@ public class DefaultIsolatedAntBuilder implements IsolatedAntBuilder, Stoppable 
 
         this.baseAntLoader = new CachingClassLoader(new MultiParentClassLoader(antLoader, loggingLoader));
 
-        // Need gradle core to pick up ant logging adapter, AntBuilder and such
-        ClassPath gradleCoreUrls = moduleRegistry.getModule("gradle-ant-api").getImplementationClasspath();
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-ant").getImplementationClasspath());
+        // Need gradle core to pick up ant logging adapter, BasicAntBuilder and such
+        ClassPath gradleCoreUrls = moduleRegistry.getModule("gradle-ant").getImplementationClasspath();
         gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-core-api").getImplementationClasspath());
         gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-core").getImplementationClasspath());
         gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-logging-api").getImplementationClasspath());
@@ -100,8 +99,6 @@ public class DefaultIsolatedAntBuilder implements IsolatedAntBuilder, Stoppable 
         gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-templates").getImplementationClasspath());
         gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-xml").getImplementationClasspath());
 
-        // Need Transformer (part of AntBuilder API) from base services
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-base-services").getImplementationClasspath());
         this.antAdapterLoader = VisitableURLClassLoader.fromClassPath("gradle-core-loader", baseAntLoader, gradleCoreUrls);
 
         gradleApiGroovyLoader = groovySystemLoaderFactory.forClassLoader(this.getClass().getClassLoader());

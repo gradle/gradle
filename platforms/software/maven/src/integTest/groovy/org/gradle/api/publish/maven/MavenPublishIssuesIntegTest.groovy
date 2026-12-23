@@ -16,6 +16,7 @@
 
 package org.gradle.api.publish.maven
 
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.maven.MavenFileModule
@@ -25,7 +26,6 @@ import org.spockframework.util.TextUtil
 import spock.lang.Issue
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 /**
  * Tests for bugfixes to maven publishing scenarios
@@ -113,46 +113,45 @@ publishing {
     }
 
     @Issue("GRADLE-2837")
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "project is properly configured when it is the target of a project dependency"() {
         given:
         mavenRepo.module("org.gradle", "dep", "1.1").publish()
 
         and:
-        settingsFile << "include ':main', ':util'"
+        settingsFile "include ':main', ':util'"
 
-        buildFile << """
-subprojects {
-    apply plugin: 'java-library'
-    apply plugin: 'maven-publish'
-    group = 'my.org'
-    version = '1.0'
-    repositories {
-        maven { url = "${mavenRepo.uri}" }
-    }
-    publishing {
-        repositories {
-            maven { url = "${mavenRepo.uri}" }
-        }
-        publications {
-            mavenJava(MavenPublication) {
-                from components.java
+        def publishedJavaLibrary = """
+            apply plugin: 'java-library'
+            apply plugin: 'maven-publish'
+            group = 'my.org'
+            version = '1.0'
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
             }
-        }
-    }
-}
-"""
-        file("main", "build.gradle") << """
-    dependencies {
-        api project(':util')
-    }
-"""
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    mavenJava(MavenPublication) {
+                        from components.java
+                    }
+                }
+            }
+        """
+        buildFile "main/build.gradle", """
+            ${publishedJavaLibrary}
+            dependencies {
+                api project(':util')
+            }
+        """
 
-        file("util", "build.gradle") << """
-    dependencies {
-        api 'org.gradle:dep:1.1'
-    }
-"""
+        buildFile "util/build.gradle", """
+            ${publishedJavaLibrary}
+            dependencies {
+                api 'org.gradle:dep:1.1'
+            }
+        """
 
         when:
         succeeds "publish"
@@ -220,7 +219,7 @@ subprojects {
     }
 
     @Issue("GRADLE-3318")
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
+    @UnsupportedWithIsolatedProjects(because = "Tests the root project looking up tasks of other projects, which Isolated Projects does not allow")
     def "can reference rule-source tasks from sub-projects"() {
         given:
         using m2

@@ -8,7 +8,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.guava:guava:33.3.1-jre")
+    implementation("com.google.guava:guava:33.8.0-jre")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation(project(":library")) // Uses the library module
 }

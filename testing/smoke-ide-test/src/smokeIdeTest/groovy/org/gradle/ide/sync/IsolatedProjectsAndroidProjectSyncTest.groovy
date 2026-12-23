@@ -17,7 +17,10 @@
 package org.gradle.ide.sync
 
 import org.gradle.profiler.mutations.ApplyBuildScriptChangeFileMutator
+import org.gradle.integtests.fixtures.RepoScriptBlockUtil
+import spock.lang.Ignore
 
+@Ignore("https://github.com/gradle/gradle-private/issues/5598")
 class IsolatedProjectsAndroidProjectSyncTest extends AbstractIdeSyncTest {
 
     // https://developer.android.com/build/releases/gradle-plugin
@@ -47,22 +50,24 @@ class IsolatedProjectsAndroidProjectSyncTest extends AbstractIdeSyncTest {
         projectFile("settings.gradle") << """
             pluginManagement {
                 repositories {
-                    google {
+                    maven {
+                        name = 'GOOGLE_MIRROR'
+                        url = '${RepoScriptBlockUtil.googleMirrorUrl}'
                         content {
                             includeGroupByRegex("com.android.*")
                             includeGroupByRegex("com.google.*")
                             includeGroupByRegex("androidx.*")
                         }
                     }
-                    mavenCentral()
-                    gradlePluginPortal()
+                    ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()}
+                    ${RepoScriptBlockUtil.gradlePluginRepositoryDefinition()}
                 }
             }
 
             dependencyResolutionManagement {
                 repositories {
-                    google()
-                    mavenCentral()
+                    ${RepoScriptBlockUtil.googleRepositoryDefinition()}
+                    ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()}
                 }
             }
 

@@ -40,6 +40,9 @@ dependencies {
     pluginsRuntimeOnly(projects.kotlinDslProviderPlugins) {
         because("We need a KotlinScriptBasePluginsApplicator service implementation to use Kotlin DSL scripts.")
     }
+    pluginsRuntimeOnly(projects.groovyDslPlugins) {
+        because("The groovy-gradle-plugin travels with java-gradle-plugin, which kotlin-dsl-provider-plugins brings into this distribution.")
+    }
     pluginsRuntimeOnly(projects.instrumentationDeclarations) {
         because("Property upgrades for core plugins reference types on plugin classpath and that is why interceptors need to be loaded from plugins' classpath.")
     }
@@ -51,8 +54,5 @@ dependencies {
     }
     pluginsRuntimeOnly(projects.problemsImpl) {
         because("This provides the daemon-only Problems API service implementations.")
-    }
-    pluginsRuntimeOnly(projects.antImpl) {
-        because("Contains daemon Ant integration")
     }
 }

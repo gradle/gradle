@@ -20,6 +20,8 @@ import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
+import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -27,13 +29,12 @@ import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.ImmutableVersionConstraint;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
-import org.gradle.api.internal.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.internal.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.internal.attributes.AttributeContainerInternal;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
@@ -110,8 +111,8 @@ public class DefaultModuleComponentSelector implements ModuleComponentSelector, 
     public List<Capability> getRequestedCapabilities() {
         return capabilitySelectors.stream()
             .map(c -> {
-                if (c instanceof SpecificCapabilitySelector) {
-                    return ((DefaultSpecificCapabilitySelector) c).getBackingCapability();
+                if (c instanceof ModuleCapabilitySelector) {
+                    return ((DefaultModuleCapabilitySelector) c).getBackingCapability();
                 } else if (c instanceof FeatureCapabilitySelector) {
                     return new DefaultImmutableCapability(
                         getGroup(),
@@ -148,7 +149,7 @@ public class DefaultModuleComponentSelector implements ModuleComponentSelector, 
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -182,6 +183,10 @@ public class DefaultModuleComponentSelector implements ModuleComponentSelector, 
     @Override
     public String toString() {
         return getDisplayName();
+    }
+
+    public static ModuleComponentSelector newSelector(ModuleIdentifier id, ImmutableVersionConstraint version, ImmutableAttributes attributes, ImmutableSet<CapabilitySelector> capabilitySelectors) {
+        return new DefaultModuleComponentSelector(id, version, attributes, capabilitySelectors);
     }
 
     public static ModuleComponentSelector newSelector(ModuleIdentifier id, VersionConstraint version, AttributeContainer attributes, Set<CapabilitySelector> capabilitySelectors) {

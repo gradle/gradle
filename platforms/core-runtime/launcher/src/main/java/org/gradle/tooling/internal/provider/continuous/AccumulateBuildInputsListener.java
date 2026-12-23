@@ -25,6 +25,7 @@ import org.gradle.internal.execution.InputVisitor;
 import org.gradle.internal.execution.UnitOfWork;
 import org.gradle.internal.execution.WorkInputListener;
 import org.gradle.internal.properties.InputBehavior;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.EnumSet;
@@ -93,7 +94,7 @@ public class AccumulateBuildInputsListener implements WorkInputListener {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

@@ -20,7 +20,6 @@ import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.util.internal.TextUtil
 import org.junit.Rule
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SamplesIvyPublishIntegrationTest extends AbstractSampleIntegrationTest {
     @Rule
@@ -47,7 +46,6 @@ class SamplesIvyPublishIntegrationTest extends AbstractSampleIntegrationTest {
     }
 
     @UsesSample("integration-tests/ivy-publish/java-multi-project")
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "java-multi-project sample with #dsl dsl"() {
         given:
         def sampleDir = sampleProject.dir.file(dsl)
@@ -67,7 +65,7 @@ class SamplesIvyPublishIntegrationTest extends AbstractSampleIntegrationTest {
 
         project1module.parsedIvy.configurations.keySet() == ['default', 'compile', 'runtime', 'javadocElements', 'sourcesElements'] as Set
         project1module.parsedIvy.description.text() == "The first project"
-        project1module.parsedIvy.assertDependsOn("junit:junit:4.13@runtime", "org.gradle.sample:project2:1.0@runtime")
+        project1module.parsedIvy.assertDependsOn("junit:junit:4.13.2@runtime", "org.gradle.sample:project2:1.0@runtime")
 
         and:
         project2module.assertPublished()

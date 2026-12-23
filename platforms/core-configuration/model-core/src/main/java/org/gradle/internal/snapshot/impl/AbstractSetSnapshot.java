@@ -19,6 +19,7 @@ package org.gradle.internal.snapshot.impl;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
+import org.jspecify.annotations.Nullable;
 
 class AbstractSetSnapshot<T extends Hashable> implements Hashable {
     protected final ImmutableSet<T> elements;
@@ -41,7 +42,7 @@ class AbstractSetSnapshot<T extends Hashable> implements Hashable {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

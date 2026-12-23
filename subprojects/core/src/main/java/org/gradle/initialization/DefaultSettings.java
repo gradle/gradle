@@ -37,10 +37,8 @@ import org.gradle.api.internal.initialization.ScriptHandlerFactory;
 import org.gradle.api.internal.plugins.DefaultObjectConfigurationAction;
 import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.internal.project.AbstractPluginAware;
-import org.gradle.api.internal.services.PublicServiceLookups;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.ProviderFactory;
-import org.gradle.api.services.SettingsService;
 import org.gradle.api.toolchain.management.ToolchainManagement;
 import org.gradle.caching.configuration.BuildCacheConfiguration;
 import org.gradle.caching.configuration.internal.BuildCacheConfigurationInternal;
@@ -154,7 +152,7 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     }
 
     public ProjectDescriptorInternal createProjectDescriptor(@Nullable ProjectDescriptorInternal parent, String name, File dir) {
-        return new DefaultProjectDescriptor(parent, name, dir, getProjectDescriptorRegistry(), getFileResolver(), getScriptFileResolver(), getProblems().getReporter());
+        return new DefaultProjectDescriptor(parent, name, dir, getProjectDescriptorRegistry(), getFileResolver(), getScriptFileResolver(), getProblems());
     }
 
     @Override
@@ -320,11 +318,6 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
         return services;
     }
 
-    @Override
-    public <T extends SettingsService> T service(Class<T> serviceType) {
-        return PublicServiceLookups.lookup(serviceType, PublicServiceLookups.EntryPoint.SETTINGS, getServices());
-    }
-
     @Inject
     protected abstract ScriptHandlerFactory getScriptHandlerFactory();
 
@@ -390,7 +383,7 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
             DeprecationLogger
                 .deprecate("enableFeaturePreview('" + feature.name() + "')")
                 .withAdvice("The feature flag is no longer relevant, please remove it from your settings file.")
-                .willBeRemovedInGradle10()
+                .willBecomeAnErrorInNextMajorGradleVersion()
                 .withUserManual("feature_lifecycle", "feature_preview")
                 .nagUser();
         }

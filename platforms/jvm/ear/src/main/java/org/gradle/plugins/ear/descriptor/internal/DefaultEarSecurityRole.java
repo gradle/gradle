@@ -17,6 +17,7 @@ package org.gradle.plugins.ear.descriptor.internal;
 
 import com.google.common.base.Objects;
 import org.gradle.plugins.ear.descriptor.EarSecurityRole;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 
@@ -67,7 +68,7 @@ public class DefaultEarSecurityRole implements EarSecurityRole {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this==o) {
             return true;
         }

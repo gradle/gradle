@@ -23,7 +23,6 @@ import org.gradle.api.Action
 import org.gradle.api.PathValidation
 import org.gradle.api.Project
 import org.gradle.api.ProjectEvaluationListener
-import org.gradle.api.services.ProjectService
 import org.gradle.api.artifacts.dsl.DependencyFactory
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.ConfigurableFileTree
@@ -70,12 +69,9 @@ import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.logging.StandardOutputCapture
 import org.gradle.internal.metaobject.DynamicInvokeResult
 import org.gradle.internal.metaobject.DynamicObject
-import org.gradle.internal.metaobject.HierarchicalDynamicObject
-import org.gradle.internal.model.RuleBasedPluginListener
 import org.gradle.internal.reflect.Instantiator
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.invocation.GradleLifecycleActionExecutor
-import org.gradle.model.internal.registry.ModelRegistry
 import org.gradle.util.Path
 import java.io.File
 import java.net.URI
@@ -142,11 +138,6 @@ class ProblemReportingCrossProjectModelAccess(
         return CrossProjectConfigurationReportingTaskExecutionGraph(taskGraph, referrer, ipProblems, this, coupledProjectsListener, projectStateLookup)
     }
 
-    override fun parentProjectDynamicInheritedScope(referrer: ProjectState): HierarchicalDynamicObject? {
-        // Isolated Projects: parent-walk is disabled to match Gradle 10 behavior.
-        return null
-    }
-
     private
     fun ProjectInternal.wrap(
         referrer: ProjectIdentity,
@@ -198,14 +189,6 @@ class ProblemReportingCrossProjectModelAccess(
             onIsolationViolation("setProperty")
             return ipProblems.runIgnoringProblemsOnCurrentThread {
                 delegate.setProperty(name, value)
-            }
-        }
-
-        @Suppress("DEPRECATION")
-        override fun getProperties(): Map<String, Any?> {
-            onIsolationViolation("properties")
-            return ipProblems.runIgnoringProblemsOnCurrentThread {
-                delegate.properties
             }
         }
 
@@ -313,11 +296,6 @@ class ProblemReportingCrossProjectModelAccess(
             return super.getObjects()
         }
 
-        override fun <T : ProjectService> service(serviceType: Class<T>): T {
-            onIsolationViolation("service")
-            return delegate.service(serviceType)
-        }
-
         override fun mkdir(path: Any): File {
             onIsolationViolation("mkdir")
             return super.mkdir(path)
@@ -419,23 +397,11 @@ class ProblemReportingCrossProjectModelAccess(
             shouldNotBeUsed()
         }
 
-        override fun bindAllModelRules(): ProjectInternal {
-            shouldNotBeUsed()
-        }
-
         override fun getBuildScriptSource(): ScriptSource {
             shouldNotBeUsed()
         }
 
         override fun getProjectEvaluationBroadcaster(): ProjectEvaluationListener {
-            shouldNotBeUsed()
-        }
-
-        override fun addRuleBasedPluginListener(listener: RuleBasedPluginListener) {
-            shouldNotBeUsed()
-        }
-
-        override fun prepareForRuleBasedPlugins() {
             shouldNotBeUsed()
         }
 
@@ -459,10 +425,6 @@ class ProblemReportingCrossProjectModelAccess(
             shouldNotBeUsed()
         }
 
-        override fun getModelRegistry(): ModelRegistry {
-            shouldNotBeUsed()
-        }
-
         override fun getClassLoaderScope(): ClassLoaderScope {
             shouldNotBeUsed()
         }
@@ -472,14 +434,6 @@ class ProblemReportingCrossProjectModelAccess(
         }
 
         override fun setScript(script: Script) {
-            shouldNotBeUsed()
-        }
-
-        override fun addDeferredConfiguration(configuration: Runnable) {
-            shouldNotBeUsed()
-        }
-
-        override fun fireDeferredConfiguration() {
             shouldNotBeUsed()
         }
 
@@ -573,7 +527,7 @@ class ProblemReportingCrossProjectModelAccess(
             buildAdditionalMessage: StructuredMessage.Builder.() -> Unit = {}
         ) {
             ipProblems.report {
-                problem {
+                problem("Cross-project model access") {
                     text("Project ")
                     reference(referrer)
                     text(" cannot access ")
@@ -581,9 +535,7 @@ class ProblemReportingCrossProjectModelAccess(
                     text(" $accessRefKind on ")
                     describeCrossProjectAccess()
                     buildAdditionalMessage()
-                }
-                    .exception()
-                    .build()
+                }.build()
             }
         }
 

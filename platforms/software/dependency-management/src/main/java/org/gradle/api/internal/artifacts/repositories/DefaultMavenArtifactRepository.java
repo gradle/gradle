@@ -16,8 +16,6 @@
 package org.gradle.api.internal.artifacts.repositories;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Transformer;
@@ -28,6 +26,8 @@ import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.artifacts.repositories.AuthenticationContainer;
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository;
 import org.gradle.api.artifacts.repositories.MavenRepositoryContentDescriptor;
+import org.gradle.api.credentials.HttpHeaderCredentials;
+import org.gradle.api.credentials.PasswordCredentials;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.ComponentResolvers;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.ConfiguredModuleComponentRepository;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.GradleModuleMetadataParser;
@@ -50,38 +50,35 @@ import org.gradle.api.internal.artifacts.repositories.resolver.ExternalResourceA
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenResolver;
 import org.gradle.api.internal.artifacts.repositories.resolver.ResourcePattern;
 import org.gradle.api.internal.artifacts.repositories.resolver.VersionLister;
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransport;
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory;
-import org.gradle.api.internal.file.FileResolver;
-import org.gradle.api.credentials.HttpHeaderCredentials;
-import org.gradle.api.credentials.PasswordCredentials;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.authentication.Authentication;
 import org.gradle.internal.Cast;
+import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.authentication.AbstractAuthentication;
 import org.gradle.internal.authentication.AllSchemesAuthentication;
 import org.gradle.internal.authentication.DefaultHttpHeaderAuthentication;
-import org.gradle.internal.credentials.DefaultHttpHeaderCredentials;
-import org.gradle.internal.credentials.DefaultPasswordCredentials;
-import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactIdentifier;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.component.external.model.ModuleComponentResolveMetadata;
 import org.gradle.internal.component.external.model.MutableModuleComponentResolveMetadata;
 import org.gradle.internal.component.external.model.maven.MutableMavenModuleResolveMetadata;
 import org.gradle.internal.component.model.ComponentOverrideMetadata;
-import org.gradle.internal.deprecation.DeprecationLogger;
+import org.gradle.internal.credentials.DefaultHttpHeaderCredentials;
+import org.gradle.internal.credentials.DefaultPasswordCredentials;
 import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.resolve.result.BuildableModuleComponentMetaDataResolveResult;
 import org.gradle.internal.resolve.result.BuildableModuleVersionListingResolveResult;
+import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.resource.local.FileResourceRepository;
-import org.gradle.internal.verifier.HttpRedirectVerifier;
 import org.gradle.internal.resource.local.FileStore;
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder;
+import org.gradle.internal.resource.transport.RepositoryTransport;
+import org.gradle.internal.resource.transport.RepositoryTransportFactory;
+import org.gradle.internal.verifier.HttpRedirectVerifier;
 import org.jspecify.annotations.NonNull;
 
 import javax.inject.Inject;
@@ -89,20 +86,16 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @SuppressWarnings("this-escape")
 public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticationSupportedRepository<MavenRepositoryDescriptor> implements MavenArtifactRepository, ResolutionAwareRepository {
     private static final DefaultMavenPomMetadataSource.MavenMetadataValidator NO_OP_VALIDATION_SERVICES = (repoName, metadata, artifactResolver) -> true;
 
     private final Transformer<String, MavenArtifactRepository> describer;
-    private final FileResolver fileResolver;
     private final RepositoryTransportFactory transportFactory;
     private final DefaultUrlArtifactRepository urlArtifactRepository;
-    private List<Object> additionalUrls = new ArrayList<>();
     private final LocallyAvailableResourceFinder<ModuleComponentArtifactMetadata> locallyAvailableResourceFinder;
     private final FileStore<ModuleComponentArtifactIdentifier> artifactFileStore;
     private final MetaDataParser<MutableMavenModuleResolveMetadata> pomParser;
@@ -119,7 +112,6 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
 
     @Inject
     public DefaultMavenArtifactRepository(Transformer<String, MavenArtifactRepository> describer,
-                                          FileResolver fileResolver,
                                           RepositoryTransportFactory transportFactory,
                                           LocallyAvailableResourceFinder<ModuleComponentArtifactMetadata> locallyAvailableResourceFinder,
                                           InstantiatorFactory instantiatorFactory,
@@ -140,7 +132,6 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     ) {
         super(instantiatorFactory.decorateLenient(), authenticationContainer, objectFactory, providerFactory, versionParser);
         this.describer = describer;
-        this.fileResolver = fileResolver;
         this.urlArtifactRepository = urlArtifactRepositoryFactory.create("Maven", this::getDisplayName);
         this.transportFactory = transportFactory;
         this.locallyAvailableResourceFinder = locallyAvailableResourceFinder;
@@ -192,75 +183,22 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     }
 
     @Override
-    @Deprecated
-    public Set<URI> getArtifactUrls() {
-        nagAboutArtifactUrlsDeprecation("getArtifactUrls()");
-        return getArtifactUrlsInternal();
-    }
-
-    private Set<URI> getArtifactUrlsInternal() {
-        Set<URI> result = new LinkedHashSet<>();
-        for (Object additionalUrl : additionalUrls) {
-            result.add(fileResolver.resolveUri(additionalUrl));
-        }
-        return result;
-    }
-
-    @Override
-    @Deprecated
-    public void artifactUrls(Object... urls) {
-        nagAboutArtifactUrlsDeprecation("artifactUrls(Object...)");
-        invalidateDescriptor();
-        additionalUrls.addAll(ImmutableList.copyOf(urls));
-    }
-
-    @Override
-    @Deprecated
-    public void setArtifactUrls(Set<URI> urls) {
-        nagAboutArtifactUrlsDeprecation("setArtifactUrls(Set)");
-        invalidateDescriptor();
-        setArtifactUrlsInternal(urls);
-    }
-
-    @Override
-    @Deprecated
-    public void setArtifactUrls(Iterable<?> urls) {
-        nagAboutArtifactUrlsDeprecation("setArtifactUrls(Iterable)");
-        invalidateDescriptor();
-        setArtifactUrlsInternal(urls);
-    }
-
-    private void setArtifactUrlsInternal(Iterable<?> urls) {
-        additionalUrls = Lists.newArrayList(urls);
-    }
-
-    private static void nagAboutArtifactUrlsDeprecation(String methodWithParams) {
-        DeprecationLogger.deprecateMethod(MavenArtifactRepository.class, methodWithParams)
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecated_maven_artifact_urls")
-            .nagUser();
-    }
-
-    @Override
     protected MavenRepositoryDescriptor createDescriptor() {
         URI rootUri = validateUrl();
         return new MavenRepositoryDescriptor.Builder(getName(), rootUri)
             .setAuthenticated(usesCredentials())
             .setAuthenticationSchemes(getAuthenticationSchemes())
             .setMetadataSources(metadataSources.asList())
-            .setArtifactUrls(Sets.newHashSet(getArtifactUrlsInternal()))
             .create();
     }
 
     @Override
     protected Collection<URI> getRepositoryUrls() {
-        // In a similar way to Ivy, Maven may use other hosts for additional artifacts, but not POMs
         ImmutableList.Builder<URI> builder = ImmutableList.builder();
         URI root = getUrl();
         if (root != null) {
             builder.add(root);
         }
-        builder.addAll(getArtifactUrlsInternal());
         return builder.build();
     }
 
@@ -273,7 +211,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
         return mavenMirrorResolver.mirrorFor(url, getName())
             .map(mirror -> {
                 if (mirror.isBlocked()) {
-                    throw new InvalidUserDataException(String.format("Repository '%s' (%s) is blocked by Maven mirror '%s' declared in the Maven settings.", getName(), url, mirror.getId()));
+                    throw new InvalidUserDataException(String.format("Repository '%s' (%s) is blocked by Maven mirror '%s' declared in the Maven settings.", getName(), UriDisplay.maskUserInfo(url), mirror.getId()));
                 }
                 return mirror.getUrl();
             })
@@ -365,7 +303,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     public RepositoryTransport getTransport(String scheme) {
         // Maven mirrors apply to resolution only, never to deployment, so this keeps the
         // repository's own credentials and protocol rules. Publishing uses it.
-        return transportFactory.createTransport(scheme, getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier(), isAllowInsecureProtocol());
     }
 
     /**
@@ -374,7 +312,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
      * mirror's too.
      */
     private RepositoryTransport getTransportForResolution(String scheme) {
-        return transportFactory.createTransport(scheme, getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse(), isAllowInsecureProtocol());
     }
 
     /**
@@ -472,7 +410,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
             if (url == null) {
                 return repository.getName();
             }
-            return repository.getName() + '(' + url + ')';
+            return repository.getName() + '(' + UriDisplay.maskUserInfo(url) + ')';
         }
     }
 

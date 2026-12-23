@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.file
 
-import org.gradle.api.file.FileCollection
 import org.gradle.api.internal.file.AbstractFileCollectionTest.TestFileCollection
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.specs.Spec
@@ -93,20 +92,6 @@ class CompositeFileCollectionTest extends Specification {
 
         expect:
         !collection.isEmpty()
-    }
-
-    def "add to Ant builder delegates to each source collection"() {
-        def source1 = Mock(AbstractFileCollection)
-        def source2 = Mock(AbstractFileCollection)
-        def collection = new TestCompositeFileCollection(source1, source2)
-
-        when:
-        collection.addToAntBuilder("node", "name", FileCollection.AntType.ResourceCollection)
-
-        then:
-        1 * source1.addToAntBuilder("node", "name", FileCollection.AntType.ResourceCollection)
-        1 * source2.addToAntBuilder("node", "name", FileCollection.AntType.ResourceCollection)
-        0 * _
     }
 
     void "visits children when structure is visited"() {

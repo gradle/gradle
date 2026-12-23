@@ -1,5 +1,6 @@
 plugins {
     id("gradlebuild.distribution.api-java")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Services and utilities needed by Develocity plugin"
@@ -33,7 +34,6 @@ dependencies {
     implementation(projects.dependencyManagement)
     implementation(projects.files)
     implementation(projects.hashing)
-    implementation(projects.logging)
     implementation(projects.serialization)
     implementation(projects.testingBase)
 
@@ -42,6 +42,8 @@ dependencies {
     compileOnly(libs.groovy) {
         because("some used APIs (e.g. FileTree.visit) provide methods taking Groovy closures which causes compile errors")
     }
+
+    runtimeOnly(projects.logging)
 
     testImplementation(projects.resources)
     testImplementation(testFixtures(projects.core))

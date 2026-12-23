@@ -1,6 +1,7 @@
 plugins {
     id("gradlebuild.distribution.implementation-java")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = """This project contains most of the dependency management logic of Gradle:
@@ -23,6 +24,7 @@ dependencies {
     api(projects.coreApi)
     api(projects.credentialsApi)
     api(projects.credentials)
+    api(projects.daemonServices)
     api(projects.domainObjectCollections)
     api(projects.enterpriseLogging)
     api(projects.enterpriseOperations)
@@ -49,6 +51,7 @@ dependencies {
     api(projects.startParameter)
     api(projects.stdlibJavaExtensions)
     api(projects.versionedCache)
+    api(projects.dependencyManagementResources)
 
     api(libs.bouncycastlePgp)
     api(libs.fastutil)
@@ -60,7 +63,6 @@ dependencies {
     api(libs.jsr305)
     api(libs.maven3Settings)
     api(libs.maven3SettingsBuilder)
-    api(libs.slf4jApi)
 
     implementation(projects.buildDiscoveryImpl)
     implementation(projects.credentialsImpl)
@@ -80,6 +82,7 @@ dependencies {
     implementation(libs.plexusCipher)
     implementation(libs.plexusSecDispatcher)
     implementation(libs.plexusUtils)
+    implementation(libs.slf4jApi)
 
     testImplementation(projects.buildCachePackaging)
     testImplementation(projects.softwareDiagnostics)
@@ -88,12 +91,13 @@ dependencies {
     testImplementation(testLibs.asmUtil)
     testImplementation(libs.commonsHttpclient)
     testImplementation(libs.groovyXml)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
 
     testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.coreApi))
+    testImplementation(testFixtures(projects.dependencyManagementResources))
     testImplementation(testFixtures(projects.execution))
     testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.messaging))
@@ -167,6 +171,8 @@ gradleModule {
 }
 
 testFilesCleanup.reportOnly = true
+
+integTest.testJvmXmx = "1g"
 
 tasks.clean {
     val testFiles = layout.buildDirectory.dir("tmp/teŝt files")

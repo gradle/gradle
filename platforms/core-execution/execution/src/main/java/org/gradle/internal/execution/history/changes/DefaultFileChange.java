@@ -21,6 +21,7 @@ import org.gradle.api.tasks.incremental.InputFileDetails;
 import org.gradle.internal.file.FileType;
 import org.gradle.work.ChangeType;
 import org.gradle.work.FileChange;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -134,7 +135,7 @@ public class DefaultFileChange implements Change, FileChange, InputFileDetails {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

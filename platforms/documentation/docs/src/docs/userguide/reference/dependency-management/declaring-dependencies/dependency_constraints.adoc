@@ -295,14 +295,14 @@ include::sample[dir="snippets/dependencyManagement/strictlyFromPlatform/kotlin",
 include::sample[dir="snippets/dependencyManagement/strictlyFromPlatform/groovy",files="build.gradle[tags=consumer-endorsed]"]
 ====
 
-The dependency tree confirms that `guava` resolves to `33.0.0-jre`, the version pinned by the platform:
+The dependency tree confirms that `guava` resolves to `33.8.0-jre`, the version pinned by the platform:
 
 [source,text]
 ----
 include::{snippetsPath}/dependencyManagement/strictlyFromPlatform/tests/strictlyFromPlatform.out[]
 ----
 
-If the consumer or any transitive dependency requests a version outside the `strictly` constraint (e.g., `guava:33.1.0-jre`), resolution will fail.
+If the consumer or any transitive dependency requests a version outside the `strictly` constraint (e.g., `guava:33.7.2-jre`), resolution will fail.
 
 To disable this behavior, use `doNotEndorseStrictVersions()` on the platform dependency, see <<platforms.adoc#sec:endorsing-platform-strict-versions,Strict Version Endorsement>>.
 

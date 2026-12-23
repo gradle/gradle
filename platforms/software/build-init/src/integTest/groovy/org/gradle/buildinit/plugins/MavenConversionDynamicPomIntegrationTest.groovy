@@ -40,7 +40,6 @@ abstract class MavenConversionDynamicPomIntegrationTest extends AbstractInitInte
          * creating multiple ProjectBuildingRequest.
          * */
         m2.generateUserSettingsFile(m2.mavenRepo())
-        using m2
 
         targetDir.file("src/main/java/Foo.java") << """
             import org.apache.commons.lang.StringUtils;
@@ -206,7 +205,7 @@ abstract class MavenConversionDynamicPomIntegrationTest extends AbstractInitInte
                     <dependency>
                         <groupId>junit</groupId>
                         <artifactId>junit</artifactId>
-                        <version>4.13.1</version>
+                        <version>4.13.2</version>
                         <scope>test</scope>
                     </dependency>
                 </dependencies>

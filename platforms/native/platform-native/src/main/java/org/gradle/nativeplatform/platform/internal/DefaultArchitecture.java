@@ -15,6 +15,8 @@
  */
 package org.gradle.nativeplatform.platform.internal;
 
+import org.jspecify.annotations.Nullable;
+
 public class DefaultArchitecture implements ArchitectureInternal {
     private final String name;
 
@@ -63,7 +65,12 @@ public class DefaultArchitecture implements ArchitectureInternal {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean isE2k() {
+        return Architectures.E2K.isAlias(name);
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

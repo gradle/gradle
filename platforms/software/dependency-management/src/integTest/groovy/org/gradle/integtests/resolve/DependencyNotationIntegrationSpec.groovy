@@ -38,7 +38,7 @@ dependencies {
     conf someDependency
     conf "org.mockito:mockito-core:1.8"
     conf("org.spockframework:spock-core:1.0")
-    conf provider { "junit:junit:4.12" }
+    conf provider { "junit:junit:4.13.2" }
 
     conf('org.test:configured') {
         version {
@@ -58,7 +58,7 @@ task checkDeps {
         assert deps.contains(someDependency)
         assert deps.find { it instanceof ExternalDependency && it.group == 'org.mockito' && it.name == 'mockito-core' && it.version == '1.8'  }
         assert deps.find { it instanceof ExternalDependency && it.group == 'org.spockframework' && it.name == 'spock-core' && it.version == '1.0'  }
-        assert deps.find { it instanceof ExternalDependency && it.group == 'junit' && it.name == 'junit' && it.version == '4.12' }
+        assert deps.find { it instanceof ExternalDependency && it.group == 'junit' && it.name == 'junit' && it.version == '4.13.2' }
         def configuredDep = deps.find { it instanceof ExternalDependency && it.group == 'org.test' && it.name == 'configured' }
         assert configuredDep.version == '1.1'
         assert configuredDep.transitive == false

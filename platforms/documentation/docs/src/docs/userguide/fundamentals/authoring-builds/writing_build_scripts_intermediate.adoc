@@ -161,7 +161,7 @@ Gradle uses special syntax for defining extra properties to ensure fail-fast beh
 This means Gradle will immediately detect if you try to set a property that hasn't been declared, helping you catch mistakes early.
 
 Extra properties are attached to the object that owns them (such as `project`).
-Unlike local variables, extra properties have a wider scope, you can access them anywhere the owning object is visible, including from subprojects accessing their parent project's properties.
+Unlike local variables, extra properties have a wider scope. You can access them anywhere the owning object is visible.
 
 === Line-by-Line Execution
 

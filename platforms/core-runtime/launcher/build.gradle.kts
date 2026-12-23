@@ -30,7 +30,6 @@ dependencies {
     api(projects.stdlibJavaExtensions)
     api(projects.jvmServices)
     api(projects.logging)
-    api(projects.loggingApi)
     api(projects.messaging)
     api(projects.modelCore)
     api(projects.native)
@@ -56,10 +55,9 @@ dependencies {
     implementation(projects.buildProcessServices)
     implementation(projects.processServices)
     implementation(projects.processServicesBase)
-    implementation(projects.classloaders)
     implementation(projects.collections)
     implementation(projects.enterpriseOperations)
-    implementation(projects.io)
+    implementation(projects.loggingApi)
 
     implementation(libs.slf4jApi)
     // Required directly by CliTextPrinter (uses Ant Main and Groovy ReleaseInfo)
@@ -69,12 +67,15 @@ dependencies {
 
     runtimeOnly(projects.gradleCliMain)
     runtimeOnly(projects.declarativeDslProvider)
+    runtimeOnly(projects.xdlProvider)
     runtimeOnly(projects.problems)
 
     runtimeOnly(libs.commonsIo)
     runtimeOnly(libs.commonsLang)
-    runtimeOnly(libs.slf4jApi)
 
+    runtimeOnly(projects.groovyDsl) {
+        because("GroovyScriptPluginFactory is loaded dynamically at runtime by ScriptPluginFactorySelector")
+    }
     runtimeOnly(projects.kotlinDsl) {
         because("KotlinScriptPluginFactory is loaded dynamically at runtime by ScriptPluginFactorySelector")
     }

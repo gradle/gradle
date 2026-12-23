@@ -19,6 +19,7 @@ package org.gradle.internal.component.resolution.failure.transform;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -98,7 +99,7 @@ public final class TransformationChainData {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

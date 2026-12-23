@@ -1,17 +1,12 @@
 plugins {
     id("gradlebuild.distribution.api-java")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Public and internal 'core' Gradle APIs with implementation"
 
-configurations {
-    register("reports")
-}
-
 dependencies {
-    api(projects.ant)
-    api(projects.antApi)
     api(projects.baseAsm)
     api(projects.baseServices)
     api(projects.baseServicesGroovy)
@@ -91,7 +86,6 @@ dependencies {
     implementation(projects.buildDiscoveryReporting)
     implementation(projects.buildOperationsTrace)
     implementation(projects.daemonLogging)
-    implementation(projects.modelGroovy)
     implementation(projects.problemsRendering)
     implementation(projects.processMemoryServices)
     implementation(projects.serviceRegistryBuilder)
@@ -134,7 +128,7 @@ dependencies {
     testImplementation(projects.platformNative)
     testImplementation(projects.io)
     testImplementation(projects.testingBase)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(libs.log4jToSlf4j)
     testImplementation(libs.jclToSlf4j)
 
@@ -233,6 +227,7 @@ dependencies {
     testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.baseDiagnostics))
+    testImplementation(projects.helpPlugin)
     testImplementation(testFixtures(projects.processServices))
     testImplementation(testFixtures(projects.snapshots))
     testImplementation(testFixtures(projects.execution))
@@ -247,6 +242,7 @@ dependencies {
     integTestImplementation(projects.launcher)
     integTestImplementation(projects.war)
     integTestImplementation(projects.daemonServices)
+    integTestImplementation(projects.groovyDsl)
     integTestImplementation(libs.jansi)
     integTestImplementation(libs.jetbrainsAnnotations)
     integTestImplementation(testLibs.littleproxy)

@@ -23,6 +23,7 @@ import org.gradle.api.internal.project.ProjectState
 import org.gradle.configuration.ScriptPlugin
 import org.gradle.configuration.ScriptPluginFactory
 import org.gradle.groovy.scripts.ScriptSource
+import org.gradle.internal.project.ImmutableProjectDescriptor
 import spock.lang.Specification
 
 import java.util.function.Consumer
@@ -44,6 +45,7 @@ class BuildScriptProcessorTest extends Specification {
         project.getClassLoaderScope() >> targetScope
         project.getBaseClassLoaderScope() >> baseScope
         project.getOwner() >> projectState
+        projectState.getDescriptor() >> Stub(ImmutableProjectDescriptor)
         projectState.applyToMutableState(_) >> { Consumer consumer -> consumer.accept(project) }
     }
 

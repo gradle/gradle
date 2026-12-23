@@ -170,7 +170,7 @@ By applying these rules, Gradle uses the enriched metadata to correctly resolve 
 In modern builds, variants are often published as separate artifacts, each represented by its own jar file.
 For example, libraries may provide distinct jars for different Java versions, ensuring that the correct version is used at runtime or compile time based on the environment.
 
-For instance, version `0.7.9` of the asynchronous programming library Quasar, published on link:https://repo1.maven.org/maven2/co/paralleluniverse/quasar-core/0.7.9[Maven Central], includes both `quasar-core-0.7.9.jar` and `quasar-core-0.7.9-jdk8.jar`.
+For instance, version `0.7.9` of the asynchronous programming library Quasar, published on link:https://repo.maven.apache.org/maven2/co/paralleluniverse/quasar-core/0.7.9[Maven Central], includes both `quasar-core-0.7.9.jar` and `quasar-core-0.7.9-jdk8.jar`.
 Publishing jars with a classifier, such as `jdk8`, is common practice in Maven repositories.
 However, neither Maven nor Gradle metadata provides information about these classified jars.
 As a result, there is no clear way to determine their existence or any differences, such as dependencies, between the variants.
@@ -205,7 +205,7 @@ With this configuration, Gradle will select the Java 8 variant of Quasar for the
 
 Another solution to publish multiple alternatives for the same library is the usage of a versioning pattern as done by the popular Guava library.
 Here, each new version is published twice by appending the classifier to the version instead of the jar artifact.
-In the case of Guava 28 for example, we can find a _28.0-jre_ (Java 8) and _28.0-android_ (Java 6) version on link:https://repo1.maven.org/maven2/com/google/guava/guava[Maven central].
+In the case of Guava 28 for example, we can find a _28.0-jre_ (Java 8) and _28.0-android_ (Java 6) version on link:https://repo.maven.apache.org/maven2/com/google/guava/guava[Maven central].
 The advantage of using this pattern when working only with pom metadata is that both variants are discoverable through the version.
 The disadvantage is that there is no information as to what the different version suffixes mean semantically.
 So in the case of conflict, Gradle would just pick the highest version when comparing the version strings.
@@ -237,7 +237,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 == Adding variants for native jars
 
 Jars with classifiers are also used to separate parts of a library for which multiple alternatives exists, for example native code, from the main artifact.
-This is for example done by the Lightweight Java Game Library (LWGJ), which publishes several platform specific jars to link:https://repo1.maven.org/maven2/org/lwjgl/lwjgl/3.2.3[Maven central] from which always one is needed, in addition to the main jar, at runtime.
+This is for example done by the Lightweight Java Game Library (LWGJ), which publishes several platform specific jars to link:https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.2.3[Maven central] from which always one is needed, in addition to the main jar, at runtime.
 It is not possible to convey this information in pom metadata as there is no concept of putting multiple artifacts in relation through the metadata.
 In Gradle Module Metadata, each variant can have arbitrary many files and we can leverage that by writing the following rule:
 
@@ -274,7 +274,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 
 Because it is difficult to model <<how_to_create_feature_variants_of_a_library#feature_variants,optional feature variants>> as separate jars with pom metadata, libraries sometimes comprise different jars with different feature sets.
 That is, instead of composing your flavor of the library from different feature variants, you select one of the pre-composed variants (offering everything in one jar).
-One such library is the well-known dependency injection framework Guice, published on link:https://repo1.maven.org/maven2/com/google/inject/guice/4.2.2[Maven central], which offers a complete flavor (the main jar) and a reduced variant without aspect-oriented programming support (`guice-4.2.2-no_aop.jar`).
+One such library is the well-known dependency injection framework Guice, published on link:https://repo.maven.apache.org/maven2/com/google/inject/guice/4.2.2[Maven central], which offers a complete flavor (the main jar) and a reduced variant without aspect-oriented programming support (`guice-4.2.2-no_aop.jar`).
 That second variant with a classifier is not mentioned in the pom metadata.
 With the following rule, we create compile and runtime variants based on that file and make it selectable through a capability named `com.google.inject:guice-no_aop`.
 
@@ -296,7 +296,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 == Adding missing capabilities to detect conflicts
 
 Another usage of capabilities is to express that two different modules, for example `log4j` and `log4j-over-slf4j`, provide alternative implementations of the same thing.
-By declaring that both provide the same capability, Gradle only accepts one of them in a dependency graph.
+By declaring that the variants of both provide the same capability, Gradle only accepts one of them in a dependency graph.
 This example, and how it can be tackled with a component metadata rule, is described in detail in the  <<component_capabilities.adoc#sec:declaring-capabilities-external-modules,feature modelling>> section.
 
 [[sec:making-ivy-modules-variant-aware]]
@@ -361,6 +361,7 @@ To modify another attribute for all variants of a component `withAllVariants { a
 A module's status is taken into consideration when a <<dependency_versions.adoc#sec:single-version-declarations,_latest_ version selector>> is resolved.
 Specifically, `latest.someStatus` will resolve to the highest module version that has status `someStatus` or a more mature status.
 For example, `latest.integration` will select the highest module version regardless of its status (because `integration` is the least mature status as explained below), whereas `latest.release` will select the highest module version with status `release`.
+A status can also be requested as an attribute on the consumer, which <<dependency_versions.adoc#sec:dynamic-version-status,constrains dynamic versions>>.
 
 The interpretation of the status can be influenced by changing a module's _status scheme_ through the `setStatusScheme(valueList)` API.
 This concept models the different levels of maturity that a module transitions through over time with different publications.

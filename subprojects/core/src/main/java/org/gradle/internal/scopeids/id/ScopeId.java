@@ -17,6 +17,7 @@
 package org.gradle.internal.scopeids.id;
 
 import org.gradle.internal.id.UniqueId;
+import org.jspecify.annotations.Nullable;
 
 public class ScopeId {
 
@@ -31,7 +32,7 @@ public class ScopeId {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

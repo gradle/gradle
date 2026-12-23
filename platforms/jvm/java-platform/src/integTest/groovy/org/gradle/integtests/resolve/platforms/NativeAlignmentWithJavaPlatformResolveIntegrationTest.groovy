@@ -19,7 +19,6 @@ package org.gradle.integtests.resolve.platforms
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
 import org.gradle.integtests.fixtures.RequiredFeature
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.resolve.AbstractModuleDependencyResolveTest
 
 import static org.gradle.util.internal.TextUtil.escapeString
@@ -27,17 +26,22 @@ import static org.gradle.util.internal.TextUtil.escapeString
 @RequiredFeature(feature = GradleMetadataResolveRunner.GRADLE_METADATA, value = "true")
 @RequiredFeature(feature = GradleMetadataResolveRunner.REPOSITORY_TYPE, value = "maven")
 class NativeAlignmentWithJavaPlatformResolveIntegrationTest extends AbstractModuleDependencyResolveTest {
-    @ToBeFixedForIsolatedProjects(because = "subprojects, rootProject access")
     def "publishes a platform with native alignment"() {
         settingsFile << """
             rootProject.name = 'root'
             include "platform"
             include "core"
             include "lib"
+
+            gradle.lifecycle.beforeProject {
+                group = 'com.acme.foo'
+                version = providers.gradleProperty('ver').get()
+            }
         """
         file("platform/build.gradle") << """
             plugins {
                 id 'java-platform'
+                id 'maven-publish'
             }
 
             dependencies {
@@ -58,6 +62,7 @@ class NativeAlignmentWithJavaPlatformResolveIntegrationTest extends AbstractModu
         file("core/build.gradle") << """
             plugins {
                 id 'java-library'
+                id 'maven-publish'
             }
             dependencies {
                 api(platform(project(":platform")))
@@ -89,20 +94,15 @@ class NativeAlignmentWithJavaPlatformResolveIntegrationTest extends AbstractModu
                 }
             }
         """
-        file("build.gradle") << """
-            allprojects {
-                group = 'com.acme.foo'
-                version = rootProject.getProperty('ver')
-            }
-            subprojects {
-                apply plugin: 'maven-publish'
+        ["platform", "core", "lib"].each {
+            buildFile "$it/build.gradle", """
                 publishing {
                    repositories {
                        maven { url = file("${escapeString(mavenRepo.rootDir)}") }
                    }
                 }
-            }
-        """
+            """
+        }
 
         when:
         run "publishAllPublicationsToMavenRepo", "-Pver=1.0"

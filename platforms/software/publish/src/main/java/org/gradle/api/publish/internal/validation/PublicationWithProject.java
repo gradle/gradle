@@ -17,6 +17,7 @@
 package org.gradle.api.publish.internal.validation;
 
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -44,7 +45,7 @@ final class PublicationWithProject {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

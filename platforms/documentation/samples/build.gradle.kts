@@ -1,5 +1,6 @@
 plugins {
     id("gradlebuild.internal.java")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Integration tests for our documentation snippets (aka samples)"
@@ -13,9 +14,7 @@ dependencies {
     integTestImplementation(libs.slf4jApi)
     integTestImplementation(libs.guava)
     integTestImplementation(libs.ant)
-    integTestImplementation(testLibs.samplesCheck) {
-        exclude(group = "org.codehaus.groovy", module = "groovy-all")
-    }
+    integTestImplementation(testLibs.samplesCheck)
     integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.modelCore))
     integTestImplementation(testFixtures(projects.testingBase))

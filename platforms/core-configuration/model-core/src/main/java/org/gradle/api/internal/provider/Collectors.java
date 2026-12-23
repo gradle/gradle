@@ -61,7 +61,7 @@ public class Collectors {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -128,7 +128,7 @@ public class Collectors {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -196,7 +196,7 @@ public class Collectors {
 
         @Override
         @SuppressWarnings("UndefinedEquals") // We're fine with having weak contract of Iterable/Collection.equals.
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -265,7 +265,7 @@ public class Collectors {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -388,7 +388,7 @@ public class Collectors {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

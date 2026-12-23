@@ -536,4 +536,34 @@ sourceSets {
         then:
         outputs.recompiledClasses("A")
     }
+
+    @Issue("https://github.com/gradle/gradle/issues/39997")
+    def "recompiles and deletes only the affected classes when many classes in several packages are stale"() {
+        def packages = ["a", "b", "a.deep", "a.deep.nested", "c.deep"]
+        def dependents = []
+        source("package shared; public class Shared {}")
+        packages.each { pkg ->
+            (1..30).each { i ->
+                source("package ${pkg}; public class Dep${i} extends shared.Shared {}")
+                dependents << "${pkg}.Dep${i}".toString()
+            }
+            (1..10).each { i ->
+                source("package ${pkg}; public class Ind${i} {}")
+            }
+        }
+        def removedSource = file("src/main/${languageName}/a/deep/Dep1.${languageName}")
+        def removedIndependentSource = file("src/main/${languageName}/b/Ind1.${languageName}")
+
+        outputs.snapshot { run language.compileTaskName }
+
+        when:
+        source("package shared; public class Shared { public void added() {} }")
+        assert removedSource.delete()
+        assert removedIndependentSource.delete()
+        run language.compileTaskName
+
+        then:
+        outputs.recompiledFqn((dependents - ["a.deep.Dep1"] + ["shared.Shared"]) as String[])
+        outputs.deletedFqn("a.deep.Dep1", "b.Ind1")
+    }
 }

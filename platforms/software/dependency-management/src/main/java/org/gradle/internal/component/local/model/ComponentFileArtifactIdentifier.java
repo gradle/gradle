@@ -19,6 +19,7 @@ package org.gradle.internal.component.local.model;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.internal.DisplayName;
+import org.jspecify.annotations.Nullable;
 
 public class ComponentFileArtifactIdentifier implements ComponentArtifactIdentifier, DisplayName {
     private final ComponentIdentifier componentId;
@@ -54,7 +55,7 @@ public class ComponentFileArtifactIdentifier implements ComponentArtifactIdentif
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

@@ -315,6 +315,56 @@ class StateTrackingTestResultProcessorTest extends Specification {
         1 * listener.metadata({it.descriptor == test}, event)
     }
 
+    def "drops metadata published for a test that has not started"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.published("testid", event)
+
+        then:
+        1 * listener.started(_, _)
+        0 * _
+    }
+
+    def "drops metadata published for a test that has completed"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+        def test = new DefaultTestDescriptor("testid", "DogTest", "shouldBarkAtStrangers")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(test, new TestStartEvent(100L, "suiteid"))
+        adapter.completed("testid", new TestCompleteEvent(200L))
+        adapter.published("testid", event)
+
+        then:
+        2 * listener.started(_, _)
+        1 * listener.completed(_, _, _)
+        0 * _
+    }
+
+    def "drops metadata published for a test whose parent has completed"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+        def nested = new DefaultTestSuiteDescriptor("nestedid", "Nested")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(nested, new TestStartEvent(100L, "suiteid"))
+        adapter.completed("suiteid", new TestCompleteEvent(200L))
+        adapter.published("nestedid", event)
+
+        then:
+        2 * listener.started(_, _)
+        2 * listener.completed(_, _, _)
+        0 * _
+    }
+
     @Issue("GRADLE-2035")
     def "behaves gracefully even if cannot match output to the test"() {
         given:

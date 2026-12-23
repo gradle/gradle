@@ -15,7 +15,7 @@ repositories {
 
 // tag::declaring-dependencies[]
 dependencies {
-    implementation("com.google.guava:guava:33.2.1-jre")
+    implementation("com.google.guava:guava:33.8.0-jre")
 }
 // end::declaring-dependencies[]
 

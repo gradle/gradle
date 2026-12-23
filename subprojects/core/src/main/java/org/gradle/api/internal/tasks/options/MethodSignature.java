@@ -16,6 +16,8 @@
 
 package org.gradle.api.internal.tasks.options;
 
+import org.jspecify.annotations.Nullable;
+
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.util.Objects;
@@ -48,7 +50,7 @@ public final class MethodSignature {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

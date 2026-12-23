@@ -74,14 +74,12 @@ public class PackageCycleTest {
 
     private static final Map<String, List<String>> PER_MODULE_EXCLUDE_PATTERNS = Map.ofEntries(
         entry("antlr", List.of("org/gradle/api/plugins/antlr/internal/*")),
-        entry("base-diagnostics", List.of("org/gradle/api/reporting/model/internal/*")),
         // Needed for the factory methods in the base class
         entry("base-services", List.of("org/gradle/util/GradleVersion**")),
         entry("base-ide-plugins", List.of(
             "org/gradle/plugins/ide/idea/internal/**",
             "org/gradle/plugins/ide/idea/model/internal/**"
         )),
-        entry("build-init", List.of("org/gradle/api/tasks/wrapper/internal/*")),
         // Pre-existing cycles between classpath subpackages (classpath <-> intercept, classpath <-> transforms)
         entry("classpath", List.of("org/gradle/internal/classpath/**")),
         entry("code-quality", List.of("org/gradle/api/plugins/quality/internal/*")),
@@ -94,6 +92,8 @@ public class PackageCycleTest {
         // Some cycles have been inherited from the time these classes were in :core
         entry("file-collections", List.of("org/gradle/api/internal/file/collections/**")),
         entry("file-operations", List.of("org/gradle/api/internal/**")),
+        // Cycles inherited from the time these classes were in :core
+        entry("groovy-dsl", List.of("org/gradle/**")),
         entry("ide", List.of(
             "org/gradle/plugins/ide/internal/*",
             "org/gradle/plugins/ide/eclipse/internal/*",
@@ -164,9 +164,8 @@ public class PackageCycleTest {
         entry("plugins-application", List.of("org/gradle/api/plugins/**")),
         entry("plugins-java", List.of("org/gradle/api/plugins/**")),
         entry("plugins-java-base", List.of("org/gradle/api/plugins/**")),
-        entry("plugins-model-native", List.of("org/gradle/**")),
         entry("plugins-version-catalog", List.of("org/gradle/**")),
-        // ProblemId.create() and ProblemGroup.create() return internal types
+        // ProblemGroup checks for ProblemGroupInternal and installs the creator of ProblemIdentityFactory
         entry("problems-api", List.of("org/gradle/api/problems/**")),
         entry("process-memory-services", List.of("org/gradle/process/internal/**")),
         entry("process-services", List.of("org/gradle/process/internal/**")),
@@ -183,6 +182,8 @@ public class PackageCycleTest {
             "org/gradle/api/plugins/internal/*"
         )),
         entry("start-parameter", List.of("org/gradle/**")),
+        // GradleException implements ResolutionProvider, while DefaultMultiCauseException extends GradleException
+        entry("stdlib-java-extensions", List.of("org/gradle/internal/exceptions/**")),
         entry("test-kit", List.of("org/gradle/testkit/runner/internal/**")),
         entry("testing-base", List.of("org/gradle/api/internal/tasks/testing/**")),
         entry("testing-base-infrastructure", List.of("org/gradle/api/internal/tasks/testing/**")),
@@ -192,7 +193,8 @@ public class PackageCycleTest {
         entry("toolchains-jvm", List.of("org/gradle/jvm/toolchain/**")),
         entry("toolchains-jvm-shared", List.of("org/gradle/jvm/toolchain/JavaToolchainDownload**")),
         entry("war", List.of("org/gradle/api/plugins/internal/*")),
-        entry("worker-process-services", List.of("org/gradle/process/internal/worker/**"))
+        entry("worker-process-services", List.of("org/gradle/process/internal/worker/**")),
+        entry("wrapper-plugin", List.of("org/gradle/api/tasks/wrapper/internal/*"))
     );
 
     private static final Pattern MODULE_FROM_LOCATION = Pattern.compile("/([^/]+)/build/(classes|libs)/");

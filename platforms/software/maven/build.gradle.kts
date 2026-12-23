@@ -11,8 +11,10 @@ dependencies {
     api(projects.baseServices)
     api(projects.core)
     api(projects.coreApi)
+    api(projects.daemonServices)
     api(projects.domainObjectCollections)
     api(projects.dependencyManagement)
+    api(projects.dependencyManagementResources)
     api(projects.fileCollections)
     api(projects.logging)
     api(projects.messaging)
@@ -45,7 +47,6 @@ dependencies {
     testImplementation(projects.snapshots)
     testImplementation(projects.resourcesHttp)
 
-    testImplementation(testLibs.xmlunit)
 
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.modelCore))

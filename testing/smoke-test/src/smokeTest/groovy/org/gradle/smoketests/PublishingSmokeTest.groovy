@@ -24,16 +24,6 @@ class PublishingSmokeTest extends AbstractPluginValidatingSmokeTest {
         ]
     }
 
-    @Override
-    String getSubprojectExtensionAccess(String testedPluginId, String version) {
-        "mavenPublishing {}"
-    }
-
-    @Override
-    List<String> getSubprojectExtensionDeprecations(String testedPluginId, String version) {
-        [parentMethodInvocationDeprecation('mavenPublishing')]
-    }
-
     def "can publish with vanniktech maven publish plugin"() {
         given:
         settingsFile << """
@@ -60,7 +50,7 @@ class PublishingSmokeTest extends AbstractPluginValidatingSmokeTest {
             }
 
             dependencies {
-                api 'com.google.guava:guava:31.1-jre'
+                api 'com.google.guava:guava:33.8.0-jre'
             }
         """
         file("src/main/java/org/example/Library.java") << """

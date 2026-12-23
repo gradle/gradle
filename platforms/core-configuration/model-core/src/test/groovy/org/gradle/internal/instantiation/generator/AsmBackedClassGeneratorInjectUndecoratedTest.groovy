@@ -16,11 +16,23 @@
 
 package org.gradle.internal.instantiation.generator
 
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.internal.DynamicObjectAware
 import org.gradle.api.internal.GeneratedSubclass
 import org.gradle.api.internal.IConventionAware
+import org.gradle.api.internal.provider.Providers
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.services.BuildServiceRegistry
+import org.gradle.api.services.ServiceReference
+import org.gradle.api.services.internal.BuildServiceProvider
+import org.gradle.api.services.internal.BuildServiceRegistryInternal
+import org.gradle.api.tasks.Nested
 import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
+import org.gradle.internal.instantiation.ClassGenerationException
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
 import org.gradle.internal.service.ServiceLookup
 import org.gradle.internal.state.ModelObject
@@ -107,10 +119,122 @@ class AsmBackedClassGeneratorInjectUndecoratedTest extends AbstractClassGenerato
         !(undecorated instanceof ExtensionAware)
     }
 
+    def "reports the services injected into #type.simpleName"() {
+        expect:
+        injectedServicesByDeclaringType(type) == services
+
+        where:
+        type                            | services
+        WithInjectedGetter              | [(WithInjectedGetter): [Number] as Set]
+        InheritingInjectedGetter        | [(InheritingInjectedGetter): [Number] as Set]
+        ExtendingAbstractInjectedGetter | [(ExtendingAbstractInjectedGetter): [Number] as Set]
+        RedeclaringInjectedGetter       | [(RedeclaringInjectedGetter): [Number] as Set]
+        WithInjectedProvider            | [(WithInjectedProvider): [Provider] as Set]
+        WithManagedProperties           | [:]
+        Bean                            | [(Bean): [String] as Set]
+    }
+
+    def "rejects an injected getter of a managed property type"() {
+        when:
+        generator.generate(WithInjectedProperty)
+
+        then:
+        def e = thrown(ClassGenerationException)
+        e.cause.message == "Cannot use @Inject annotation on method WithInjectedProperty.getProp(): Property<String>."
+    }
+
+    def "rejects an abstract getter that is neither injected nor managed"() {
+        when:
+        generator.generate(WithAbstractGetter)
+
+        then:
+        def e = thrown(ClassGenerationException)
+        e.cause.message == "Cannot have abstract method WithAbstractGetter.getNumber(): Number."
+    }
+
+    private Map<Class<?>, Set<Class<?>>> injectedServicesByDeclaringType(Class<?> type) {
+        def constructorSelector = new Jsr330ConstructorSelector(generator, new TestCrossBuildInMemoryCacheFactory().newClassCache())
+        return constructorSelector.forType(type).injectedServicesByDeclaringType(constructorSelector)
+    }
+
+    def "can use service reference in class without injected services"() {
+        def service = Stub(TestService)
+        def provider = Stub(BuildServiceProvider) {
+            asSupplier(_, _, _) >> { args -> Providers.of(service).asSupplier(*args) }
+        }
+        def registry = Stub(BuildServiceRegistryInternal) {
+            consume("test", TestService) >> provider
+        }
+        def services = defaultServices()
+        _ * services.get(BuildServiceRegistry) >> registry
+
+        expect:
+        def bean = create(BeanWithServiceReference, services)
+        bean.service.get() == service
+    }
+
+    static abstract class TestService implements BuildService<BuildServiceParameters.None> {
+    }
+
+    static abstract class BeanWithServiceReference {
+        @ServiceReference("test")
+        abstract Property<TestService> getService()
+    }
+
     static class Bean {
         @Inject
         Bean(String a, String b) {
         }
+    }
+
+    interface Innermost {
+    }
+
+    interface WithInjectedGetter {
+        @Inject
+        Number getNumber()
+    }
+
+    interface InheritingInjectedGetter extends WithInjectedGetter {
+    }
+
+    static abstract class AbstractInjectedGetter {
+        @Inject
+        abstract Number getNumber()
+    }
+
+    static abstract class ExtendingAbstractInjectedGetter extends AbstractInjectedGetter {
+    }
+
+    interface OtherInjectedGetter {
+        @Inject
+        Number getNumber()
+    }
+
+    interface RedeclaringInjectedGetter extends WithInjectedGetter, OtherInjectedGetter {
+    }
+
+    interface WithInjectedProvider {
+        @Inject
+        Provider<String> getProvider()
+    }
+
+    interface WithInjectedProperty {
+        @Inject
+        Property<String> getProp()
+    }
+
+    interface WithManagedProperties {
+        Property<String> getProp()
+
+        ConfigurableFileCollection getFiles()
+
+        @Nested
+        Innermost getInnermost()
+    }
+
+    interface WithAbstractGetter {
+        Number getNumber()
     }
 
     static final class FinalBean {

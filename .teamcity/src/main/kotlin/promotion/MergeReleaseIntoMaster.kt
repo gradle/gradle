@@ -18,26 +18,29 @@ package promotion
 
 import common.VersionedSettingsBranch
 import common.gradleWrapper
+import common.toCapitalized
 import jetbrains.buildServer.configs.kotlin.AbsoluteId
 import jetbrains.buildServer.configs.kotlin.triggers.finishBuildTrigger
 
-object MergeReleaseIntoMaster : BasePromotionBuildType() {
+class MergeReleaseIntoMaster(
+    vcsBranch: VersionedSettingsBranch,
+    target: String,
+) : BasePromotionBuildType() {
     init {
-        id("Promotion_MergeReleaseIntoMaster")
-        name = "Merge Release into Master"
-        description = "Merge Release into Master"
-
-        val vcsBranch = VersionedSettingsBranch.fromDslContext()
+        val source = vcsBranch.branchName
+        id("Promotion_Merge${source.toCapitalized()}Into${target.toCapitalized()}")
+        name = "Merge ${source.toCapitalized()} into ${target.toCapitalized()}"
 
         steps {
             gradleWrapper {
-                name = "Merge Release into Master"
                 tasks =
                     listOf(
                         "updateReleaseVersionsOnMaster",
                         "gitMergeReleaseToMaster",
                         "createPreTestCommitPullRequestMergeReleaseIntoMaster",
                         "-PtriggeredBy=\"%teamcity.build.triggeredBy%\"",
+                        "-PmergeSourceBranch=$source",
+                        "-PmergeTargetBranch=$target",
                     ).joinToString(" ")
                 useGradleWrapper = true
             }

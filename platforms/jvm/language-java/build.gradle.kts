@@ -1,6 +1,7 @@
 plugins {
     id("gradlebuild.distribution.api-java")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Source for JavaCompile and JavaExec tasks, it also contains logic for incremental Java compilation"
@@ -14,7 +15,6 @@ dependencies {
     api(projects.coreApi)
     api(projects.daemonMessaging)
     api(projects.daemonServerWorker)
-    api(projects.dependencyManagement)
     api(projects.fileOperations)
     api(projects.files)
     api(projects.hashing)

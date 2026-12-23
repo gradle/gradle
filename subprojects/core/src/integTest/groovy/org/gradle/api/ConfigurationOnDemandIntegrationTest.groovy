@@ -331,6 +331,26 @@ project(':api') {
         result.assertTasksScheduledInOrder(":api:foo", ":impl:bar")
     }
 
+    @ToBeFixedForIsolatedProjects(because = "looks up a task of another project")
+    def "configures parent projects when looking up a task by path in a nested project"() {
+        createDirs("a", "a/b", "c")
+        settingsFile << "include 'a', 'a:b', 'c'"
+        file("a/b/build.gradle") << "task foo"
+        file("c/build.gradle") << """
+            task bar {
+                dependsOn(tasks.findByPath(":a:b:foo"))
+            }
+        """
+
+        when:
+        run("c:bar")
+
+        then:
+        // :a and :a:b finish configuring while :c is being configured
+        fixture.assertProjectsConfigured(":", ":a", ":a:b", ":c")
+        result.assertTasksScheduledInOrder(":a:b:foo", ":c:bar")
+    }
+
     def "supports buildSrc"() {
         file("buildSrc/src/main/java/FooTask.java") << """
             import org.gradle.api.DefaultTask;
@@ -400,8 +420,8 @@ project(':api') {
         receivedProblems.size().times { i ->
             verifyAll(receivedProblem(i)) {
                 severity == Severity.WARNING
-                fqid == 'deprecation:the-buildneeded-task-has-been-deprecated'
-                definition.id.displayName == 'The buildNeeded task has been deprecated.'
+                fqid == 'Gradle:Deprecation:Task usage'
+                definition.id.displayName == 'Task usage'
                 contextualLabel == 'The buildNeeded task has been deprecated.'
                 details == 'This is scheduled to be removed in Gradle 10.'
                 solutions == []
@@ -435,8 +455,8 @@ project(':api') {
         receivedProblems.size().times { i ->
             verifyAll(receivedProblem(i)) {
                 severity == Severity.WARNING
-                fqid == 'deprecation:the-builddependents-task-has-been-deprecated'
-                definition.id.displayName == 'The buildDependents task has been deprecated.'
+                fqid == 'Gradle:Deprecation:Task usage'
+                definition.id.displayName == 'Task usage'
                 contextualLabel == 'The buildDependents task has been deprecated.'
                 details == 'This is scheduled to be removed in Gradle 10.'
                 solutions == []
@@ -537,8 +557,8 @@ project(':b') {
         fixture.assertProjectsConfigured(":", ":a", ":c", ':c:child')
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:selection-failed'
-            definition.id.displayName == 'Selection failed'
+            fqid == 'Gradle:Invocation:Task not found'
+            definition.id.displayName == 'Task not found'
             contextualLabel == "Task 'two' not found in project ':c' and its subprojects."
             details == null
             solutions == []
@@ -575,8 +595,8 @@ allprojects {
         fixture.assertProjectsConfigured(":", ":a", ":c", ':c:child')
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:selection-failed'
-            definition.id.displayName == 'Selection failed'
+            fqid == 'Gradle:Invocation:Task not found'
+            definition.id.displayName == 'Task not found'
             contextualLabel == "Task 'two' not found in project ':c' and its subprojects."
             details == null
             solutions == []
@@ -611,40 +631,6 @@ allprojects {
         then:
         result.assertTasksScheduled(":a:one")
         fixture.assertProjectsConfigured(":", ":a", ":b", ":b:child")
-    }
-
-    @ToBeFixedForIsolatedProjects(because = "reaches out to a property of the parent project")
-    def "extra properties defined in parent project are accessible to child"() {
-        createDirs("a", "a/child")
-        settingsFile << "include 'a', 'a:child'"
-        buildFile('a/build.gradle', """
-            ext.foo = "Moo!!!"
-        """)
-        buildFile('a/child/build.gradle', """
-            task printExt {
-                def foo = foo
-                doLast {
-                    println "The Foo says " + foo
-                }
-            }
-        """)
-        executer.expectDocumentedDeprecationWarning("Implicit lookup of properties in parent projects has been deprecated. " +
-            "This will fail with an error in Gradle 10. " +
-            "Property 'foo' was not declared in project ':a:child' and was resolved from project ':a'. " +
-            "This lookup was initiated by a dynamic invocation in the build script. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_implicit_lookup_in_parent_projects")
-
-        when:
-        run(":a:child:printExt")
-
-        then:
-        outputContains("The Foo says Moo!!!")
-        receivedProblems.size().times { i ->
-            verifyAll(receivedProblem(i)) {
-                fqid == 'deprecation:implicit-lookup-of-properties-in-parent-projects'
-            }
-        }
     }
 
     @ToBeFixedForConfigurationCache(because = "test expects configuration phase on second run")

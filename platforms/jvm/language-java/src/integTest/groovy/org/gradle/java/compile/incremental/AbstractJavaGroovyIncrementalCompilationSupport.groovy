@@ -73,20 +73,38 @@ abstract class AbstractJavaGroovyIncrementalCompilationSupport extends AbstractI
     }
 
     def setup() {
-        outputs = new CompilationOutputsFixture(file("build/classes"))
+        outputs = new CompilationOutputsFixture(file("build/classes"), [], "main", language.name)
 
         buildFile << """
             apply plugin: '${language.name}'
         """
     }
 
-    def configureGroovyIncrementalCompilation(String allprojectsOrSubprojects = 'allprojects') {
+    def configureGroovyIncrementalCompilation() {
         if (language == CompiledLanguage.GROOVY) {
-            buildFile << language.projectGroovyDependencies(allprojectsOrSubprojects)
-            buildFile << """
-                ${allprojectsOrSubprojects} {
-                    tasks.withType(GroovyCompile) {
-                        options.incremental = true
+            buildFile(language.projectGroovyDependencies())
+            buildFile """
+                tasks.withType(GroovyCompile) {
+                    options.incremental = true
+                }
+            """
+            FeaturePreviewsFixture.enableGroovyCompilationAvoidance(settingsFile)
+        }
+    }
+
+    def configureGroovyIncrementalCompilationForSubprojects() {
+        if (language == CompiledLanguage.GROOVY) {
+            settingsFile """
+                gradle.lifecycle.beforeProject {
+                    if (path != ':') {
+                        plugins.withId('java') {
+                            dependencies {
+                                implementation localGroovy()
+                            }
+                        }
+                        tasks.withType(GroovyCompile) {
+                            options.incremental = true
+                        }
                     }
                 }
             """

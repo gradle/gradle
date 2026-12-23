@@ -18,17 +18,14 @@ package org.gradle.api.internal.project.ant;
 import org.apache.tools.ant.ComponentHelper;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.Target;
-import org.gradle.api.Transformer;
 import org.gradle.api.internal.file.ant.AntFileResource;
 import org.gradle.api.internal.file.ant.BaseDirSelector;
 
 import java.io.Closeable;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Map;
 
-@SuppressWarnings("deprecation")
-public class BasicAntBuilder extends org.gradle.api.AntBuilder implements Closeable {
+public class BasicAntBuilder extends groovy.ant.AntBuilder implements Closeable {
     private final Field nodeField;
     private final List children;
 
@@ -54,36 +51,6 @@ public class BasicAntBuilder extends org.gradle.api.AntBuilder implements Closea
     }
 
     @Override
-    public Map<String, Object> getProperties() {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public Map<String, Object> getReferences() {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void importBuild(Object antBuildFile) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void importBuild(Object antBuildFile, String baseDirectory) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void importBuild(Object antBuildFile, Transformer<? extends String, ? super String> taskNamer) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void importBuild(Object antBuildFile, String baseDirectory, Transformer<? extends String, ? super String> taskNamer) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
     protected void nodeCompleted(Object parent, Object node) {
         ClassLoader original = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(Project.class.getClassLoader());
@@ -92,16 +59,6 @@ public class BasicAntBuilder extends org.gradle.api.AntBuilder implements Closea
         } finally {
             Thread.currentThread().setContextClassLoader(original);
         }
-    }
-
-    @Override
-    public void setLifecycleLogLevel(AntMessagePriority logLevel) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public AntMessagePriority getLifecycleLogLevel() {
-        throw new UnsupportedOperationException();
     }
 
     @Override

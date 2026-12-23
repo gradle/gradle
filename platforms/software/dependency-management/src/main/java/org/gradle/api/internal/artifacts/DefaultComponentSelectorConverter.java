@@ -17,7 +17,6 @@ package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
-import org.gradle.api.artifacts.component.LibraryComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentRegistry;
@@ -34,6 +33,7 @@ public class DefaultComponentSelectorConverter implements ComponentSelectorConve
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public ModuleVersionIdentifier getModuleVersionId(ComponentSelector selector) {
         if (selector instanceof ModuleComponentSelector) {
             ModuleComponentSelector moduleSelector = (ModuleComponentSelector) selector;
@@ -43,11 +43,10 @@ public class DefaultComponentSelectorConverter implements ComponentSelectorConve
             DefaultProjectComponentSelector projectSelector = (DefaultProjectComponentSelector) selector;
             ProjectComponentIdentifier projectId = projectSelector.toIdentifier();
             LocalComponentGraphResolveState projectComponent = localComponentRegistry.getComponent(projectId);
-            ModuleVersionIdentifier moduleVersionId = projectComponent.getModuleVersionId();
-            return DefaultModuleVersionIdentifier.newId(moduleVersionId.getModule(), moduleVersionId.getVersion());
+            return projectComponent.getMetadata().getModuleVersionId();
         }
-        if (selector instanceof LibraryComponentSelector) {
-            LibraryComponentSelector libraryComponentSelector = (LibraryComponentSelector) selector;
+        if (selector instanceof org.gradle.api.artifacts.component.LibraryComponentSelector) {
+            org.gradle.api.artifacts.component.LibraryComponentSelector libraryComponentSelector = (org.gradle.api.artifacts.component.LibraryComponentSelector) selector;
             String libraryName = GUtil.elvis(libraryComponentSelector.getLibraryName(), "");
             return DefaultModuleVersionIdentifier.newId(DefaultModuleIdentifier.newId(libraryComponentSelector.getProjectPath(), libraryName), "undefined");
         }

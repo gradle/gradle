@@ -16,7 +16,6 @@
 
 package org.gradle.integtests.internal.component.resolution.failure
 
-import org.gradle.api.internal.catalog.problems.ResolutionFailureProblemId
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.component.resolution.failure.exception.AbstractResolutionFailureException
@@ -29,9 +28,10 @@ import org.gradle.internal.component.resolution.failure.interfaces.ResolutionFai
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactTransformsFailure
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure
 import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFailure
+import org.gradle.internal.component.resolution.failure.type.ChangingVersionsDisallowedFailure
 import org.gradle.internal.component.resolution.failure.type.ConfigurationDoesNotExistFailure
 import org.gradle.internal.component.resolution.failure.type.ConfigurationNotCompatibleFailure
-import org.gradle.internal.component.resolution.failure.type.IncompatibleMultipleNodesValidationFailure
+import org.gradle.internal.component.resolution.failure.type.DynamicVersionsDisallowedFailure
 import org.gradle.internal.component.resolution.failure.type.ModuleRejectedFailure
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleArtifactFailure
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure
@@ -71,15 +71,13 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:no-version-satisfies'
-            additionalData.asMap['requestTarget'] == "org.apache.httpcomponents:httpclient"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.NO_VERSION_SATISFIES.name()
-            additionalData.asMap['problemDisplayName'] == "No version satisfies the constraints"
+            fqid == 'Dependencies:Graph Resolution:No version satisfies the constraints'
+            additionalData.asMap == [requestTarget: "org.apache.httpcomponents:httpclient"]
         }
         if (GradleContextualExecuter.configCache) {
             verifyAll(receivedProblem(1)) {
-                fqid == 'validation:configuration-cache:error-writing-value-of-type-org-gradle-api-internal-file-collections-defaultconfigurablefilecollection'
-                contextualLabel == 'error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
                 additionalData.asMap == [ 'trace' : 'task `:forceResolution` of type `Build_gradle$ForceResolution`' ]
             }
         }
@@ -101,15 +99,13 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
            Cannot select module because of conflict with root project 'test' (c2). Both provide capability 'org:example:test-nonconflicting'.""")
 
         and: "Helpful resolutions are provided"
-        assertSuggestsViewingDocs("Capability conflicts are explained in more detail at https://docs.gradle.org/current/userguide/component_capabilities.html#sub:capabilities.")
+        assertSuggestsViewingDocs("Capability conflicts are explained in more detail at https://docs.gradle.org/current/userguide/component_capabilities.html#sec:capabilities.")
         assertSuggestsViewingDocs("Use 'resolutionStrategy.capabilitiesResolution' to choose between conflicting capability providers, as described at https://docs.gradle.org/current/userguide/component_capabilities.html#sec:selecting-between-candidates.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:capability-conflict'
-            additionalData.asMap['requestTarget'] == "org.example:test"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.CAPABILITY_CONFLICT.name()
-            additionalData.asMap['problemDisplayName'] == "Module rejected due to a capability conflict"
+            fqid == 'Dependencies:Graph Resolution:Module rejected due to a capability conflict'
+            additionalData.asMap == [requestTarget: "org.example:test"]
         }
     }
     // endregion Component Selection failures
@@ -133,15 +129,13 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-ambiguity.")
-        assertSuggestsViewingDocs("Use the dependencyInsight report with the --all-variants option to view all variants of the ambiguous dependency.  This report is described at https://docs.gradle.org/${GradleVersion.current().version}/userguide/viewing_debugging_dependencies.html#sec:identifying_reason_dependency_selection.")
+        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_3_disambiguation_using_requested_attributes.")
+        assertSuggestsViewingDocs("Use the dependencyInsight report with the --all-variants option to view all variants of the ambiguous dependency.  This report is described at https://docs.gradle.org/${GradleVersion.current().version}/userguide/viewing_debugging_dependencies.html#sec:identifying-reason-dependency-selection.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:ambiguous-variants'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.AMBIGUOUS_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "Multiple variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:Multiple variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
 
@@ -175,14 +169,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-ambiguity.")
+        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_3_disambiguation_using_requested_attributes.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:ambiguous-variants'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.AMBIGUOUS_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "Multiple variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:Multiple variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
 
@@ -205,19 +197,17 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-ambiguity.")
+        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_3_disambiguation_using_requested_attributes.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:ambiguous-variants'
-            additionalData.asMap['requestTarget'] == "com.squareup.okhttp3:okhttp:4.4.0"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.AMBIGUOUS_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "Multiple variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:Multiple variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "com.squareup.okhttp3:okhttp:4.4.0"]
         }
         if (GradleContextualExecuter.configCache) {
             verifyAll(receivedProblem(1)) {
-                fqid == 'validation:configuration-cache:error-writing-value-of-type-org-gradle-api-internal-file-collections-defaultconfigurablefilecollection'
-                contextualLabel == 'error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
                 additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
             }
         }
@@ -242,14 +232,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-no-match.")
+        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_6_failure_condition.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:no-compatible-variants'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.NO_COMPATIBLE_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "No variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:No variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
 
@@ -274,19 +262,17 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-no-match.")
+        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_6_failure_condition.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:no-compatible-variants'
-            additionalData.asMap['requestTarget'] == "com.squareup.okhttp3:okhttp:4.4.0"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.NO_COMPATIBLE_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "No variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:No variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "com.squareup.okhttp3:okhttp:4.4.0"]
         }
         if (GradleContextualExecuter.configCache) {
             verifyAll(receivedProblem(1)) {
-                fqid == 'validation:configuration-cache:error-writing-value-of-type-org-gradle-api-internal-file-collections-defaultconfigurablefilecollection'
-                contextualLabel == 'error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
                 additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
             }
         }
@@ -311,14 +297,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Incompatible variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-incompatible.")
+        assertSuggestsViewingDocs("Incompatible variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_6_failure_condition.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:configuration-not-compatible'
-            additionalData.asMap['requestTarget'] == "mismatch"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.CONFIGURATION_NOT_COMPATIBLE.name()
-            additionalData.asMap['problemDisplayName'] == "Configuration selected by name is not compatible"
+            fqid == 'Dependencies:Graph Resolution:Configuration selected by name is not compatible'
+            additionalData.asMap == [requestTarget: "mismatch"]
         }
     }
 
@@ -339,14 +323,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Creating consumable variants is explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/declaring_dependencies.html#sec:resolvable-consumable-configs.")
+        assertSuggestsViewingDocs("Creating consumable variants is explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/declaring_configurations.html#sec:resolvable-consumable-configs.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:no-compatible-variants'
-            additionalData.asMap['requestTarget'] == "project ':producer'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.NO_COMPATIBLE_VARIANTS.name()
-            additionalData.asMap['problemDisplayName'] == "No variants exist that would match the request"
+            fqid == 'Dependencies:Graph Resolution:No variants exist that would match the request'
+            additionalData.asMap == [requestTarget: "project ':producer'"]
         }
     }
 
@@ -370,47 +352,81 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:configuration-does-not-exist'
-            additionalData.asMap['requestTarget'] == "absent"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.CONFIGURATION_DOES_NOT_EXIST.name()
-            additionalData.asMap['problemDisplayName'] == "Configuration selected by name does not exist"
+            fqid == 'Dependencies:Graph Resolution:Configuration selected by name does not exist'
+            additionalData.asMap == [requestTarget: "absent"]
         }
     }
     // endregion Variant Selection failure
 
     // region Graph Validation failures
-    // endregion Graph Validation failures
-
-    // region Artifact Selection failures
-    def "demonstrate incompatible artifact variants exception"() {
-        incompatibleArtifactVariants.prepare()
+    def "demonstrate dynamic versions disallowed failure"() {
+        dynamicVersionsDisallowed.prepare()
 
         expect:
-        assertResolutionFailsAsExpected(incompatibleArtifactVariants)
+        assertResolutionFailsAsExpected(dynamicVersionsDisallowed)
 
         and: "Has error output"
-        assertFailureDescriptionCorrect()
-        failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
-        failure.assertHasCause("Could not resolve root project 'example'.")
-        assertFullMessageCorrect("""     Required by:
+        failure.assertHasCause("Could not resolve all files for configuration ':resolveMe'.")
+        failure.assertHasCause("Could not resolve org:test:1.+.")
+        assertFullMessageCorrect("""   > Could not resolve org:test:1.+.
+     Required by:
          root project 'example'
-      > Multiple incompatible variants of org.example:example:1.0 were selected:
-           - Variant blueElementsCapability1 has attributes {color=blue}
-           - Variant greenElementsCapability2 has attributes {color=green}""")
+      > The resolution strategy disallows dynamic versions, but org:test:1.1 was selected using dynamic versions:
+           - org:test:1.+""")
 
         and: "Helpful resolutions are provided"
-        assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Incompatible variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-incompatible.")
+        failure.assertHasResolution("Replace the dynamic versions with a static version, such as the currently selected version: 'org:test:1.1'.")
+        assertSuggestsViewingDocs("Dynamic versions are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_versions.html#sec:declaring-dependency-with-dynamic-version.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:incompatible-multiple-nodes'
-            additionalData.asMap['requestTarget'] == "org.example:example:1.0"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.INCOMPATIBLE_MULTIPLE_NODES.name()
-            additionalData.asMap['problemDisplayName'] == "Incompatible nodes of a single component were selected"
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows dynamic versions'
+            additionalData.asMap == [requestTarget: "org:test:1.1"]
+        }
+        if (GradleContextualExecuter.configCache) {
+            verifyAll(receivedProblem(1)) {
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
+            }
         }
     }
 
+    def "demonstrate changing versions disallowed failure"() {
+        changingVersionsDisallowed.prepare()
+
+        expect:
+        assertResolutionFailsAsExpected(changingVersionsDisallowed)
+
+        and: "Has error output"
+        failure.assertHasCause("Could not resolve all files for configuration ':resolveMe'.")
+        failure.assertHasCause("Could not resolve org:test:1.0.")
+        assertFullMessageCorrect("""   > Could not resolve org:test:1.0.
+     Required by:
+         root project 'example'
+      > The resolution strategy disallows changing versions, but org:test:1.0 was requested as changing.""")
+
+        and: "Helpful resolutions are provided"
+        failure.assertHasResolution("If org:test:1.0 does not change, remove 'changing = true' from the dependency declaration.")
+        failure.assertHasResolution("If changing versions are expected, remove failOnChangingVersions() or failOnNonReproducibleResolution() from the resolution strategy.")
+        assertSuggestsViewingDocs("Changing versions are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_versions.html#sec:declaring-dependency-with-changing-version.")
+
+        and: "Problems are reported"
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows changing versions'
+            additionalData.asMap == [requestTarget: "org:test:1.0"]
+        }
+        if (GradleContextualExecuter.configCache) {
+            verifyAll(receivedProblem(1)) {
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
+            }
+        }
+    }
+    // endregion Graph Validation failures
+
+    // region Artifact Selection failures
     def "demonstrate no matching artifact variants exception"() {
         noMatchingArtifactVariants.prepare()
 
@@ -428,14 +444,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-no-match.")
+        assertSuggestsViewingDocs("No matching variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/artifact_resolution.html#sec:artifact-selection.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:no-compatible-artifact'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.NO_COMPATIBLE_ARTIFACT.name()
-            additionalData.asMap['problemDisplayName'] == "No artifacts exist that would match the request"
+            fqid == 'Dependencies:Artifact Resolution:No artifacts exist that would match the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
 
@@ -477,14 +491,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         and: "Helpful resolutions are provided"
         assertSuggestRunningArtifactTransformsReport()
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Transformation failures are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:transform-ambiguity.")
+        assertSuggestsViewingDocs("Transformation failures are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/artifact_transforms.html#sec:the_artifact_transform_selection_process.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:ambiguous-artifact-transform'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.AMBIGUOUS_ARTIFACT_TRANSFORM.name()
-            additionalData.asMap['problemDisplayName'] == "Multiple artifacts transforms exist that would satisfy the request"
+            fqid == 'Dependencies:Artifact Resolution:Multiple artifact transforms exist that would satisfy the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
 
@@ -503,14 +515,12 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
-        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_model.html#sub:variant-ambiguity.")
+        assertSuggestsViewingDocs("Ambiguity errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/artifact_resolution.html#sec:artifact-selection.")
 
         and: "Problems are reported"
         verifyAll(receivedProblem(0)) {
-            fqid == 'dependency-variant-resolution:ambiguous-artifacts'
-            additionalData.asMap['requestTarget'] == "root project 'example'"
-            additionalData.asMap['problemId'] == ResolutionFailureProblemId.AMBIGUOUS_ARTIFACTS.name()
-            additionalData.asMap['problemDisplayName'] == "Multiple artifacts exist that would match the request"
+            fqid == 'Dependencies:Artifact Resolution:Multiple artifacts exist that would match the request'
+            additionalData.asMap == [requestTarget: "root project 'example'"]
         }
     }
     // endregion Artifact Selection failures
@@ -708,7 +718,8 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
     private final Demonstration multipleSelectedVariantsWithSameCapabilities = new Demonstration("Multiple selected variants with the same capabilities", VariantSelectionByAttributesException.class, ConfigurationNotCompatibleFailure.class, this.&setupMultipleConfigurationsWithSameCapabilities)
 
-    private final Demonstration incompatibleArtifactVariants = new Demonstration("Incompatible graph variants", GraphValidationException.class, IncompatibleMultipleNodesValidationFailure.class, this.&setupIncompatibleMultipleNodesValidationFailureForProject)
+    private final Demonstration dynamicVersionsDisallowed = new Demonstration("Dynamic versions disallowed", GraphValidationException.class, DynamicVersionsDisallowedFailure.class, this.&setupDynamicVersionsDisallowed)
+    private final Demonstration changingVersionsDisallowed = new Demonstration("Changing versions disallowed", GraphValidationException.class, ChangingVersionsDisallowedFailure.class, this.&setupChangingVersionsDisallowed)
 
     private final List<Demonstration> demonstrations = [
         ambiguousGraphVariantForProjectWithSingleDisambiguatingAttribute,
@@ -725,7 +736,8 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         ambiguousArtifactTransforms,
         ambiguousArtifactVariants,
 
-        incompatibleArtifactVariants,
+        dynamicVersionsDisallowed,
+        changingVersionsDisallowed,
         multipleSelectedVariantsWithSameCapabilities
     ]
     // endregion error showcase
@@ -932,9 +944,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
     private void setupConflictingVersionConstraints() {
         buildKotlinFile << """
-            repositories {
-                mavenCentral()
-            }
+            ${mavenCentralRepository(GradleDsl.KOTLIN)}
 
             configurations {
                 dependencyScope("deps")
@@ -957,6 +967,59 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
                             strictly("4.1.0")
                         }
                     }
+                }
+            }
+
+            ${forceConsumerResolution()}
+        """
+    }
+
+    private void setupDynamicVersionsDisallowed() {
+        mavenRepo.module("org", "test", "1.0").publish()
+        mavenRepo.module("org", "test", "1.1").publish()
+
+        buildKotlinFile << """
+            repositories {
+                maven { url = uri("${mavenRepo.uri}") }
+            }
+
+            configurations {
+                dependencyScope("deps")
+
+                resolvable("resolveMe") {
+                    extendsFrom(configurations.getByName("deps"))
+                    resolutionStrategy.failOnDynamicVersions()
+                }
+            }
+
+            dependencies {
+                add("deps", "org:test:1.+")
+            }
+
+            ${forceConsumerResolution()}
+        """
+    }
+
+    private void setupChangingVersionsDisallowed() {
+        mavenRepo.module("org", "test", "1.0").publish()
+
+        buildKotlinFile << """
+            repositories {
+                maven { url = uri("${mavenRepo.uri}") }
+            }
+
+            configurations {
+                dependencyScope("deps")
+
+                resolvable("resolveMe") {
+                    extendsFrom(configurations.getByName("deps"))
+                    resolutionStrategy.failOnChangingVersions()
+                }
+            }
+
+            dependencies {
+                add("deps", "org:test:1.0") {
+                    isChanging = true
                 }
             }
 
@@ -1173,75 +1236,6 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
-    private void setupIncompatibleMultipleNodesValidationFailureForProject() {
-        buildKotlinFile << """
-            group = "org.example"
-            version = "1.0"
-
-            val color = Attribute.of("color", String::class.java)
-
-            // TODO: Can't use dependencyScope here yet, as it doesn't support capabilities
-            val incompatible = configurations.create("incompatible") {
-                isCanBeDeclared = true
-                isCanBeConsumed = false
-                isCanBeResolved = false
-            }
-
-            configurations {
-                consumable("blueElementsCapability1") {
-                    attributes.attribute(color, "blue")
-                    outgoing {
-                        capability("org.example:cap1:1.0")
-                    }
-                }
-                consumable("blueElementsCapability2") {
-                    attributes.attribute(color, "blue")
-                    outgoing {
-                        capability("org.example:cap2:1.0")
-                    }
-                }
-
-                consumable("greenElementsCapability1") {
-                    attributes.attribute(color, "green")
-                    outgoing {
-                        capability("org.example:cap1:1.0")
-                    }
-                }
-                consumable("greenElementsCapability2") {
-                    attributes.attribute(color, "green")
-                    outgoing {
-                        capability("org.example:cap2:1.0")
-                    }
-                }
-
-                resolvable("resolveMe") {
-                    extendsFrom(incompatible)
-                }
-            }
-
-            dependencies {
-                add("incompatible", project(":")) {
-                    attributes {
-                        attribute(color, "blue")
-                    }
-                    capabilities {
-                        requireCapability("org.example:cap1:1.0")
-                    }
-                }
-                add("incompatible", project(":")) {
-                    attributes {
-                        attribute(color, "green")
-                    }
-                    capabilities {
-                        requireCapability("org.example:cap2:1.0")
-                    }
-                }
-            }
-
-            ${forceConsumerResolution()}
-        """
-    }
-
     private void setupDependencyInsightFailure() {
         buildKotlinFile << """
             plugins {
@@ -1289,7 +1283,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
     }
 
     private void assertSuggestsReviewingAlgorithm() {
-        assertSuggestsViewingDocs("Review the variant matching algorithm at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_attributes.html#sec:abm_algorithm.")
+        assertSuggestsViewingDocs("Review the variant matching algorithm at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:abm-algorithm.")
     }
 
     private void assertSuggestsViewingDocs(String resolution) {

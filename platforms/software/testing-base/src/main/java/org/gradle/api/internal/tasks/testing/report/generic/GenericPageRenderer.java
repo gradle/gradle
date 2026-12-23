@@ -15,7 +15,9 @@
  */
 package org.gradle.api.internal.tasks.testing.report.generic;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
+import com.google.common.collect.ListMultimap;
 import com.google.common.io.Resources;
 import com.google.common.net.UrlEscapers;
 import org.gradle.api.internal.tasks.testing.results.serializable.OutputEntry;
@@ -29,16 +31,46 @@ import org.gradle.reporting.ReportRenderer;
 import org.gradle.reporting.TabbedPageRenderer;
 import org.gradle.reporting.TabsRenderer;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
-final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
+public final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
     private static final URL STYLE_URL = Resources.getResource(GenericPageRenderer.class, "style.css");
+
+    private enum BuiltInTab {
+        CHILDREN("children"),
+        FAILURE("failure"),
+        SKIP_REASON("skip reason"),
+        STANDARD_OUTPUT("standard output"),
+        ERROR_OUTPUT("error output"),
+        DATA("data"),
+        ATTACHMENTS("attachments");
+
+        private final String tabName;
+
+        BuiltInTab(String tabName) {
+            this.tabName = tabName;
+        }
+
+        String getTabName() {
+            return tabName;
+        }
+    }
+
+    /**
+     * Names of the tabs rendered by Gradle.
+     */
+    public static final ImmutableSet<String> BUILT_IN_TAB_NAMES = Arrays.stream(BuiltInTab.values())
+        .map(BuiltInTab::getTabName)
+        .collect(ImmutableSet.toImmutableSet());
 
     public static String getUrlTo(
         boolean shrink,
@@ -62,18 +94,44 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
         return url.substring(0, url.length() - 1);
     }
 
+    /**
+     * Returns the tab for the failure details of the given info, or {@code null} if there are no details to show.
+     * Only non-successful leaves with at least one failure or an assumption failure have details.
+     */
+    @Nullable
+    private static BuiltInTab getFailureTab(PerRootInfo info) {
+        if (!info.isLeaf()) {
+            return null;
+        }
+        SerializableTestResult result = info.getResults().get(0);
+        if (result.getFailures().isEmpty() && result.getAssumptionFailure() == null) {
+            return null;
+        }
+        return switch (info.getOverallResultType()) {
+            case FAILURE -> BuiltInTab.FAILURE;
+            case SKIPPED -> BuiltInTab.SKIP_REASON;
+            case SUCCESS -> null;
+        };
+    }
+
     private final boolean shrink;
     private final List<TestOutputReader> outputReaders;
     private final List<String> rootDisplayNames;
+    private final ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> customEntryRenderers;
+    private final Predicate<TestTreeModel> hasPage;
 
     GenericPageRenderer(
         boolean shrink,
         List<TestOutputReader> outputReaders,
-        List<String> rootDisplayNames
+        List<String> rootDisplayNames,
+        ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> customEntryRenderers,
+        Predicate<TestTreeModel> hasPage
     ) {
         this.shrink = shrink;
         this.outputReaders = outputReaders;
         this.rootDisplayNames = rootDisplayNames;
+        this.customEntryRenderers = customEntryRenderers;
+        this.hasPage = hasPage;
     }
 
     private void renderBreadcrumbs(SimpleHtmlWriter htmlWriter) throws IOException {
@@ -145,12 +203,22 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
             if (infos.isEmpty()) {
                 continue;
             }
-            List<TabsRenderer<TestTreeModel>> perRootInfoTabsRenderers = new ArrayList<>(infos.size());
+            List<ReportRenderer<TestTreeModel, SimpleHtmlWriter>> perRootInfoRenderers = new ArrayList<>(infos.size());
             for (int perRootInfoIndex = 0; perRootInfoIndex < infos.size(); perRootInfoIndex++) {
                 PerRootInfo info = infos.get(perRootInfoIndex);
 
-                final TabsRenderer<TestTreeModel> perRootInfoTabsRenderer = new TabsRenderer<>();
-                perRootInfoTabsRenderer.add("summary", new PerRootTabRenderer.ForSummary(shrink, rootIndex, perRootInfoIndex));
+                ReportRenderer<TestTreeModel, SimpleHtmlWriter> summaryRenderer = new PerRootTabRenderer.ForSummary(rootIndex, perRootInfoIndex);
+                TabsRenderer<TestTreeModel> perRootInfoTabsRenderer = new TabsRenderer<>();
+                boolean hasTabs = false;
+                if (!info.isLeaf()) {
+                    perRootInfoTabsRenderer.add(BuiltInTab.CHILDREN.getTabName(), new PerRootTabRenderer.ForChildren(shrink, hasPage, rootIndex, perRootInfoIndex));
+                    hasTabs = true;
+                }
+                BuiltInTab failureTab = getFailureTab(info);
+                if (failureTab != null) {
+                    perRootInfoTabsRenderer.add(failureTab.getTabName(), new PerRootTabRenderer.ForFailure(rootIndex, perRootInfoIndex));
+                    hasTabs = true;
+                }
                 TestOutputReader outputReader = outputReaders.get(rootIndex);
                 boolean hasStdout = false;
                 boolean hasStderr = false;
@@ -168,31 +236,49 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
                     }
                 }
                 if (hasStdout) {
-                    perRootInfoTabsRenderer.add("standard output", new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdOut));
+                    perRootInfoTabsRenderer.add(BuiltInTab.STANDARD_OUTPUT.getTabName(), new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdOut));
+                    hasTabs = true;
                 }
                 if (hasStderr) {
-                    perRootInfoTabsRenderer.add("error output", new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdErr));
+                    perRootInfoTabsRenderer.add(BuiltInTab.ERROR_OUTPUT.getTabName(), new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdErr));
+                    hasTabs = true;
                 }
                 // TODO: This should be handled differently so that the renders know what to expect vs the GenericPageRenderer doing something special
                 if (Iterables.any(info.getMetadatas(), event -> event instanceof TestKeyValueDataEvent)) {
-                    perRootInfoTabsRenderer.add("data", new PerRootTabRenderer.ForKeyValues(rootIndex, perRootInfoIndex));
+                    perRootInfoTabsRenderer.add(BuiltInTab.DATA.getTabName(), new PerRootTabRenderer.ForKeyValues(rootIndex, perRootInfoIndex));
+                    hasTabs = true;
                 }
                 if (Iterables.any(info.getMetadatas(), event -> event instanceof TestFileAttachmentDataEvent)) {
-                    perRootInfoTabsRenderer.add("attachments", new PerRootTabRenderer.ForFileAttachments(rootIndex, perRootInfoIndex));
+                    perRootInfoTabsRenderer.add(BuiltInTab.ATTACHMENTS.getTabName(), new PerRootTabRenderer.ForFileAttachments(rootIndex, perRootInfoIndex));
+                    hasTabs = true;
+                }
+                for (IsolatedCustomEntry.Renderer entryRenderer : customEntryRenderers.get(info)) {
+                    perRootInfoTabsRenderer.add(entryRenderer.getName(), entryRenderer);
+                    hasTabs = true;
                 }
 
-                perRootInfoTabsRenderers.add(perRootInfoTabsRenderer);
+                boolean renderTabs = hasTabs;
+                perRootInfoRenderers.add(new ReportRenderer<>() {
+                    @Override
+                    public void render(TestTreeModel model, SimpleHtmlWriter output) throws IOException {
+                        summaryRenderer.render(model, output);
+                        if (renderTabs) {
+                            perRootInfoTabsRenderer.render(model, output);
+                        }
+                    }
+                });
             }
 
             // If necessary, render each run in its own tab
-            TabsRenderer<TestTreeModel> directlyBelowRootTabsRenderer;
-            if (perRootInfoTabsRenderers.size() == 1) {
-                directlyBelowRootTabsRenderer = perRootInfoTabsRenderers.get(0);
+            ReportRenderer<TestTreeModel, SimpleHtmlWriter> directlyBelowRootRenderer;
+            if (perRootInfoRenderers.size() == 1) {
+                directlyBelowRootRenderer = perRootInfoRenderers.get(0);
             } else {
-                directlyBelowRootTabsRenderer = new TabsRenderer<>();
-                for (int i = 0; i < perRootInfoTabsRenderers.size(); i++) {
-                    directlyBelowRootTabsRenderer.add("run " + (i + 1), perRootInfoTabsRenderers.get(i));
+                TabsRenderer<TestTreeModel> runTabsRenderer = new TabsRenderer<>();
+                for (int i = 0; i < perRootInfoRenderers.size(); i++) {
+                    runTabsRenderer.add("run " + (i + 1), perRootInfoRenderers.get(i));
                 }
+                directlyBelowRootRenderer = runTabsRenderer;
             }
             String rootState = "successGroup";
             for (PerRootInfo info : infos) {
@@ -213,7 +299,7 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
                 public void render(TestTreeModel model, SimpleHtmlWriter output) throws IOException {
                     String displayName = SerializableTestResult.getCombinedDisplayName(infos.get(0).getResults());
                     output.startElement("h1").characters(displayName).endElement();
-                    directlyBelowRootTabsRenderer.render(model, output);
+                    directlyBelowRootRenderer.render(model, output);
                 }
             });
         }

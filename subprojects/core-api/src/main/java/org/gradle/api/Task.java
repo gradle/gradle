@@ -28,16 +28,17 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.services.BuildService;
 import org.gradle.api.services.BuildServiceRegistration;
-import org.gradle.api.services.TaskService;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskDependency;
 import org.gradle.api.tasks.TaskDestroyables;
 import org.gradle.api.tasks.TaskInputs;
+import org.gradle.api.tasks.TaskLifecycleListener;
 import org.gradle.api.tasks.TaskLocalState;
 import org.gradle.api.tasks.TaskOutputs;
 import org.gradle.api.tasks.TaskState;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
+import org.gradle.internal.Cast;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -518,6 +519,46 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
                 Closure action);
 
     /**
+     * Registers a listener to be notified before and after this task is executed.
+     *
+     * <p>Gradle creates a new instance of the listener for each execution of this task.
+     * Registering the same listener type more than once has no effect.</p>
+     *
+     * <p>The listener must accept any task. To register a listener for a specific type of task, use
+     * {@link #addLifecycleListener(Task, Class)}, or {@link org.gradle.api.tasks.TaskCollection#addLifecycleListener(Class)}
+     * on a typed collection, such as {@code tasks.withType(Copy)}.</p>
+     *
+     * @param listenerType The type of the listener.
+     * @throws InvalidUserDataException when the listener does not accept the type of this task.
+     * The compiler does not check this for some callers, such as Groovy build scripts.
+     * @see TaskLifecycleListener
+     * @since 9.10.0
+     */
+    @Incubating
+    // Only Task::addLifecycleListener as a two-argument method reference is ambiguous with the static method, and a lambda works instead
+    @SuppressWarnings("AmbiguousMethodReference")
+    void addLifecycleListener(Class<? extends TaskLifecycleListener<? super Task>> listenerType);
+
+    /**
+     * Registers a listener to be notified before and after the given task is executed.
+     *
+     * <p>Unlike {@link #addLifecycleListener(Class)}, the listener can be declared for the type of the given task.
+     * In Kotlin, use the {@code addLifecycleListener(KClass)} extension of the task instead.</p>
+     *
+     * @param task The task to register the listener with.
+     * @param listenerType The type of the listener.
+     * @param <T> The type of the task.
+     * @see TaskLifecycleListener
+     * @since 9.10.0
+     */
+    @Incubating
+    @SuppressWarnings("AmbiguousMethodReference") // See addLifecycleListener(Class)
+    static <T extends Task> void addLifecycleListener(T task, Class<? extends TaskLifecycleListener<? super T>> listenerType) {
+        // The listener accepts the type of the task, which the signature of the method on the task cannot express
+        task.addLifecycleListener(Cast.uncheckedNonnullCast(listenerType));
+    }
+
+    /**
      * <p>Returns if this task is enabled or not.</p>
      *
      * @see #setEnabled(boolean)
@@ -544,16 +585,6 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
      * @since 0.7
      */
     Task configure(Closure configureClosure);
-
-    /**
-     * <p>Returns the <code>AntBuilder</code> for this task.  You can use this in your build file to execute ant
-     * tasks.</p>
-     *
-     * @return The <code>AntBuilder</code>
-     * @since 0.7
-     */
-    @Internal
-    AntBuilder getAnt();
 
     /**
      * <p>Returns the logger for this task. You can use this in your build file to write log messages.</p>
@@ -892,34 +923,4 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
      * @see org.gradle.api.services.ServiceReference
      */
     void usesService(Provider<? extends BuildService<?>> service);
-
-    /**
-     * Looks up a service provided by Gradle for use in this task.
-     *
-     * <p>The services available for lookup are the Gradle types that implement {@link TaskService}.</p>
-     *
-     * <p>The lookup can be used both at configuration time and from task actions at execution time,
-     * and is safe to use with the configuration cache:</p>
-     *
-     * <pre>
-     * tasks.register("cleanThing") {
-     *     doLast {
-     *         service(FileSystemOperations).delete {
-     *             delete("thing")
-     *         }
-     *     }
-     * }
-     * </pre>
-     *
-     * <p>This method does not provide access to {@link BuildService shared build services};
-     * use {@link org.gradle.api.services.ServiceReference} to access those.</p>
-     *
-     * @param serviceType the type of the service to look up
-     * @param <T> the service type
-     * @return the service instance. Never returns null.
-     * @throws InvalidUserDataException when the given type is not one of the services available in this scope
-     * @since 9.8.0
-     */
-    @Incubating
-    <T extends TaskService> T service(Class<T> serviceType);
 }

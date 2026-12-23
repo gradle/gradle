@@ -74,12 +74,14 @@ trait WithPluginValidation {
         protected void performValidation(List<String> extraParameters = []) {
             owner.file("validate-external-gradle-plugin.gradle.kts") << getClass().getResource("validate-external-gradle-plugin.gradle.kts").text
 
-            def failsValidation = validations.any { !it.messages.isEmpty() }
+            def failsValidation = validations.any { it.failsBuild }
+            def pluginsPassingWithWarnings = validations.findAll { !it.failsBuild && !it.messages.isEmpty() }*.reportId.unique()
             def validation = owner.runner([
                 "--init-script", "validate-external-gradle-plugin.gradle.kts",
                 "--stacktrace",
                 "validateExternalPlugins",
                 "--continue",
+                "-Dorg.gradle.smoketests.plugins-passing-with-warnings=${pluginsPassingWithWarnings.join(',')}",
                 *extraParameters] as String[])
             validation.ignoreStackTraces("We are only checking type validation problems here")
             validation.ignoreDeprecationWarnings("We are only checking type validation problems here")
@@ -109,7 +111,11 @@ trait WithPluginValidation {
                     }
                     [projectPath, pluginId]
                 }
+            def pluginsWithExpectations = validations*.reportId as Set
             pluginsWithProjectPath.each { projectPath, id ->
+                if (id in pluginsWithExpectations) {
+                    return
+                }
                 def dottedId = id.replace('_', '.')
                 boolean pluginValidationIsExpectedToPass = passingPluginsPredicate(dottedId)
                 if (pluginValidationIsExpectedToPass) {
@@ -139,8 +145,9 @@ trait WithPluginValidation {
         private final String pluginId
         private final File reportFile
 
-        private Map<String, String> messages = [:]
+        private List<Tuple2<String, String>> messages = []
 
+        boolean failsBuild
         boolean skipped
         boolean tested
 
@@ -174,11 +181,25 @@ trait WithPluginValidation {
         }
 
         void passes() {
-            messages = [:]
+            messages = []
+            failsBuild = false
+        }
+
+        /**
+         * Expects the validation to report these warnings without failing the build.
+         */
+        void passesWithWarnings(List<String> warnings) {
+            messages = warnings.collect { Tuple2.tuple(it, 'warning') }
+            failsBuild = false
         }
 
         void failsWith(Map<String, String> messages) {
+            failsWith(messages.collect { message, severity -> Tuple2.tuple(message, severity) })
+        }
+
+        void failsWith(List<Tuple2<String, String>> messages) {
             this.messages = messages
+            failsBuild = !messages.isEmpty()
         }
     }
 

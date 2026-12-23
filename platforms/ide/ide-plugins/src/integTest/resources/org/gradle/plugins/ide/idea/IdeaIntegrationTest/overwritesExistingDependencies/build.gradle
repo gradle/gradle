@@ -7,7 +7,7 @@ repositories {
 
 dependencies {
     runtimeOnly 'commons-collections:commons-collections:3.2.2@jar'
-    runtimeOnly 'junit:junit:4.7@jar'
+    runtimeOnly 'junit:junit:4.13.2@jar'
 }
 
 idea {

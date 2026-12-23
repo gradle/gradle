@@ -17,7 +17,6 @@ package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.Describable;
 import org.gradle.api.DomainObjectSet;
-import org.gradle.api.GradleException;
 import org.gradle.api.artifacts.DependencyConstraint;
 import org.gradle.api.artifacts.DependencyConstraintSet;
 import org.gradle.api.internal.DelegatingDomainObjectSet;
@@ -44,25 +43,12 @@ public class DefaultDependencyConstraintSet extends DelegatingDomainObjectSet<De
 
     @Override
     public boolean add(final DependencyConstraint dependencyConstraint) {
-        assertConfigurationIsDeclarable();
-        clientConfiguration.maybeEmitDeclarationDeprecation();
         if (dependencyConstraint instanceof DependencyConstraintInternal) {
             ((DependencyConstraintInternal) dependencyConstraint).addMutationValidator(constraint ->
                 ((MutationValidator) clientConfiguration).validateMutation(MutationValidator.MutationType.DEPENDENCY_CONSTRAINT_ATTRIBUTES)
             );
         }
-        return addInternalDependencyConstraint(dependencyConstraint);
-    }
-
-    // For internal use only, allows adding a dependency constraint without issuing a deprecation warning
-    public boolean addInternalDependencyConstraint(DependencyConstraint dependencyConstraint) {
         return super.add(dependencyConstraint);
-    }
-
-    private void assertConfigurationIsDeclarable() {
-        if (!clientConfiguration.isCanBeDeclared()) {
-            throw new GradleException("Dependency constraints can not be declared against the `" + clientConfiguration.getName() + "` configuration.");
-        }
     }
 
     @Override

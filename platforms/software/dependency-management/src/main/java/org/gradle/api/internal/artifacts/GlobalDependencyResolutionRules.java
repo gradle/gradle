@@ -16,52 +16,45 @@
 
 package org.gradle.api.internal.artifacts;
 
-import org.gradle.api.Action;
-import org.gradle.api.artifacts.DependencySubstitution;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRuleProvider;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
-import org.gradle.internal.Actions;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
-import org.gradle.util.internal.CollectionUtils;
 
 import javax.inject.Inject;
 import java.util.List;
 
 @ServiceScope(Scope.Project.class)
 public class GlobalDependencyResolutionRules {
-    private final DependencySubstitutionRules compositeRule;
+
+    private final DependencySubstitutionRuleProvider compositeRule;
 
     @Inject
-    public GlobalDependencyResolutionRules(List<DependencySubstitutionRules> ruleProviders) {
+    public GlobalDependencyResolutionRules(List<DependencySubstitutionRuleProvider> ruleProviders) {
         this.compositeRule = new CompositeSubstitutionRules(ruleProviders);
     }
 
-    public DependencySubstitutionRules getDependencySubstitutionRules() {
+    public DependencySubstitutionRuleProvider getDependencySubstitutionRuleProvider() {
         return compositeRule;
     }
 
-    private static class CompositeSubstitutionRules implements DependencySubstitutionRules {
-        private final List<DependencySubstitutionRules> ruleProviders;
+    private static class CompositeSubstitutionRules implements DependencySubstitutionRuleProvider {
+        private final List<DependencySubstitutionRuleProvider> ruleProviders;
 
         @Inject
-        public CompositeSubstitutionRules(List<DependencySubstitutionRules> ruleProviders) {
+        public CompositeSubstitutionRules(List<DependencySubstitutionRuleProvider> ruleProviders) {
             this.ruleProviders = ruleProviders;
         }
 
         @Override
-        public Action<DependencySubstitution> getRuleAction() {
-            return Actions.composite(CollectionUtils.collect(ruleProviders, DependencySubstitutionRules::getRuleAction));
+        public DependencySubstitutionRules getRules() {
+            DependencySubstitutionRules rule = DependencySubstitutionRules.EMPTY;
+            for (DependencySubstitutionRuleProvider ruleProvider : ruleProviders) {
+                rule = rule.addAll(ruleProvider.getRules());
+            }
+            return rule;
         }
 
-        @Override
-        public boolean rulesMayAddProjectDependency() {
-            for (DependencySubstitutionRules ruleProvider : ruleProviders) {
-                if (ruleProvider.rulesMayAddProjectDependency()) {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 
 }

@@ -16,22 +16,25 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy;
 
-import org.gradle.api.Action;
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.ModuleIdentifier;
+import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
+import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRule;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
+import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
+import org.gradle.internal.component.model.IvyArtifactName;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.gradle.internal.component.external.model.DefaultModuleComponentSelector.newSelector;
+public class ModuleForcingResolveRule implements DependencySubstitutionRule {
 
-public class ModuleForcingResolveRule implements Action<DependencySubstitutionInternal> {
-
-    private final Map<ModuleIdentifier, String> forcedModules;
+    private final @Nullable Map<ModuleIdentifier, String> forcedModules;
 
     public ModuleForcingResolveRule(Collection<? extends ModuleComponentSelector> forcedModules) {
         if (!forcedModules.isEmpty()) {
@@ -45,18 +48,28 @@ public class ModuleForcingResolveRule implements Action<DependencySubstitutionIn
     }
 
     @Override
-    public void execute(DependencySubstitutionInternal details) {
+    public @Nullable Selection apply(
+        ComponentSelector requested,
+        ImmutableList<IvyArtifactName> requestedArtifacts,
+        ComponentSelector previousTarget
+    ) {
         if (forcedModules == null) {
-            return;
+            return null;
         }
-        if (details.getRequested() instanceof ModuleComponentSelector) {
-            ModuleComponentSelector selector = (ModuleComponentSelector) details.getRequested();
-            ModuleIdentifier key = selector.getModuleIdentifier();
+        if (requested instanceof ModuleComponentSelector mcs) {
+            ModuleIdentifier key = mcs.getModuleIdentifier();
             if (forcedModules.containsKey(key)) {
-                DefaultImmutableVersionConstraint versionConstraint = new DefaultImmutableVersionConstraint(forcedModules.get(key));
-                details.useTarget(newSelector(key, versionConstraint, selector.getAttributes(), selector.getCapabilitySelectors()), ComponentSelectionReasons.FORCED);
-
+                ComponentSelectorInternal internalMcs = (ComponentSelectorInternal) mcs;
+                ModuleComponentSelector newTarget = DefaultModuleComponentSelector.newSelector(
+                    key,
+                    new DefaultImmutableVersionConstraint(forcedModules.get(key)),
+                    internalMcs.getAttributes(),
+                    internalMcs.getCapabilitySelectors()
+                );
+                return new Selection(newTarget, ComponentSelectionReasons.FORCED, null);
             }
         }
+        return null;
     }
+
 }

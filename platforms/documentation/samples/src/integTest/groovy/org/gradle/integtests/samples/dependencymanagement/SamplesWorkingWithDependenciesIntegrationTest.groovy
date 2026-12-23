@@ -100,15 +100,12 @@ commons-codec:commons-codec:1.7""")
         succeeds('printGuavaMetadata')
 
         then:
-        output.contains("""guava-18.0.pom
+        output.contains("""guava-33.8.0-jre.pom
 Guava: Google Core Libraries for Java
 
     Guava is a suite of core and expanded libraries that include
-    utility classes, google's collections, io classes, and much
+    utility classes, Google's collections, I/O classes, and
     much more.
-
-    Guava has only one code dependency - javax.annotation,
-    per the JSR-305 spec.
 """)
 
         where:

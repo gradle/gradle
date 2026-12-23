@@ -10,6 +10,7 @@ dependencies {
     runtime(projects.installationBeacon)
     runtime(projects.apiMetadata)
     runtime(projects.baseDiagnostics)
+    runtime(projects.helpPlugin)
     runtime(projects.daemonServer) {
         because("This is the Gradle daemon implementation, which transitively depends on all other core projects.")
     }
@@ -24,6 +25,9 @@ dependencies {
     }
     runtime(projects.toolingApiProvider) {
         because("This is the entry point of the tooling API provider, which is the version-specific client part of the tooling API.")
+    }
+    runtime(projects.groovyDsl) {
+        because("Adds support for Groovy DSL scripts.")
     }
     runtime(projects.kotlinDsl) {
         because("Adds support for Kotlin DSL scripts.")

@@ -38,6 +38,7 @@ import org.gradle.api.internal.tasks.testing.TestCompleteEvent;
 import org.gradle.api.internal.tasks.testing.TestFailureSerializationException;
 import org.gradle.api.tasks.testing.TestMetadataEvent;
 import org.gradle.api.internal.tasks.testing.TestStartEvent;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.internal.tasks.testing.source.DefaultClassSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultClasspathResourceSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultDirectorySource;
@@ -75,8 +76,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @NullMarked
 public class TestEventSerializer {
@@ -146,24 +149,43 @@ public class TestEventSerializer {
     private static class ClassTestDefinitionSerializer implements Serializer<ClassTestDefinition> {
         @Override
         public ClassTestDefinition read(Decoder decoder) throws Exception {
-            return new ClassTestDefinition(decoder.readString());
+            return new ClassTestDefinition(decoder.readString(), readStrings(decoder), readStrings(decoder));
         }
 
         @Override
         public void write(Encoder encoder, ClassTestDefinition value) throws Exception {
             encoder.writeString(value.getId());
+            writeStrings(encoder, value.getIncludedTests());
+            writeStrings(encoder, value.getUniqueIds());
+        }
+    }
+
+    private static Set<String> readStrings(Decoder decoder) throws Exception {
+        int size = decoder.readSmallInt();
+        Set<String> strings = new LinkedHashSet<>();
+        for (int i = 0; i < size; i++) {
+            strings.add(decoder.readString());
+        }
+        return strings;
+    }
+
+    private static void writeStrings(Encoder encoder, Set<String> strings) throws Exception {
+        encoder.writeSmallInt(strings.size());
+        for (String string : strings) {
+            encoder.writeString(string);
         }
     }
 
     private static class DirectoryBasedTestDefinitionSerializer implements Serializer<DirectoryBasedTestDefinition> {
         @Override
         public DirectoryBasedTestDefinition read(Decoder decoder) throws Exception {
-            return new DirectoryBasedTestDefinition(new File(decoder.readString()));
+            return new DirectoryBasedTestDefinition(new File(decoder.readString()), readStrings(decoder));
         }
 
         @Override
         public void write(Encoder encoder, DirectoryBasedTestDefinition value) throws Exception {
             encoder.writeString(value.getTestDefinitionsDir().getAbsolutePath());
+            writeStrings(encoder, value.getIncludedTests());
         }
     }
 
@@ -265,6 +287,10 @@ public class TestEventSerializer {
     }
 
     private static class DefaultTestFailureSerializer implements Serializer<TestFailure> {
+        private static final int RETRY_NOT_RETRYABLE = 0;
+        private static final int RETRY_ALL_TESTS = 1;
+        private static final int RETRY_TESTS = 2;
+
         private final Serializer<Throwable> throwableSerializer;
 
         public DefaultTestFailureSerializer(Serializer<Throwable> throwableSerializer) {
@@ -343,7 +369,31 @@ public class TestEventSerializer {
                 details = new DefaultTestFailureDetails(message, className, stacktrace);
             }
 
-            return new DefaultTestFailure(rawFailure, details, causes);
+            return new DefaultTestFailure(rawFailure, details, causes, readRetrySelector(decoder));
+        }
+
+        private static TestRetrySelector readRetrySelector(Decoder decoder) throws Exception {
+            switch (decoder.readSmallInt()) {
+                case RETRY_NOT_RETRYABLE:
+                    return TestRetrySelector.notRetryable();
+                case RETRY_ALL_TESTS:
+                    return TestRetrySelector.allTests();
+                default:
+                    return TestRetrySelector.tests(decoder.readNullableString(), readStrings(decoder), decoder.readNullableString());
+            }
+        }
+
+        private static void writeRetrySelector(Encoder encoder, TestRetrySelector selector) throws Exception {
+            if (!selector.isRetryable()) {
+                encoder.writeSmallInt(RETRY_NOT_RETRYABLE);
+            } else if (selector.isAllTests()) {
+                encoder.writeSmallInt(RETRY_ALL_TESTS);
+            } else {
+                encoder.writeSmallInt(RETRY_TESTS);
+                encoder.writeNullableString(selector.getRootClassName());
+                writeStrings(encoder, selector.getIncludedTests());
+                encoder.writeNullableString(selector.getUniqueId());
+            }
         }
 
         /**
@@ -408,6 +458,8 @@ public class TestEventSerializer {
 
             // framework failure
             encoder.writeBoolean(details.isFrameworkFailure());
+
+            writeRetrySelector(encoder, value instanceof DefaultTestFailure ? ((DefaultTestFailure) value).getRetrySelector() : TestRetrySelector.notRetryable());
         }
 
         /**
@@ -498,9 +550,37 @@ public class TestEventSerializer {
         }
     }
 
+    /**
+     * Creates a serializer for test sources, which writes the files of file and directory sources with the given
+     * serializer.
+     *
+     * @param fileSerializer the serializer for the files of sources
+     * @return the serializer for test sources
+     */
+    public static Serializer<TestSource> testSourceSerializer(Serializer<File> fileSerializer) {
+        return new TestSourceSerializer(fileSerializer);
+    }
+
+    private static class AbsoluteFileSerializer implements Serializer<File> {
+        @Override
+        public File read(Decoder decoder) throws Exception {
+            return new File(decoder.readString());
+        }
+
+        @Override
+        public void write(Encoder encoder, File value) throws Exception {
+            encoder.writeString(value.getAbsolutePath());
+        }
+    }
+
     private static class TestSourceSerializer implements Serializer<TestSource> {
 
-        Serializer<FilePosition> filePositionSerializer = new NullableSerializer<>(new FilePositionSerializer());
+        private final Serializer<@Nullable FilePosition> filePositionSerializer = new NullableSerializer<>(new FilePositionSerializer());
+        private final Serializer<File> fileSerializer;
+
+        TestSourceSerializer(Serializer<File> fileSerializer) {
+            this.fileSerializer = fileSerializer;
+        }
 
         @Override
         public TestSource read(Decoder decoder) throws Exception {
@@ -510,12 +590,11 @@ public class TestEventSerializer {
             } else if (i == 1) {
                 return DefaultNoSource.getInstance();
             } else if (i == 2) {
-                String absolutePath = decoder.readString();
+                File file = fileSerializer.read(decoder);
                 FilePosition filePosition = filePositionSerializer.read(decoder);
-                return new DefaultFileSource(new File(absolutePath), filePosition);
+                return new DefaultFileSource(file, filePosition);
             } else if (i == 3) {
-                String absolutePath = decoder.readString();
-                return new DefaultDirectorySource(new File(absolutePath));
+                return new DefaultDirectorySource(fileSerializer.read(decoder));
             } else if (i == 4) {
                 String classpathResourceName = decoder.readString();
                 FilePosition position = filePositionSerializer.read(decoder);
@@ -541,11 +620,11 @@ public class TestEventSerializer {
             } else if (value instanceof FileSource) {
                 encoder.writeSmallInt(2);
                 FileSource fileSource = (FileSource) value;
-                encoder.writeString(fileSource.getFile().getAbsolutePath());
+                fileSerializer.write(encoder, fileSource.getFile());
                 filePositionSerializer.write(encoder, fileSource.getPosition());
             } else if (value instanceof DirectorySource) {
                 encoder.writeSmallInt(3);
-                encoder.writeString(((DirectorySource) value).getFile().getAbsolutePath());
+                fileSerializer.write(encoder, ((DirectorySource) value).getFile());
             } else if (value instanceof ClasspathResourceSource) {
                 encoder.writeSmallInt(4);
                 ClasspathResourceSource classpathResourceSource = (ClasspathResourceSource) value;
@@ -613,7 +692,7 @@ public class TestEventSerializer {
 
     private static class DefaultTestDescriptorSerializer implements Serializer<DefaultTestDescriptor> {
         final Serializer<CompositeIdGenerator.CompositeId> idSerializer = new IdSerializer();
-        final Serializer<TestSource> testSourceSerializer = new TestSourceSerializer();
+        final Serializer<TestSource> testSourceSerializer = new TestSourceSerializer(new AbsoluteFileSerializer());
 
         @Override
         public DefaultTestDescriptor read(Decoder decoder) throws Exception {

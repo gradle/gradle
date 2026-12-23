@@ -17,10 +17,8 @@
 package org.gradle.composite.internal;
 
 import com.google.common.collect.ArrayListMultimap;
-import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
-import org.gradle.api.Action;
-import org.gradle.api.artifacts.DependencySubstitution;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
@@ -28,12 +26,13 @@ import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentSelector;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
 import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal;
+import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRule;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
-import org.gradle.api.internal.attributes.AttributeContainerInternal;
 import org.gradle.internal.Pair;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
+import org.gradle.internal.component.model.IvyArtifactName;
 import org.gradle.internal.resolve.ModuleVersionResolveException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -48,36 +47,38 @@ import java.util.stream.Collectors;
  * Provides a dependency substitution rule for composite build,
  * that substitutes a project within the composite with any dependency with a matching ModuleIdentifier.
  */
-public class CompositeBuildDependencySubstitutions implements Action<DependencySubstitution> {
+class CompositeBuildDependencySubstitutions implements DependencySubstitutionRule {
+
     private static final Logger LOGGER = LoggerFactory.getLogger(CompositeBuildDependencySubstitutions.class);
 
     private final Multimap<ModuleIdentifier, ProjectComponentIdentifier> replacementMap = ArrayListMultimap.create();
 
-    public CompositeBuildDependencySubstitutions(Collection<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> replacements) {
+    CompositeBuildDependencySubstitutions(Collection<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> replacements) {
         for (Pair<ModuleVersionIdentifier, ProjectComponentIdentifier> replacement : replacements) {
             replacementMap.put(replacement.getLeft().getModule(), replacement.getRight());
         }
     }
 
     @Override
-    public void execute(DependencySubstitution sub) {
-        DependencySubstitutionInternal dependencySubstitution = (DependencySubstitutionInternal) sub;
+    public DependencySubstitutionRule.@Nullable Selection apply(
+        ComponentSelector requested,
+        ImmutableList<IvyArtifactName> requestedArtifacts,
+        ComponentSelector previousTarget
+    ) {
         // Use the result of previous rules as the input for dependency substitution
-        ComponentSelector requested = dependencySubstitution.getTarget();
-        if (requested instanceof ModuleComponentSelector) {
-            ModuleComponentSelector selector = (ModuleComponentSelector) requested;
-            ProjectComponentIdentifierInternal replacement = getReplacementFor(selector);
+        if (previousTarget instanceof ModuleComponentSelector mcs) {
+            ProjectComponentIdentifierInternal replacement = getReplacementFor(mcs);
             if (replacement != null) {
+                ComponentSelectorInternal internalTarget = (ComponentSelectorInternal) previousTarget;
                 ProjectComponentSelector targetProject = new DefaultProjectComponentSelector(
                     replacement.getProjectIdentity(),
-                    ((AttributeContainerInternal)requested.getAttributes()).asImmutable(),
-                    ImmutableSet.copyOf(requested.getCapabilitySelectors())
+                    internalTarget.getAttributes(),
+                    internalTarget.getCapabilitySelectors()
                 );
-                dependencySubstitution.useTarget(
-                    targetProject,
-                    ComponentSelectionReasons.COMPOSITE_BUILD);
+                return new Selection(targetProject, ComponentSelectionReasons.COMPOSITE_BUILD, null);
             }
         }
+        return null;
     }
 
     @Nullable
@@ -101,4 +102,5 @@ public class CompositeBuildDependencySubstitutions implements Action<DependencyS
             return String.format("Module version '%s' is not unique in composite: can be provided by %s.", selector.getDisplayName(), sortedProjects);
         });
     }
+
 }

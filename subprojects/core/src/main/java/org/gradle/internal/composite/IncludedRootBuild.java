@@ -21,6 +21,7 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.tasks.TaskReference;
 import org.gradle.internal.build.BuildState;
 import org.gradle.internal.build.CompositeBuildParticipantBuildState;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -59,7 +60,7 @@ public class IncludedRootBuild implements IncludedBuildInternal {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }

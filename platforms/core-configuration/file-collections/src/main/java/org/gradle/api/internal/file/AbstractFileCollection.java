@@ -25,7 +25,6 @@ import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.collections.FileBackedDirectoryFileTree;
 import org.gradle.api.internal.file.collections.FileSystemMirroringFileTree;
 import org.gradle.api.internal.provider.BuildableBackedProvider;
-import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
@@ -54,6 +53,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public abstract class AbstractFileCollection implements FileCollectionInternal {
+
     protected final TaskDependencyFactory taskDependencyFactory;
     protected final PatternSetFactory patternSetFactory;
 
@@ -95,9 +95,7 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
     @Override
     public final TaskDependency getBuildDependencies() {
         assertCanCarryBuildDependencies();
-        DefaultTaskDependency result = taskDependencyFactory.visitingDependencies(context -> context.add(AbstractFileCollection.this));
-        result.setToStringProvider(() -> "Dependencies of " + getDisplayName());
-        return result;
+        return taskDependencyFactory.visitingDependencies(context -> context.add(AbstractFileCollection.this));
     }
 
     protected void assertCanCarryBuildDependencies() {
@@ -237,29 +235,6 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
     }
 
     @Override
-    public void addToAntBuilder(Object builder, String nodeName, AntType type) {
-        if (type == AntType.ResourceCollection) {
-            addAsResourceCollection(builder, nodeName);
-        } else if (type == AntType.FileSet) {
-            addAsFileSet(builder, nodeName);
-        } else {
-            addAsMatchingTask(builder, nodeName);
-        }
-    }
-
-    protected void addAsMatchingTask(Object builder, String nodeName) {
-        new AntFileCollectionMatchingTaskBuilder(getAsDirectoryTrees()).addToAntBuilder(builder, nodeName);
-    }
-
-    protected void addAsFileSet(Object builder, String nodeName) {
-        new AntFileSetBuilder(getAsDirectoryTrees()).addToAntBuilder(builder, nodeName);
-    }
-
-    protected void addAsResourceCollection(Object builder, String nodeName) {
-        new AntFileCollectionBuilder(this).addToAntBuilder(builder, nodeName);
-    }
-
-    @Override
     public Collection<DirectoryTree> getAsDirectoryTrees() {
         List<DirectoryTree> fileTrees = new ArrayList<>();
         visitStructure(new FileCollectionStructureVisitor() {
@@ -324,12 +299,6 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
     }
 
     @Override
-    public Object addToAntBuilder(Object node, String childNodeName) {
-        addToAntBuilder(node, childNodeName, AntType.ResourceCollection);
-        return this;
-    }
-
-    @Override
     public boolean isEmpty() {
         return getFiles().isEmpty();
     }
@@ -362,4 +331,5 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
     protected void visitContents(FileCollectionStructureVisitor visitor) {
         visitor.visitCollection(OTHER, this);
     }
+
 }

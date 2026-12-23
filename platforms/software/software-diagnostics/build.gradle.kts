@@ -1,4 +1,5 @@
-import gradlebuild.basics.googleApisJs
+import gradlebuild.configureAsRuntimeLibrary
+import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     id("gradlebuild.distribution.api-java")
@@ -9,10 +10,10 @@ description = """Reports related to the dependency management functionality used
 in the Gradle builds of software projects.  Any reports or reporting tasks related to or dependent upon
 dependency management types should be included here."""
 
-val implementationResources = configurations.create("implementationResources")
-
-repositories {
-    googleApisJs()
+val implementationResources = configurations.dependencyScope("implementationResources")
+val implementationResourcesPath = configurations.resolvable("implementationResourcesPath") {
+    extendsFrom(implementationResources)
+    configureAsRuntimeLibrary()
 }
 
 dependencies {
@@ -36,6 +37,7 @@ dependencies {
     api(libs.inject)
 
     implementation(projects.functional)
+    implementation(projects.helpPlugin)
     implementation(projects.loggingApi)
     implementation(projects.modelCore)
     implementation(projects.startParameter)
@@ -45,7 +47,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.jatl)
 
-    implementationResources(variantOf(libs.jquery) { artifactType("js") })
+    implementationResources(libs.jquery) { isTransitive = false }
 
     testFixturesApi(testFixtures(projects.platformNative))
     testFixturesApi(testFixtures(projects.logging))
@@ -63,10 +65,10 @@ dependencies {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
-    integTestImplementation(testFixtures(projects.baseDiagnostics))
+    integTestImplementation(testFixtures(projects.reportRendering))
     integTestImplementation(testFixtures(projects.platformNative))
 
-    integTestImplementation(libs.jsoup)
+    integTestImplementation(testLibs.jsoup)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }
@@ -79,11 +81,15 @@ gradleModule {
 }
 
 val reportResources = tasks.register<Copy>("reportResources") {
-    from(implementationResources)
-    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/api/tasks/diagnostics/htmldependencyreport"))
-    rename { oldName ->
-        oldName.split("-").first() + ".js"
+    group = "build"
+    description = "Copies the JavaScript resources used by the HTML dependency report into the generated resources directory."
+    val archiveOperations = project.serviceOf<ArchiveOperations>()
+    from(implementationResourcesPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
+        include("**/jquery.min.js")
+        eachFile { path = name }
+        includeEmptyDirs = false
     }
+    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/api/tasks/diagnostics/htmldependencyreport"))
 }
 
 tasks.processResources.configure {

@@ -37,7 +37,7 @@ plugins {
 ${mavenCentralRepository()}
 
 dependencies {
-    implementation "com.google.guava:guava:19.0"
+    implementation "com.google.guava:guava:33.8.0-jre"
 }
 
 task show {

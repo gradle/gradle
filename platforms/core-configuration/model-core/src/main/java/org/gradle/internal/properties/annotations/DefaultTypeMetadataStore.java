@@ -21,7 +21,6 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
 import com.google.common.reflect.TypeToken;
 import org.gradle.api.internal.GeneratedSubclasses;
-import org.gradle.api.problems.internal.GradleCoreProblemGroup;
 import org.gradle.cache.Cache;
 import org.gradle.cache.internal.ClassCacheFactory;
 import org.gradle.internal.reflect.annotations.AnnotationCategory;
@@ -31,7 +30,6 @@ import org.gradle.internal.reflect.annotations.TypeAnnotationMetadata;
 import org.gradle.internal.reflect.annotations.TypeAnnotationMetadataStore;
 import org.gradle.internal.reflect.validation.ReplayingTypeValidationContext;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
-import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +38,7 @@ import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -125,7 +124,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             Map<AnnotationCategory, Annotation> propertyAnnotations = propertyAnnotationMetadata.getAnnotationsByCategory();
             Class<? extends Annotation> propertyType = propertyTypeResolver.resolveAnnotationType(propertyAnnotations);
             if (propertyType == null) {
-                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName);
+                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName, propertyAnnotationHandlers.keySet(), this::hasAnnotatedProperties);
                 continue;
             }
 
@@ -134,7 +133,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                 validationContext.visitPropertyError(problem ->
                     problem
                         .forProperty(propertyAnnotationMetadata.getPropertyName())
-                        .id(TextUtil.screamingSnakeToKebabCase(ANNOTATION_INVALID_IN_CONTEXT), "Invalid annotation in context", GradleCoreProblemGroup.validation().property())
+                        .id(problem.getGradleGroup().getPluginValidation().problemId("Invalid annotation in context"))
                         .contextualLabel(String.format("is annotated with invalid property type @%s", propertyType.getSimpleName()))
                         .documentedAt(userManual("validation_problems", ANNOTATION_INVALID_IN_CONTEXT.toLowerCase(Locale.ROOT)))
                         .details("The '@" + propertyType.getSimpleName() + "' annotation cannot be used in this context")
@@ -155,7 +154,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                     validationContext.visitPropertyError(problem ->
                         problem
                             .forProperty(propertyAnnotationMetadata.getPropertyName())
-                            .id(TextUtil.screamingSnakeToKebabCase(INCOMPATIBLE_ANNOTATIONS), "Incompatible annotations", GradleCoreProblemGroup.validation().property())
+                            .id(problem.getGradleGroup().getPluginValidation().problemId("Incompatible annotations"))
                             .contextualLabel("is annotated with @" + annotationType.getSimpleName() + " but that is not allowed for '" + propertyType.getSimpleName() + "' properties")
                             .documentedAt(userManual("validation_problems", INCOMPATIBLE_ANNOTATIONS.toLowerCase(Locale.ROOT)))
                             .details("This modifier is used in conjunction with a property of type '" + propertyType.getSimpleName() + "' but this doesn't have semantics")
@@ -164,7 +163,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                     validationContext.visitPropertyError(problem ->
                         problem
                             .forProperty(propertyAnnotationMetadata.getPropertyName())
-                            .id(TextUtil.screamingSnakeToKebabCase(ANNOTATION_INVALID_IN_CONTEXT), "Invalid annotation in context", GradleCoreProblemGroup.validation().property())
+                            .id(problem.getGradleGroup().getPluginValidation().problemId("Invalid annotation in context"))
                             .contextualLabel(String.format("is annotated with invalid modifier @%s", annotationType.getSimpleName()))
                             .documentedAt(userManual("validation_problems", ANNOTATION_INVALID_IN_CONTEXT.toLowerCase(Locale.ROOT)))
                             .details("The '@" + annotationType.getSimpleName() + "' annotation cannot be used in this context")
@@ -182,6 +181,17 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             }
         }
         return effectiveProperties.build();
+    }
+
+    /**
+     * Same answer as {@link TypeMetadata#hasAnnotatedProperties()}, without building the type metadata
+     */
+    private boolean hasAnnotatedProperties(Class<?> type) {
+        return typeAnnotationMetadataStore.getTypeAnnotationMetadata(type).getPropertiesAnnotationMetadata().stream()
+            .map(property -> propertyTypeResolver.resolveAnnotationType(property.getAnnotationsByCategory()))
+            .filter(Objects::nonNull)
+            .map(propertyAnnotationHandlers::get)
+            .anyMatch(handler -> handler != null && handler.isPropertyRelevant());
     }
 
     @NonNull
@@ -202,7 +212,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                 validationContext.visitPropertyError(problem ->
                     problem
                         .forFunction(functionAnnotationMetadata.getMethod().getName())
-                        .id(TextUtil.screamingSnakeToKebabCase(ANNOTATION_INVALID_IN_CONTEXT), "Invalid annotation in context", GradleCoreProblemGroup.validation().type())
+                        .id(problem.getGradleGroup().getPluginValidation().problemId("Invalid annotation in context"))
                         .contextualLabel(String.format("is annotated with invalid function type @%s", functionType.getSimpleName()))
                         .documentedAt(userManual("validation_problems", ANNOTATION_INVALID_IN_CONTEXT.toLowerCase(Locale.ROOT)))
                         .details("The '@" + functionType.getSimpleName() + "' annotation cannot be used in this context")
@@ -223,7 +233,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                     validationContext.visitPropertyError(problem ->
                         problem
                             .forFunction(functionAnnotationMetadata.getMethod().getName())
-                            .id(TextUtil.screamingSnakeToKebabCase(INCOMPATIBLE_ANNOTATIONS), "Incompatible annotations", GradleCoreProblemGroup.validation().type())
+                            .id(problem.getGradleGroup().getPluginValidation().problemId("Incompatible annotations"))
                             .contextualLabel("is annotated with @" + annotationType.getSimpleName() + " but that is not allowed for '" + functionType.getSimpleName() + "' functions")
                             .documentedAt(userManual("validation_problems", INCOMPATIBLE_ANNOTATIONS.toLowerCase(Locale.ROOT)))
                             .details("This modifier is used in conjunction with a property of type '" + functionType.getSimpleName() + "' but this doesn't have semantics")
@@ -232,7 +242,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
                     validationContext.visitPropertyError(problem ->
                         problem
                             .forProperty(functionAnnotationMetadata.getMethod().getName())
-                            .id(TextUtil.screamingSnakeToKebabCase(ANNOTATION_INVALID_IN_CONTEXT), "Invalid annotation in context", GradleCoreProblemGroup.validation().property())
+                            .id(problem.getGradleGroup().getPluginValidation().problemId("Invalid annotation in context"))
                             .contextualLabel(String.format("is annotated with invalid modifier @%s", annotationType.getSimpleName()))
                             .documentedAt(userManual("validation_problems", ANNOTATION_INVALID_IN_CONTEXT.toLowerCase(Locale.ROOT)))
                             .details("The '@" + annotationType.getSimpleName() + "' annotation cannot be used in this context")
@@ -438,7 +448,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             return annotationMetadata.equals(obj);
         }
 
@@ -448,7 +458,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
         }
     }
 
-    private static Collector<? super String, ?, String> forDisplay() {
+    static Collector<? super String, ?, String> forDisplay() {
         return Collectors.collectingAndThen(Collectors.toList(), stringList -> {
             if (stringList.isEmpty()) {
                 return "";

@@ -20,6 +20,7 @@ import org.gradle.cache.FileLock
 import org.gradle.cache.FileLockManager
 import org.gradle.cache.internal.filelock.DefaultLockOptions
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestFile
 
 import java.util.concurrent.locks.ReentrantLock
@@ -121,6 +122,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
 
     def "lock is acquired when multiple threads run actions concurrently"() {
         def lock = Mock(FileLock)
+        def gate = new ContentionGate()
 
         when:
         async {
@@ -136,10 +138,11 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
                     thread.blockUntil.action1
                 }
             }
+            gate.awaitContention()
         }
 
         then:
-        1 * lockManager.lock(file, _, _, _) >> lock
+        1 * lockManager.lock(file, _, _, _) >> { gate.hold { lock } }
         0 * _
 
         then:

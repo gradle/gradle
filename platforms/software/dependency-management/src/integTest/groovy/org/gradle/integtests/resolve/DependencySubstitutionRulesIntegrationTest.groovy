@@ -360,7 +360,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
         resolve.expectGraph(":impl") {
             root(":impl", "depsub:impl:") {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
-                    configuration = "runtimeElements"
+                    variant("runtimeElements")
                     selectedByRule()
                 }
             }
@@ -505,7 +505,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
             root(":test", "depsub:test:") {
                 module("org.utils:impl:1.5") {
                     edge("org.utils:api:1.5", ":api", "depsub:api:") {
-                        configuration = "runtimeElements"
+                        variant("runtimeElements")
                         selectedByRule()
                     }
                 }
@@ -651,7 +651,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
         resolve.expectGraph(":impl") {
             root(":impl", "depsub:impl:") {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
-                    configuration = 'runtimeElements'
+                    variant('runtimeElements')
                     selectedByRule()
                 }
             }
@@ -810,7 +810,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
                     selectedByRule()
                     byConflictResolution("between versions 3.0 and 2.0")
                 }
-                edge("org.utils:dep2:2.0", "org.utils:dep2:3.0")
+                edge("org.utils:dep2:2.0", ":dep2", "org.utils:dep2:3.0")
 
             }
         }
@@ -1359,7 +1359,7 @@ Required by:
         """
     }
 
-    void "custom dependency substitution reasons are available in resolution result"() {
+    def "custom dependency substitution reasons are available in resolution result when given #position using"() {
         mavenRepo.module("org", "a", "1.0").publish()
         mavenRepo.module("org", "b").dependsOn("org", "a", "2.0").publish()
         mavenRepo.module("org", "a", "2.0").dependsOn("org", "c", "1.0").publish()
@@ -1376,7 +1376,7 @@ Required by:
             }
 
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
-                substitute module('foo:bar:baz') because('we need integration tests') using module('org:b:1.0')
+                $substitution
             }
         """
 
@@ -1396,6 +1396,11 @@ Required by:
                 }
             }
         }
+
+        where:
+        position | substitution
+        "before" | "substitute module('foo:bar:baz') because('we need integration tests') using module('org:b:1.0')"
+        "after"  | "substitute module('foo:bar:baz') using module('org:b:1.0') because('we need integration tests')"
     }
 
     @Issue("gradle/gradle#5692")
@@ -1433,10 +1438,10 @@ Required by:
         resolve.expectGraph {
             root(":", ":depsub:") {
                 project(':sub', 'org.test:sub:0.0.1') {
-                    configuration = 'default'
+                    variant('runtimeElements')
                     selectedByRule()
                 }
-                edge('foo:bar:1', 'org.test:sub:0.0.1')
+                edge('foo:bar:1', ':sub', 'org.test:sub:0.0.1')
             }
         }
     }

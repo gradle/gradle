@@ -17,10 +17,11 @@
 package org.gradle.api.internal;
 
 import org.gradle.api.internal.rules.NamedDomainObjectFactoryRegistry;
-import org.gradle.model.internal.core.NamedEntityInstantiator;
 
 import java.util.Set;
 
-public interface PolymorphicNamedEntityInstantiator<T> extends NamedEntityInstantiator<T>, NamedDomainObjectFactoryRegistry<T> {
+public interface PolymorphicNamedEntityInstantiator<T> extends NamedDomainObjectFactoryRegistry<T> {
+    <S extends T> S create(String name, Class<S> type);
+
     Set<? extends Class<? extends T>> getCreatableTypes();
 }

@@ -16,6 +16,7 @@
 package org.gradle.internal.reflect.validation;
 
 import org.gradle.api.internal.DocumentationRegistry;
+import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.internal.logging.text.TreeFormatter;
 
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static java.util.Optional.ofNullable;
-import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.gradle.util.internal.TextUtil.endLineWithDot;
 
 public class TypeValidationProblemRenderer {
@@ -39,10 +39,10 @@ public class TypeValidationProblemRenderer {
 
     public static String renderMinimalInformationAbout(ProblemInternal problem, boolean renderDocLink, boolean renderSolutions) {
         TreeFormatter formatter = new TreeFormatter();
-        formatter.node(endLineWithDot(Optional.ofNullable(problem.getContextualLabel()).orElseGet(() -> problem.getDefinition().getId().getDisplayName())));
+        formatter.node(endLineWithDot(Optional.ofNullable(problem.getContextualLabel()).orElseGet(() -> ProblemIdInternal.displayNameOf(problem.getDefinition().getId()))));
         ofNullable(problem.getDetails()).ifPresent(reason -> {
             formatter.blankLine();
-            formatter.node("Reason: " + capitalize(endLineWithDot(problem.getDetails())));
+            formatter.node("Reason: " + endLineWithDot(problem.getDetails()));
         });
         if (renderSolutions) {
             List<String> allSolutions = new ArrayList<>(problem.getSolutions().size() + problem.getSolutions().size());
@@ -63,16 +63,23 @@ public class TypeValidationProblemRenderer {
         if (solutionCount > 0) {
             formatter.blankLine();
             if (solutionCount == 1) {
-                formatter.node("Possible solution: " + capitalize(endLineWithDot(possibleSolutions.get(0))));
+                formatter.node("Possible solution: " + normalizeSolution(possibleSolutions.get(0)));
             } else {
                 formatter.node("Possible solutions");
                 formatter.startNumberedChildren();
                 possibleSolutions.forEach(solution ->
-                    formatter.node(capitalize(endLineWithDot(solution)))
+                    formatter.node(normalizeSolution(solution))
                 );
                 formatter.endChildren();
             }
         }
+    }
+
+    /**
+     * Ends a solution with a dot, but keeps its case: a solution may start with text where case matters, such as a command.
+     */
+    private static String normalizeSolution(String solution) {
+        return endLineWithDot(solution);
     }
 
     /**

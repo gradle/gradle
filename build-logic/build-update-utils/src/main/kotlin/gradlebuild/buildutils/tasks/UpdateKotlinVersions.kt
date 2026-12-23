@@ -55,7 +55,7 @@ abstract class UpdateKotlinVersions : AbstractVersionsUpdateTask() {
     fun fetchLatestKotlinVersions() =
         fetchAndSelectKotlinVersions(
             minimumSupported.get(),
-            "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml"
+            "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml"
         )
 
     private

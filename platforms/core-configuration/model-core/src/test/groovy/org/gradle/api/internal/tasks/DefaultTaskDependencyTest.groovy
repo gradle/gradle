@@ -90,7 +90,7 @@ class DefaultTaskDependencyTest extends Specification {
         then:
         result == toSet(otherTask)
         1 * closure.call(new Object[] { null }) >> { arg -> throw new NullPointerException() }
-        1 * closure.call(task) >> { arg -> task }
+        1 * closure.call(task) >> { arg -> otherTask }
     }
 
     def "can depend on a closure that returns null"() {
@@ -316,11 +316,6 @@ The following types/formats are supported:
         given:
         def tracker = Mock(TaskDependencyUsageTracker)
         def dependency = new DefaultTaskDependencyFactory(resolver, tracker).configurableDependency()
-
-        when:
-        dependency.getDependenciesForInternalUse(null)
-        then:
-        0 * tracker.onTaskDependencyUsage(_)
 
         when:
         dependency.getDependencies(null)

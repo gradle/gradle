@@ -18,7 +18,12 @@ package org.gradle.integtests.resolve.reproducibility
 
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
 import org.gradle.integtests.fixtures.RequiredFeature
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.resolve.AbstractModuleDependencyResolveTest
+
+import static org.hamcrest.CoreMatchers.allOf
+import static org.hamcrest.CoreMatchers.endsWith
+import static org.hamcrest.CoreMatchers.startsWith
 
 class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDependencyResolveTest {
 
@@ -35,6 +40,7 @@ class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDepende
     }
 
     def "fails to resolve a direct changing dependency"() {
+        enableProblemsApiCheck()
         buildFile << """
             dependencies {
                 conf('org:test:1.0') {
@@ -56,7 +62,23 @@ class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDepende
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:test:1.0: Resolution strategy disallows usage of changing versions")
+        failure.assertHasCause("Could not resolve org:test:1.0.")
+        failure.assertHasCause("The resolution strategy disallows changing versions, but org:test:1.0 was requested as changing.")
+        failure.assertHasResolution("If org:test:1.0 does not change, remove 'changing = true' from the dependency declaration.")
+        failure.assertHasResolution("If changing versions are expected, remove failOnChangingVersions() or failOnNonReproducibleResolution() from the resolution strategy.")
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows changing versions'
+            definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/dependency_versions.html#sec:declaring-dependency-with-changing-version"
+        }
+        if (GradleContextualExecuter.configCache) {
+            // The configuration cache store resolves the graph again, then fails to write the unresolvable file collection
+            verifyAll(receivedProblem(1)) {
+                fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows changing versions'
+            }
+            verifyAll(receivedProblem(2)) {
+                fqid == 'Gradle:Configuration Cache:Error writing value'
+            }
+        }
     }
 
     def "fails to resolve a transitive changing dependency"() {
@@ -90,7 +112,9 @@ class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDepende
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:testB:1.0: Resolution strategy disallows usage of changing versions")
+        failure.assertHasCause("The resolution strategy disallows changing versions, but org:testB:1.0 is a changing version.")
+        failure.assertHasResolution("Depend on a version of org:testB that is not changing, such as a release instead of a snapshot, and ensure it is not marked as changing by a component metadata rule.")
+        failure.assertHasResolution("If changing versions are expected, remove failOnChangingVersions() or failOnNonReproducibleResolution() from the resolution strategy.")
     }
 
     @RequiredFeature(feature = GradleMetadataResolveRunner.REPOSITORY_TYPE, value = "maven")
@@ -120,7 +144,8 @@ class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDepende
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:test:1.0-SNAPSHOT: Resolution strategy disallows usage of changing versions")
+        failure.assertHasCause("Could not resolve org:test:1.0-SNAPSHOT.")
+        failure.assertThatCause(allOf(startsWith("The resolution strategy disallows changing versions, but org:test:1.0-SNAPSHOT"), endsWith(" is a changing version.")))
 
         where:
         unique << [true, false]
@@ -159,7 +184,7 @@ class FailOnChangingVersionsResolveIntegrationTest extends AbstractModuleDepende
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:testB:1.0-SNAPSHOT: Resolution strategy disallows usage of changing versions")
+        failure.assertThatCause(allOf(startsWith("The resolution strategy disallows changing versions, but org:testB:1.0-SNAPSHOT"), endsWith(" is a changing version.")))
 
         where:
         unique << [true, false]

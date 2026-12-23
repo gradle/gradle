@@ -32,13 +32,13 @@ public interface DependencySubstitutionApplicator {
     /**
      * A substitution applicator that does not perform any substitutions.
      */
-    DependencySubstitutionApplicator NO_OP = (selector, artifacts) -> Try.successful(DefaultDependencySubstitutionApplicator.DefaultSubstitutionResult.NO_OP);
+    DependencySubstitutionApplicator NO_OP = (selector, artifacts) -> Try.successful(DependencySubstitutionResult.NO_OP);
 
     /**
      * Execute any dependency substitution rules that apply to the given dependency sector and artifacts.
      *
      * @return the result of applying any substitution rules.
      */
-    Try<SubstitutionResult> applySubstitutions(ComponentSelector selector, ImmutableList<IvyArtifactName> artifacts);
+    Try<DependencySubstitutionResult> applySubstitutions(ComponentSelector selector, ImmutableList<IvyArtifactName> artifacts);
 
 }

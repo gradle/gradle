@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.attributes;
 
+import org.gradle.api.Named;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.attributes.Attribute;
@@ -22,23 +23,27 @@ import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.internal.Cast;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
+import org.gradle.internal.model.InMemoryCacheFactory;
+import org.gradle.internal.model.InMemoryLoadingCache;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
-import java.util.IdentityHashMap;
+import javax.inject.Inject;
 import java.util.Set;
 
 @ServiceScope(Scope.BuildTree.class)
 public class AttributeDesugaring {
-    private final IdentityHashMap<ImmutableAttributes, ImmutableAttributes> desugared = new IdentityHashMap<>();
+    private final InMemoryLoadingCache<ImmutableAttributes, ImmutableAttributes> desugared;
     private final AttributesFactory attributesFactory;
 
-    public AttributeDesugaring(AttributesFactory attributesFactory) {
+    @Inject
+    public AttributeDesugaring(AttributesFactory attributesFactory, InMemoryCacheFactory cacheFactory) {
         this.attributesFactory = attributesFactory;
+        this.desugared = cacheFactory.createIdentityCache(this::doDesugar);
     }
 
     /**
-     * Desugars attributes so that what we're going to serialize consists only of String or Boolean attributes,
+     * Desugars attributes so that what we're going to serialize consists only of String, Boolean, or Integer attributes,
      * and not their original types.
      * @return desugared attributes
      */
@@ -46,21 +51,47 @@ public class AttributeDesugaring {
         if (attributes.isEmpty()) {
             return attributes;
         }
-        return desugared.computeIfAbsent(attributes,  key -> {
-            AttributeContainerInternal mutable = attributesFactory.mutable();
-            Set<Attribute<?>> keySet = key.keySet();
-            for (Attribute<?> attribute : keySet) {
-                Object value = key.getAttribute(attribute);
-                Attribute<Object> desugared = Cast.uncheckedCast(attribute);
-                if (attribute.getType() == Boolean.class || attribute.getType() == String.class) {
-                    mutable.attribute(desugared, value);
-                } else {
-                    desugared = Cast.uncheckedCast(Attribute.of(attribute.getName(), String.class));
-                    mutable.attribute(desugared, value.toString());
-                }
+        return desugared.get(attributes);
+    }
+
+    private ImmutableAttributes doDesugar(ImmutableAttributes key) {
+        AttributeContainerInternal mutable = attributesFactory.mutable();
+        Set<Attribute<?>> keySet = key.keySet();
+        for (Attribute<?> attribute : keySet) {
+            Object value = key.getAttribute(attribute);
+            Attribute<Object> desugared = Cast.uncheckedCast(attribute);
+            if (attribute.getType() == Boolean.class || attribute.getType() == String.class || attribute.getType() == Integer.class) {
+                mutable.attribute(desugared, value);
+            } else {
+                desugared = Cast.uncheckedCast(Attribute.of(attribute.getName(), String.class));
+                mutable.attribute(desugared, desugarValue(value));
             }
-            return mutable.asImmutable();
-        });
+        }
+        return mutable.asImmutable();
+    }
+
+    /**
+     * Reduces an attribute value to a String, so that a desugared value describes the same thing
+     * attribute matching compared.
+     * <p>
+     * For a {@link Named} value that form is {@link Named#getName()}, as used by
+     * {@code DefaultImmutableAttributesEntry#desugar} when it coerces a typed value for matching and
+     * by {@code ModuleMetadataSpecBuilder#attributeValueFor} when it publishes one.
+     * <p>
+     * {@link Enum#name()} is used for a plain (non-{@link Named}) {@link Enum}, which
+     * {@code Attribute.of} deprecates rather than rejects until Gradle 10. An enum may override
+     * {@link Object#toString()}, in which case it is neither the form the other reducers write nor
+     * the one {@code CoercingStringValueSnapshot} coerces back via {@code Enum.valueOf}.
+     */
+    private static String desugarValue(Object value) {
+        if (value instanceof Named) {
+            return ((Named) value).getName();
+        } else if (value instanceof Enum) {
+            // TODO: Remove support for raw Enums in Gradle 10.0.0
+            return ((Enum<?>) value).name();
+        } else {
+            return value.toString();
+        }
     }
 
     public ComponentSelector desugarSelector(ComponentSelector selector) {

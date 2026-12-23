@@ -16,13 +16,13 @@
 
 package org.gradle.internal.instrumentation.processor.codegen.jvmbytecode;
 
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.FieldSpec;
-import com.squareup.javapoet.MethodSpec;
-import com.squareup.javapoet.ParameterSpec;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeSpec;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.FieldSpec;
+import com.palantir.javapoet.MethodSpec;
+import com.palantir.javapoet.ParameterSpec;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeSpec;
 import org.gradle.internal.instrumentation.api.annotations.CallableKind;
 import org.gradle.internal.instrumentation.api.annotations.ParameterKind;
 import org.gradle.internal.instrumentation.api.jvmbytecode.BridgeMethodBuilder;
@@ -63,6 +63,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.GENERATED_ANNOTATION;
+import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.nullable;
 import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.typeName;
 
 import static java.util.Objects.requireNonNull;
@@ -280,7 +281,7 @@ public class InterceptJvmCallsGenerator extends RequestGroupingInstrumentationCl
         return MethodSpec.methodBuilder("findBridgeMethodBuilder")
             .addAnnotation(Override.class)
             .addModifiers(Modifier.PUBLIC)
-            .returns(BridgeMethodBuilder.class)
+            .returns(nullable(BridgeMethodBuilder.class))
             .addParameter(String.class, "className")
             .addParameter(int.class, "tag")
             .addParameter(String.class, "owner")

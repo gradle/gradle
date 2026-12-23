@@ -19,8 +19,6 @@ package org.gradle.integtests.samples.dependencymanagement
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.gradle.test.precondition.Requires
-import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.junit.Rule
 
 class SamplesDefiningUsingConfigurationsIntegrationTest extends AbstractIntegrationSpec {
@@ -32,22 +30,6 @@ class SamplesDefiningUsingConfigurationsIntegrationTest extends AbstractIntegrat
         executer.withRepositoryMirrors()
     }
 
-    @UsesSample("integration-tests/dependencyManagement/definingUsingConfigurations-custom")
-    @Requires(TestExecutionPreconditions.NotEmbeddedExecutor) // Sample only works with isolated distribution classpath, because otherwise multiple JARs contain conflicting versions of 'javax/servlet/descriptor/JspConfigDescriptor'
-    def "can declare and resolve custom configuration with #dsl dsl"() {
-        setup:
-        executer.inDirectory(sample.dir.file(dsl))
-
-        when:
-        succeeds('preCompileJsps')
-
-        then:
-        sample.dir.file("$dsl/build/compiled-jsps/org/apache/jsp/hello_jsp.java").isFile()
-
-        where:
-        dsl << ['groovy', 'kotlin']
-    }
-
     @UsesSample("integration-tests/dependencyManagement/definingUsingConfigurations-inheritance")
     def "can extend one configuration from another configuration"() {
         setup:
@@ -57,7 +39,7 @@ class SamplesDefiningUsingConfigurationsIntegrationTest extends AbstractIntegrat
         succeeds('copyLibs')
 
         then:
-        sample.dir.file("$dsl/build/libs/junit-4.13.jar").isFile()
+        sample.dir.file("$dsl/build/libs/junit-4.13.2.jar").isFile()
         sample.dir.file("$dsl/build/libs/httpclient-4.5.5.jar").isFile()
 
         where:

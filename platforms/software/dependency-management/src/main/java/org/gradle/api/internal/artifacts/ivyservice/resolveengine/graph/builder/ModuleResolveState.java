@@ -18,7 +18,6 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder
 
 import com.google.common.collect.Sets;
 import org.gradle.api.artifacts.ModuleIdentifier;
-import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -34,7 +33,6 @@ import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.internal.component.model.DependencyMetadata;
 import org.gradle.internal.component.model.ForcingDependencyMetadata;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.resolve.resolver.ComponentMetaDataResolver;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -56,13 +54,13 @@ import java.util.function.Consumer;
  */
 public class ModuleResolveState implements CandidateModule {
     private static final Logger LOGGER = LoggerFactory.getLogger(ModuleResolveState.class);
-    private static final int MAX_SELECTION_CHANGE = 1000;
+    private static final int MAX_SELECTION_CHANGE = 50;
 
     private final ResolveState resolveState;
     private final ModuleIdentifier id;
     private final ComponentMetaDataResolver metaDataResolver;
     private final List<EdgeState> unattachedEdges = new LinkedList<>();
-    private final Map<ModuleVersionIdentifier, ComponentState> versions = new LinkedHashMap<>();
+    private final Map<String, ComponentState> versions = new LinkedHashMap<>();
     private final ModuleSelectors<SelectorState> selectors;
     private final ConflictResolution conflictResolution;
     private final AttributesFactory attributesFactory;
@@ -296,10 +294,13 @@ public class ModuleResolveState implements CandidateModule {
         }
     }
 
-    public ComponentState getVersion(ModuleVersionIdentifier id, ComponentIdentifier componentIdentifier) {
-        assert id.getModule().equals(this.id);
-        ComponentState componentState = versions.computeIfAbsent(id, k ->
-            new ComponentState(resolveState.getIdGenerator().nextGraphNodeId(), this, id, componentIdentifier, metaDataResolver)
+    public ComponentState getVersion(ComponentIdentifier componentIdentifier, String version) {
+        // TODO: If two components have the same version, we silently alias them here. We should
+        // instead handle this more explicitly. Should this be a version conflict? How would we
+        // resolve it (they have the same version). A capability conflict? Should we fail outright?
+        // This generally occurs when a project claims the same version as a published component.
+        ComponentState componentState = versions.computeIfAbsent(version, v ->
+            new ComponentState(resolveState.getIdGenerator().nextGraphNodeId(), this, v, componentIdentifier, metaDataResolver)
         );
 
         // Starting in Gradle 10, the root component's module identity will no longer
@@ -307,12 +308,13 @@ public class ModuleResolveState implements CandidateModule {
         // In Gradle 10, attempting to resolve the root component using its old module coordinates will no
         // longer resolve the project component of the project performing resolution, but will
         // instead attempt to resolve the component from external repositories.
-        if (componentIdentifier instanceof ModuleComponentIdentifier && componentState.isRoot()) {
-            DeprecationLogger.deprecateAction("Depending on the resolving project's module coordinates")
-                .withAdvice("Use a project dependency instead.")
-                .willBecomeAnErrorInGradle10()
-                .withUpgradeGuideSection(9, "module_identity_for_root_component")
-                .nagUser();
+        if (componentState.isRoot()) {
+            if (componentIdentifier instanceof ModuleComponentIdentifier) {
+                RootComponentDeprecations.nagDependingOnRootCoordinates();
+            } else if (componentIdentifier instanceof ProjectComponentIdentifier pId && !componentIdentifier.equals(componentState.getComponentId())) {
+                // Another project with the same coordinates and version is aliased to the root component
+                RootComponentDeprecations.nagDependingOnProjectWithRootCoordinates(pId);
+            }
         }
 
         return componentState;
@@ -481,7 +483,7 @@ public class ModuleResolveState implements CandidateModule {
             // Selection deferred as we know another selector will be added soon
             return;
         }
-        ComponentState newSelected = selectorStateResolver.selectBest(getId(), selectors);
+        ComponentState newSelected = selectorStateResolver.selectBest(getId(), selectors, this::getVersion);
         newSelected.setSelectors(selectors);
         if (selected == null) {
             select(newSelected);

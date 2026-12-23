@@ -50,11 +50,12 @@ dependencies {
     api(providedLibs.mavenResolverApi) {
         because("For ApiMavenResolver. API we interact with to resolve Maven graphs & artifacts")
     }
-    api(testLibs.samplesCheck) {
-        exclude(module = "groovy-all")
-    }
+    api(testLibs.samplesCheck)
     api(testLibs.samplesDiscovery)
     api(libs.slf4jApi)
+    api(libs.sshdCommon)
+    api(libs.sshdCore)
+    api(libs.sshdSftp)
     api(testLibs.spock) {
         because("Part of the public API")
     }
@@ -100,6 +101,12 @@ dependencies {
 
     implementation(libs.commonsIo)
     implementation(libs.commonsLang)
+    implementation(libs.configurationCacheReportFixtures) {
+        because("The configuration cache report fixture reads the report data the library writes")
+    }
+    testImplementation(libs.configurationCacheReport) {
+        because("The configuration cache report fixture is tested against reports the library writes")
+    }
     implementation(libs.groovyJson)
     implementation(libs.guava)
     implementation(libs.inject)
@@ -111,16 +118,14 @@ dependencies {
     implementation(testLibs.mavenResolverProvider) {
         because("For ApiMavenResolver. Provides MavenRepositorySystemUtils")
     }
-    implementation(testLibs.netty)
+    implementation(platform(testLibs.nettyBom)) {
+        because("LittleProxy's own Netty BOM would otherwise mix Netty versions")
+    }
+    implementation(testLibs.nettyCodecHttp)
+    implementation(testLibs.nettyTransport)
     implementation(testLibs.opentest4j)
     implementation(testLibs.socksProxy)
-    // we depend on both: sshd platforms and libraries
-    implementation(libs.sshdCore)
-    implementation(platform(libs.sshdCore))
     implementation(libs.sshdScp)
-    implementation(platform(libs.sshdScp))
-    implementation(libs.sshdSftp)
-    implementation(platform(libs.sshdSftp))
 
     compileOnly(libs.jspecify)
     compileOnly(libs.kotlinStdlib) {

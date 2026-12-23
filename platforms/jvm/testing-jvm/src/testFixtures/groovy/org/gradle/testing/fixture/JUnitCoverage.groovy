@@ -16,7 +16,7 @@
 
 package org.gradle.testing.fixture
 /**
- * JUNIT_4 is JUnit 4 series, i.e. junit:junit:4.13
+ * JUNIT_4 is JUnit 4 series, i.e. junit:junit:4.13.2
  * JUNIT_JUPITER is JUnit Jupiter engine, i.e. org.junit.jupiter:junit-jupiter:5.7.1
  * JUNIT_VINTAGE is JUnit Vintage engine which supports JUnit 4 tests on top of JUnit Platform, i.e. org.junit.vintage:junit-vintage-engine:5.7.1
  */
@@ -30,7 +30,7 @@ class JUnitCoverage {
     final static String LATEST_VINTAGE_VERSION = LATEST_JUNIT6_VERSION
     final static String LATEST_PLATFORM_VERSION = LATEST_JUNIT6_VERSION
 
-    final static String LATEST_ARCHUNIT_VERSION = '0.22.0'
+    final static String LATEST_ARCHUNIT_VERSION = '1.4.2'
 
     final static List<String> JUNIT4_LARGE_COVERAGE = [LATEST_JUNIT4_VERSION, '4.0', '4.4', '4.8.2']
     final static List<String> JUNIT4_IGNORE_ON_CLASS = [LATEST_JUNIT4_VERSION, '4.4', '4.8.2']

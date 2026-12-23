@@ -92,7 +92,7 @@ class SamplesManagingTransitiveDependenciesIntegrationTest extends AbstractInteg
         succeeds(COPY_LIBS_TASK_NAME)
 
         then:
-        assertSingleLib(dslDir, 'guava-23.0.jar')
+        assertSingleLib(dslDir, 'guava-33.8.0-jre.jar')
 
         where:
         dsl << ['groovy', 'kotlin']
@@ -107,7 +107,7 @@ class SamplesManagingTransitiveDependenciesIntegrationTest extends AbstractInteg
         succeeds(COPY_LIBS_TASK_NAME)
 
         then:
-        assertSingleLib(dslDir, 'guava-23.0.jar')
+        assertSingleLib(dslDir, 'guava-33.8.0-jre.jar')
 
         where:
         dsl << ['groovy', 'kotlin']

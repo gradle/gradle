@@ -38,12 +38,16 @@ class BuildInitPluginIntegrationTest extends AbstractInitIntegrationSpec {
 
     @SuppressWarnings('GroovyAssignabilityCheck')
     def "init must be only task requested #args"() {
+        given:
+        enableProblemsApiCheck()
+
         when:
         fails(args)
 
         then:
         failureDescriptionContains("Executing other tasks along with the 'init' task is not allowed. The 'init' task must be run by itself.")
         failure.assertHasResolution("Remove all other tasks from the command line when running init.")
+        receivedProblem.fqid == 'Gradle:Invocation:Exclusive task run with other tasks'
 
         where:
         args << [
@@ -324,7 +328,19 @@ dependencies {
         then:
         failure.assertHasCause("""The requested build script DSL 'some-unknown-dsl' is not supported. Supported DSLs:
   - 'kotlin'
-  - 'groovy'""")
+  - 'groovy'
+  - 'xdl'""")
+    }
+
+    def "gives decent error message when XDL is not supported by specific type"() {
+        when:
+        fails('init', '--type', type, '--dsl', 'xdl')
+
+        then:
+        failure.assertHasCause("The requested DSL 'xdl' is not supported for '$type' build type")
+
+        where:
+        type << ['java-application', 'kotlin-library', 'groovy-gradle-plugin', 'cpp-application', 'swift-library', 'pom']
     }
 
     def "gives decent error message when using unknown test framework"() {
@@ -376,6 +392,7 @@ dependencies {
                Available values are:
                     groovy
                     kotlin
+                    xdl
 
      --incubating     Allow the generated build to use new features and APIs.
 

@@ -17,8 +17,10 @@
 package org.gradle.api.internal.tasks.testing.testng;
 
 import org.gradle.api.GradleException;
+import org.gradle.api.internal.tasks.testing.ClassTestDefinition;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec;
 import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
 import org.gradle.internal.id.IdGenerator;
@@ -36,8 +38,12 @@ import org.testng.ITestListener;
 import org.testng.TestNG;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Responsible for executing TestNG tests.
@@ -57,7 +63,8 @@ public class TestNGTestRunner {
     private final TestResultProcessor resultProcessor;
     private final ClassLoader applicationClassLoader;
     private final TestNGSpec spec;
-    private final List<Class<?>> testClasses;
+    private final List<ClassTestDefinition> testDefinitions;
+    private final TestRetrySelectorResolver retrySelectorResolver;
 
     public TestNGTestRunner(
         File testReportDir,
@@ -67,8 +74,10 @@ public class TestNGTestRunner {
         TestResultProcessor resultProcessor,
         ClassLoader applicationClassLoader,
         TestNGSpec spec,
-        List<Class<?>> testClasses
+        List<ClassTestDefinition> testDefinitions,
+        TestRetrySelectorResolver retrySelectorResolver
     ) {
+        this.retrySelectorResolver = retrySelectorResolver;
         this.testReportDir = testReportDir;
         this.suiteFiles = suiteFiles;
         this.idGenerator = idGenerator;
@@ -76,7 +85,7 @@ public class TestNGTestRunner {
         this.resultProcessor = resultProcessor;
         this.applicationClassLoader = applicationClassLoader;
         this.spec = spec;
-        this.testClasses = testClasses;
+        this.testDefinitions = testDefinitions;
     }
 
     public void runTests() {
@@ -115,9 +124,30 @@ public class TestNGTestRunner {
             }
         }
 
+        List<Class<?>> testClasses = new ArrayList<Class<?>>();
+        // The test name patterns of the test definitions that run failed tests again
+        Set<String> retryIncludedTests = new LinkedHashSet<String>();
+        for (ClassTestDefinition testDefinition : testDefinitions) {
+            try {
+                testClasses.add(applicationClassLoader.loadClass(testDefinition.getTestClassName()));
+            } catch (Throwable e) {
+                throw new GradleException(String.format("Could not load %s.", testDefinition.getDisplayName()), e);
+            }
+            retryIncludedTests.addAll(testDefinition.getIncludedTests());
+        }
+
+        // Not all versions of TestNG support more than one method interceptor, so one interceptor applies all filters
+        List<TestSelectionMatcher> matchers = new ArrayList<TestSelectionMatcher>();
         TestFilterSpec filter = spec.getFilter();
         if (!filter.getIncludedTests().isEmpty() || !filter.getIncludedTestsCommandLine().isEmpty() || !filter.getExcludedTests().isEmpty()) {
-            testNg.addListener(new SelectedTestsFilter(filter));
+            matchers.add(new TestSelectionMatcher(filter));
+        }
+        if (!retryIncludedTests.isEmpty()) {
+            // The test definitions that run failed tests again select the tests to run. These tests must also pass the filter of the spec.
+            matchers.add(new TestSelectionMatcher(new TestFilterSpec(retryIncludedTests, Collections.<String>emptySet(), Collections.<String>emptySet())));
+        }
+        if (!matchers.isEmpty()) {
+            testNg.addListener(new SelectedTestsFilter(matchers));
         }
 
         if (!suiteFiles.isEmpty()) {
@@ -125,7 +155,7 @@ public class TestNGTestRunner {
         } else {
             testNg.setTestClasses(testClasses.toArray(new Class<?>[0]));
         }
-        ITestListener listener = new TestNGTestResultProcessorAdapter(resultProcessor, idGenerator, clock);
+        ITestListener listener = new TestNGTestResultProcessorAdapter(resultProcessor, idGenerator, clock, retrySelectorResolver);
         TestNGListenerAdapterFactory factory = new TestNGListenerAdapterFactory(applicationClassLoader);
         testNg.addListener((Object) factory.createAdapter(listener));
         testNg.run();
@@ -237,10 +267,10 @@ public class TestNGTestRunner {
 
     private static class SelectedTestsFilter implements IMethodInterceptor {
 
-        private final TestSelectionMatcher matcher;
+        private final List<TestSelectionMatcher> matchers;
 
-        public SelectedTestsFilter(TestFilterSpec filter) {
-            matcher = new TestSelectionMatcher(filter);
+        public SelectedTestsFilter(List<TestSelectionMatcher> matchers) {
+            this.matchers = matchers;
         }
 
         @Override
@@ -248,12 +278,21 @@ public class TestNGTestRunner {
             ISuite suite = context.getSuite();
             List<IMethodInstance> filtered = new LinkedList<IMethodInstance>();
             for (IMethodInstance candidate : methods) {
-                if (matcher.matchesTest(candidate.getMethod().getTestClass().getName(), candidate.getMethod().getMethodName())
-                    || matcher.matchesTest(suite.getName(), null)) {
+                if (matchesAll(candidate, suite)) {
                     filtered.add(candidate);
                 }
             }
             return filtered;
+        }
+
+        private boolean matchesAll(IMethodInstance candidate, ISuite suite) {
+            for (TestSelectionMatcher matcher : matchers) {
+                if (!matcher.matchesTest(candidate.getMethod().getTestClass().getName(), candidate.getMethod().getMethodName())
+                    && !matcher.matchesTest(suite.getName(), null)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 

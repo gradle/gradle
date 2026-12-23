@@ -18,8 +18,13 @@ package org.gradle.nativeplatform.toolchain.internal.msvcpp.version;
 
 import org.jspecify.annotations.NonNull;
 
+import javax.annotation.concurrent.ThreadSafe;
 import java.util.List;
 
+/**
+ * Finds Visual Studio install candidates from one source.
+ */
+@ThreadSafe
 public interface VisualStudioVersionLocator {
     @NonNull
     List<VisualStudioInstallCandidate> getVisualStudioInstalls();

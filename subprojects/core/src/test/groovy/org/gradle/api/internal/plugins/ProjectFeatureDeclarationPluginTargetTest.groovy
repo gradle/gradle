@@ -49,7 +49,7 @@ class ProjectFeatureDeclarationPluginTargetTest extends Specification {
 
     def "adds project feature plugins for ecosystem plugin that declare #type"() {
         when:
-        pluginTarget.applyImperative("com.example.test", registrationPlugin)
+        pluginTarget.apply("com.example.test", registrationPlugin)
 
         then: // setup property metadata
         _ * inspectionScheme.getMetadataStore() >> metadataStore
@@ -79,7 +79,7 @@ class ProjectFeatureDeclarationPluginTargetTest extends Specification {
         _ * projectFeaturePluginMetadata.getPropertiesMetadata() >> []
 
         and:
-        1 * delegate.applyImperative("com.example.test", registrationPlugin)
+        1 * delegate.apply("com.example.test", registrationPlugin)
 
         where:
         type                               | hasProjectTypes | hasProjectFeatures
@@ -90,7 +90,7 @@ class ProjectFeatureDeclarationPluginTargetTest extends Specification {
 
     def "throws exception when plugins are declared that do not expose project types"() {
         when:
-        pluginTarget.applyImperative(null, registrationPlugin)
+        pluginTarget.apply(null, registrationPlugin)
 
         then: // setup property metadata
         2 * inspectionScheme.getMetadataStore() >> metadataStore
@@ -111,7 +111,7 @@ class ProjectFeatureDeclarationPluginTargetTest extends Specification {
 
     def "calls delegate for plugins that do not declare project types"() {
         when:
-        pluginTarget.applyImperative(null, registrationPlugin)
+        pluginTarget.apply(null, registrationPlugin)
 
         then:
         1 * inspectionScheme.getMetadataStore() >> metadataStore
@@ -120,19 +120,9 @@ class ProjectFeatureDeclarationPluginTargetTest extends Specification {
         1 * registrationTypeAnnotationMetadata.getAnnotation(RegistersProjectFeatures.class) >> Optional.empty()
 
         and:
-        1 * delegate.applyImperative(null, registrationPlugin)
-    }
-
-    def "passes rule targets to delegate only"() {
-        when:
-        pluginTarget.applyRules(null, Rule.class)
-
-        then:
-        1 * delegate.applyRules(null, Rule.class)
-        0 * _
+        1 * delegate.apply(null, registrationPlugin)
     }
 
     abstract class ProjectTypePlugin implements Plugin<Project> { }
     abstract class ProjectFeaturePlugin implements Plugin<Project> { }
-    private static class Rule {}
 }

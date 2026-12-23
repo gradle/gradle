@@ -16,14 +16,14 @@
 
 package org.gradle.internal.instrumentation.extensions.property;
 
-import com.squareup.javapoet.AnnotationSpec;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.MethodSpec;
-import com.squareup.javapoet.ParameterSpec;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeName;
-import com.squareup.javapoet.TypeSpec;
-import com.squareup.javapoet.TypeVariableName;
+import com.palantir.javapoet.AnnotationSpec;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.MethodSpec;
+import com.palantir.javapoet.ParameterSpec;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeName;
+import com.palantir.javapoet.TypeSpec;
+import com.palantir.javapoet.TypeVariableName;
 import org.gradle.internal.instrumentation.extensions.property.PropertyUpgradeAnnotatedMethodReader.DeprecationSpec;
 import org.gradle.internal.instrumentation.extensions.property.PropertyUpgradeRequestExtra.BridgedMethodInfo;
 import org.gradle.internal.instrumentation.model.CallInterceptionRequest;
@@ -38,6 +38,9 @@ import org.gradle.internal.instrumentation.processor.codegen.TypeUtils;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
 import java.util.Collections;
 import java.util.List;
@@ -56,6 +59,7 @@ import static org.gradle.internal.instrumentation.processor.codegen.GradleRefere
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.LIST_PROPERTY_LIST_VIEW;
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.MAP_PROPERTY_MAP_VIEW;
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.SET_PROPERTY_SET_VIEW;
+import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.nullable;
 import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.typeName;
 
 import static java.util.Objects.requireNonNull;
@@ -135,13 +139,13 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             .map(element -> TypeVariableName.get((TypeVariable) element.asType()))
             .collect(Collectors.toList());
         List<ParameterSpec> parameters = bridgedMethod.getParameters().stream()
-            .map(ParameterSpec::get)
+            .map(PropertyUpgradeClassSourceGenerator::parameterSpecWithNullability)
             .collect(Collectors.toList());
         List<TypeName> exceptions = bridgedMethod.getThrownTypes().stream()
             .map(TypeName::get)
             .collect(Collectors.toList());
         String passedParameters = parameters.stream()
-            .map(parameterSpec -> parameterSpec.name)
+            .map(parameterSpec -> parameterSpec.name())
             .collect(Collectors.joining(", "));
 
         CodeBlock.Builder bodyBuilder = CodeBlock.builder();
@@ -156,7 +160,7 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             if (type instanceof ParameterizedTypeName) {
                 // To simplify code generation we remove type parameters from the instance type, e.g.:
                 // if we have AbstractExecTask<T>, method parameter has type `AbstractExecTask` without generics
-                type = ((ParameterizedTypeName) type).rawType;
+                type = ((ParameterizedTypeName) type).rawType();
                 annotationSpecs = Collections.singletonList(SUPPRESS_UNCHECKED_AND_RAWTYPES);
             }
             parameters.add(0, ParameterSpec.builder(type, SELF_PARAMETER_NAME).build());
@@ -175,11 +179,34 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             .addAnnotations(annotationSpecs)
             .addTypeVariables(typeVariables)
             .addParameters(parameters)
-            .returns(TypeName.get(bridgedMethod.getReturnType()))
+            .returns(typeNameWithNullability(bridgedMethod.getReturnType()))
             .varargs(bridgedMethod.isVarArgs())
             .addExceptions(exceptions)
             .addCode(bodyBuilder.build())
             .build();
+    }
+
+    /**
+     * Like {@link ParameterSpec#get(VariableElement)}, but keeps the {@link Nullable} type annotation of the parameter.
+     */
+    private static ParameterSpec parameterSpecWithNullability(VariableElement parameter) {
+        return ParameterSpec.builder(typeNameWithNullability(parameter.asType()), parameter.getSimpleName().toString())
+            .addModifiers(parameter.getModifiers())
+            .build();
+    }
+
+    /**
+     * Like {@link TypeName#get(TypeMirror)}, but keeps the top-level {@link Nullable} type annotation.
+     * JavaPoet drops type annotations when converting a {@link TypeMirror}.
+     */
+    private static TypeName typeNameWithNullability(TypeMirror type) {
+        TypeName typeName = TypeName.get(type);
+        return isNullable(type) ? nullable(typeName) : typeName;
+    }
+
+    private static boolean isNullable(TypeMirror type) {
+        return type.getAnnotationMirrors().stream()
+            .anyMatch(annotation -> ((TypeElement) annotation.getAnnotationType().asElement()).getQualifiedName().contentEquals(Nullable.class.getName()));
     }
 
     private static List<AnnotationSpec> getAnnotations(PropertyUpgradeRequestExtra implementationExtra) {

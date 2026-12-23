@@ -292,6 +292,115 @@ class DependencyVerificationSignatureWriteIntegTest extends AbstractSignatureVer
         hasModules(["com:myplugin"])
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "writes trusted key for a signed file with a double extension declared in Gradle Module Metadata"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            withModuleMetadata()
+            adhocVariants().variant("runtime", [:]) {
+                artifact("foo-1.0.tar.gz")
+            }
+            withSignature {
+                signAsciiArmored(it)
+            }
+        }
+        buildFile << """
+            dependencies {
+                implementation "org:foo:1.0"
+            }
+        """
+
+        when:
+        serveValidKey()
+        writeVerificationMetadata()
+
+        succeeds ":help"
+
+        then:
+        assertXmlContents """<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata>
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>true</verify-signatures>
+      <key-servers>
+         <key-server uri="${keyServerFixture.uri}"/>
+      </key-servers>
+      <trusted-keys>
+         <trusted-key id="${SigningFixtures.validPublicKeyHexString}" group="org" name="foo" version="1.0"/>
+      </trusted-keys>
+   </configuration>
+   <components/>
+</verification-metadata>
+"""
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "writes trusted key for a signed file with a double extension declared in a POM (packaging=#packaging, notation=#notation)"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            hasType("tar.gz")
+            if (packaging) {
+                hasPackaging(packaging)
+            }
+            withSignature {
+                signAsciiArmored(it)
+            }
+        }
+        buildFile << """
+            dependencies {
+                implementation "${notation}"
+            }
+
+            tasks.register("resolve") {
+                def files = configurations.runtimeClasspath
+                inputs.files(files)
+                doLast {
+                    println(files.files*.name)
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+        writeVerificationMetadata()
+
+        succeeds ":resolve"
+
+        then:
+        outputContains("[foo-1.0.tar.gz]")
+
+        assertXmlContents """<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata>
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>true</verify-signatures>
+      <key-servers>
+         <key-server uri="${keyServerFixture.uri}"/>
+      </key-servers>
+      <trusted-keys>
+         <trusted-key id="${SigningFixtures.validPublicKeyHexString}" group="org" name="foo" version="1.0"/>
+      </trusted-keys>
+   </configuration>
+   <components/>
+</verification-metadata>
+"""
+
+        where:
+        packaging | notation
+        null      | "org:foo:1.0@tar.gz"
+        "tar.gz"  | "org:foo:1.0"
+    }
+
     def "if signature file is missing, generates a checksum"() {
         createMetadataFile {
             keyServer(keyServerFixture.uri)

@@ -18,6 +18,7 @@ package org.gradle.internal.resolve;
 import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.internal.logging.text.TreeFormatter;
+import org.jspecify.annotations.Nullable;
 
 public abstract class RejectedVersion {
     private final ModuleComponentIdentifier id;
@@ -35,7 +36,7 @@ public abstract class RejectedVersion {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

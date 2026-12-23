@@ -1,0 +1,42 @@
+/*
+ * Copyright 2013 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import org.gradle.api.tasks.options.Option
+import org.gradle.api.tasks.options.OptionValues
+
+include 'sub1'
+include 'sub2'
+
+gradle.lifecycle.beforeProject { project ->
+    if (project.path != ':') {
+        project.tasks.register("hello", CustomTask)
+    }
+}
+
+class CustomTask extends DefaultTask {
+    @TaskAction
+    void doSomething() {
+    }
+
+    @Option(option = "stringValue", description = "Configures a string value in CustomTask.")
+    public void setStringValue(String value) {
+    }
+
+    @OptionValues("stringValue")
+    public List<String> possibleValues(){
+        return Arrays.asList("optionA", "optionB", "optionC", "$path")
+    }
+}

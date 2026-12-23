@@ -104,9 +104,6 @@ public final class TaskIdentity<T extends Task> {
      * Get the user code that was executing when the identified task was created.
      * May be null if the task was not created by user code, or if the user code
      * creating this task was not properly tracked.
-     * <p>
-     * Note: We do not properly track user code for software model rules, so this
-     * field is improperly null for tasks created by software model rules.
      */
     public @Nullable UserCodeSource getUserCodeSource() {
         return userCodeSource;
@@ -130,7 +127,7 @@ public final class TaskIdentity<T extends Task> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

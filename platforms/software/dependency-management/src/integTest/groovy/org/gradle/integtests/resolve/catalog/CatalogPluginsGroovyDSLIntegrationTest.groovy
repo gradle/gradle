@@ -16,9 +16,12 @@
 
 package org.gradle.integtests.resolve.catalog
 
+import org.gradle.api.internal.catalog.problems.VersionCatalogProblemId
+import org.gradle.api.internal.catalog.problems.VersionCatalogProblemTestFor
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 import org.junit.Rule
+import spock.lang.Issue
 
 class CatalogPluginsGroovyDSLIntegrationTest extends AbstractVersionCatalogIntegrationTest {
     @Rule
@@ -155,6 +158,98 @@ dependencyResolutionManagement {
         outputContains message
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a TOML catalog with version #version fails"() {
+        enableProblemsApiCheck()
+        file("gradle/libs.versions.toml") << """
+            [plugins]
+            greeter = { id = "com.acme.greeter", version = $version }
+        """
+
+        when:
+        fails 'help'
+
+        then:
+        verifyUnsupportedPluginVersionProblem(displayName, "catalog libs.versions.toml")
+
+        where:
+        version                                  | displayName
+        '{ require = "[1.0,)", prefer = "1.5" }' | '{require [1.0,); prefer 1.5}'
+        '{ prefer = "1.5" }'                     | '{prefer 1.5}'
+        '{ strictly = "1.5" }'                   | '{strictly 1.5}'
+        '"1.5!!"'                                | '{strictly 1.5}'
+        '{ require = "1.5", reject = ["1.4"] }'  | '{require 1.5; reject 1.4}'
+        '{ rejectAll = true }'                   | '{reject all versions}'
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a TOML catalog referencing a version with non-required constraints fails"() {
+        enableProblemsApiCheck()
+        file("gradle/libs.versions.toml") << """
+            [versions]
+            greeter = { require = "[1.0,)", prefer = "1.5" }
+
+            [plugins]
+            greeter = { id = "com.acme.greeter", version.ref = "greeter" }
+        """
+
+        when:
+        fails 'help'
+
+        then:
+        verifyUnsupportedPluginVersionProblem('{require [1.0,); prefer 1.5}', "catalog libs.versions.toml")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a catalog with non-required constraints in settings fails"() {
+        enableProblemsApiCheck()
+        settingsFile << """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    libs {
+                        plugin('greeter', 'com.acme.greeter').version {
+                            prefer '1.5'
+                        }
+                    }
+                }
+            }
+        """
+
+        when:
+        fails 'help'
+
+        then:
+        verifyUnsupportedPluginVersionProblem('{prefer 1.5}', null)
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    def "declaring a plugin in a TOML catalog with required version #version is accepted"() {
+        file("gradle/libs.versions.toml") << """
+            [plugins]
+            greeter = { id = "com.acme.greeter", version = $version }
+        """
+
+        expect:
+        succeeds 'help'
+
+        where:
+        version << [
+            '"1.5"',
+            '"[1.0,2.0)"',
+            '{ require = "1.5" }',
+            '{ require = "1.5", prefer = "1.5" }',
+        ]
+    }
+
     def "can apply a plugin alias that has sub-accessors"() {
         String pluginVersion = '1.5'
         String firstLevelTask = 'greet'
@@ -241,5 +336,4 @@ dependencyResolutionManagement {
         where:
         alias << ['greeter', 'some.greeter', 'some-greeter']
     }
-
 }

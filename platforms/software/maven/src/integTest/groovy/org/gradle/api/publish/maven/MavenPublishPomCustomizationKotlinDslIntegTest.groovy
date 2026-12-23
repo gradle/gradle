@@ -18,19 +18,8 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
-import org.gradle.test.fixtures.file.TestFile
 
 class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublishIntegTest {
-
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
-    @Override
-    TestFile getSettingsFile() {
-        return super.getSettingsKotlinFile()
-    }
 
     def setup() {
         requireOwnGradleUserHomeDir("need to isolate Kotlin DSL extensions API jar")
@@ -38,8 +27,8 @@ class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublis
 
     def "can customize POM using Kotlin DSL"() {
         given:
-        settingsFile << 'rootProject.name = "customizePom"'
-        buildFile << """
+        settingsKotlinFile << 'rootProject.name = "customizePom"'
+        buildKotlinFile << """
             plugins {
                 `maven-publish`
             }
@@ -151,7 +140,7 @@ class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublis
                                 val dependency = asNode().appendNode("dependencies").appendNode("dependency")
                                 dependency.appendNode("groupId", "junit")
                                 dependency.appendNode("artifactId", "junit")
-                                dependency.appendNode("version", "4.13")
+                                dependency.appendNode("version", "4.13.2")
                                 dependency.appendNode("scope", "runtime")
                             }
                         }
@@ -167,7 +156,7 @@ class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublis
         module.assertPublished()
         def parsedPom = module.parsedPom
         parsedPom.packaging == 'custom-packaging'
-        parsedPom.scopes.runtime.assertDependsOn("junit:junit:4.13")
+        parsedPom.scopes.runtime.assertDependsOn("junit:junit:4.13.2")
 
         and:
         parsedPom.name == 'custom-name'

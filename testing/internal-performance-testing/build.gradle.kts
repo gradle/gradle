@@ -1,4 +1,5 @@
-import gradlebuild.basics.googleApisJs
+import gradlebuild.configureAsRuntimeLibrary
+import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     id("gradlebuild.internal.java")
@@ -13,17 +14,16 @@ sourceSets {
     }
 }
 
-val reports = configurations.create("reports")
-val flamegraph = configurations.create("flamegraph")
-configurations.compileOnly { extendsFrom(flamegraph) }
-
-repositories {
-    googleApisJs()
+val reportWebJars = configurations.dependencyScope("reportWebJars")
+val reportWebJarsPath = configurations.resolvable("reportWebJarsPath") {
+    extendsFrom(reportWebJars)
+    configureAsRuntimeLibrary()
 }
 
 dependencies {
-    reports(variantOf(libs.jquery) { artifactType("js") })
-    reports(variantOf(testLibs.flot) { classifier("min"); artifactType("js") })
+    reportWebJars(libs.jquery) { isTransitive = false }
+    reportWebJars(testLibs.flot) { isTransitive = false }
+    reportWebJars(testLibs.bootstrap) { isTransitive = false }
 
     api(projects.baseServices)
     api(projects.internalDistributionTesting)
@@ -51,7 +51,6 @@ dependencies {
     implementation(projects.core)
     implementation(projects.internalIntegTesting)
     implementation(projects.languageNative)
-    implementation(projects.projectFeaturesApi)
     implementation(testFixtures(projects.platformNative))
 
     implementation(libs.commonsIo)
@@ -73,20 +72,20 @@ dependencies {
     }
 }
 
-val reportResources = tasks.register<Copy>("reportResources") {
-    from(reports)
-    into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/reporting"))
+val reportResourcesDir = layout.buildDirectory.dir("generated-resources/report-resources")
+val reportResources = tasks.register<Sync>("reportResources") {
+    group = "build"
+    description = "Copies the JavaScript resources used by performance test reports into the generated resources directory."
+    into(reportResourcesDir)
+    val archiveOperations = project.serviceOf<ArchiveOperations>()
+    from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
+        include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
+        eachFile { path = "org/gradle/performance/results/report/$name" }
+        includeEmptyDirs = false
+    }
 }
 
 sourceSets.main {
-    output.dir(reportResources.map { it.destinationDir.parentFile.parentFile.parentFile })
-}
-
-tasks.jar {
-    inputs.files(flamegraph)
-        .withPropertyName("flamegraph")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-
-    from(files(provider{ flamegraph.map { zipTree(it) } }))
+    output.dir(mapOf("builtBy" to reportResources), reportResourcesDir)
 }
 

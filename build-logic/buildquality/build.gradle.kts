@@ -16,14 +16,13 @@ dependencies {
     implementation(projects.binaryCompatibility)
     implementation(projects.dependencyModules)
 
-    implementation(buildLibs.codenarc) {
-        exclude(group = "org.apache.groovy")
-        exclude(group = "org.codehaus.groovy")
+    implementation(buildLibs.gson) {
+        because("Package-info data is exchanged between projects as JSON")
     }
     implementation(buildLibs.javaParserSymbolSolver) {
-        exclude(group = "com.google.guava")
+        exclude(group = "com.google.guava", module = "guava")
     }
-    implementation(buildLibs.kgp)
+    implementation(buildLibs.kotlinGradlePlugin)
     compileOnly(buildLibs.kotlinCompilerEmbeddable) {
         because("Required by IncubatingApiReportTask and Gradle10RemovalReportTask")
     }
@@ -38,6 +37,8 @@ dependencies {
 }
 
 configurations.testRuntimeClasspath {
+    // Configuration-level on purpose: the plugin is a direct dependency above and also arrives
+    // through most project dependencies, so only the resolved classpath can drop it everywhere.
     // https://youtrack.jetbrains.com/issue/KT-87492/KGP-jar-bundles-a-partial-and-unshaded-copy-of-org.jetbrains.kotlin.com.intellij.-classes-that-collide-with-kotlin-compiler
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-gradle-plugin")
 }

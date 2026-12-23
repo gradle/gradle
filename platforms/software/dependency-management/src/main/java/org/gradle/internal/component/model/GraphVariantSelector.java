@@ -282,7 +282,7 @@ public class GraphVariantSelector {
             DeprecationLogger.deprecateConfiguration(targetVariant.getName())
                 .forConsumption()
                 .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                 .nagUser();
         }
     }

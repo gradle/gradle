@@ -18,6 +18,7 @@ package org.gradle.api.internal;
 
 import org.gradle.api.Action;
 import org.gradle.util.internal.ConfigureUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -44,7 +45,7 @@ public class ConfigureByMapAction<T> implements Action<T> {
 
     @Override
     @SuppressWarnings("UndefinedEquals") // We're fine with having weak contract of Iterable/Collection.equals.
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

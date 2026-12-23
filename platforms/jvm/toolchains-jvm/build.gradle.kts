@@ -33,6 +33,7 @@ dependencies {
     api(projects.credentials)
     api(projects.credentialsApi)
     api(projects.dependencyManagement)
+    api(projects.dependencyManagementResources)
     api(projects.enterpriseOperations)
     api(projects.enterpriseLogging)
     api(projects.fileOperations)
@@ -49,6 +50,7 @@ dependencies {
     api(libs.kotlinStdlib)
 
     implementation(projects.baseDiagnostics)
+    implementation(projects.softwareDiagnostics)
     implementation(projects.credentialsImpl)
     implementation(projects.domainObjectCollections)
     implementation(projects.fileTemp)

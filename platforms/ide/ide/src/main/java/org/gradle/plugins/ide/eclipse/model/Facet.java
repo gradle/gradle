@@ -19,6 +19,7 @@ package org.gradle.plugins.ide.eclipse.model;
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,10 +42,14 @@ public class Facet {
     @SuppressWarnings("FieldName")
     public enum FacetType {
         /**
+         * A facet that is present on the Eclipse project.
+         *
          * @since 1.0
          */
         installed,
         /**
+         * A facet that is locked and cannot simply be removed.
+         *
          * @since 1.0
          */
         fixed
@@ -168,7 +173,7 @@ public class Facet {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

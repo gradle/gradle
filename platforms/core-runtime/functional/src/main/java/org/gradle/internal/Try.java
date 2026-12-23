@@ -191,7 +191,7 @@ public abstract class Try<T extends @Nullable Object> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -289,7 +289,7 @@ public abstract class Try<T extends @Nullable Object> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

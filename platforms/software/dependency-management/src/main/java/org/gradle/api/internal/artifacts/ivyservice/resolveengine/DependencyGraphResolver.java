@@ -18,26 +18,23 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
 import org.gradle.api.internal.artifacts.LegacyResolutionParameters;
 import org.gradle.api.internal.artifacts.configurations.ConflictResolution;
 import org.gradle.api.internal.artifacts.dsl.ImmutableModuleReplacements;
 import org.gradle.api.internal.artifacts.ivyservice.ResolutionParameters;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitutionApplicator;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionApplicator;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionComparator;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.CapabilitiesResolutionInternal;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.DependencyGraphVisitor;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ComponentState;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.DependencyGraphBuilder;
-import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory;
 import org.gradle.api.specs.Spec;
-import org.gradle.internal.ImmutableActionSet;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
 import org.gradle.internal.component.model.DependencyMetadata;
-import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.model.InMemoryCacheFactory;
 import org.gradle.internal.resolve.resolver.ComponentMetaDataResolver;
 import org.gradle.internal.resolve.resolver.DependencyToComponentIdResolver;
@@ -57,8 +54,6 @@ public class DependencyGraphResolver {
 
     private final VersionComparator versionComparator;
     private final VersionParser versionParser;
-    private final InstantiatorFactory instantiatorFactory;
-    private final ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory;
     private final DependencyGraphBuilder dependencyGraphBuilder;
     private final InMemoryCacheFactory cacheFactory;
 
@@ -66,15 +61,11 @@ public class DependencyGraphResolver {
     public DependencyGraphResolver(
         VersionComparator versionComparator,
         VersionParser versionParser,
-        InstantiatorFactory instantiatorFactory,
-        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory,
         DependencyGraphBuilder dependencyGraphBuilder,
         InMemoryCacheFactory cacheFactory
     ) {
         this.versionComparator = versionComparator;
         this.versionParser = versionParser;
-        this.instantiatorFactory = instantiatorFactory;
-        this.componentSelectionDescriptorFactory = componentSelectionDescriptorFactory;
         this.dependencyGraphBuilder = dependencyGraphBuilder;
         this.cacheFactory = cacheFactory;
     }
@@ -96,7 +87,7 @@ public class DependencyGraphResolver {
         DependencyToComponentIdResolver componentIdResolver,
         ComponentMetaDataResolver componentMetaDataResolver,
         ImmutableModuleReplacements moduleReplacements,
-        ImmutableActionSet<DependencySubstitutionInternal> dependencySubstitutionRule,
+        DependencySubstitutionRules dependencySubstitutionRule,
         ConflictResolution conflictResolution,
         ImmutableList<CapabilitiesResolutionInternal.CapabilityResolutionRule> capabilityResolutionRules,
         ResolutionParameters.SortOrder sortOrder,
@@ -129,17 +120,12 @@ public class DependencyGraphResolver {
         );
     }
 
-    private DependencySubstitutionApplicator createDependencySubstitutionApplicator(ImmutableActionSet<DependencySubstitutionInternal> dependencySubstitutionRule) {
+    private DependencySubstitutionApplicator createDependencySubstitutionApplicator(DependencySubstitutionRules dependencySubstitutionRule) {
         if (dependencySubstitutionRule.isEmpty()) {
             return NO_OP;
         }
 
-        return new DefaultDependencySubstitutionApplicator(
-            componentSelectionDescriptorFactory,
-            dependencySubstitutionRule,
-            instantiatorFactory,
-            cacheFactory
-        );
+        return new DefaultDependencySubstitutionApplicator(dependencySubstitutionRule, cacheFactory);
     }
 
     private ModuleConflictResolver<ComponentState> createModuleConflictResolver(ConflictResolution conflictResolution) {

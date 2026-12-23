@@ -19,13 +19,17 @@ import com.google.common.base.Objects;
 import org.gradle.api.initialization.ProjectDescriptor;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.internal.DocumentationRegistry;
-import org.gradle.api.problems.ProblemReporter;
+import org.gradle.api.problems.Problems;
+import org.gradle.initialization.scripts.KotlinScriptPrecedenceDeprecation;
 import org.gradle.internal.Cast;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.file.PathToFileResolver;
+import org.gradle.internal.initialization.BuildLogicFiles;
+import org.gradle.internal.project.BuildFileResolution;
 import org.gradle.internal.scripts.DefaultScriptFileResolver;
 import org.gradle.internal.scripts.ScriptFileResolver;
 import org.gradle.internal.scripts.ScriptFileUtil;
+import org.gradle.internal.scripts.ScriptResolutionResult;
 import org.gradle.internal.scripts.ScriptResolutionResultReporter;
 import org.gradle.util.Path;
 import org.gradle.util.internal.NameValidator;
@@ -61,9 +65,9 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
         File dir,
         ProjectDescriptorRegistry projectDescriptorRegistry,
         PathToFileResolver fileResolver,
-        ProblemReporter problemReporter
+        Problems problems
     ) {
-        this(parent, name, dir, projectDescriptorRegistry, fileResolver, null, problemReporter);
+        this(parent, name, dir, projectDescriptorRegistry, fileResolver, null, problems);
     }
 
     @SuppressWarnings("this-escape")
@@ -74,7 +78,7 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
         ProjectDescriptorRegistry projectDescriptorRegistry,
         PathToFileResolver fileResolver,
         @Nullable ScriptFileResolver scriptFileResolver,
-        ProblemReporter problemReporter
+        Problems problems
     ) {
         this.parent = parent;
         this.name = name;
@@ -90,7 +94,7 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
         if (parent != null) {
             parent.children().add(this);
         }
-        this.scriptResolutionResultReporter = new ScriptResolutionResultReporter(problemReporter);
+        this.scriptResolutionResultReporter = new ScriptResolutionResultReporter(problems);
     }
 
     private Path path(String name) {
@@ -171,7 +175,7 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
 
     @Override
     public String getBuildFileName() {
-        return buildFile().getName();
+        return getBuildFile().getName();
     }
 
     @Override
@@ -181,19 +185,25 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
 
     @Override
     public File getBuildFile() {
-        return FileUtils.normalize(buildFile());
-    }
-
-    private File buildFile() {
-        if (buildFileName != null) {
-            return new File(getProjectDir(), buildFileName);
-        }
-
-        return ScriptFileUtil.resolveBuildFile(getProjectDir(), scriptFileResolver, scriptResolutionResultReporter::reportResolutionProblemsOf);
+        return resolveBuildFile().getBuildFile();
     }
 
     @Override
-    public boolean equals(Object o) {
+    public BuildFileResolution resolveBuildFile() {
+        if (buildFileName != null) {
+            return new BuildFileResolution(FileUtils.normalize(new File(getProjectDir(), buildFileName)), false);
+        }
+
+        ScriptResolutionResult resolution = scriptFileResolver.resolveScriptFile(getProjectDir(), BuildLogicFiles.BUILD_FILE_BASENAME);
+        scriptResolutionResultReporter.reportResolutionProblemsOf(resolution);
+        return new BuildFileResolution(
+            FileUtils.normalize(ScriptFileUtil.buildFileOf(resolution)),
+            KotlinScriptPrecedenceDeprecation.isKotlinScriptIgnored(resolution)
+        );
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

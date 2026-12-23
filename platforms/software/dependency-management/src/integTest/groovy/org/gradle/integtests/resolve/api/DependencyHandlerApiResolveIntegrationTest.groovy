@@ -149,7 +149,8 @@ class DependencyHandlerApiResolveIntegrationTest extends AbstractIntegrationSpec
         def gradleBaseVersion = GradleVersion.current().baseVersion.version
         def groovyVersion = GroovySystem.version
         def kotlinVersion = getGradleKotlinVersion()
-        def groovyModules = ["groovy-${groovyVersion}.jar", "groovy-ant-${groovyVersion}.jar", "groovy-astbuilder-${groovyVersion}.jar", "groovy-datetime-${groovyVersion}.jar", "groovy-dateutil-${groovyVersion}.jar", "groovy-groovydoc-${groovyVersion}.jar", "groovy-json-${groovyVersion}.jar", "groovy-nio-${groovyVersion}.jar", "groovy-templates-${groovyVersion}.jar", "groovy-xml-${groovyVersion}.jar", "javaparser-core-3.27.1.jar"]
+        def javaParserVersion = "3.28.2"
+        def groovyModules = ["groovy-${groovyVersion}.jar", "groovy-ant-${groovyVersion}.jar", "groovy-astbuilder-${groovyVersion}.jar", "groovy-datetime-${groovyVersion}.jar", "groovy-dateutil-${groovyVersion}.jar", "groovy-groovydoc-${groovyVersion}.jar", "groovy-json-${groovyVersion}.jar", "groovy-nio-${groovyVersion}.jar", "groovy-templates-${groovyVersion}.jar", "groovy-xml-${groovyVersion}.jar", "javaparser-core-${javaParserVersion}.jar"]
         def gradleApiArtifacts = ["gradle-api-${gradleVersion}.jar"] + groovyModules + ["kotlin-reflect-${kotlinVersion}.jar", "kotlin-stdlib-${kotlinVersion}.jar", "gradle-installation-beacon-${gradleBaseVersion}.jar"]
 
         assertResolvedArtifacts("gradleApi() files: ", gradleApiArtifacts)

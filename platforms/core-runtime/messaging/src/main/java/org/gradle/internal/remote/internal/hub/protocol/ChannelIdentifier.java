@@ -16,6 +16,8 @@
 
 package org.gradle.internal.remote.internal.hub.protocol;
 
+import org.jspecify.annotations.Nullable;
+
 public class ChannelIdentifier {
     private final String name;
 
@@ -28,7 +30,7 @@ public class ChannelIdentifier {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

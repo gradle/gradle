@@ -28,7 +28,6 @@ dependencies {
     implementation(projects.platformJvm)
     implementation(projects.pluginsJava)
     implementation(projects.pluginsJavaBase)
-    implementation(projects.reporting)
     implementation(projects.serviceLookup)
     implementation(projects.stdlibJavaExtensions)
     implementation(projects.toolchainsJvm)

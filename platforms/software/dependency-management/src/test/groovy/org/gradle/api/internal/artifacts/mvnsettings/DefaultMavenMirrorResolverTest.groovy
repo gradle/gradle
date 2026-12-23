@@ -33,7 +33,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
         assert !startParameter.sharedMavenMirrorSettings
 
         when:
-        def result = resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo")
+        def result = resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo")
 
         then:
         !result.present
@@ -42,7 +42,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
 
     def "does not read the settings when the feature flag is not set"() {
         when:
-        resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo")
+        resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo")
 
         then:
         0 * settingsProvider._
@@ -54,7 +54,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
         mirrors()
 
         expect:
-        !resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo").present
+        !resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo").present
     }
 
     def "returns wildcard mirror for remote repository url"() {
@@ -63,7 +63,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
         mirrors(mirror("corp-mirror", "*", "https://mirror.example.com/maven2"))
 
         when:
-        def result = resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo")
+        def result = resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo")
 
         then:
         result.present
@@ -121,7 +121,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
             mirror("second", "*", "https://second.example.com/maven2"))
 
         expect:
-        resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo").get().id == "first"
+        resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo").get().id == "first"
     }
 
     def "different repositories can match different mirrors"() {
@@ -142,7 +142,7 @@ class DefaultMavenMirrorResolverTest extends Specification {
         mirrors(mirror("blocker", "*", "http://0.0.0.0/", true))
 
         expect:
-        resolver.mirrorFor(URI.create("https://repo1.maven.org/maven2/"), "test-repo").get().blocked
+        resolver.mirrorFor(URI.create("https://repo.maven.apache.org/maven2/"), "test-repo").get().blocked
     }
 
     def "returns no mirror when the url is already the mirror url"() {

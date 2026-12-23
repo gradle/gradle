@@ -1,5 +1,5 @@
 [versions]
-guava = "33.0.0-jre"
+guava = "33.8.0-jre"
 
 [libraries]
 guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }

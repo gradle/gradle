@@ -1,0 +1,158 @@
+# See `docs/specs/generated-java-names.md` §6.3 and §6.4.
+
+- name: a type in the file's own package captures a leading segment
+  # The `Foo` of the file's package makes the reference qualified (see `JavaFileBuilder.claims`).
+  schemas:
+    lib.xdls: |
+      package libp
+
+      record Foo {
+        a: Int
+      }
+    a.xdls: |
+      package app
+      import libp
+
+      record libp {
+        z: Int
+      }
+
+      record Foo {
+        b: Int
+      }
+
+      root T {
+        root {
+          p: Foo
+          q: libp.Foo
+        }
+      }
+  errors: |
+    a.xdls:15:5:'libp.Foo' cannot be spelled from 'T': its first segment 'libp' names the type 'app.libp' this schema declares in the same package, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the type 'app.libp' or the package segment 'libp'
+
+- name: a type named org captures the framework package
+  # The file of `Provider` spells the framework's `Provider` qualified, and the `record org` holds its first segment.
+  schema: |
+    package app
+
+    record org {
+      b: Int
+    }
+
+    record Provider {
+      a: Int
+    }
+  errors: |
+    schema.xdls:7:8:'org.gradle.api.provider.Provider' cannot be spelled from 'Provider': its first segment 'org' names the type 'app.org' this schema declares in the same package, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the type 'app.org'
+
+- name: a type named java captures the JDK package
+  # The file of `List` spells `java.util.List` qualified, and the `record java` holds its first segment.
+  schema: |
+    package app
+
+    record java {
+      b: Int
+    }
+
+    record List {
+      a: [Int]
+    }
+  errors: |
+    schema.xdls:7:8:'java.util.List' cannot be spelled from 'List': its first segment 'java' names the type 'app.java' this schema declares in the same package, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the type 'app.java'
+
+- name: an inherited wrapper captures the branch's own package
+  # The branch, in the package `RecValue`, inherits the wrapper `RecValue` of the foreign branch `Rec`. Its body then
+  # has no spelling of its own type (see `JavaFileBuilder.selfRef`).
+  schemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+    app.xdls: |
+      package RecValue
+      import org.lib
+
+      record RecValue {
+        n: Int
+      }
+
+      type U = RecValue | Rec
+  errors: |
+    app.xdls:4:8:'RecValue.RecValue' cannot be spelled from 'RecValue': its first segment 'RecValue' names the nested record 'RecValue' this type inherits from union 'U', so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the package segment 'RecValue', or the type the union's 'Rec' branch names
+
+- name: a sibling wrapper captures a branch type's package
+  # The wrapper `IntValue` of the `Int` branch holds the first segment of the package of the `Provider` branch. The
+  # framework's `Provider` makes that reference qualified (see `WELL_KNOWN_TYPES`).
+  schemas:
+    lib.xdls: |
+      package IntValue
+
+      record Provider {
+        on: String
+      }
+    app.xdls: |
+      package org.app
+      import IntValue
+
+      type UU = Provider | Int
+  errors: |
+    app.xdls:4:11:'IntValue.Provider' cannot be spelled from 'UU': its first segment 'IntValue' names the nested record 'IntValue' this union carries its 'Int' branch in, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the package segment 'IntValue'
+
+- name: an imported simple name captures a leading segment
+  # `p` imports `two.one`, and the file's `Dep` makes `q` qualified as `one.Dep`, whose first segment the import holds
+  # (see `checkQualifiedNamesAgainstImports` in `JavaGenerator.kt`).
+  schemas:
+    one.xdls: |
+      package one
+
+      record Dep {
+        a: Int
+      }
+    two.xdls: |
+      package two
+
+      record one {
+        b: Int
+      }
+    app.xdls: |
+      package app
+      import one
+      import two
+
+      record Dep {
+        z: Int
+      }
+
+      root T {
+        root {
+          p: two.one
+          d: Dep
+          q: one.Dep
+        }
+      }
+  errors: |
+    app.xdls:13:5:'one.Dep' cannot be spelled from 'T': its first segment 'one' names the type 'two.one' this file imports, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the type 'two.one' or the package segment 'one'
+
+- name: a type named value captures a leading segment like any other
+  # The type `value` of the file's package holds the first segment of `value.pkg.Provider`, as in the first scenario.
+  # The component `value` of a wrapper holds no qualified spelling (see `docs/specs/generated-java-names.md` §3.4).
+  schemas:
+    lib.xdls: |
+      package value.pkg
+
+      record Provider {
+        on: String
+      }
+    app.xdls: |
+      package org.app
+      import value.pkg
+
+      record value {
+        n: Int
+      }
+
+      type Choice = Provider | Int
+  errors: |
+    app.xdls:8:15:'value.pkg.Provider' cannot be spelled from 'Choice': its first segment 'value' names the type 'org.app.value' this schema declares in the same package, so Java resolves the whole name through that type rather than through the package (JLS 6.5.2), and no other spelling reaches past it; rename the type 'org.app.value' or the package segment 'value'

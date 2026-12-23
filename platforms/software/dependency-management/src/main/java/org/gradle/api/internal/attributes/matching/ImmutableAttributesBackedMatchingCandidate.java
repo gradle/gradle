@@ -17,6 +17,7 @@
 package org.gradle.api.internal.attributes.matching;
 
 import org.gradle.api.internal.attributes.ImmutableAttributes;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Wraps a standalone {@link ImmutableAttributes} so that it can participate in
@@ -36,7 +37,7 @@ public class ImmutableAttributesBackedMatchingCandidate implements AttributeMatc
     }
 
     @Override
-    public final boolean equals(Object o) {
+    public final boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
