@@ -253,15 +253,10 @@ class DependencyManagementBuildTreeScopeServices implements ServiceRegistrationP
      * Records that the metadata files in the file store ({@code .pom}, {@code .module}, parent POMs, ...)
      * that the binary descriptors of the module metadata cache were created from are used.
      *
-     * Many modules list the same parent POMs, so each file is checked and marked at most once per build tree.
+     * Many modules list the same parent POMs, so each file is marked at most once per build tree.
      */
     private static FileAccessTracker createMetadataFileAccessTracker(FileAccessTracker fileStoreTracker, Clock clock) {
-        return new ThrottlingFileAccessTracker(file -> {
-            // Do not record access for files that were deleted, or the journal would keep their entries forever
-            if (file.exists()) {
-                fileStoreTracker.markAccessed(file);
-            }
-        }, METADATA_FILE_MARK_INTERVAL_MILLIS, clock);
+        return new ThrottlingFileAccessTracker(fileStoreTracker, METADATA_FILE_MARK_INTERVAL_MILLIS, clock);
     }
 
     private static ModuleRepositoryCaches prepareModuleRepositoryCaches(ArtifactCacheMetadata artifactCacheMetadata, ArtifactCacheLockingAccessCoordinator cacheAccessCoordinator, BuildCommencedTimeProvider timeProvider, ImmutableModuleIdentifierFactory moduleIdentifierFactory, AttributeContainerSerializer attributeContainerSerializer, CapabilitySelectorSerializer capabilitySelectorSerializer, MavenMutableModuleMetadataFactory mavenMetadataFactory, IvyMutableModuleMetadataFactory ivyMetadataFactory, SimpleMapInterner stringInterner, ArtifactIdentifierFileStore artifactIdentifierFileStore, ModuleSourcesSerializer moduleSourcesSerializer, ChecksumService checksumService, FileAccessTracker metadataFileAccessTracker) {
