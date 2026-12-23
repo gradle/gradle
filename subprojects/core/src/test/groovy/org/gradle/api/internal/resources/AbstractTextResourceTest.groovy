@@ -16,9 +16,10 @@
 
 package org.gradle.api.internal.resources
 
-import com.google.common.base.Charsets
 import org.gradle.api.resources.TextResource
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
+
+import java.nio.charset.StandardCharsets
 
 abstract class AbstractTextResourceTest extends AbstractProjectBuilderSpec {
     TextResource resource
@@ -46,6 +47,6 @@ abstract class AbstractTextResourceTest extends AbstractProjectBuilderSpec {
 
     def "read as file with different encoding"() {
         expect:
-        resource.asFile(Charsets.UTF_16.name()).getText(Charsets.UTF_16.name()) == "contents"
+        resource.asFile(StandardCharsets.UTF_16.name()).getText(StandardCharsets.UTF_16.name()) == "contents"
     }
 }

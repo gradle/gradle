@@ -516,7 +516,7 @@ class ArchiveIntegrationTest extends AbstractIntegrationSpec {
     }
 
     def canCreateAZipArchiveWithContentsUncompressed() {
-        def randomAscii = RandomStringUtils.randomAscii(300)
+        def randomAscii = RandomStringUtils.secure().nextAscii(300)
         given:
         createDir('test') {
             dir1 {

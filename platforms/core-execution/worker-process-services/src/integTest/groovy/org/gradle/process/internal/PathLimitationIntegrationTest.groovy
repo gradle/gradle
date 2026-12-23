@@ -82,7 +82,7 @@ class PathLimitationIntegrationTest extends AbstractWorkerProcessIntegrationSpec
         // we create a path that is 260 +1 (absolutePathLength + "/" + randompath)
         def testDirectory = tmpDir.getTestDirectory()
         def pathoffset = absolutePathLength - 1 - testDirectory.getAbsolutePath().length()
-        def alphanumeric = RandomStringUtils.randomAlphanumeric(pathoffset)
+        def alphanumeric = RandomStringUtils.secure().nextAlphanumeric(pathoffset)
         return testDirectory.createDir("$alphanumeric")
     }
 
