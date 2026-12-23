@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks;
 
 import org.gradle.api.internal.cache.StringInterner;
+import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.FileOperations;
 import org.gradle.api.internal.tasks.compile.incremental.IncrementalCompilerFactory;
 import org.gradle.api.internal.tasks.compile.incremental.analyzer.CachingClassDependenciesAnalyzer;
@@ -30,6 +31,9 @@ import org.gradle.api.internal.tasks.compile.incremental.classpath.DefaultClassS
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory;
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory;
 import org.gradle.initialization.JdkToolsInitializer;
+import org.gradle.internal.build.BuildIdentity;
+import org.gradle.internal.execution.FileCollectionSnapshotter;
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
 import org.gradle.internal.hash.FileHasher;
 import org.gradle.internal.hash.StreamHasher;
 import org.gradle.internal.operations.BuildOperationExecutor;
@@ -37,7 +41,7 @@ import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.scopes.AbstractGradleModuleServices;
-import org.gradle.internal.vfs.FileSystemAccess;
+import org.gradle.util.Path;
 
 public class CompileServices extends AbstractGradleModuleServices {
     @Override
@@ -71,10 +75,15 @@ public class CompileServices extends AbstractGradleModuleServices {
 
         @Provides
         ClassSetAnalyzer createClassSetAnalyzer(FileHasher fileHasher, StreamHasher streamHasher, ClassDependenciesAnalyzer classAnalyzer,
-                                                       FileOperations fileOperations, FileSystemAccess fileSystemAccess, GeneralCompileCaches cache) {
+                                                       FileOperations fileOperations, FileCollectionSnapshotter snapshotter, FileCollectionFactory fileCollectionFactory,
+                                                       FileSystemDefaultExcludesProvider defaultExcludesProvider, BuildIdentity buildIdentity,
+                                                       GeneralCompileCaches cache) {
+            Path buildPath = buildIdentity.getBuildPath();
             return new CachingClassSetAnalyzer(
                 new DefaultClassSetAnalyzer(fileHasher, streamHasher, classAnalyzer, fileOperations),
-                fileSystemAccess,
+                snapshotter,
+                fileCollectionFactory,
+                () -> defaultExcludesProvider.getOwnDefaultExcludes(buildPath),
                 cache.getClassSetAnalysisCache()
             );
         }
