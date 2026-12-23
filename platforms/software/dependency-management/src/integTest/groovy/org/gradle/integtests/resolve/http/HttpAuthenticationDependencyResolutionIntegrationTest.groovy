@@ -83,7 +83,7 @@ task listJars {
         moduleB.ivy.expectGet('username', 'password')
         moduleB.jar.expectGet('username', 'password')
         if (authScheme == NTLM) {
-            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 10. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
+            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 11. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
         }
 
         then:
@@ -158,7 +158,7 @@ task listJars {
         moduleD.pom.expectGet('username', 'password')
         moduleD.artifact.expectGet('username', 'password')
         if (authScheme == NTLM) {
-            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 10. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
+            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 11. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
         }
 
         then:
@@ -292,7 +292,7 @@ dependencies {
         serverAuthScheme = authScheme
         server.allowGetOrHead('/repo/group/projectA/1.2/ivy-1.2.xml', 'username', 'password', module.ivyFile)
         if (authScheme == NTLM) {
-            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 10. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
+            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 11. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
         }
 
         then:
@@ -338,7 +338,7 @@ dependencies {
         serverAuthScheme = authScheme
         module.pom.allowGetOrHead('username', 'password')
         if (authScheme == NTLM) {
-            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 10. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
+            executer.expectDocumentedDeprecationWarning("Authenticating to repositories with scheme 'NTLM'. This behavior has been deprecated. This is scheduled to be removed in Gradle 11. Consider using Basic or Bearer authentication with TLS instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#auth_schemes")
         }
 
         then:

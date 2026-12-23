@@ -36,7 +36,7 @@ public class DeprecatedSchemeFactory implements AuthSchemeFactory {
     public AuthScheme create(HttpContext context) {
         DeprecationLogger.deprecateBehaviour("Authenticating to repositories with scheme '" + authScheme + "'.")
             .withAdvice("Consider using Basic or Bearer authentication with TLS instead.")
-            .willBeRemovedInGradle10()
+            .willBeRemovedInGradle11()
             .withUpgradeGuideSection(9, "auth_schemes")
             .nagUser();
         return delegate.create(context);
