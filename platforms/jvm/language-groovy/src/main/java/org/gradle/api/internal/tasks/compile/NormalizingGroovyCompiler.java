@@ -16,7 +16,6 @@
 package org.gradle.api.internal.tasks.compile;
 
 import com.google.common.base.Joiner;
-import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import org.gradle.api.logging.Logger;
@@ -53,16 +52,13 @@ public class NormalizingGroovyCompiler implements Compiler<GroovyJavaJointCompil
 
     private void resolveAndFilterSourceFiles(final GroovyJavaJointCompileSpec spec) {
         final List<String> fileExtensions = CollectionUtils.collect(spec.getGroovyCompileOptions().getFileExtensions(), extension -> '.' + extension);
-        Iterable<File> filtered = Iterables.filter(spec.getSourceFiles(), new Predicate<File>() {
-            @Override
-            public boolean apply(File element) {
-                for (String fileExtension : fileExtensions) {
-                    if (hasExtension(element, fileExtension)) {
-                        return true;
-                    }
+        Iterable<File> filtered = Iterables.filter(spec.getSourceFiles(), element -> {
+            for (String fileExtension : fileExtensions) {
+                if (hasExtension(element, fileExtension)) {
+                    return true;
                 }
-                return false;
             }
+            return false;
         });
 
         spec.setSourceFiles(ImmutableSet.copyOf(filtered));
