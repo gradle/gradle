@@ -25,9 +25,8 @@ div.tab table.test-results th {
 }
 
 .infoBox {
-    width: 110px;
-    padding-top: 15px;
-    padding-bottom: 15px;
+    min-width: 110px;
+    padding: 15px 10px;
     text-align: center;
 }
 
@@ -42,7 +41,7 @@ div.tab table.test-results th {
 }
 
 .duration {
-    width: 125px;
+    min-width: 125px;
 }
 
 .successRate, .summaryGroup {
