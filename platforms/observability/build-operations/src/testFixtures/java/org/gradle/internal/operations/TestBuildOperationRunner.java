@@ -16,7 +16,6 @@
 
 package org.gradle.internal.operations;
 
-import com.google.common.base.Function;
 import com.google.common.collect.Lists;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -114,12 +113,7 @@ public class TestBuildOperationRunner implements BuildOperationRunner {
         public final Deque<Record> records = new LinkedBlockingDeque<Record>();
 
         public List<BuildOperationDescriptor> getDescriptors() {
-            return Lists.transform(new ArrayList<Record>(records), new Function<Record, BuildOperationDescriptor>() {
-                @Override
-                public BuildOperationDescriptor apply(Record input) {
-                    return input.descriptor;
-                }
-            });
+            return Lists.transform(new ArrayList<Record>(records), input -> input.descriptor);
         }
 
         public <D, R, T extends BuildOperationType<D, R>> TypedRecord<D, R> mostRecent(Class<T> type) {
