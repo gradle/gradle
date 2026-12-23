@@ -42,6 +42,7 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
     protected final TestResultState testResultState;
 
     private long startTime;
+    private boolean retried;
 
     DefaultTestEventReporter(TestListenerInternal listener, TestDescriptorInternal testDescriptor, TestResultState testResultState) {
         this.listener = listener;
@@ -110,11 +111,21 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
     }
 
     @Override
+    public void markRetried() {
+        retried = true;
+    }
+
+    private TestCompleteEvent completeEvent(Instant endTime, TestResult.ResultType resultType) {
+        TestCompleteEvent completeEvent = new TestCompleteEvent(endTime.toEpochMilli(), resultType);
+        return retried ? completeEvent.asRetried() : completeEvent;
+    }
+
+    @Override
     public void succeeded(Instant endTime) {
         if (!isComposite()) {
             testResultState.incrementSuccessfulCount();
         }
-        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.SUCCESS, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), Collections.emptyList(), null), new TestCompleteEvent(endTime.toEpochMilli(), TestResult.ResultType.SUCCESS));
+        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.SUCCESS, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), Collections.emptyList(), null, retried), completeEvent(endTime, TestResult.ResultType.SUCCESS));
     }
 
     @Override
@@ -124,7 +135,7 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
 
     @Override
     public void skipped(Instant endTime, @Nullable TestFailure assumptionFailure) {
-        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.SKIPPED, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), Collections.emptyList(), assumptionFailure), new TestCompleteEvent(endTime.toEpochMilli(), TestResult.ResultType.SKIPPED));
+        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.SKIPPED, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), Collections.emptyList(), assumptionFailure, retried), completeEvent(endTime, TestResult.ResultType.SKIPPED));
     }
 
     @Override
@@ -140,7 +151,7 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
             testResultState.incrementFailureCount();
         }
         testResultState.markFailed();
-        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.FAILURE, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), failures, null), new TestCompleteEvent(endTime.toEpochMilli(), TestResult.ResultType.FAILURE));
+        listener.completed(testDescriptor, new DefaultTestResult(TestResult.ResultType.FAILURE, startTime, endTime.toEpochMilli(), testResultState.getTotalCount(), testResultState.getSuccessfulCount(), testResultState.getFailureCount(), failures, null, retried), completeEvent(endTime, TestResult.ResultType.FAILURE));
     }
 
     @Override
