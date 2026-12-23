@@ -15,7 +15,6 @@
  */
 package org.gradle.tooling.internal.consumer
 
-import com.google.common.collect.Sets
 import org.gradle.api.GradleException
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.tooling.GradleConnectionException
@@ -110,7 +109,7 @@ class DefaultBuildLauncherTest extends ConcurrentSpec {
     def "can configure task selector build operation for consumer generated selectors"() {
         def ts = Mock(TaskListingLaunchable)
         _ * ts.name >> 'myTask'
-        _ * ts.taskNames >> Sets.newTreeSet([':a:myTask', ':b:myTask'])
+        _ * ts.taskNames >> new TreeSet<>([':a:myTask', ':b:myTask'])
         ResultHandlerVersion1<Void> adaptedHandler
         ResultHandler<Void> handler = Mock()
         OutputStream stdout = Stub()
@@ -177,13 +176,13 @@ class DefaultBuildLauncherTest extends ConcurrentSpec {
     def "preserves task selectors order in build operation"() {
         def ts1 = Mock(TaskListingLaunchable)
         _ * ts1.name >> 'firstTask'
-        _ * ts1.taskNames >> Sets.newTreeSet([':firstTask'])
+        _ * ts1.taskNames >> new TreeSet<>([':firstTask'])
         def ts2 = Mock(TaskListingLaunchable)
         _ * ts2.name >> 'secondTask'
-        _ * ts2.taskNames >> Sets.newTreeSet([':secondTask'])
+        _ * ts2.taskNames >> new TreeSet<>([':secondTask'])
         def ts3 = Mock(TaskListingLaunchable)
         _ * ts3.name >> 'thirdTask'
-        _ * ts3.taskNames >> Sets.newTreeSet([':thirdTask'])
+        _ * ts3.taskNames >> new TreeSet<>([':thirdTask'])
         ResultHandlerVersion1<Void> adaptedHandler
         ResultHandler<Void> handler = Mock()
         OutputStream stdout = Stub()

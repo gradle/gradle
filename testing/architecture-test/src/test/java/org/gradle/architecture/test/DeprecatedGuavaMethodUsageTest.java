@@ -101,5 +101,9 @@ public class DeprecatedGuavaMethodUsageTest {
             .callMethod(com.google.common.collect.Sets.class, "newLinkedHashSet")
             .orShould()
             .callMethod(com.google.common.collect.Sets.class, "newTreeSet")
+            .orShould()
+            .callMethod(com.google.common.collect.Sets.class, "newTreeSet", Iterable.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Sets.class, "newTreeSet", Comparator.class)
             .because("These Set creation factory methods are deprecated, see the notes on their Javadoc");
 }

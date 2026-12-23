@@ -17,7 +17,6 @@
 package org.gradle.api.internal.attributes;
 
 import com.google.common.collect.Ordering;
-import com.google.common.collect.Sets;
 import org.gradle.api.Action;
 import org.gradle.api.ActionConfiguration;
 import org.gradle.api.attributes.AttributeDisambiguationRule;
@@ -36,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 public class DefaultDisambiguationRuleChain<T> implements DisambiguationRuleChain<T> {
 
@@ -146,7 +146,7 @@ public class DefaultDisambiguationRuleChain<T> implements DisambiguationRuleChai
 
         @Override
         public void handleException(MultipleCandidatesDetails<T> details, Throwable throwable) {
-            Set<T> orderedValues = Sets.newTreeSet(Ordering.usingToString());
+            Set<T> orderedValues = new TreeSet<>(Ordering.usingToString());
             orderedValues.addAll(details.getCandidateValues());
             throw new AttributeMatchException(String.format("Could not select value from candidates %s using %s.", orderedValues, ModelType.of(rule).getDisplayName()), throwable);
         }

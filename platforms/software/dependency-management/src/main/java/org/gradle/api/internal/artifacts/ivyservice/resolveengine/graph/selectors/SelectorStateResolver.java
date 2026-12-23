@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.selectors;
 
-import com.google.common.collect.Sets;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ResolvedVersionConstraint;
@@ -193,7 +192,7 @@ public class SelectorStateResolver<T extends ComponentResolutionState> {
         ComponentIdResolveResult resolvedPreference = selector.resolvePrefer(allRejects);
         if (resolvedPreference != null && resolvedPreference.getFailure() == null) {
             if (preferResults == null) {
-                preferResults = Sets.newTreeSet(new DescendingResolveResultComparator(versionComparator, versionParser));
+                preferResults = new TreeSet<>(new DescendingResolveResultComparator(versionComparator, versionParser));
             }
             preferResults.add(resolvedPreference);
         }
