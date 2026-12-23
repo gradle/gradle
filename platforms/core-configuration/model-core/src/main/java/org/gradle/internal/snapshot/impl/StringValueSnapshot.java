@@ -25,6 +25,7 @@ public class StringValueSnapshot extends AbstractIsolatableScalarValue<String> {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.STRING.appendTo(hasher);
         hasher.putString(getValue());
     }
 }
