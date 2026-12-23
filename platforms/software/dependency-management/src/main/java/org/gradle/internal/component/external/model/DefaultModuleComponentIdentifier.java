@@ -19,6 +19,7 @@ import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.internal.DisplayName;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultModuleComponentIdentifier implements ModuleComponentIdentifier, DisplayName {
     private final ModuleIdentifier moduleIdentifier;
@@ -76,7 +77,7 @@ public class DefaultModuleComponentIdentifier implements ModuleComponentIdentifi
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

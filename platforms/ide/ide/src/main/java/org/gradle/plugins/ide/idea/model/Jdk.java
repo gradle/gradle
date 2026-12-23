@@ -16,6 +16,7 @@
 package org.gradle.plugins.ide.idea.model;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents information for the project Java SDK.
@@ -143,11 +144,11 @@ public class Jdk {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
-        if (!getClass().equals(o.getClass())) {
+        if (o == null || !getClass().equals(o.getClass())) {
             return false;
         }
         Jdk jdk = (Jdk) o;

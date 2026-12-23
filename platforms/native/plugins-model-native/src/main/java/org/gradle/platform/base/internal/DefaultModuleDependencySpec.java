@@ -128,7 +128,7 @@ public final class DefaultModuleDependencySpec implements org.gradle.platform.ba
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

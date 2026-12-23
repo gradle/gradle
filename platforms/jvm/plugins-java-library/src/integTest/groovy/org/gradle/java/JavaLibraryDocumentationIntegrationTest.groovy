@@ -18,21 +18,19 @@ package org.gradle.java
 
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.GroovyBuildScriptLanguage
 import org.gradle.test.fixtures.archive.ZipTestFixture
 
-@ToBeFixedForIsolatedProjects(because = "subprojects")
 class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
+
+    private final List<String> subprojects = []
 
     def setup() {
         enableProblemsApiCheck()
-        buildFile << '''
-            subprojects {
-                apply plugin: 'java-library'
-            }
-        '''
         subproject('a') {
             'build.gradle'('''
+                apply plugin: 'java-library'
+
                 configurations {
                     javadoc {
                         assert canBeResolved
@@ -80,6 +78,8 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
         }
         subproject('b') {
             'build.gradle'('''
+                apply plugin: 'java-library'
+
                 dependencies {
                     implementation project(':c')
                 }
@@ -94,7 +94,7 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
             }
         }
         subproject('c') {
-            'build.gradle'('')
+            'build.gradle'("apply plugin: 'java-library'")
             src {
                 main {
                     java {
@@ -115,17 +115,15 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
         and:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:no-matches'
+            fqid == 'Gradle:Invocation:Task not found'
             contextualLabel == 'Cannot locate tasks that match \':a:javadocJar\' as task \'javadocJar\' not found in project \':a\'. Some candidates are: \'javadoc\'.'
             additionalData.asMap == [ 'requestedPath' : ':a:javadocJar']
             originLocations == []
         }
 
         when:
-        buildFile << '''
-            subprojects {
-                java { withJavadocJar() }
-            }
+        eachSubproject '''
+            java { withJavadocJar() }
         '''
         then:
         succeeds(':a:javadocJar')
@@ -141,17 +139,15 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
         and:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:selection-failed'
+            fqid == 'Gradle:Invocation:Task not found'
             contextualLabel == 'Cannot locate tasks that match \':a:sourcesJar\' as task \'sourcesJar\' not found in project \':a\'.'
             additionalData.asMap == [ 'requestedPath' : ':a:sourcesJar']
             originLocations == []
         }
 
         when:
-        buildFile << '''
-            subprojects {
-                java { withSourcesJar() }
-            }
+        eachSubproject '''
+            java { withSourcesJar() }
         '''
         then:
         succeeds(':a:sourcesJar')
@@ -159,14 +155,12 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
 
     def "project packages own and runtime dependency sources if requested"() {
         given:
-        buildFile << '''
-            subprojects {
-                java {
-                    withSourcesJar()
-                }
-                configurations {
-                    sourcesElements.extendsFrom api, implementation
-                }
+        eachSubproject '''
+            java {
+                withSourcesJar()
+            }
+            configurations {
+                sourcesElements.extendsFrom api, implementation
             }
         '''
 
@@ -184,14 +178,12 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
 
     def "project generates and packages own and api dependency javadoc if requested"() {
         given:
-        buildFile << '''
-            subprojects {
-                java {
-                    withJavadocJar()
-                }
-                configurations {
-                    javadocElements.extendsFrom api
-                }
+        eachSubproject '''
+            java {
+                withJavadocJar()
+            }
+            configurations {
+                javadocElements.extendsFrom api
             }
         '''
 
@@ -215,7 +207,12 @@ class JavaLibraryDocumentationIntegrationTest extends AbstractIntegrationSpec {
         new ZipTestFixture(file("a/build/$jarName"))
     }
 
+    private void eachSubproject(@GroovyBuildScriptLanguage String script) {
+        subprojects.each { buildFile("$it/build.gradle", script) }
+    }
+
     private void subproject(String name, @DelegatesTo(value=FileTreeBuilder, strategy = Closure.DELEGATE_FIRST) Closure<Void> config) {
+        subprojects << name
         file("settings.gradle") << "include '$name'\n"
         def subprojectDir = file(name)
         subprojectDir.mkdirs()

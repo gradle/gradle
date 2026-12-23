@@ -25,6 +25,7 @@ import org.gradle.api.internal.tasks.testing.TestResultProcessor;
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec;
 import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
 import org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestDefinitionProcessor;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.api.internal.tasks.testing.junitplatform.filters.ClassMethodNameFilter;
 import org.gradle.api.internal.tasks.testing.junitplatform.filters.DelegatingByTypeFilter;
 import org.gradle.api.internal.tasks.testing.junitplatform.filters.FilePathFilter;
@@ -36,16 +37,16 @@ import org.gradle.internal.time.Clock;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.platform.engine.DiscoverySelector;
+import org.junit.platform.engine.FilterResult;
 import org.junit.platform.engine.TestExecutionResult;
-import org.junit.platform.engine.discovery.DirectorySelector;
 import org.junit.platform.engine.discovery.DiscoverySelectors;
-import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.engine.support.descriptor.DirectorySource;
 import org.junit.platform.engine.support.descriptor.FileSource;
 import org.junit.platform.engine.support.descriptor.MethodSource;
 import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.LauncherSession;
+import org.junit.platform.launcher.PostDiscoveryFilter;
 import org.junit.platform.launcher.TestExecutionListener;
 import org.junit.platform.launcher.TestIdentifier;
 import org.junit.platform.launcher.TestPlan;
@@ -57,7 +58,12 @@ import java.io.IOException;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -86,8 +92,8 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
     @Nullable
     private ClassLoader junitClassLoader;
 
-    public JUnitPlatformTestDefinitionProcessor(JUnitPlatformSpec spec, IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock) {
-        super(actorFactory);
+    public JUnitPlatformTestDefinitionProcessor(JUnitPlatformSpec spec, IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock, TestRetrySelectorResolver retrySelectorResolver) {
+        super(actorFactory, retrySelectorResolver);
         this.spec = spec;
         this.idGenerator = idGenerator;
         this.clock = clock;
@@ -107,7 +113,7 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
         TestResultProcessor threadSafeResultProcessor = resultProcessorActor.getProxy(TestResultProcessor.class);
         launcherSession = BackwardsCompatibleLauncherSession.open();
         ClassLoader junitClassLoader = Thread.currentThread().getContextClassLoader();
-        testClassExecutor = new CollectThenExecuteTestDefinitionConsumer(threadSafeResultProcessor, launcherSession, junitClassLoader, spec, idGenerator, clock);
+        testClassExecutor = new CollectThenExecuteTestDefinitionConsumer(threadSafeResultProcessor, launcherSession, junitClassLoader, spec, idGenerator, clock, retrySelectorResolver);
         return testClassExecutor;
     }
 
@@ -123,17 +129,25 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
     private static final class CollectThenExecuteTestDefinitionConsumer implements TestDefinitionConsumer<TestDefinition> {
         private final List<DiscoverySelector> selectors = new ArrayList<>();
         private final List<Path> testDefinitionDirs = new ArrayList<>();
+        // The classes whose failed tests are retried, with the unique ids of these tests
+        private final Map<Class<?>, Set<String>> retriedClasses = new LinkedHashMap<>();
 
         private final TestResultProcessor resultProcessor;
+        private final TestRetrySelectorResolver retrySelectorResolver;
         private final BackwardsCompatibleLauncherSession launcherSession;
         private final ClassLoader junitClassLoader;
         private final JUnitPlatformSpec spec;
         private final IdGenerator<?> idGenerator;
         private final Clock clock;
+        // The test name patterns of the test definitions that run failed tests again
+        private final Set<String> retryIncludedTests = new LinkedHashSet<>();
+        // The unique ids that select the failed tests to run again
+        private final Set<String> retrySelectedUniqueIds = new LinkedHashSet<>();
         @Nullable
         private TestSelectionMatcher cachedMatcher;
 
-        CollectThenExecuteTestDefinitionConsumer(TestResultProcessor resultProcessor, BackwardsCompatibleLauncherSession launcherSession, ClassLoader junitClassLoader, JUnitPlatformSpec spec, IdGenerator<?> idGenerator, Clock clock) {
+        CollectThenExecuteTestDefinitionConsumer(TestResultProcessor resultProcessor, BackwardsCompatibleLauncherSession launcherSession, ClassLoader junitClassLoader, JUnitPlatformSpec spec, IdGenerator<?> idGenerator, Clock clock, TestRetrySelectorResolver retrySelectorResolver) {
+            this.retrySelectorResolver = retrySelectorResolver;
             this.resultProcessor = resultProcessor;
             this.launcherSession = launcherSession;
             this.junitClassLoader = junitClassLoader;
@@ -158,11 +172,17 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
             if (isInnerClass(klass) || (supportsVintageTests() && isNestedClassInsideEnclosedRunner(klass))) {
                 return;
             }
+            retryIncludedTests.addAll(testDefinition.getIncludedTests());
+            Set<String> retryUniqueIds = testDefinition.getUniqueIds();
+            if (!retryUniqueIds.isEmpty()) {
+                // Only the failed tests of this class are retried
+                retriedClasses.put(klass, retryUniqueIds);
+                return;
+            }
             if (isExcludedAndHasNoNestedClasses(klass)) {
                 // Class is explicitly excluded by name and has no nested classes that would
-                // need it as a discovery root. Skip registering as a selector so that
-                // engine-level test generation (e.g. ArchUnit's field-based tests) does not
-                // bypass the exclude filter. See issue #37539.
+                // need it as a discovery root. Skipping it as a selector avoids discovering
+                // tests that the post-discovery filter would exclude anyway.
                 return;
             }
             selectors.add(DiscoverySelectors.selectClass(klass));
@@ -188,6 +208,7 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
 
         private void executeDirectory(DirectoryBasedTestDefinition testDefinition) {
             selectors.add(DiscoverySelectors.selectDirectory(testDefinition.getTestDefinitionsDir()));
+            retryIncludedTests.addAll(testDefinition.getIncludedTests());
             try {
                 testDefinitionDirs.add(testDefinition.getTestDefinitionsDir().toPath().toRealPath());
             } catch (IOException e) {
@@ -196,9 +217,10 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
         }
 
         private void processAllTestDefinitions() {
-            LauncherDiscoveryRequest discoveryRequest = createLauncherDiscoveryRequest();
-            JUnitPlatformTestExecutionListener executionListener = new JUnitPlatformTestExecutionListener(resultProcessor, clock, idGenerator, testDefinitionDirs);
             Launcher launcher = Objects.requireNonNull(launcherSession).getLauncher();
+            selectFailedTestsOfRetriedClasses(launcher);
+            LauncherDiscoveryRequest discoveryRequest = createLauncherDiscoveryRequest();
+            JUnitPlatformTestExecutionListener executionListener = new JUnitPlatformTestExecutionListener(resultProcessor, clock, idGenerator, testDefinitionDirs, retrySelectorResolver);
             if (spec.isDryRun()) {
                 TestPlan testPlan = launcher.discover(discoveryRequest);
                 executeDryRun(testPlan, executionListener);
@@ -206,6 +228,69 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
                 launcher.execute(discoveryRequest, executionListener);
             }
             executionListener.throwAnyFatalExceptions();
+        }
+
+        /**
+         * Selects the failed tests of the retried classes by their unique ids.
+         * Not every test engine finds a test by its unique id. All tests of a class run again when one of its failed tests is not found.
+         */
+        private void selectFailedTestsOfRetriedClasses(Launcher launcher) {
+            if (retriedClasses.isEmpty()) {
+                return;
+            }
+            List<DiscoverySelector> uniqueIdSelectors = new ArrayList<>();
+            for (Set<String> uniqueIds : retriedClasses.values()) {
+                for (String uniqueId : uniqueIds) {
+                    uniqueIdSelectors.add(DiscoverySelectors.selectUniqueId(uniqueId));
+                }
+            }
+            LauncherDiscoveryRequestBuilder requestBuilder = LauncherDiscoveryRequestBuilder.request().selectors(uniqueIdSelectors);
+            addEnginesFilter(requestBuilder);
+            TestPlan testPlan = launcher.discover(requestBuilder.build());
+            Map<String, TestIdentifier> found = new HashMap<>();
+            for (TestIdentifier root : testPlan.getRoots()) {
+                for (TestIdentifier descendant : testPlan.getDescendants(root)) {
+                    found.put(descendant.getUniqueId(), descendant);
+                }
+            }
+            for (Map.Entry<Class<?>, Set<String>> entry : retriedClasses.entrySet()) {
+                boolean allFound = true;
+                for (String uniqueId : entry.getValue()) {
+                    allFound &= isFound(uniqueId, found);
+                }
+                if (allFound) {
+                    for (String uniqueId : entry.getValue()) {
+                        selectors.add(DiscoverySelectors.selectUniqueId(uniqueId));
+                    }
+                    retrySelectedUniqueIds.addAll(entry.getValue());
+                } else {
+                    selectors.add(DiscoverySelectors.selectClass(entry.getKey()));
+                    retryIncludedTests.add(entry.getKey().getName());
+                }
+            }
+        }
+
+        /**
+         * Whether the test engine found the test, or the method that registers the test when it runs,
+         * as for an invocation of a parameterized test.
+         */
+        private static boolean isFound(String uniqueId, Map<String, TestIdentifier> found) {
+            if (found.containsKey(uniqueId)) {
+                return true;
+            }
+            String ancestorId = uniqueId;
+            while (true) {
+                // The values of the segments of a unique id do not contain these characters
+                int lastSegment = ancestorId.lastIndexOf("/[");
+                if (lastSegment <= 0) {
+                    return false;
+                }
+                ancestorId = ancestorId.substring(0, lastSegment);
+                TestIdentifier ancestor = found.get(ancestorId);
+                if (ancestor != null) {
+                    return ancestor.getSource().filter(source -> source instanceof MethodSource).isPresent();
+                }
+            }
         }
 
         private Class<?> loadClass(String className) {
@@ -246,29 +331,66 @@ public final class JUnitPlatformTestDefinitionProcessor extends AbstractJUnitTes
             return requestBuilder.build();
         }
 
+        /**
+         * Builds the post-discovery filter applying this task's include and exclude patterns. Nothing is
+         * added to the request when there are no patterns.
+         * <p>
+         * Descriptors are routed by {@link org.junit.platform.engine.TestSource} type:
+         * <ul>
+         *   <li>{@link FileSource} and {@link DirectorySource} to {@link FilePathFilter}, matched by path
+         *       relative to this task's test definition directories.
+         *   <li>Everything else, including descriptors with no source, to {@link ClassMethodNameFilter},
+         *       matched by class and method name.
+         * </ul>
+         * <p>
+         * {@link FilePathFilter} falls back to the class filter for a file under none of those
+         * directories, so it is registered whether or not the run has directory selectors.
+         *
+         * @see FilePathFilter
+         * @see ClassMethodNameFilter
+         */
         private void addTestNameFilters(LauncherDiscoveryRequestBuilder requestBuilder) {
-            TestFilterSpec filterSpec = spec.getFilter();
-            if (isNotEmpty(filterSpec)) {
-                TestSelectionMatcher matcher = new TestSelectionMatcher(filterSpec, testDefinitionDirs);
-
-                DelegatingByTypeFilter delegatingFilter = new DelegatingByTypeFilter();
-
-                ClassMethodNameFilter classFilter = new ClassMethodNameFilter(matcher);
-                delegatingFilter.addDelegate(ClassSource.class, classFilter);
-                delegatingFilter.addDelegate(MethodSource.class, classFilter);
-
-                if (hasDirectorySelectors()) {
-                    FilePathFilter fileFilter = new FilePathFilter(matcher);
-                    delegatingFilter.addDelegate(FileSource.class, fileFilter);
-                    delegatingFilter.addDelegate(DirectorySource.class, fileFilter);
-                }
-
-                requestBuilder.filters(delegatingFilter);
+            PostDiscoveryFilter filter = testNameFilter(spec.getFilter());
+            if (filter != null) {
+                requestBuilder.filters(filter);
+            }
+            // The test definitions that run failed tests again select the tests to run. These tests must also pass the filter of this task.
+            PostDiscoveryFilter retryFilter = testNameFilter(new TestFilterSpec(retryIncludedTests, Collections.<String>emptySet(), Collections.<String>emptySet()));
+            if (retryFilter != null) {
+                // The tests that are selected by their unique ids are selected exactly, whatever their names are
+                requestBuilder.filters((PostDiscoveryFilter) descriptor -> isSelectedByUniqueId(descriptor.getUniqueId().toString())
+                    ? FilterResult.included("Selected by unique id")
+                    : retryFilter.apply(descriptor));
             }
         }
 
-        private boolean hasDirectorySelectors() {
-            return selectors.stream().anyMatch(it -> it instanceof DirectorySelector);
+        /**
+         * Whether the test or container with the given unique id is selected to run again by a unique id, is part of such a container, or contains such a test.
+         */
+        private boolean isSelectedByUniqueId(String uniqueId) {
+            for (String selected : retrySelectedUniqueIds) {
+                if (uniqueId.equals(selected) || uniqueId.startsWith(selected + "/") || selected.startsWith(uniqueId + "/")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Nullable
+        private PostDiscoveryFilter testNameFilter(TestFilterSpec filterSpec) {
+            if (isNotEmpty(filterSpec)) {
+                TestSelectionMatcher matcher = new TestSelectionMatcher(filterSpec, testDefinitionDirs);
+
+                ClassMethodNameFilter classFilter = new ClassMethodNameFilter(matcher);
+                DelegatingByTypeFilter delegatingFilter = new DelegatingByTypeFilter(classFilter);
+
+                FilePathFilter fileFilter = new FilePathFilter(matcher, classFilter);
+                delegatingFilter.addDelegate(FileSource.class, fileFilter);
+                delegatingFilter.addDelegate(DirectorySource.class, fileFilter);
+
+                return delegatingFilter;
+            }
+            return null;
         }
 
         private void addEnginesFilter(LauncherDiscoveryRequestBuilder requestBuilder) {

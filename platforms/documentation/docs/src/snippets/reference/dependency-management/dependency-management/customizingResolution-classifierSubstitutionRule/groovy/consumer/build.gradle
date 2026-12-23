@@ -4,7 +4,7 @@ plugins {
 
 // tag::dependencies[]
 dependencies {
-    implementation 'com.google.guava:guava:28.2-jre'
+    implementation 'com.google.guava:guava:33.8.0-jre'
     implementation 'co.paralleluniverse:quasar-core:0.8.0'
     implementation project(':lib')
 }

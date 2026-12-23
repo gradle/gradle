@@ -46,7 +46,7 @@ class PlayPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
             dependencies {
                 implementation "com.typesafe.play:play-guice_2.12:2.6.15"
                 implementation 'commons-lang:commons-lang:2.6'
-                testImplementation "com.google.guava:guava:17.0"
+                testImplementation "com.google.guava:guava:33.8.0-jre"
                 testImplementation "org.scalatestplus.play:scalatestplus-play_2.12:3.1.2"
                 implementation "ch.qos.logback:logback-classic:1.2.3"
             }

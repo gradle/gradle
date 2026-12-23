@@ -18,6 +18,7 @@ package org.gradle.internal.component.resolution.failure.transform;
 
 import org.gradle.api.artifacts.transform.TransformAction;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A lightweight replacement for {@link org.gradle.api.internal.artifacts.transform.TransformStep TransformStep}
@@ -68,7 +69,7 @@ public final class TransformData {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

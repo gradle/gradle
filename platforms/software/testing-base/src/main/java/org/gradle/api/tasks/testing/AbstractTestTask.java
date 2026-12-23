@@ -17,10 +17,12 @@
 package org.gradle.api.tasks.testing;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
+import org.gradle.api.GradleException;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
@@ -28,12 +30,14 @@ import org.gradle.api.internal.ConventionTask;
 import org.gradle.api.internal.exceptions.MarkedVerificationException;
 import org.gradle.api.internal.tasks.testing.DefaultTestTaskReports;
 import org.gradle.api.internal.tasks.testing.FailFastTestListenerInternal;
+import org.gradle.api.internal.tasks.testing.GeneratedTestReport;
 import org.gradle.api.internal.tasks.testing.MultiTestReportGenerator;
 import org.gradle.api.internal.tasks.testing.TestEventReporterFactoryInternal;
 import org.gradle.api.internal.tasks.testing.TestExecuter;
 import org.gradle.api.internal.tasks.testing.TestExecutionSpec;
 import org.gradle.api.internal.tasks.testing.TestReportGenerator;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.TestWorkerFailureException;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.internal.tasks.testing.junit.result.JUnitXmlResultOptions;
 import org.gradle.api.internal.tasks.testing.junit.result.TestEventReporterAsListener;
@@ -45,16 +49,22 @@ import org.gradle.api.internal.tasks.testing.logging.TestEventLogger;
 import org.gradle.api.internal.tasks.testing.logging.TestExceptionFormatter;
 import org.gradle.api.internal.tasks.testing.logging.TestWorkerProgressListener;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
+import org.gradle.api.internal.tasks.testing.report.generic.CustomEntryProblems;
+import org.gradle.api.internal.tasks.testing.report.generic.DefaultCustomHtmlReportEntries;
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator;
+import org.gradle.api.internal.tasks.testing.report.generic.IsolatedCustomEntry;
 import org.gradle.api.internal.tasks.testing.report.generic.JunitXmlTestReportGenerator;
 import org.gradle.api.internal.tasks.testing.report.generic.TestTreeModelResultsProvider;
 import org.gradle.api.internal.tasks.testing.results.StateTrackingTestResultProcessor;
 import org.gradle.api.internal.tasks.testing.results.SynchronizedTestListenerInternal;
 import org.gradle.api.internal.tasks.testing.results.TestListenerAdapter;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.Reporting;
@@ -76,7 +86,6 @@ import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.progress.ProgressLogger;
 import org.gradle.internal.logging.progress.ProgressLoggerFactory;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
@@ -270,7 +279,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     /**
      * Sets the test reporter to use for generating reports.
      *
-     * @deprecated Only present for compatibility with cashapp/paparazzi. No replacement.
+     * @deprecated Only present for compatibility with cashapp/paparazzi. No direct replacement, but custom entries may cover your use case.
      */
     @Deprecated
     void setTestReporter(TestReporter testReporter) {
@@ -607,7 +616,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             reportGenerator,
             testListenerInternalBroadcaster,
             getReportEntrySkipLevels(),
-            false,
             false
         ))) {
             TestExecuter<TestExecutionSpec> testExecuter = Cast.uncheckedNonnullCast(createTestExecuter());
@@ -632,10 +640,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                 testListenerInternalBroadcaster.removeAll();
             }
 
-            String failureMessage = mapCollectedResultsToError(testCountLogger);
-            if (failureMessage != null) {
-                throw new MarkedVerificationException(failureMessage);
-            }
+            maybeEmitFailureFromResults(testCountLogger);
         }
     }
 
@@ -646,11 +651,29 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         DirectoryReport html = reports.getHtml();
         File outputLocation = html.getOutputLocation().get().getAsFile();
         if (html.getRequired().get()) {
+            DefaultCustomHtmlReportEntries entries = (DefaultCustomHtmlReportEntries) reports.getCustomHtmlReportEntries();
             if (testReporter != null) {
+                if (!entries.isEmpty()) {
+                    IllegalStateException failure = new IllegalStateException(
+                        "Cannot add custom entries to the HTML test report of " + this + ", as it uses a custom TestReporter."
+                    );
+                    throw CustomEntryProblems.createFailure(
+                        getServices().get(Problems.class),
+                        failure,
+                        CustomEntryProblems.CUSTOM_TEST_REPORTER,
+                        failure.getMessage(),
+                        ImmutableList.of("Remove the custom TestReporter.", "Remove the custom entries of the HTML report.")
+                    );
+                }
                 // Map results for legacy reporting interface
-                reportGenerators.add(new CustomTestReportingGenerator(outputLocation, testReporter));
+                reportGenerators.add(new CustomTestReportingGenerator(
+                    outputLocation,
+                    testReporter,
+                    getServices().get(SerializableTestResult.Codec.class)
+                ));
             } else {
-                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath()));
+                List<IsolatedCustomEntry> customEntries = entries.isolate();
+                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), customEntries));
             }
         } else {
             getLogger().info("Test report disabled, omitting generation of the HTML test report.");
@@ -678,38 +701,40 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     /**
-     * Maps the collected test results to an error message if the task should fail, or {@code null} if the task should succeed.
-     *
+     * Emit failures computed from the collected test results. May throw an exception or log warnings.
      * <p>
-     * Note that this may return a non-{@code null} value even if no test fails, e.g. if no tests were discovered.
+     * Note that this may print warnings or throw exceptions even if no test fails, e.g. if no tests were discovered.
      * The task should still fail in that case.
      * </p>
      *
      * @param testCountLogger the collected test result counts
-     * @return the error message, or {@code null} if the task should not fail
      */
-    @Nullable
-    private String mapCollectedResultsToError(TestCountLogger testCountLogger) {
+    private void maybeEmitFailureFromResults(TestCountLogger testCountLogger) {
+        TestWorkerFailureException workerFailure = testCountLogger.getWorkerFailure();
+        if (workerFailure != null) {
+            throw workerFailure;
+        }
+
         if (testCountLogger.hadFailures()) {
-            if (testCountLogger.hasWorkerFailures()) {
-                return testCountLogger.handleWorkerFailures();
-            } else {
-                return handleTestFailures();
+            if (getIgnoreFailures()) {
+                return;
             }
-        } else if (testCountLogger.getTotalTests() == 0) {
+            throw new MarkedVerificationException("There were failing tests.");
+        }
+
+        if (testCountLogger.getTotalTests() == 0) {
             // No tests were executed, the following rules apply:
             // - If there are no filters, and no tests or test suites were discovered, fail
             // - If there are filters and the task is configured to fail when no tests match the filters, throw an exception
             // - Otherwise, this is fine - the task should succeed with no warnings or errors
             if (testsAreNotFiltered()) {
                 if (testCountLogger.getTotalDiscoveredItems() == 0 && getFailOnNoDiscoveredTests().get()) {
-                    return "There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.";
+                    throw new GradleException("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.");
                 }
             } else if (shouldFailOnNoMatchingTests()) {
-                return createNoMatchingTestErrorMessage();
+                throw new GradleException(createNoMatchingTestErrorMessage());
             }
         }
-        return null;
     }
 
     private boolean shouldFailOnNoMatchingTests() {
@@ -825,61 +850,31 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     abstract public Property<Boolean> getFailOnNoDiscoveredTests();
 
     /**
-     * Handles test failures based on the {@link #getIgnoreFailures()} property.
-     *
-     * @return the error message to throw, or {@code null} if failures are ignored
-     */
-    @Nullable
-    private String handleTestFailures() {
-        String message = buildFailureResultsMessage("There were failing tests.");
-
-        if (getIgnoreFailures()) {
-            getLogger().warn(message);
-            return null;
-        } else {
-            return message;
-        }
-    }
-
-    private String buildFailureResultsMessage(String message) {
-        DirectoryReport htmlReport = getReports().getHtml();
-        if (htmlReport.getRequired().get()) {
-            String reportUrl = new ConsoleRenderer().asClickableFileUrl(htmlReport.getEntryPoint());
-            message = message.concat(" See the report at: " + reportUrl);
-        } else {
-            DirectoryReport junitXmlReport = getReports().getJunitXml();
-            if (junitXmlReport.getRequired().get()) {
-                String resultsUrl = new ConsoleRenderer().asClickableFileUrl(junitXmlReport.getEntryPoint());
-                message = message.concat(" See the results at: " + resultsUrl);
-            }
-        }
-
-        return message;
-    }
-
-    /**
      * Internal {@link TestReportGenerator} implementation that wires results to the provided {@link TestReporter}.
      */
     @NullMarked
     private static final class CustomTestReportingGenerator implements TestReportGenerator {
         private final File outputDir;
         private final TestReporter testReporter;
+        private final SerializableTestResult.Codec resultCodec;
 
-        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter) {
+        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter, SerializableTestResult.Codec resultCodec) {
             this.outputDir = outputDir;
             this.testReporter = testReporter;
+            this.resultCodec = resultCodec;
         }
 
         @Override
-        public Path generate(List<Path> resultsDirectories) {
+        public GeneratedTestReport generate(List<Path> resultsDirectories) {
             if (resultsDirectories.size() > 1) {
                 throw new IllegalArgumentException("CustomTestReportingGenerator can only generate a report from a single results directory. Found: " + resultsDirectories);
             }
             TestTreeModelResultsProvider.useResultsFrom(
-                resultsDirectories.get(0),
+                new SerializableTestResultStore(resultsDirectories.get(0), resultCodec),
                 resultsProvider -> testReporter.generateReport(resultsProvider, outputDir)
             );
-            return outputDir.toPath();
+            return new GeneratedTestReport(GeneratedTestReport.Kind.HTML, outputDir.toPath().resolve("index.html"));
         }
     }
+
 }

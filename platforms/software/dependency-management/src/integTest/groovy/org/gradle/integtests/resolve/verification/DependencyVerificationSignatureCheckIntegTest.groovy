@@ -66,6 +66,130 @@ class DependencyVerificationSignatureCheckIntegTest extends AbstractSignatureVer
         succeeds ":compileJava"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "verifies signature of a file with a double extension declared in Gradle Module Metadata"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+            verifySignatures()
+            addGloballyTrustedKey(validPublicKeyHexString, "org", "foo", "1.0")
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            withModuleMetadata()
+            adhocVariants().variant("runtime", [:]) {
+                artifact("foo-1.0.tar.gz")
+            }
+            withSignature {
+                signAsciiArmored(it)
+            }
+        }
+        buildFile << """
+            dependencies {
+                implementation "org:foo:1.0"
+            }
+
+            tasks.register("resolve") {
+                def files = configurations.runtimeClasspath
+                inputs.files(files)
+                doLast {
+                    println(files.files*.name)
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+
+        then:
+        succeeds ":resolve"
+        outputContains("[foo-1.0.tar.gz]")
+    }
+
+    def "verifies signature of a unique snapshot file declared in Gradle Module Metadata"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+            verifySignatures()
+            addGloballyTrustedKey(validPublicKeyHexString, "org", "foo", "1.0-SNAPSHOT")
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0-SNAPSHOT") {
+            withModuleMetadata()
+            withSignature {
+                signAsciiArmored(it)
+            }
+        }
+        buildFile << """
+            dependencies {
+                implementation "org:foo:1.0-SNAPSHOT"
+            }
+
+            tasks.register("resolve") {
+                def files = configurations.runtimeClasspath
+                inputs.files(files)
+                doLast {
+                    println(files.files*.name)
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+
+        then:
+        succeeds ":resolve"
+        outputContains("[foo-1.0-SNAPSHOT.jar]")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "verifies signature of a file with a double extension declared in a POM (packaging=#packaging, notation=#notation)"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+            verifySignatures()
+            addGloballyTrustedKey(validPublicKeyHexString, "org", "foo", "1.0")
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            hasType("tar.gz")
+            if (packaging) {
+                hasPackaging(packaging)
+            }
+            withSignature {
+                signAsciiArmored(it)
+            }
+        }
+        buildFile << """
+            dependencies {
+                implementation "${notation}"
+            }
+
+            tasks.register("resolve") {
+                def files = configurations.runtimeClasspath
+                inputs.files(files)
+                doLast {
+                    println(files.files*.name)
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+
+        then:
+        succeeds ":resolve"
+        outputContains("[foo-1.0.tar.gz]")
+
+        where:
+        packaging | notation
+        null      | "org:foo:1.0@tar.gz"
+        "tar.gz"  | "org:foo:1.0"
+    }
+
     def "if signature is verified and checksum is declared in configuration, verify checksum (terse output=#terse)"() {
         createMetadataFile {
             keyServer(keyServerFixture.uri)

@@ -146,7 +146,7 @@ public class DependencyVerificationConfiguration {
             return matches(group, moduleComponentIdentifier.getGroup())
                 && matches(name, moduleComponentIdentifier.getModule())
                 && matches(version, moduleComponentIdentifier.getVersion())
-                && matches(fileName, id.getFileName());
+                && matches(fileName, id.getDestinationFileName());
         }
 
         private boolean matches(@Nullable String value, String expr) {
@@ -160,7 +160,7 @@ public class DependencyVerificationConfiguration {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

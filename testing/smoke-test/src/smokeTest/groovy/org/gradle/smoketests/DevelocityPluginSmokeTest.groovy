@@ -33,13 +33,15 @@ import spock.lang.Issue
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 
+import static org.gradle.integtests.fixtures.RepoScriptBlockUtil.gradlePluginRepositoryMirrorUrl
+
 // https://plugins.gradle.org/plugin/com.gradle.develocity
 class DevelocityPluginSmokeTest extends AbstractSmokeTest {
 
     enum CI {
         // https://github.com/jenkinsci/gradle-plugin/releases
         JENKINS(
-            "2.18.1203.v2c96b_1243c72",
+            "2.21.1282.v024680ce00a_b_",
             "https://raw.githubusercontent.com/jenkinsci/gradle-plugin/refs/tags/%s/plugin/src/main/resources/hudson/plugins/gradle/injection/init-script.gradle"
         ),
         // https://github.com/gradle/develocity-bamboo-plugin/releases
@@ -171,6 +173,9 @@ class DevelocityPluginSmokeTest extends AbstractSmokeTest {
         "4.4.3",
         "4.5.0",
         "4.5.1",
+        "4.6.0",
+        "4.6.1",
+        "4.6.2",
     ]
 
     // Current injection scripts support Develocity plugin 3.6.4 and above
@@ -275,6 +280,125 @@ public class MyFlakyTest {
 
         then:
         scanRunner("test").build()
+
+        where:
+        version << SUPPORTED.grep { String version -> VersionNumber.parse(version) >= FIRST_VERSION_UNDER_DEVELOCITY_BRAND }
+    }
+
+    def "plugin #version retries failed tests with its own test retry"() {
+        Assume.assumeTrue(
+            GradleContextualExecuter.notIsolatedProjects || VersionNumber.parse(version) >= FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS
+        )
+
+        when:
+        usePluginVersion version
+
+        buildFile << """
+            // Older plugin versions can only retry test classes whose class file version they can read
+            tasks.withType(JavaCompile).configureEach {
+                options.release = 17
+            }
+
+            tasks.named("test") {
+                develocity {
+                    testRetry {
+                        maxRetries = 2
+                    }
+                }
+            }
+        """
+
+        file("src/test/java/MyFlakyTest.java").java """
+            import org.junit.jupiter.api.Test;
+
+            import java.io.IOException;
+            import java.nio.file.Files;
+            import java.nio.file.Path;
+            import java.nio.file.Paths;
+            import java.nio.file.StandardOpenOption;
+
+            public class MyFlakyTest {
+
+                private static void recordAttempt(String name) throws IOException {
+                    Files.write(Paths.get("attempts-" + name + ".txt"), "x".getBytes(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                }
+
+                @Test
+                public void flakyTest() throws IOException {
+                    recordAttempt("flaky");
+                    Path attempts = Paths.get("attempts-flaky.txt");
+                    if (Files.size(attempts) < 2) {
+                        throw new RuntimeException("test goes boom!");
+                    }
+                }
+
+                @Test
+                public void successfulTest() throws IOException {
+                    recordAttempt("successful");
+                }
+            }
+        """
+
+        then:
+        def result = scanRunner("test").build()
+        result.task(":test").outcome == TaskOutcome.SUCCESS
+        // the failed test was retried by the plugin, not by the test retry built into Gradle
+        !result.output.contains(TestRetryPluginSmokeTest.BUILT_IN_RETRY_RESOLVED_FAILURES)
+        file("attempts-flaky.txt").text == "xx"
+        file("attempts-successful.txt").text == "x"
+
+        where:
+        version << SUPPORTED.grep { String version -> VersionNumber.parse(version) >= FIRST_VERSION_UNDER_DEVELOCITY_BRAND }
+    }
+
+    def "plugin #version retries failed tests once when the test retry built into Gradle is configured as well"() {
+        Assume.assumeTrue(
+            GradleContextualExecuter.notIsolatedProjects || VersionNumber.parse(version) >= FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS
+        )
+
+        when:
+        usePluginVersion version
+
+        buildFile << """
+            // Older plugin versions can only retry test classes whose class file version they can read
+            tasks.withType(JavaCompile).configureEach {
+                options.release = 17
+            }
+
+            tasks.named("test") {
+                develocity {
+                    testRetry {
+                        maxRetries = 1
+                    }
+                }
+                retry {
+                    maxRetries = 1
+                }
+            }
+        """
+
+        file("src/test/java/MyFailingTest.java").java """
+            import org.junit.jupiter.api.Test;
+
+            import java.io.IOException;
+            import java.nio.file.Files;
+            import java.nio.file.Paths;
+            import java.nio.file.StandardOpenOption;
+
+            public class MyFailingTest {
+                @Test
+                public void failingTest() throws IOException {
+                    Files.write(Paths.get("attempts-failing.txt"), "x".getBytes(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    throw new RuntimeException("test goes boom!");
+                }
+            }
+        """
+
+        then:
+        def result = scanRunner("test").buildAndFail()
+        result.task(":test").outcome == TaskOutcome.FAILED
+        // The plugin runs the test executer of Gradle for each of its rounds. If that executer retried as well, the test would run four times.
+        file("attempts-failing.txt").text == "xx"
 
         where:
         version << SUPPORTED.grep { String version -> VersionNumber.parse(version) >= FIRST_VERSION_UNDER_DEVELOCITY_BRAND }
@@ -421,6 +545,7 @@ public class MyFlakyTest {
             systemProp.develocity-injection.init-script-name=$initScript
             systemProp.develocity-injection.url=http://localhost:5086
             systemProp.develocity-injection.enabled=true
+            systemProp.develocity-injection.plugin-repository.url=${gradlePluginRepositoryMirrorUrl()}
         """.stripIndent()
 
         setupLocalBuildCache()
@@ -438,6 +563,8 @@ public class MyFlakyTest {
 
         when:
         def result = scanRunner("--init-script", initScript)
+            // The expectation is optional and legacy expectations are compared literally, so the link to the current documentation is resolved here
+            .maybeExpectLegacyDeprecationWarningIf(supportsSafeMode(versionNumber), TestRetryPluginSmokeTest.PLUGIN_DEPRECATION.replace("/current/", "/${GradleVersion.current().version}/"))
             .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
                 "WARNING: The following functionality has been deprecated and will be removed in the next major release of the Develocity Gradle plugin:")
             .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,

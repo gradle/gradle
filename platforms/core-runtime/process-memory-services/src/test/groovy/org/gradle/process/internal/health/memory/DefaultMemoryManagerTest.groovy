@@ -20,6 +20,7 @@ import org.gradle.internal.concurrent.DefaultExecutorFactory
 import org.gradle.internal.concurrent.ExecutorFactory
 import org.gradle.internal.event.ListenerManager
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.util.UsesNativeServices
 
 import java.util.concurrent.LinkedBlockingQueue
@@ -187,21 +188,17 @@ class DefaultMemoryManagerTest extends ConcurrentSpec {
         def memoryManager = newMemoryManager()
 
         and:
-        def holder = Mock(MemoryHolder)
+        def gate = new ContentionGate()
+        def holder = Stub(MemoryHolder) {
+            attemptToRelease(_) >> { gate.hold { MemoryAmount.ofGigaBytes(4).bytes } }
+        }
         memoryManager.addMemoryHolder(holder)
 
         when:
-        async {
-            start {
-                memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes)
-            }
-            start {
-                memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes)
-            }
-        }
+        contend(gate) { memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes) }
 
         then:
-        1 * holder.attemptToRelease(_) >> MemoryAmount.ofGigaBytes(4).bytes
+        gate.entries == 1
 
         cleanup:
         memoryManager.stop()

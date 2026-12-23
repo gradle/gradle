@@ -54,7 +54,8 @@ public class SupportedManagedTypesTest {
         org.gradle.api.provider.ListProperty.class.getName(),
         org.gradle.api.provider.MapProperty.class.getName(),
         org.gradle.api.provider.Property.class.getName(),
-        org.gradle.api.provider.SetProperty.class.getName()
+        org.gradle.api.provider.SetProperty.class.getName(),
+        org.gradle.api.tasks.testing.CustomHtmlReportEntries.class.getName()
     );
 
     private static final DescribedPredicate<JavaClass> A_KNOWN_MANAGED_TYPE = new DescribedPredicate<>("a known managed type") {

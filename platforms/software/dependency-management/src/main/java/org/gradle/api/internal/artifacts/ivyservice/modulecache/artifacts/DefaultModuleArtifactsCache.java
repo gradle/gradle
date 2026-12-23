@@ -29,6 +29,7 @@ import org.gradle.internal.serialize.Encoder;
 import org.gradle.internal.serialize.Serializer;
 import org.gradle.internal.serialize.SetSerializer;
 import org.gradle.util.internal.BuildCommencedTimeProvider;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 
@@ -82,7 +83,7 @@ public class DefaultModuleArtifactsCache extends AbstractArtifactsCache {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!super.equals(obj)) {
                 return false;
             }
@@ -118,7 +119,7 @@ public class DefaultModuleArtifactsCache extends AbstractArtifactsCache {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!super.equals(obj)) {
                 return false;
             }

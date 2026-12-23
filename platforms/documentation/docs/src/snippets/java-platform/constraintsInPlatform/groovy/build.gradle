@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     constraints {
-        api 'com.google.guava:guava:33.0.0-jre'
+        api 'com.google.guava:guava:33.8.0-jre'
         api 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
         api 'org.slf4j:slf4j-api:2.0.9'
     }

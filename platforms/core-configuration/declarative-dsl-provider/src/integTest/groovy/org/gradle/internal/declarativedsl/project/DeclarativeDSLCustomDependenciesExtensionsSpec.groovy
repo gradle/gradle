@@ -17,6 +17,7 @@
 package org.gradle.internal.declarativedsl.project
 
 import org.gradle.api.DefaultTask
+import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.api.JavaVersion
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.tasks.InputFiles
@@ -56,7 +57,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
 
         expect: "a dependency has been added to the api configuration"
         succeeds("dependencies", "--configuration", "api")
-        outputContains("com.google.guava:guava:30.1.1-jre")
+        outputContains("com.google.guava:guava:33.8.0-jre")
 
         and: "a dependency has been added to the implementation configuration"
         succeeds("dependencies", "--configuration", "implementation")
@@ -264,7 +265,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
         file("build.gradle.dcl") << """
             library {
                 dependencies {
-                    something("com.google.guava:guava:30.1.1-jre")
+                    something("com.google.guava:guava:33.8.0-jre")
                     somethingElse("org.apache.commons:commons-lang3:3.12.0")
                 }
             }
@@ -273,7 +274,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
 
         expect: "a dependency has been added to the something configuration"
         succeeds("dependencies", "--configuration", "myConf")
-        outputContains("com.google.guava:guava:30.1.1-jre")
+        outputContains("com.google.guava:guava:33.8.0-jre")
 
         and: "a dependency has been added to the somethingElse configuration"
         succeeds("dependencies", "--configuration", "myOtherConf")
@@ -322,7 +323,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
         file("build.gradle.dcl") << """
             library {
                 dependencies {
-                    api("com.google.guava:guava:30.1.1-jre")
+                    api("com.google.guava:guava:33.8.0-jre")
                     implementation("org.apache.commons:commons-lang3:3.12.0")
                     implementation(project())
                 }
@@ -332,7 +333,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
 
         expect: "a dependency has been added to the api configuration"
         succeeds("dependencies", "--configuration", "api")
-        outputContains("com.google.guava:guava:30.1.1-jre")
+        outputContains("com.google.guava:guava:33.8.0-jre")
 
         and: "a dependency has been added to the implementation configuration"
         succeeds("dependencies", "--configuration", "implementation")
@@ -1122,7 +1123,7 @@ commonsLang3 = { module = "org.apache.commons:commons-lang3", version = "3.20.0"
         return """
             library {
                 dependencies {
-                    api("com.google.guava:guava:30.1.1-jre")
+                    api("com.google.guava:guava:33.8.0-jre")
                     implementation("org.apache.commons:commons-lang3:3.12.0")
                 }
             }
@@ -1157,7 +1158,7 @@ commonsLang3 = { module = "org.apache.commons:commons-lang3", version = "3.20.0"
 
             dependencyResolutionManagement {
                 repositories {
-                    mavenCentral()
+                    ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()}
                 }
             }
 

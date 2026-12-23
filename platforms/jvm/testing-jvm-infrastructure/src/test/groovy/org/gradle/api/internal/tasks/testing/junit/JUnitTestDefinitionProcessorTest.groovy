@@ -22,6 +22,8 @@ import org.gradle.api.internal.tasks.testing.TestDescriptorInternal
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
 import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver
 import org.gradle.api.tasks.testing.TestFailure
 import org.gradle.api.tasks.testing.TestOutputEvent
 import org.gradle.internal.actor.TestActorFactory
@@ -73,7 +75,7 @@ class JUnitTestDefinitionProcessorTest extends Specification {
 
     JUnitTestDefinitionProcessor createProcessor(Set<String> includeCategories, Set<String> excludeCategories, Set<String> includedTests, Set<String> excludedTests, Set<String> includedTestsCommandLine) {
         def spec = new JUnitSpec(new TestFilterSpec(includedTests, excludedTests, includedTestsCommandLine), includeCategories, excludeCategories, false)
-        new JUnitTestDefinitionProcessor(spec, new LongIdGenerator(), new TestActorFactory(), Time.clock())
+        new JUnitTestDefinitionProcessor(spec, new LongIdGenerator(), new TestActorFactory(), Time.clock(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
     }
 
     void process(Class... clazz) {

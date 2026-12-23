@@ -419,10 +419,16 @@ When set to `false`, Gradle does not prompt the user for input on the console an
 +
 _Default is `true`._
 
-`org.gradle.continue=(true,false)`::
-If enabled, continue task execution after a task failure, else stop task execution after a task failure.
+`org.gradle.console.unicode=(auto,enable,disable)` incubating-label:[]::
+Specifies whether the progress bar of the rich console is drawn with Unicode characters, as with <<command_line_interface.adoc#sec:command_line_customizing_log_format,`--console-unicode`>>.
 +
-_Default is `false`._
+_Default is `auto`._
+
+`org.gradle.continue=(true,false)`::
+If `true`, continue task execution after any task failure, as with <<command_line_interface.adoc#sec:continue_build_on_failure,`--continue`>>.
+If `false`, stop task execution after any task failure, including a verification failure such as failing tests, as with `--no-continue`.
++
+_Not set by default. Task execution continues after verification failures and stops after other failures._
 
 `org.gradle.daemon=(true,false)`::
 When set to `true` the <<gradle_daemon.adoc#gradle_daemon, Gradle Daemon>> is used to run the build.

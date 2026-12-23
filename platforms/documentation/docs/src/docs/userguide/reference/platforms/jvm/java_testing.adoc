@@ -96,6 +96,8 @@ You can also enable this behavior by using the `--test-dry-run` command-line opt
 
 See link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[Test] for details on all the available configuration options.
 
+TIP: For large test suites, Develocity link:https://develocity.ai/product/test-distribution/[Test Distribution] runs tests across multiple machines instead of local forks, and link:https://develocity.ai/product/predictive-test-selection/[Predictive Test Selection] runs only the tests relevant to a given change.
+
 [[test_filtering]]
 == Test filtering
 
@@ -125,6 +127,32 @@ The command-line option is especially useful to execute a single test method. Wh
 
 NOTE: Not all test frameworks play well with filtering. Some advanced, synthetic tests may not be fully compatible.
 However, the vast majority of tests and use cases work perfectly well with Gradle's filtering mechanism.
+
+[[filtering_non_method_tests]]
+=== Filtering non-method tests
+
+Not every JUnit Platform test is declared as a method, and how a test is declared affects how you can select it.
+Engines such as https://www.archunit.org/[ArchUnit] declare tests on fields, for example a rule annotated with `@ArchTest`.
+Gradle matches these by their enclosing class and the name they are reported with, in the same way it matches methods by class and method name.
+`--tests "ArchRulesTest.firstRule"` runs that rule on its own, and `excludeTestsMatching "*firstRule"` skips it.
+Rules grouped with `ArchTests.in(...)` are reported as `GroupedClass > ruleName`, after the class passed to `ArchTests.in(...)`.
+For a set held in a field `nested` of `ArchRulesTest` that wraps `NestedRules`, the pattern is `ArchRulesTest.NestedRules > nestedRule`: the enclosing class, then the reported name.
+The name of the field that holds the set never appears in the pattern.
+
+WARNING: The part after the class is the name the engine reports, and engines may change these names in any release.
+A pattern naming an individual non-method test can stop matching when you upgrade the engine, so prefer naming the enclosing class where that is specific enough.
+
+Engines that register their tests only while a class is executing, such as https://kotest.io/[Kotest], are a different case.
+Gradle applies filters after test discovery, before those tests exist, so you can select or exclude them only by their spec class.
+
+Tests that live in a file rather than a class, such as a https://cucumber.io/[Cucumber] scenario in a `.feature` file, are matched by path or by class depending on where the file sits.
+
+1. A file under a `testDefinitionDirs` directory is matched by its path relative to that directory, extension dropped and separators turned into dots.
+`src/test/definitions/checkout/cart.feature` is selected by `--tests "checkout.cart"`.
+2. A file elsewhere, for example one a JUnit Platform `@Suite` class selects itself, is matched by its enclosing class, like the ArchUnit case above.
+`--tests "RunCukesTest"` runs every scenario that suite reaches; `excludeTestsMatching "RunCukesTest"` skips them all.
+
+A file that is under no `testDefinitionDirs` directory and has no enclosing class cannot be named by any pattern, and is skipped whenever a filter is in effect.
 
 The following two sections look at the specific cases of simple class/method names and fully-qualified names.
 
@@ -207,6 +235,170 @@ You can also combine filters defined at the command line with <<command_line_int
 $ ./gradlew test --continuous --tests "com.mypackage.foo.*"
 ----
 
+[[sec:test_retry]]
+== Retrying failed tests
+
+A flaky test fails for reasons that do not depend on the code under test, such as timing or an unreliable service.
+The `Test` task can run failed tests again, so that such a test does not fail the build.
+
+NOTE: Test retry is an <<feature_lifecycle.adoc#feature_lifecycle,incubating>> feature.
+
+Failed tests are not retried by default.
+To enable retries, set the maximum number of times that a failed test runs again:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry]"]
+====
+
+After all tests have run, Gradle runs the tests that failed again.
+It repeats this until no test fails or the maximum number of retries is reached.
+Each of these rounds starts new test processes and only runs the tests that failed in the previous round.
+
+The task succeeds when every failed test passed in a later round.
+It then logs a warning that tests failed and passed when they were retried.
+The task fails when a test still fails in the last round.
+
+Tests are retried for all supported testing frameworks (JUnit Platform, JUnit4, TestNG).
+
+For some testing frameworks, Gradle retries exactly the tests that failed, including a single invocation of a parameterized test.
+For other tests, Gradle retries the test method, which runs all invocations of a parameterized test again.
+
+When a configuration method such as a `@BeforeClass` method fails, Gradle retries all tests of the class.
+
+In some cases, Gradle retries more tests than the tests that failed, or cannot retry a failed test, see <<sec:test_retry_limitations>>.
+
+[[sec:test_retry_options]]
+=== Options
+
+The `retry` block of a `Test` task has the following options.
+See link:{groovyDslPath}/org.gradle.testretry.TestRetryTaskExtension.html[TestRetryTaskExtension] for details.
+
+`maxRetries` — default: 0::
+The maximum number of times a failed test runs again.
+A value below 1 disables retries.
+
+`maxFailures` — default: 0::
+The number of failed tests in one round at which Gradle stops retrying.
+A value below 1 means there is no limit.
+
+`failOnPassedAfterRetry` — default: false::
+When `true`, the task fails when a test failed, even when the test passed in a later round.
+Use this to see which tests are flaky without accepting their failures.
+
+`failOnSkippedAfterRetry` — default: true::
+When `true`, a test that failed and was skipped when it ran again is treated as failed.
+
+`filter`::
+Selects the tests that may be retried, see <<sec:test_retry_filter>>.
+
+`classRetry`::
+Selects the test classes that are retried as a whole, see <<sec:test_retry_class>>.
+
+The number of retries and failures, the filter, and the class retry criteria are not inputs of the task.
+Changing them does not run a task again that is up-to-date.
+
+[[sec:test_retry_max_failures]]
+=== Limiting retries when many tests fail
+
+When many tests fail, the cause is usually not flakiness, and running these tests again only takes time.
+With `maxFailures`, Gradle stops retrying when that many tests failed in one round:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-max-failures]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-max-failures]"]
+====
+
+[[sec:test_retry_filter]]
+=== Selecting the tests to retry
+
+All tests can be retried by default.
+A filter restricts retries to some test classes, selected by their name or by the annotations on the class:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-filter]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-filter]"]
+====
+
+A pattern matches the fully qualified name of a test class, or of an annotation of a test class.
+A `*` in a pattern matches any number of characters.
+An annotation of a super class is considered when the annotation is `@Inherited`.
+
+A test may be retried when all of the following apply to its class:
+
+* The name of the class matches one of the `includeClasses` patterns, or there are no such patterns.
+* An annotation of the class matches one of the `includeAnnotationClasses` patterns, or there are no such patterns.
+* The class matches none of the `excludeClasses` and `excludeAnnotationClasses` patterns.
+
+When a test fails that cannot be retried because of the filter, the task fails, and the other failed tests are still retried.
+
+[[sec:test_retry_class]]
+=== Retrying whole test classes
+
+Gradle only runs the failed tests of a class again by default.
+This does not work for a class whose tests depend on each other or on state that the class sets up once.
+Such a class can be retried as a whole, so that all its tests run again when one of them fails:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-class]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-class]"]
+====
+
+The patterns work as described in <<sec:test_retry_filter>>.
+A class is retried as a whole when its name matches one of the `includeClasses` patterns, or one of its annotations matches one of the `includeAnnotationClasses` patterns.
+
+In projects that apply a JVM plugin, such as the Java plugin, `includeAnnotationClasses` initially contains the following annotations:
+
+* `spock.lang.Stepwise`, since the features of such a Spock specification depend on each other.
+* `com.gradle.develocity.testing.annotations.ClassRetry` and `com.gradle.enterprise.testing.annotations.ClassRetry` from the Develocity testing annotations.
+
+Adding a pattern keeps these annotations.
+To remove them, set `includeAnnotationClasses` to a new set of patterns.
+
+Gradle always retries a class as a whole when the failure is not a failure of a test method, such as a failure in a static initializer, or in a method that runs before or after all tests of the class.
+
+[[sec:test_retry_reporting]]
+=== Reporting of retried tests
+
+Every execution of a test is reported.
+A test that failed and passed when it was retried is listed in the test reports once as failed and once as passed.
+To report such a test once in the JUnit XML results, enable <<sec:merge_reruns,`mergeReruns`>>.
+
+[[sec:test_retry_limitations]]
+=== Limitations
+
+==== Spock 1
+
+With Spock 1, Gradle cannot select a feature whose iterations are reported with names of their own, such as a feature with `@Unroll`.
+When an iteration of such a feature fails, Gradle retries all tests of the class.
+
+==== Non-class-based tests
+
+With <<#sec:non-class-based-testing,non-class-based testing>>, Gradle cannot select a part of a file that defines tests.
+When a test that is defined by a file in a test definitions directory fails, Gradle retries all tests of the file.
+
+==== TestNG tests that depend on other tests
+
+With TestNG, a test can depend on other tests with `dependsOnMethods` or `dependsOnGroups`.
+TestNG does not run such a test without the tests that it depends on, and skips the tests that depend on a failed test.
+
+When Gradle runs TestNG tests with `useTestNG()` and a test fails in a class with tests that depend on other tests, Gradle retries all tests of the class.
+
+When the tests run with the TestNG engine for the JUnit Platform, Gradle does not know which tests depend on other tests.
+Gradle then cannot retry a failed test that depends on other tests, and the test task fails.
+Gradle also does not retry a test that TestNG skipped because a test that it depends on failed.
+To retry these tests, select their classes to be <<sec:test_retry_class,retried as a whole>>.
+
+In both cases, Gradle cannot retry a failed test that depends on tests of another class, and the test task fails.
+The same applies when you select such a test with <<#test_filtering,test filtering>>.
+
+[[sec:test_retry_plugin]]
+=== Migrating from the Test Retry plugin
+
+Test retry replaces the link:https://github.com/gradle/test-retry-gradle-plugin[`org.gradle.test-retry` plugin] and is configured with the same `retry` block.
+Applying the plugin is <<upgrading_version_9.adoc#test_retry_plugin_deprecated,deprecated>>.
+To migrate, remove the plugin from the build and keep the `retry` configuration.
+
 [[test_reporting]]
 == Test reporting
 
@@ -252,6 +444,34 @@ In the aggregation project's build file, we declare the `testReportData` configu
 Lastly, we add a `testReport` task that aggregates the test results from the `testResultsDirs` property, which contains all of the binary test results resolved from the `testReportData` configuration.
 
 You should note that the `TestReport` type combines the results from multiple test tasks and needs to aggregate the results of individual test classes. This means that if a given test class is executed by multiple test tasks, then the test report will include executions of that class, but it can be hard to distinguish individual executions of that class and their output.
+
+[[sec:aggregate_test_summary]]
+=== Build-wide test summary
+
+At the end of every build that runs tests, Gradle writes a summary report for all test executions of the build to `reports/aggregate-test-results/index.html` in the build directory of the root project.
+A test execution is a run of a `Test` task, or of a custom task that uses the <<test_reporting_api.adoc#test_reporting_api,Test Event Reporting API>>.
+
+The summary report shows:
+
+ * The total number of tests, failures, and skipped tests, the duration, and the success rate across all test executions
+ * One row per test execution with its own counts, duration, and success rate
+
+If any test execution failed, a *Failed* tab lists only the failed executions, and an *All* tab lists every execution.
+
+Each row links to the HTML test report of that execution.
+An execution that generates no HTML report, for example because its HTML report is disabled, appears without a link.
+
+When a test execution fails, Gradle prints a link to the summary report at the end of the build:
+
+----
+There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
+----
+
+Gradle doesn't print links to the reports of individual test executions.
+Open them from the summary report.
+
+This report doesn't merge test results.
+To combine the results of several `Test` tasks into a single HTML test report, use the <<test_report_aggregation_plugin.adoc#test_report_aggregation_plugin,Test Report Aggregation Plugin>> or a `TestReport` task.
 
 [[communicating_test_results_to_CI_servers_and_other_tools_via_xml_files]]
 === Communicating test results to CI servers and other tools via XML files
@@ -320,7 +540,7 @@ If the test does not succeed (i.e. it fails for every retry), it will be indicat
 
 When `mergeReruns` is disabled (the default), each execution of a test will be listed as a separate test case.
 
-If you are using link:https://scans.gradle.com[Build Scan] or link:https://develocity.ai/[Develocity],
+TIP: If you are using link:https://scans.gradle.com[Build Scan] or link:https://develocity.ai/product/flaky-tests-detection/[Develocity],
 flaky tests will be detected regardless of this setting.
 
 Enabling this option is especially useful when using a CI tool that uses the XML test results to determine build failure instead of relying on Gradle's determination of whether the build failed or not,
@@ -337,7 +557,23 @@ care should be taken to ensure that the test name is stable and does not unneces
 
 Enabling the `mergeReruns` option does not add any retry/rerun functionality to test execution.
 Rerunning can be enabled by the test execution framework (e.g. JUnit's link:https://junit.org/junit5/docs/current/user-guide/#writing-tests-repeated-tests[@RepeatedTest]),
-or via the separate link:https://github.com/gradle/test-retry-gradle-plugin[Test Retry Gradle plugin].
+or by <<sec:test_retry,retrying failed tests>> with the `Test` task.
+
+[[sec:custom_test_report_entries_for_test]]
+=== Adding custom entries to the HTML test report
+
+You can add custom entries to the HTML test report of a `Test` task, which are shown as extra tabs next to the built-in ones, like the standard output.
+Each entry has a name, and a link:{javadocPath}/org/gradle/api/tasks/testing/TestReportEntryContributor.html[`TestReportEntryContributor`] that provides its content.
+Entries are registered on the `customHtmlReportEntries` of the `reports` of the `Test` task.
+A `TestReport` task doesn't use the entries of the tasks that produced the test results, so register the entries on any `TestReport` tasks too:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testReportEntries/kotlin",files="build.gradle.kts[tags=test-report-entries]"]
+include::sample[dir="snippets/reference/platforms/jvm/testReportEntries/groovy",files="build.gradle[tags=test-report-entries]"]
+====
+
+The entries, including their contributors and parameters, are inputs of the task, so changing them runs the task again, including the tests of a `Test` task.
+See <<test_reporting_api.adoc#sec:custom_test_report_entries,Writing custom entries for the HTML test report>> for how to write a contributor.
 
 [[sec:test_detection]]
 == Test detection
@@ -383,9 +619,9 @@ Logging is configurable on a per-log-level basis and by default, the following e
 | Full stacktraces are logged.
 |===
 
-Test logging can be modified on a per-log-level basis by adjusting the appropriate link:{javadocPath}/org/gradle/api/tasks/testing/logging/TestLogging.html[TestLogging] instances in the link:{javadocPath}/org/gradle/api/tasks/testing/AbstractTestTask.html#getTestLogging--[testLogging] property of the test task.
+Test logging can be modified on a per-log-level basis by adjusting the appropriate link:{javadocPath}/org/gradle/api/tasks/testing/logging/TestLogging.html[TestLogging] instances in the link:{javadocPath}/org/gradle/api/tasks/testing/AbstractTestTask.html#getTestLogging()[testLogging] property of the test task.
 For example, to adjust the `INFO` level test logging configuration, modify the
-link:{javadocPath}/org/gradle/api/tasks/testing/logging/TestLoggingContainer.html#getInfo--[TestLoggingContainer.getInfo()] property.
+link:{javadocPath}/org/gradle/api/tasks/testing/logging/TestLoggingContainer.html#getInfo()[TestLoggingContainer.getInfo()] property.
 
 NOTE: Test-framework startup failures (for example, a TestNG test class whose constructor throws, a JUnit 4 suite that fails to initialize, or a Jupiter `@BeforeAll` lifecycle hook that aborts a container) bypass the granularity filter and are always written to the console.
 This ensures that initialization failures are not silently dropped, which would otherwise leave the build reporting only `> There were failing tests` with no underlying cause.
@@ -406,7 +642,7 @@ include::sample[dir="snippets/reference/platforms/jvm/junit-categories/kotlin",f
 include::sample[dir="snippets/reference/platforms/jvm/junit-categories/groovy",files="build.gradle[tags=test-categories]"]
 ====
 
-http://junit.org/junit5/docs/current/user-guide[JUnit Platform] introduced http://junit.org/junit5/docs/current/user-guide/#writing-tests-tagging-and-filtering[tagging] to replace categories. You can specify the included/excluded tags via link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#useJUnitPlatform-org.gradle.api.Action-[Test.useJUnitPlatform(org.gradle.api.Action)], as follows:
+http://junit.org/junit5/docs/current/user-guide[JUnit Platform] introduced http://junit.org/junit5/docs/current/user-guide/#writing-tests-tagging-and-filtering[tagging] to replace categories. You can specify the included/excluded tags via link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#useJUnitPlatform(org.gradle.api.Action)[Test.useJUnitPlatform(org.gradle.api.Action)], as follows:
 
 ====
 include::sample[dir="snippets/reference/platforms/jvm/junitplatform-tagging/kotlin",files="build.gradle.kts[tags=test-tags]"]
@@ -441,7 +677,7 @@ include::sample[dir="snippets/reference/platforms/jvm/junitplatform-jupiter/kotl
 include::sample[dir="snippets/reference/platforms/jvm/junitplatform-jupiter/groovy",files="build.gradle[tags=enabling-junit-platform]"]
 ====
 
-See link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#useJUnitPlatform--[Test.useJUnitPlatform()] for more details.
+See link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#useJUnitPlatform()[Test.useJUnitPlatform()] for more details.
 
 [[compiling_and_executing_junit_jupiter_tests]]
 === Compiling and executing JUnit Jupiter tests
@@ -485,7 +721,7 @@ include::sample[dir="snippets/reference/platforms/jvm/junitplatform-engine/groov
 [[test_execution_order]]
 == Test execution order in TestNG
 
-TestNG allows explicit control of the execution order of tests when you use a _testng.xml_ file. Without such a file — or an equivalent one configured by link:{javadocPath}/org/gradle/api/tasks/testing/testng/TestNGOptions.html#getSuiteXmlBuilder--[TestNGOptions.getSuiteXmlBuilder()] — you can't specify the test execution order. However, what you _can_ do is control whether all aspects of a test — including its associated `@BeforeXXX` and `@AfterXXX` methods, such as those annotated with `@Before/AfterClass` and `@Before/AfterMethod` — are executed before the next test starts. You do this by setting the link:{javadocPath}/org/gradle/api/tasks/testing/testng/TestNGOptions.html#getPreserveOrder--[TestNGOptions.getPreserveOrder()] property to `true`. If you set it to `false`, you may encounter scenarios in which the execution order is something like: `TestA.doBeforeClass()` -> `TestB.doBeforeClass()` -> `TestA` tests.
+TestNG allows explicit control of the execution order of tests when you use a _testng.xml_ file. Without such a file — or an equivalent one configured by link:{javadocPath}/org/gradle/api/tasks/testing/testng/TestNGOptions.html#getSuiteXmlBuilder()[TestNGOptions.getSuiteXmlBuilder()] — you can't specify the test execution order. However, what you _can_ do is control whether all aspects of a test — including its associated `@BeforeXXX` and `@AfterXXX` methods, such as those annotated with `@Before/AfterClass` and `@Before/AfterMethod` — are executed before the next test starts. You do this by setting the link:{javadocPath}/org/gradle/api/tasks/testing/testng/TestNGOptions.html#getPreserveOrder()[TestNGOptions.getPreserveOrder()] property to `true`. If you set it to `false`, you may encounter scenarios in which the execution order is something like: `TestA.doBeforeClass()` -> `TestB.doBeforeClass()` -> `TestA` tests.
 
 While preserving the order of tests is the default behavior when directly working with _testng.xml_ files, the https://javadoc.io/doc/org.testng/testng/latest/org/testng/TestNG.html[TestNG API] that is used by Gradle's TestNG integration executes tests in unpredictable order by default.footnote:[The TestNG documentation contains more details about test ordering when working with `testng.xml` files: http://testng.org/doc/documentation-main.html#testng-xml[].] The ability to preserve test execution order was introduced with TestNG version 5.14.5. Setting the `preserveOrder` property to `true` for an older TestNG version will cause the build to fail.
 
@@ -703,7 +939,7 @@ $ ./gradlew build -x test
 
 This excludes the `test` task and any other task that it _exclusively_ depends on, i.e. no other task depends on the same task. Those tasks will not be marked "SKIPPED" by Gradle, but will simply not appear in the list of tasks executed.
 
-Skipping a test via the build script can be done a few ways. One common approach is to make test execution conditional via the link:{groovyDslPath}/org.gradle.api.Task.html#org.gradle.api.Task:onlyIf(java.lang.String,org.gradle.api.specs.Spec)[Task.onlyIf(String, org.gradle.api.specs.Spec)] method. The following sample skips the `test` task if the project has a property called `mySkipTests`:
+Skipping a test via the build script can be done a few ways. One common approach is to make test execution conditional via the link:{groovyDslPath}/org.gradle.api.Task.html#org.gradle.api.Task:onlyIf(java.lang.String,%20org.gradle.api.specs.Spec)[Task.onlyIf(String, org.gradle.api.specs.Spec)] method. The following sample skips the `test` task if the project has a property called `mySkipTests`:
 
 ====
 include::sample[dir="snippets/reference/core-plugins/java-basic/kotlin",files="build.gradle.kts[tags=skip-tests-condition]"]
@@ -1050,7 +1286,7 @@ NOTE: Filtering is only supported at a file level granularity for non-class-base
 [[sec:non_class_based_testing_parallel_execution]]
 === Parallel Execution
 
-Parallelism in non-class-based tests is controlled via the link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getMaxParallelForks--[`Test.getMaxParallelForks()`] property of the `Test` task.
+Parallelism in non-class-based tests is controlled via the link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getMaxParallelForks()[`Test.getMaxParallelForks()`] property of the `Test` task.
 If this property is set to a value greater than `1`, Gradle will attempt to distribute each test definition *directory* present in the `testDefinitionDirs` property across multiple test worker processes.
 
 Files within a single test definition directory will always be executed sequentially within the same test worker process.

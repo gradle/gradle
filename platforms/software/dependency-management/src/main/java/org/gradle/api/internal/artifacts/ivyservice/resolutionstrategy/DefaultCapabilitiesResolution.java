@@ -24,6 +24,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.jspecify.annotations.Nullable;
 
+import javax.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -37,6 +38,7 @@ public class DefaultCapabilitiesResolution implements CapabilitiesResolutionInte
 
     private @Nullable List<RegisteredAction> actions;
 
+    @Inject
     public DefaultCapabilitiesResolution(CapabilityNotationParser capabilityNotationParser) {
         this.capabilityNotationParser = capabilityNotationParser;
     }

@@ -65,20 +65,22 @@ public final class SerializableTestResultStore {
      * This version is only written to the results file, as the two are written together.
      * </p>
      */
-    private static final int STORE_VERSION = 1;
+    private static final int STORE_VERSION = 2;
 
     private static final Logger LOGGER = Logging.getLogger(SerializableTestResultStore.class);
 
     private final Path serializedResultsFile;
     private final Path outputEventsFile;
+    private final SerializableTestResult.Codec resultCodec;
 
-    public SerializableTestResultStore(Path resultsDir) {
+    public SerializableTestResultStore(Path resultsDir, SerializableTestResult.Codec resultCodec) {
         this.serializedResultsFile = resultsDir.resolve("results-generic.bin");
         this.outputEventsFile = resultsDir.resolve("output-events.bin");
+        this.resultCodec = resultCodec;
     }
 
     public Writer openWriter(int diskSkipLevels) throws IOException {
-        return new Writer(serializedResultsFile, outputEventsFile, diskSkipLevels);
+        return new Writer(serializedResultsFile, outputEventsFile, diskSkipLevels, resultCodec);
     }
 
     public static final class Writer implements Closeable, TestListenerInternal {
@@ -102,6 +104,7 @@ public final class SerializableTestResultStore {
         private final List<TestDescriptorInternal> extraFlattenedDescriptors;
         private final List<TestResult> extraFlattenedResults;
         private final int diskSkipLevels;
+        private final SerializableTestResult.Codec codec;
         /**
          * Encoder storing the serialized test results.
          */
@@ -114,8 +117,9 @@ public final class SerializableTestResultStore {
         // Map from testDescriptor -> Serialized metadata associated with that descriptor
         private final Multimap<TestDescriptorInternal, TestMetadataEvent> metadatas = LinkedHashMultimap.create();
 
-        private Writer(Path serializedResultsFile, Path outputEventsFile, int diskSkipLevels) throws IOException {
+        private Writer(Path serializedResultsFile, Path outputEventsFile, int diskSkipLevels, SerializableTestResult.Codec codec) throws IOException {
             this.diskSkipLevels = diskSkipLevels;
+            this.codec = codec;
             this.serializedResultsFile = serializedResultsFile;
             this.temporaryResultsFile = serializedResultsFile.resolveSibling("in-progress-results-generic.bin");
             // Use constants to avoid allocating empty collections if flattening is not enabled
@@ -173,6 +177,7 @@ public final class SerializableTestResultStore {
                 .name(testDescriptor.getName())
                 .displayName(testDescriptor.getDisplayName())
                 .className(testDescriptor.getClassName())
+                .source(testDescriptor.getSource())
                 .startTime(testResult.getStartTime())
                 .endTime(testResult.getEndTime())
                 .resultType(testResult.getResultType());
@@ -222,7 +227,7 @@ public final class SerializableTestResultStore {
             try {
                 OutputRanges outputRanges = outputWriter.finishOutput(id);
                 OutputRanges.SERIALIZER.write(resultsEncoder, outputRanges);
-                SerializableTestResult.Serializer.serialize(testNodeBuilder.build(), resultsEncoder);
+                codec.serialize(testNodeBuilder.build(), resultsEncoder);
             } catch (Exception e) {
                 throw UncheckedException.throwAsUncheckedException(e);
             }
@@ -409,7 +414,7 @@ public final class SerializableTestResultStore {
                     }
                     throw UncheckedException.throwAsUncheckedException(e);
                 }
-                SerializableTestResult testResult = SerializableTestResult.Serializer.deserialize(resultsDecoder);
+                SerializableTestResult testResult = resultCodec.deserialize(resultsDecoder);
                 long parentId = resultsDecoder.readSmallLong();
                 if (parentId < 0) {
                     throw new IllegalStateException("Invalid parent id: " + parentId);
@@ -425,7 +430,12 @@ public final class SerializableTestResultStore {
         try {
             int version = decoder.readSmallInt();
             if (version != STORE_VERSION) {
-                throw new IOException("Unsupported version: " + version);
+                throw new IOException(String.format(
+                    "Unsupported version %d of test results in '%s', expected version %d. The results were probably written by a different Gradle version.",
+                    version,
+                    serializedResultsFile,
+                    STORE_VERSION
+                ));
             }
         } catch (Throwable t) {
             // Make sure we close the decoder if we fail to initialize it

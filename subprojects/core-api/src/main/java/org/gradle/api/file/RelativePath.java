@@ -211,7 +211,7 @@ public class RelativePath implements Serializable, Comparable<RelativePath>, Cha
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

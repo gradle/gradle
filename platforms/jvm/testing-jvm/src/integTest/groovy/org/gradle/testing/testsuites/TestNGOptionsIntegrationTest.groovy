@@ -98,15 +98,20 @@ public class ExcludedTest {
 
     def "can set nullable properties to null in Kotlin DSL"() {
         given:
+        buildFile.delete()
         buildKotlinFile << """
+            plugins {
+                java
+            }
+
             testing {
                 suites {
-                    test {
+                    named<JvmTestSuite>("test") {
                         useTestNG()
                         targets.all {
                             testTask.configure {
                                 options {
-                                    parallel = null
+                                    (this as TestNGOptions).parallel = null
                                 }
                             }
                         }

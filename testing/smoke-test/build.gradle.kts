@@ -7,6 +7,7 @@ import gradlebuild.integrationtests.androidhomewarmup.SdkVersion
 import gradlebuild.integrationtests.configureTestSourceSetInIde
 import gradlebuild.integrationtests.tasks.SmokeTest
 import gradlebuild.performance.generator.tasks.RemoteProject
+import gradlebuild.testing.skipWhenNoFlakyTests
 
 plugins {
     id("gradlebuild.internal.java")
@@ -14,8 +15,8 @@ plugins {
 }
 
 val smokeTestSourceSet = sourceSets.create("smokeTest") {
-    compileClasspath += sourceSets.main.get().output
-    runtimeClasspath += sourceSets.main.get().output
+    compileClasspath += files(sourceSets.main.map { it.output })
+    runtimeClasspath += files(sourceSets.main.map { it.output })
 }
 
 configureTestSourceSetInIde(smokeTestSourceSet)
@@ -78,6 +79,7 @@ androidHomeWarmup {
     sdkVersions.set(
         listOf(
             SdkVersion(compileSdk = 36, buildTools = "36.0.0", agpVersion = "9.0.1"),
+            SdkVersion(compileSdk = 36, buildTools = "37.0.0", agpVersion = "9.0.1"),
         ),
     )
 }
@@ -120,6 +122,7 @@ tasks {
         group = "Verification"
         testClassesDirs = smokeTestSourceSet.output.classesDirs
         classpath = smokeTestSourceSet.runtimeClasspath
+        skipWhenNoFlakyTests(smokeTestSourceSet)
         inputs.property("androidHomeIsSet", System.getenv("ANDROID_HOME") != null)
         inputs.property("androidSdkRootIsSet", System.getenv("ANDROID_SDK_ROOT") != null)
 

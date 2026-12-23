@@ -17,14 +17,12 @@
 package org.gradle.workers.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
 @IntegrationTestTimeout(120)
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "explicitly requests a daemon")
-@ToBeFixedForIsolatedProjects(because = "subprojects, cross-project task reference")
 class WorkerDaemonExpirationIntegrationTest extends AbstractIntegrationSpec {
 
     def setup() {
@@ -44,6 +42,7 @@ class WorkerDaemonExpirationIntegrationTest extends AbstractIntegrationSpec {
             import org.gradle.process.internal.health.memory.MemoryManager
 
             task expireWorkers {
+                dependsOn(':a:compileJava', ':b:compileJava')
                 doFirst {
                     def freeMemory
                     CountDownLatch latch = new CountDownLatch(1)
@@ -60,16 +59,16 @@ class WorkerDaemonExpirationIntegrationTest extends AbstractIntegrationSpec {
                     memoryManager.requestFreeMemory(freeMemory * 2)
                 }
             }
-
-            subprojects { p ->
-                apply plugin: 'java'
-                tasks.withType(JavaCompile) { task ->
-                    task.options.fork = true
-                    rootProject.tasks.expireWorkers.dependsOn task
-                }
-            }
         """.stripIndent()
-        ['a', 'b'].each { file("$it/src/main/java/p/Type.java") << 'package p; class Type {}' }
+        ['a', 'b'].each {
+            buildFile("$it/build.gradle", """
+                plugins { id 'java' }
+                tasks.withType(JavaCompile).configureEach {
+                    options.fork = true
+                }
+            """)
+            file("$it/src/main/java/p/Type.java") << 'package p; class Type {}'
+        }
     }
 
     def "expire worker daemons to free system memory"() {

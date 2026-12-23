@@ -19,7 +19,6 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.result;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentSelector;
-import org.gradle.api.artifacts.component.LibraryComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.internal.artifacts.ModuleComponentSelectorSerializer;
 import org.gradle.api.internal.artifacts.capability.CapabilitySelectorSerializer;
@@ -31,6 +30,7 @@ import org.gradle.internal.component.local.model.DefaultProjectComponentSelector
 import org.gradle.internal.serialize.AbstractSerializer;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
+import org.gradle.internal.util.PathSerializer;
 
 import javax.annotation.concurrent.NotThreadSafe;
 import java.io.IOException;
@@ -98,6 +98,7 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void write(Encoder encoder, ComponentSelector value) throws IOException {
         if (value == null) {
             throw new IllegalArgumentException("Provided component selector may not be null");
@@ -115,7 +116,7 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
             writeAttributes(encoder, projectComponentSelector.getAttributes());
             writeCapabilitySelectors(encoder, projectComponentSelector.getCapabilitySelectors());
         } else if (implementation == Implementation.LIBRARY) {
-            LibraryComponentSelector libraryComponentSelector = (LibraryComponentSelector) value;
+            org.gradle.api.artifacts.component.LibraryComponentSelector libraryComponentSelector = (org.gradle.api.artifacts.component.LibraryComponentSelector) value;
             encoder.writeString(libraryComponentSelector.getProjectPath());
             encoder.writeNullableString(libraryComponentSelector.getLibraryName());
             encoder.writeNullableString(libraryComponentSelector.getVariant());

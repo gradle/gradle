@@ -31,8 +31,8 @@ During dependency resolution, Gradle handles two types of conflicts:
 A version conflict occurs when a component declares two dependencies that:
 
 * Depend on the same module, let's say `com.google.guava:guava`
-* But on different versions, let's say `20.0` and `25.1-android`
-** Our project itself depends on `com.google.guava:guava:20.0`
+* But on different versions, let's say `25.1-android` and `33.8.0-jre`
+** Our project itself depends on `com.google.guava:guava:33.8.0-jre`
 ** Our project also depends on `com.google.inject:guice:4.2.2` which itself depends on `com.google.guava:guava:25.1-android`
 
 Gradle will consider _all_ requested versions, wherever they appear in the dependency graph.

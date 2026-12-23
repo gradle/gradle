@@ -18,6 +18,7 @@ package org.gradle.plugins.ide.eclipse.model;
 
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 import java.util.LinkedHashMap;
@@ -87,7 +88,7 @@ public class BuildCommand implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

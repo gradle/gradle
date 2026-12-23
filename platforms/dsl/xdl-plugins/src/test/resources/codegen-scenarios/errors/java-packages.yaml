@@ -1,0 +1,66 @@
+# See `docs/specs/generated-java-names.md` §2.4.
+
+- name: a source-set schema under a keyword package is rejected at the segment
+  schema: |
+    package for.type
+
+    record Thing {
+      value: String
+    }
+  errors: |
+    schema.xdls:1:9:package segment 'for' is not a valid Java package name; facades cannot be generated under it
+
+- name: a facade referencing a library type under a keyword package is rejected at the property
+  schemas:
+    app.xdls: |
+      package org.example.app
+
+      import new.lib
+
+      record Thing {
+        dep: Foreign
+      }
+  importedSchemas:
+    lib.xdls: |
+      package new.lib
+
+      record Foreign {
+        value: String
+      }
+  errors: |
+    app.xdls:6:3:type 'Foreign' is declared in package 'new.lib', whose segment 'new' is not a valid Java package name; facades cannot reference it
+
+- name: restricted type identifiers are legal package segments
+  schema: |
+    package var.record.sealed
+
+    record Thing {
+      value: String
+    }
+  java:
+    var/record/sealed/Thing.java: |
+      package var.record.sealed;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Thing extends Facade {
+          Provider<String> value();
+
+          static Thing from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Thing.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Thing {
+              private final Provider<String> value$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String value$Value = node$.field("value").asString();
+                  this.value$ = providers$.provider(() -> value$Value);
+              }
+
+              @Override public Provider<String> value() { return value$; }
+          }
+      }

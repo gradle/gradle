@@ -32,9 +32,6 @@ import org.gradle.api.logging.configuration.ShowStacktrace;
 import org.gradle.api.logging.configuration.WarningMode;
 import org.gradle.concurrent.ParallelismConfiguration;
 import org.gradle.initialization.BuildLayoutParameters;
-import org.gradle.initialization.CompositeInitScriptFinder;
-import org.gradle.initialization.DistributionInitScriptFinder;
-import org.gradle.initialization.UserHomeInitScriptFinder;
 import org.gradle.internal.DefaultTaskExecutionRequest;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.HasInternalProtocol;
@@ -44,6 +41,7 @@ import org.gradle.internal.collect.InterceptingMap;
 import org.gradle.internal.collect.InterceptingSet;
 import org.gradle.internal.concurrent.DefaultParallelismConfiguration;
 import org.gradle.internal.deprecation.StartParameterDeprecations;
+import org.gradle.internal.initialization.scripts.InitScripts;
 import org.gradle.internal.logging.DefaultLoggingConfiguration;
 import org.jspecify.annotations.Nullable;
 
@@ -385,7 +383,7 @@ public class StartParameter implements LoggingConfiguration, ParallelismConfigur
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return EqualsBuilder.reflectionEquals(this, obj);
     }
 
@@ -645,14 +643,7 @@ public class StartParameter implements LoggingConfiguration, ParallelismConfigur
      * @since 1.4
      */
     public List<File> getAllInitScripts() {
-        CompositeInitScriptFinder initScriptFinder = new CompositeInitScriptFinder(
-            new UserHomeInitScriptFinder(getGradleUserHomeDir()),
-            new DistributionInitScriptFinder(gradleHomeDir)
-        );
-
-        List<File> scripts = new ArrayList<>(getInitScripts());
-        initScriptFinder.findScripts(scripts);
-        return Collections.unmodifiableList(scripts);
+        return InitScripts.findAll(getInitScripts(), getGradleUserHomeDir(), gradleHomeDir, userInitScriptResolution -> {});
     }
 
     /**
@@ -706,7 +697,11 @@ public class StartParameter implements LoggingConfiguration, ParallelismConfigur
     }
 
     /**
-     * Specifies whether the build should continue on task failure. The default is false.
+     * Specifies whether the build should continue after any task failure. The default is false.
+     * <p>
+     * When false, the build still continues after a {@link org.gradle.api.tasks.VerificationException},
+     * such as failing tests, unless continuing is explicitly disabled with {@code --no-continue}.
+     *
      * @since 1.0
      */
     public boolean isContinueOnFailure() {
@@ -714,7 +709,9 @@ public class StartParameter implements LoggingConfiguration, ParallelismConfigur
     }
 
     /**
-     * Specifies whether the build should continue on task failure. The default is false.
+     * Specifies whether the build should continue after any task failure. The default is false.
+     *
+     * @see #isContinueOnFailure()
      * @since 1.0
      */
     public void setContinueOnFailure(boolean continueOnFailure) {

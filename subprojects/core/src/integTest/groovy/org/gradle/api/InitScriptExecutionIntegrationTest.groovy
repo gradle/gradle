@@ -16,15 +16,15 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
 @IntegrationTestTimeout(300)
-class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
+class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
     def "executes init.gradle from user home dir"() {
         given:
         executer.requireOwnGradleUserHomeDir()
@@ -188,7 +188,26 @@ try {
         c > b
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects")
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "runs init.gradle and emits a deprecation warning when user home dir also contains init.gradle.kts"() {
+        given:
+        executer.requireOwnGradleUserHomeDir()
+        executer.gradleUserHomeDir.file("init.gradle") << """
+            println("init from Groovy")
+        """
+        executer.gradleUserHomeDir.file("init.gradle.kts") << """
+            println("init from Kotlin")
+        """
+
+        when:
+        expectKotlinScriptIgnoredDeprecation(executer.gradleUserHomeDir, "init")
+        run()
+
+        then:
+        outputContains("init from Groovy")
+        outputDoesNotContain("init from Kotlin")
+    }
+
     def "init script can inject configuration into the root project and all projects"() {
         given:
         createDirs("a", "b")
@@ -196,11 +215,11 @@ try {
 
         and:
         file("init.gradle") << """
-allprojects {
-    task worker
+gradle.lifecycle.beforeProject { project ->
+    project.tasks.register("worker")
 }
 rootProject {
-    task root(dependsOn: allprojects*.worker)
+    task root(dependsOn: [':worker', ':a:worker', ':b:worker'])
 }
         """
 

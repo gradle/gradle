@@ -20,6 +20,7 @@ import com.google.common.primitives.Longs;
 import org.gradle.api.Transformer;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,7 +110,7 @@ public class VersionParser implements Transformer<Version, String> {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }

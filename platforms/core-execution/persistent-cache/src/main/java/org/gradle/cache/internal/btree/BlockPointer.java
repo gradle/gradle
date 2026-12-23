@@ -15,7 +15,7 @@
  */
 package org.gradle.cache.internal.btree;
 
-import com.google.common.primitives.Longs;
+import org.jspecify.annotations.Nullable;
 
 public class BlockPointer implements Comparable<BlockPointer> {
 
@@ -55,7 +55,7 @@ public class BlockPointer implements Comparable<BlockPointer> {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null || obj.getClass() != getClass()) {
             return false;
         }
@@ -65,7 +65,7 @@ public class BlockPointer implements Comparable<BlockPointer> {
 
     @Override
     public int hashCode() {
-        return Longs.hashCode(pos);
+        return Long.hashCode(pos);
     }
 
     @Override

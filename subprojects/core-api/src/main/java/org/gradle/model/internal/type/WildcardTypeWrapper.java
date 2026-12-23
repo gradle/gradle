@@ -67,7 +67,7 @@ class WildcardTypeWrapper implements WildcardWrapper {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof WildcardTypeWrapper)) {
             return false;
         } else {

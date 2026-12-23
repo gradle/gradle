@@ -19,13 +19,14 @@ package org.gradle.api.internal.artifacts.dependencies;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.ProjectDependency;
+import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.capabilities.Capability;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
-import org.gradle.api.internal.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.internal.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectState;
-import org.gradle.internal.component.external.model.ProjectDerivedCapability;
+import org.gradle.internal.component.external.model.DefaultImmutableCapability;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -74,10 +75,12 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
     public List<Capability> getRequestedCapabilities() {
         return getCapabilitySelectors().stream()
             .map(c -> {
-                if (c instanceof SpecificCapabilitySelector) {
-                    return ((DefaultSpecificCapabilitySelector) c).getBackingCapability();
+                if (c instanceof ModuleCapabilitySelector) {
+                    return ((DefaultModuleCapabilitySelector) c).getBackingCapability();
                 } else if (c instanceof FeatureCapabilitySelector) {
-                    return new ProjectDerivedCapability(unsafeGetProject(), ((FeatureCapabilitySelector) c).getFeatureName());
+                    Project project = unsafeGetProject();
+                    String name = project.getName() + "-" + ((FeatureCapabilitySelector) c).getFeatureName();
+                    return new DefaultImmutableCapability(project.getGroup().toString(), name, project.getVersion().toString());
                 } else {
                     throw new UnsupportedOperationException("Unsupported capability selector type: " + c.getClass().getName());
                 }
@@ -86,7 +89,7 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

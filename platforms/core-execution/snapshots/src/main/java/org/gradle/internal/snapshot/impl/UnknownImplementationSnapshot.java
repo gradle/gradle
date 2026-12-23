@@ -96,7 +96,7 @@ public class UnknownImplementationSnapshot extends ImplementationSnapshot {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return false;
     }
 

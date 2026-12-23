@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.artifacts.component.BuildIdentifier;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultBuildIdentifier implements BuildIdentifier {
 
@@ -42,7 +43,7 @@ public class DefaultBuildIdentifier implements BuildIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -31,8 +31,11 @@ import java.util.concurrent.TimeUnit
  *
  * <p>The main test thread cannot define instants, except within an {@link #async} block.
  *
- * <p>NOTE: Be careful when using this class with Spock mock objects, as these mocks perform some synchronisation of their own. This means that you may not be testing
- * what you think you are testing.
+ * <p>To make threads overlap, for example in a test of memoization or locking, use a {@link ContentionGate} rather than sleeps.
+ * For two identical callers, use {@link #contend}.
+ *
+ * <p>NOTE: Each call to a Spock mock object is matched under a lock that the mock shares across threads, and its response runs outside of that lock.
+ * Writes made before calls to the same mock are therefore visible across threads, so a missing {@code volatile} can go unnoticed, but the responses still run in parallel.
  */
 @Timeout(60)
 class ConcurrentSpec extends Specification {
@@ -75,9 +78,14 @@ class ConcurrentSpec extends Specification {
     }
 
     /**
+     * Default number of seconds that {@link #async} waits for its test threads to complete.
+     */
+    static final long ASYNC_TIMEOUT_SECONDS = 20
+
+    /**
      * Executes the given action and then blocks until all test threads have completed. The action may define instants for later querying outside the block.
      */
-    void async(long timeoutInSeconds = 20, Runnable action) {
+    void async(long timeoutInSeconds = ASYNC_TIMEOUT_SECONDS, Runnable action) {
         Date timeout = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutInSeconds))
         executor.start()
         try {
@@ -92,6 +100,16 @@ class ConcurrentSpec extends Specification {
      */
     void start(Runnable action) {
         executor.execute(action)
+    }
+
+    /**
+     * Runs the action in two test threads that contend at the gate, and waits for both.
+     */
+    void contend(ContentionGate gate, Runnable action) {
+        async {
+            2.times { start(action) }
+            gate.awaitContention()
+        }
     }
 
     /**

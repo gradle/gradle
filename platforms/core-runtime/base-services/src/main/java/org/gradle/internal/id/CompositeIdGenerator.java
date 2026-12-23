@@ -16,6 +16,8 @@
 
 package org.gradle.internal.id;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.Serializable;
 
 public class CompositeIdGenerator implements IdGenerator<Object> {
@@ -42,7 +44,7 @@ public class CompositeIdGenerator implements IdGenerator<Object> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == this) {
                 return true;
             }

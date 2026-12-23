@@ -18,7 +18,7 @@ package org.gradle.integtests
 import org.gradle.api.problems.Severity
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
 
@@ -100,7 +100,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         failure.assertHasCause("broken action")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
+    @UnsupportedWithIsolatedProjects(because = "Registers a task in another project, which Isolated Projects does not allow")
     def "reports task injected by other project fails with runtime exception"() {
         createDirs("a", "b")
         file("settings.gradle") << "include 'a', 'b'"
@@ -143,7 +143,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
 
         verifyAll(receivedProblem(0)) {
             severity == Severity.ERROR
-            fqid == 'validation:property-validation:value-not-set'
+            fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             details == 'This property isn\'t marked as optional and no value has been configured'
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
@@ -158,7 +158,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         }
         verifyAll(receivedProblem(1)) {
             severity == Severity.ERROR
-            fqid == 'validation:property-validation:value-not-set'
+            fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             details == 'This property isn\'t marked as optional and no value has been configured'
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
@@ -173,19 +173,16 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "reports unknown task"() {
         enableProblemsApiCheck()
         createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'a', 'b'
+            gradle.lifecycle.beforeProject { project -> project.tasks.register("someTask") }
         """
-        buildFile << """
-            allprojects { task someTask }
-            project(':a') { task someTaskA }
-            project(':b') { task someTaskB }
-        """
+        buildFile "a/build.gradle", "task someTaskA"
+        buildFile "b/build.gradle", "task someTaskB"
 
         when:
         fails "someTest"
@@ -193,7 +190,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         then:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:no-matches'
+            fqid == 'Gradle:Invocation:Task not found'
             contextualLabel == "Task 'someTest' not found in root project 'test' and its subprojects. Some candidates are: 'someTask', 'someTaskA', 'someTaskB'."
             additionalData.asMap == ['requestedPath' : 'someTest']
         }
@@ -211,7 +208,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         then:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:no-matches'
+            fqid == 'Gradle:Invocation:Task not found'
             contextualLabel == "Cannot locate tasks that match ':someTest' as task 'someTest' not found in root project 'test'. Some candidates are: 'someTask'."
             additionalData.asMap == ['requestedPath' : ':someTest']
         }
@@ -229,7 +226,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         then:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:no-matches'
+            fqid == 'Gradle:Invocation:Task not found'
             contextualLabel == "Cannot locate tasks that match 'a:someTest' as task 'someTest' not found in project ':a'. Some candidates are: 'someTask', 'someTaskA'."
             additionalData.asMap == ['requestedPath' : 'a:someTest']
         }
@@ -241,21 +238,29 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
             SCAN,
             GET_HELP
         )
+
+        when:
+        fails "doesNotExist"
+        then:
+        verifyAll(receivedProblem) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Invocation:Task not found'
+            contextualLabel == "Task 'doesNotExist' not found in root project 'test' and its subprojects."
+            additionalData.asMap == ['requestedPath' : 'doesNotExist']
+        }
+        failureDescriptionContains("Task 'doesNotExist' not found in root project 'test' and its subprojects.")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "reports ambiguous task"() {
         enableProblemsApiCheck()
         createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'a', 'b'
+            gradle.lifecycle.beforeProject { project -> project.tasks.register("someTaskAll") }
         """
-        buildFile << """
-            allprojects { task someTaskAll }
-            project(':a') { task someTaskA }
-            project(':b') { task someTaskB }
-        """
+        buildFile "a/build.gradle", "task someTaskA"
+        buildFile "b/build.gradle", "task someTaskB"
 
         when:
         fails "soTa"
@@ -270,7 +275,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         )
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:ambiguous-matches'
+            fqid == 'Gradle:Invocation:Ambiguous task name'
             contextualLabel == 'Task \'soTa\' is ambiguous in root project \'test\' and its subprojects. Candidates are: \'someTaskA\', \'someTaskAll\', \'someTaskB\'.'
             additionalData.asMap == ['requestedPath' : 'soTa']
         }
@@ -289,22 +294,19 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         )
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:ambiguous-matches'
+            fqid == 'Gradle:Invocation:Ambiguous task name'
             contextualLabel == 'Cannot locate tasks that match \'a:soTa\' as task \'soTa\' is ambiguous in project \':a\'. Candidates are: \'someTaskA\', \'someTaskAll\'.'
             additionalData.asMap == ['requestedPath' : 'a:soTa']
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "IP changes error message")
     def "reports unknown project"() {
         enableProblemsApiCheck()
         createDirs("projA", "projB")
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'projA', 'projB'
-        """
-        buildFile << """
-            allprojects { task someTask }
+            gradle.lifecycle.beforeProject { project -> project.tasks.register("someTask") }
         """
 
         when:
@@ -323,22 +325,19 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         and:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:no-matches'
+            fqid == 'Gradle:Invocation:Project not found'
             contextualLabel == 'Cannot locate tasks that match \'prog:someTask\' as project \'prog\' not found in root project \'test\'. Some candidates are: \'projA\', \'projB\'.'
             additionalData.asMap == ['requestedPath' : 'prog:someTask']
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "reports ambiguous project"() {
         enableProblemsApiCheck()
         createDirs("projA", "projB")
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'projA', 'projB'
-        """
-        buildFile << """
-            allprojects { task someTask }
+            gradle.lifecycle.beforeProject { project -> project.tasks.register("someTask") }
         """
 
         when:
@@ -357,7 +356,7 @@ class TaskErrorExecutionIntegrationTest extends AbstractIntegrationSpec implemen
         and:
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
-            fqid == 'task-selection:ambiguous-matches'
+            fqid == 'Gradle:Invocation:Ambiguous project name'
             contextualLabel == 'Cannot locate tasks that match \'proj:someTask\' as project \'proj\' is ambiguous in root project \'test\'. Candidates are: \'projA\', \'projB\'.'
             additionalData.asMap == ['requestedPath' : 'proj:someTask']
         }

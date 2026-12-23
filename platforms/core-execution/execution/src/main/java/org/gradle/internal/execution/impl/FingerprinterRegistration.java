@@ -20,8 +20,7 @@ import org.gradle.internal.execution.FileCollectionFingerprinter;
 import org.gradle.internal.execution.FileNormalizationSpec;
 import org.gradle.internal.fingerprint.DirectorySensitivity;
 import org.gradle.internal.fingerprint.LineEndingSensitivity;
-
-import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public class FingerprinterRegistration {
     private final FileNormalizationSpec spec;
@@ -48,7 +47,7 @@ public class FingerprinterRegistration {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -61,6 +60,6 @@ public class FingerprinterRegistration {
 
     @Override
     public int hashCode() {
-        return Objects.hash(spec);
+        return spec.hashCode();
     }
 }

@@ -1,0 +1,290 @@
+# See `docs/specs/xdls-doc-references.md` §10.1.
+
+- name: doc on property only — doc comment on the accessor
+  schema: |
+    record Pizza {
+      /// The pizza's display name.
+      name: String
+      tags: [Symbol]?
+    }
+  java:
+    Pizza.java: |
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Pizza extends Facade {
+          /// The pizza's display name.
+          Provider<String> name();
+
+          Provider<List<String>> tags();
+
+          static Pizza from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Pizza.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Pizza {
+              private final Provider<String> name$;
+              private final Provider<List<String>> tags$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  List<String> tags$Value = node$.findField("tags").map(n$ -> n$.asList(ConfigurationNode::asString)).orElse(null);
+                  this.tags$ = providers$.provider(() -> tags$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<List<String>> tags() { return tags$; }
+          }
+      }
+
+- name: doc on both type and properties
+  schema: |
+    /// A pizza menu entry.
+    record Pizza {
+      /// The pizza's display name.
+      name: String
+      /// Optional tags.
+      tags: [Symbol]?
+    }
+  java:
+    Pizza.java: |
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A pizza menu entry.
+      public interface Pizza extends Facade {
+          /// The pizza's display name.
+          Provider<String> name();
+
+          /// Optional tags.
+          Provider<List<String>> tags();
+
+          static Pizza from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Pizza.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Pizza {
+              private final Provider<String> name$;
+              private final Provider<List<String>> tags$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  List<String> tags$Value = node$.findField("tags").map(n$ -> n$.asList(ConfigurationNode::asString)).orElse(null);
+                  this.tags$ = providers$.provider(() -> tags$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<List<String>> tags() { return tags$; }
+          }
+      }
+
+- name: doc renders on every kind of declaration that produces a facade
+  # `type A = String`, a transparent alias, stands for a documented declaration that generates no file.
+  schema: |
+    package org.example
+
+    /// A trait.
+    trait T {
+      /// A trait property.
+      x: Int
+    }
+
+    /// A record.
+    record R {
+      y: Int
+    }
+
+    /// A root.
+    root P with T {
+      p {
+        z: Int
+      }
+    }
+
+    /// An extension.
+    extension E for T {
+      e {
+        w: Int
+      }
+    }
+
+    /// A type alias.
+    type A = String
+  java:
+    org/example/T.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// A trait.
+      public interface T extends Facade {
+          /// A trait property.
+          Provider<Integer> x();
+      }
+    org/example/R.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A record.
+      public interface R extends Facade {
+          Provider<Integer> y();
+
+          static R from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new R.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements R {
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
+    org/example/P.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      /// A root.
+      public interface P extends RootFacade, T {
+          Provider<Integer> z();
+
+          static P from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new P.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements P {
+              private final Provider<Integer> z$;
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer z$Value = node$.field("z").asInt();
+                  this.z$ = providers$.provider(() -> z$Value);
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> z() { return z$; }
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+    org/example/E.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      /// An extension.
+      public interface E extends ExtensionFacade {
+          Provider<Integer> w();
+
+          static E from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new E.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements E {
+              private final Provider<Integer> w$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer w$Value = node$.field("w").asInt();
+                  this.w$ = providers$.provider(() -> w$Value);
+              }
+
+              @Override public Provider<Integer> w() { return w$; }
+          }
+      }
+
+- name: docs on a Symbol set refinement land on the generated enum, references included
+  schema: |
+    package org.example
+
+    /// How chatty the build is.
+    ///
+    /// Multi-paragraph docs carry over as written.
+    type LogLevel = Symbol where it in [:trace, :for]
+
+    record Logging {
+      /// The level; see [LogLevel].
+      level: LogLevel
+    }
+  warnings: []
+  java:
+    org/example/LogLevel.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// How chatty the build is.
+      ///
+      /// Multi-paragraph docs carry over as written.
+      public enum LogLevel {
+          trace,
+
+          /// xdl symbol `for`.
+          for_;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case trace -> "trace";
+                  case for_ -> "for";
+              };
+          }
+
+          public static LogLevel from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "trace" -> trace;
+                  case "for" -> for_;
+                  default -> throw new IllegalStateException("unexpected LogLevel symbol: " + node$.asString());
+              };
+          }
+      }
+    org/example/Logging.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Logging extends Facade {
+          /// The level; see [LogLevel][LogLevel].
+          Provider<LogLevel> level();
+
+          static Logging from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Logging.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Logging {
+              private final Provider<LogLevel> level$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  LogLevel level$Value = LogLevel.from(node$.field("level"));
+                  this.level$ = providers$.provider(() -> level$Value);
+              }
+
+              @Override public Provider<LogLevel> level() { return level$; }
+          }
+      }

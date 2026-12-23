@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.tasks.scala;
 
+import org.jspecify.annotations.Nullable;
 import sbt.internal.inc.classpath.AbstractClassLoaderCache;
 import sbt.io.IO;
 import scala.Function0;
@@ -51,7 +52,7 @@ class TimeCheckingClassLoaderCache implements AbstractClassLoaderCache {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

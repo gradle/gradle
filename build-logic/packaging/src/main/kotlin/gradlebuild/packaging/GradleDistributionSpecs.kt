@@ -33,20 +33,24 @@ object GradleDistributionSpecs {
     fun Project.binDistributionSpec() = copySpec {
         val gradleScriptPath = configurations.getByName("gradleScriptPath")
         val coreRuntimeClasspath = configurations.getByName("coreRuntimeClasspath")
-        val generateCoreRuntimeModuleProperties = tasks.named("generateCoreRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java).get()
+        val generateCoreRuntimeModuleProperties = tasks.named("generateCoreRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java)
         val runtimeClasspath = configurations.getByName("runtimeClasspath")
-        val generateRuntimeModuleProperties = tasks.named("generateRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java).get()
-        val runtimeApiInfoJar = tasks.getByName("runtimeApiInfoJar")
-        val runtimeApiInfoJarModuleProperties = tasks.named("runtimeApiInfoJarModuleProperties", GenerateSingleModuleProperties::class.java).get()
-        val gradleApiKotlinExtensionsJar = tasks.getByName("gradleApiKotlinExtensionsJar")
-        val gradleApiKotlinExtensionsJarModuleProperties = tasks.named("gradleApiKotlinExtensionsJarModuleProperties", GenerateSingleModuleProperties::class.java).get()
+        val generateRuntimeModuleProperties = tasks.named("generateRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java)
+        val runtimeApiInfoJar = tasks.named("runtimeApiInfoJar")
+        val runtimeApiInfoJarModuleProperties = tasks.named("runtimeApiInfoJarModuleProperties", GenerateSingleModuleProperties::class.java)
+        val gradleApiKotlinExtensionsJar = tasks.named("gradleApiKotlinExtensionsJar")
+        val gradleApiKotlinExtensionsJarModuleProperties = tasks.named("gradleApiKotlinExtensionsJarModuleProperties", GenerateSingleModuleProperties::class.java)
         val agentsRuntimeClasspath = configurations.getByName("agentsRuntimeClasspath")
-        val generateAgentsRuntimeModuleProperties = tasks.named("generateAgentsRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java).get()
+        val generateAgentsRuntimeModuleProperties = tasks.named("generateAgentsRuntimeModuleProperties", GenerateClasspathModuleProperties::class.java)
         val gradlePublicAbiClasspath = configurations.getByName("gradlePublicAbiClasspath")
-        val generatePublicAbiModuleProperties = tasks.named("generatePublicAbiModuleProperties", GenerateSingleModuleProperties::class.java).get()
-        val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java).get()
+        val generatePublicAbiModuleProperties = tasks.named("generatePublicAbiModuleProperties", GenerateSingleModuleProperties::class.java)
+        val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java)
+        val distributionRepositoryPath = configurations.getByName("distributionRepositoryPath")
+        val distributionTools = extensions.getByType(DistributionToolsExtension::class.java)
+        val toolsRuntimeClasspath = configurations.getByName("toolsRuntimeClasspath")
+        val distributionSkillsPath = configurations.getByName("distributionSkillsPath")
 
-        from(generateLicenseFile.outputLicenseFile)
+        from(generateLicenseFile.flatMap { it.outputLicenseFile })
         from("src/toplevel")
 
         into("bin") {
@@ -54,15 +58,46 @@ object GradleDistributionSpecs {
             filePermissions { unix("0755") }
         }
 
-        val coreRuntimeProperties = generateCoreRuntimeModuleProperties.outputDir.asFileTree.elements
-        val runtimeProperties = generateRuntimeModuleProperties.outputDir.asFileTree.elements
+        // The embedded Maven repository: per-module repo slices (POM/GMM + jars at the distribution
+        // version) merged under `repo/` — deliberately OUTSIDE `lib/` (whose contents are pinned by
+        // the distribution integrity tests, and whose subdirectories the module registry scans).
+        // Consumer builds resolve distribution-served components from here through ordinary
+        // dependency resolution (the XDL provider injects it as a settings-classpath repository).
+        into("repo") {
+            from(distributionRepositoryPath)
+        }
+
+        // The programs that editors and agents run outside Gradle (see DistributionToolsExtension), outside `lib/` for
+        // the same reason as `repo/`. Absent from a distribution that registers no program.
+        into("tools") {
+            into("bin") {
+                from(distributionTools.startScripts)
+                filePermissions { unix("0755") }
+            }
+            into("lib") {
+                from(toolsRuntimeClasspath)
+            }
+            // The agent skills that use the programs, with a marketplace file, from which an agent installs them.
+            into("skills") {
+                from(distributionSkillsPath)
+                // An archive writes each file with mode 644 by default, which drops the executable bit of a hook script.
+                eachFile {
+                    if (file.canExecute()) {
+                        permissions { unix("0755") }
+                    }
+                }
+            }
+        }
+
+        val coreRuntimeProperties = generateCoreRuntimeModuleProperties.flatMap { it.outputDir.asFileTree.elements }
+        val runtimeProperties = generateRuntimeModuleProperties.flatMap { it.outputDir.asFileTree.elements }
 
         into("lib") {
             from(runtimeApiInfoJar)
-            from(runtimeApiInfoJarModuleProperties.outputDir)
+            from(runtimeApiInfoJarModuleProperties.flatMap { it.outputDir })
 
             from(gradleApiKotlinExtensionsJar)
-            from(gradleApiKotlinExtensionsJarModuleProperties.outputDir)
+            from(gradleApiKotlinExtensionsJarModuleProperties.flatMap { it.outputDir })
             from(coreRuntimeClasspath)
             from(coreRuntimeProperties)
             into("plugins") {
@@ -77,11 +112,11 @@ object GradleDistributionSpecs {
             }
             into("agents") {
                 from(agentsRuntimeClasspath)
-                from(generateAgentsRuntimeModuleProperties.outputDir)
+                from(generateAgentsRuntimeModuleProperties.flatMap { it.outputDir })
             }
             into("api") {
                 from(gradlePublicAbiClasspath)
-                from(generatePublicAbiModuleProperties.outputDir)
+                from(generatePublicAbiModuleProperties.flatMap { it.outputDir })
             }
         }
     }
@@ -95,6 +130,7 @@ object GradleDistributionSpecs {
 
         with(binDistributionSpec())
         from(sourcesPath.incoming.artifactView { lenient(true) }.files) {
+            includeEmptyDirs = false
             eachFile {
                 val subprojectFolder = file.containingSubprojectFolder(listOf("src", "main", "java").size + relativeSourcePath.segments.size)
                 val leadingSegments = relativePath.segments.size - relativeSourcePath.segments.size
@@ -102,7 +138,6 @@ object GradleDistributionSpecs {
                 relativePath = relativeSourcePath
                     .prepend("src", subprojectFolder.name)
                     .prepend(*(relativePath.segments.subArray(leadingSegments)))
-                includeEmptyDirs = false
             }
         }
         into("docs") {
@@ -116,9 +151,9 @@ object GradleDistributionSpecs {
      */
     fun Project.docsDistributionSpec() = copySpec {
         val docsPath = configurations.getByName("docsPath")
-        val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java).get()
+        val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java)
 
-        from(generateLicenseFile.outputLicenseFile)
+        from(generateLicenseFile.flatMap { it.outputLicenseFile })
         from("src/toplevel")
         into("docs") {
             from(docsPath)

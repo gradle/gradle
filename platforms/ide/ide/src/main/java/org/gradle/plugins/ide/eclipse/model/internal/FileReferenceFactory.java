@@ -18,6 +18,7 @@ package org.gradle.plugins.ide.eclipse.model.internal;
 
 import org.gradle.internal.UncheckedException;
 import org.gradle.plugins.ide.eclipse.model.FileReference;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.net.URI;
@@ -120,7 +121,7 @@ public class FileReferenceFactory {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }

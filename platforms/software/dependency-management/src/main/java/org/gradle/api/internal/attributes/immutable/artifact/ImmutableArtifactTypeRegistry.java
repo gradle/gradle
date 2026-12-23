@@ -25,6 +25,7 @@ import org.gradle.api.internal.attributes.AttributeContainerInternal;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.internal.component.model.ComponentArtifactMetadata;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.Collection;
@@ -87,6 +88,7 @@ public class ImmutableArtifactTypeRegistry {
             }
         }
 
+        boolean directoryVisited = false;
         for (TransformRegistration registration : transformRegistrations) {
             AttributeContainerInternal sourceAttributes = registration.getFrom();
             String format = sourceAttributes.getAttribute(ARTIFACT_TYPE_ATTRIBUTE);
@@ -94,10 +96,13 @@ public class ImmutableArtifactTypeRegistry {
                 // Some artifact type that has not already been visited
                 ImmutableAttributes attributes = attributesFactory.of(ARTIFACT_TYPE_ATTRIBUTE, format);
                 visitor.accept(attributes);
+                directoryVisited |= ArtifactTypeDefinition.DIRECTORY_TYPE.equals(format);
             }
         }
 
-        if (seen.add(ArtifactTypeDefinition.DIRECTORY_TYPE)) {
+        // mapAttributesFor(File) ignores a registered 'directory' definition and always returns {artifactType=directory},
+        // so these plain attributes must be visited too, even when the definition was visited above
+        if (!directoryVisited) {
             ImmutableAttributes directory = attributesFactory.of(ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.DIRECTORY_TYPE);
             visitor.accept(directory);
         }
@@ -171,7 +176,7 @@ public class ImmutableArtifactTypeRegistry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

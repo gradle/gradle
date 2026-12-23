@@ -17,6 +17,7 @@ package org.gradle.api.internal.attributes;
 
 import org.gradle.api.Action;
 import org.gradle.api.attributes.MultipleCandidatesDetails;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.Set;
@@ -54,7 +55,7 @@ public class DefaultOrderedDisambiguationRule<T> implements Action<MultipleCandi
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -17,6 +17,7 @@ package org.gradle.api.java.archives.internal;
 
 import org.gradle.api.java.archives.Attributes;
 import org.gradle.api.java.archives.ManifestException;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -100,7 +101,7 @@ public class DefaultAttributes implements Attributes {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return attributes.equals(o);
     }
 

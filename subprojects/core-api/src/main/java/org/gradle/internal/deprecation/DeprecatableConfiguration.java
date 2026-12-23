@@ -74,21 +74,7 @@ public interface DeprecatableConfiguration extends Configuration {
             DeprecationLogger.deprecateConfiguration(getName())
                 .forConsumption()
                 .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
-                .nagUser();
-        }
-    }
-
-    /**
-     * If this configuration is deprecated for declaration, emit a deprecation warning.
-     */
-    default void maybeEmitDeclarationDeprecation() {
-        if (isDeprecatedForDeclarationAgainst()) {
-            DeprecationLogger.deprecateConfiguration(getName())
-                .forDependencyDeclaration()
-                .replaceWith(getDeclarationAlternatives())
-                .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                 .nagUser();
         }
     }
@@ -102,14 +88,14 @@ public interface DeprecatableConfiguration extends Configuration {
                 .forResolution()
                 .replaceWith(getResolutionAlternatives())
                 .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                 .nagUser();
         }
     }
 
     boolean isDeprecatedForConsumption();
     boolean isDeprecatedForResolution();
-    boolean isDeprecatedForDeclarationAgainst();
+    boolean isDeprecatedForDeclaration();
 
     default boolean canSafelyBeResolved() {
         return isCanBeResolved() && !isDeprecatedForResolution();

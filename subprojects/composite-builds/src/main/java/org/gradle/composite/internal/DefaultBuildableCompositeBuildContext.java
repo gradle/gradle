@@ -16,12 +16,10 @@
 
 package org.gradle.composite.internal;
 
-import org.gradle.api.Action;
-import org.gradle.api.artifacts.DependencySubstitution;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
 import org.gradle.api.internal.composite.CompositeBuildContext;
-import org.gradle.internal.Actions;
 import org.gradle.internal.Pair;
 
 import java.util.ArrayList;
@@ -30,36 +28,49 @@ import java.util.List;
 import java.util.Set;
 
 public class DefaultBuildableCompositeBuildContext implements CompositeBuildContext {
-    // TODO: Synchronization
+
     private final Set<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> availableModules = new HashSet<>();
-    private final List<Action<DependencySubstitution>> substitutionRules = new ArrayList<>();
+    private final List<DependencySubstitutionRules> substitutionRules = new ArrayList<>();
+
+    /**
+     * The rules for what is registered so far. Cached because are written once per build are
+     * read once per resolutions.
+     */
+    private volatile DependencySubstitutionRules rules = DependencySubstitutionRules.EMPTY;
 
     public DefaultBuildableCompositeBuildContext() {
     }
 
     @Override
-    public void addAvailableModules(Set<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> availableModules) {
+    public synchronized void addAvailableModules(Set<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> availableModules) {
         this.availableModules.addAll(availableModules);
+        this.rules = buildRules(this.availableModules, substitutionRules);
     }
 
     @Override
-    public void registerSubstitution(Action<DependencySubstitution> substitutions) {
+    public synchronized void registerSubstitution(DependencySubstitutionRules substitutions) {
         substitutionRules.add(substitutions);
+        this.rules = buildRules(this.availableModules, substitutionRules);
     }
 
     @Override
-    public Action<DependencySubstitution> getRuleAction() {
-        List<Action<DependencySubstitution>> allActions = new ArrayList<>();
+    public DependencySubstitutionRules getRules() {
+        return rules;
+    }
+
+    private static DependencySubstitutionRules buildRules(
+        Set<Pair<ModuleVersionIdentifier, ProjectComponentIdentifier>> availableModules,
+        List<DependencySubstitutionRules> substitutionRules
+    ) {
+        DependencySubstitutionRules rule = DependencySubstitutionRules.EMPTY;
         if (!availableModules.isEmpty()) {
             // Automatically substitute all available modules
-            allActions.add(new CompositeBuildDependencySubstitutions(availableModules));
+            rule = rule.add(new CompositeBuildDependencySubstitutions(availableModules), true);
         }
-        allActions.addAll(substitutionRules);
-        return Actions.composite(allActions);
+        for (DependencySubstitutionRules substitutionRule : substitutionRules) {
+            rule = rule.addAll(substitutionRule);
+        }
+        return rule;
     }
 
-    @Override
-    public boolean rulesMayAddProjectDependency() {
-        return !(availableModules.isEmpty() && substitutionRules.isEmpty());
-    }
 }

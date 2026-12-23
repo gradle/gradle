@@ -41,6 +41,7 @@ public class DefaultProblemGroup implements ProblemGroup {
     }
 
     @Override
+    @Deprecated
     public String getDisplayName() {
         return displayName;
     }
@@ -52,7 +53,7 @@ public class DefaultProblemGroup implements ProblemGroup {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

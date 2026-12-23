@@ -21,8 +21,6 @@ import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
-import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
-import org.gradle.api.artifacts.component.LibraryComponentSelector;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -31,7 +29,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class DefaultLibraryComponentSelector implements LibraryComponentSelector, ComponentSelectorInternal {
+@SuppressWarnings("deprecation")
+public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts.component.LibraryComponentSelector, ComponentSelectorInternal {
 
     private final String projectPath;
     private final String libraryName;
@@ -81,8 +80,8 @@ public class DefaultLibraryComponentSelector implements LibraryComponentSelector
     public boolean matchesStrictly(ComponentIdentifier identifier) {
         assert identifier != null : "identifier cannot be null";
 
-        if (identifier instanceof LibraryBinaryIdentifier) {
-            LibraryBinaryIdentifier projectComponentIdentifier = (LibraryBinaryIdentifier) identifier;
+        if (identifier instanceof org.gradle.api.artifacts.component.LibraryBinaryIdentifier) {
+            org.gradle.api.artifacts.component.LibraryBinaryIdentifier projectComponentIdentifier = (org.gradle.api.artifacts.component.LibraryBinaryIdentifier) identifier;
             return Objects.equal(projectComponentIdentifier.getProjectPath(), projectPath)
                 && Objects.equal(projectComponentIdentifier.getLibraryName(), libraryName)
                 && Objects.equal(projectComponentIdentifier.getVariant(), variant);
@@ -107,7 +106,7 @@ public class DefaultLibraryComponentSelector implements LibraryComponentSelector
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

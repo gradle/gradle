@@ -42,3 +42,11 @@ gradleModule {
         worker = true
     }
 }
+
+jvmCompile {
+    addMultiReleaseVersion(9, 17)
+}
+
+errorprone {
+    nullawayEnabled = true
+}

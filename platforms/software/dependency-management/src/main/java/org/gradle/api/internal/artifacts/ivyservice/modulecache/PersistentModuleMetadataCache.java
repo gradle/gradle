@@ -35,6 +35,7 @@ import org.gradle.internal.serialize.AbstractSerializer;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
 import org.gradle.util.internal.BuildCommencedTimeProvider;
+import org.jspecify.annotations.Nullable;
 
 public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
 
@@ -124,7 +125,7 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!super.equals(obj)) {
                 return false;
             }

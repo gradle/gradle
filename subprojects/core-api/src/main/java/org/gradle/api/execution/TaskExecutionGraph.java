@@ -60,6 +60,7 @@ public interface TaskExecutionGraph {
      * <p>Adds a listener to this graph, to be notified as tasks are executed.</p>
      *
      * @param listener The listener to add. Does nothing if this listener has already been added.
+     * @see org.gradle.build.event.BuildEventsListenerRegistry#onTaskCompletion(org.gradle.api.provider.Provider)
      * @deprecated This method is not supported when configuration caching is enabled.
      * @since 0.7
      */
@@ -70,6 +71,7 @@ public interface TaskExecutionGraph {
      * <p>Remove a listener from this graph.</p>
      *
      * @param listener The listener to remove. Does nothing if this listener was never added to this graph.
+     * @see org.gradle.build.event.BuildEventsListenerRegistry#onTaskCompletion(org.gradle.api.provider.Provider)
      * @deprecated This method is not supported when configuration caching is enabled.
      * @since 0.7
      */
@@ -110,7 +112,7 @@ public interface TaskExecutionGraph {
      * parameter.</p>
      *
      * @param closure The closure to execute when a task is about to be executed.
-     * @deprecated This method is not supported when configuration caching is enabled.
+     * @deprecated This method is not supported when configuration caching is enabled. Use a {@link org.gradle.api.tasks.TaskLifecycleListener} instead.
      * @since 0.7
      */
     @Deprecated
@@ -121,7 +123,7 @@ public interface TaskExecutionGraph {
      * parameter.</p>
      *
      * @param action The action to execute when a task is about to be executed.
-     * @deprecated This method is not supported when configuration caching is enabled.
+     * @deprecated This method is not supported when configuration caching is enabled. Use a {@link org.gradle.api.tasks.TaskLifecycleListener} instead.
      *
      * @since 3.1
      */
@@ -134,7 +136,8 @@ public interface TaskExecutionGraph {
      * optional.</p>
      *
      * @param closure The closure to execute when a task has been executed
-     * @deprecated This method is not supported when configuration caching is enabled.
+     * @see org.gradle.build.event.BuildEventsListenerRegistry#onTaskCompletion(org.gradle.api.provider.Provider)
+     * @deprecated This method is not supported when configuration caching is enabled. Use a {@link org.gradle.api.tasks.TaskLifecycleListener} instead.
      * @since 0.7
      */
     @Deprecated
@@ -145,7 +148,8 @@ public interface TaskExecutionGraph {
      * first parameter.</p>
      *
      * @param action The action to execute when a task has been executed
-     * @deprecated This method is not supported when configuration caching is enabled.
+     * @see org.gradle.build.event.BuildEventsListenerRegistry#onTaskCompletion(org.gradle.api.provider.Provider)
+     * @deprecated This method is not supported when configuration caching is enabled. Use a {@link org.gradle.api.tasks.TaskLifecycleListener} instead.
      *
      * @since 3.1
      */

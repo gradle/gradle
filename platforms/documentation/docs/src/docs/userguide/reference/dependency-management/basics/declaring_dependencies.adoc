@@ -129,10 +129,10 @@ include::sample[dir="snippets/reference/dependency-management/basics/managingTra
 Where:
 
 * `implementation` is the configuration.
-* `com.google.guava:guava:23.0` specifies the group, name, and version of the library:
+* `com.google.guava:guava:33.8.0-jre` specifies the group, name, and version of the library:
 ** `com.google.guava` is the group ID.
 ** `guava` is the artifact ID (i.e., name).
-** `23.0` is the version.
+** `33.8.0-jre` is the version.
 
 Take a quick look at the link:https://mvnrepository.com/artifact/com.google.guava/guava[Guava page in Maven Central] as a reference.
 
@@ -162,10 +162,10 @@ $ ./gradlew app:dependencies
 include::{snippetsPath}/reference/dependency-management/basics/declaringDependencies-basic/tests/basicJavaDepTests.out[]
 ----
 
-We can clearly see that for the `implementation` configuration, the `com.google.guava:guava:30.0-jre` dependency has been added.
+We can clearly see that for the `implementation` configuration, the `com.google.guava:guava:33.8.0-jre` dependency has been added.
 As for the `runtimeOnly` configuration, the `org.org.apache.commons:commons-lang3:3.14.0` dependency has been added.
 
-We also see a list of transitive dependencies for `com.google.guava:guava:30.0-jre` (which are the dependencies for the `guava` library), such as `com.google.guava:failureaccess:1.0.1` in the `runtimeClasspath` configuration.
+We also see a list of transitive dependencies for `com.google.guava:guava:33.8.0-jre` (which are the dependencies for the `guava` library), such as `com.google.guava:failureaccess:1.0.3` in the `runtimeClasspath` configuration.
 
 [.text-right]
 **Next Step:** <<dependency_configurations.adoc#two-dependency-configurations,Learn about Dependency Configurations>> >>

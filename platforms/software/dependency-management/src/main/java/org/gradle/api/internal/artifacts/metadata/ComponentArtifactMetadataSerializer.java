@@ -26,6 +26,7 @@ import org.gradle.internal.component.model.IvyArtifactName;
 import org.gradle.internal.serialize.AbstractSerializer;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
+import org.jspecify.annotations.Nullable;
 
 public class ComponentArtifactMetadataSerializer extends AbstractSerializer<ComponentArtifactMetadata> {
     private final ComponentIdentifierSerializer componentIdentifierSerializer = new ComponentIdentifierSerializer();
@@ -49,7 +50,7 @@ public class ComponentArtifactMetadataSerializer extends AbstractSerializer<Comp
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (!super.equals(obj)) {
             return false;
         }

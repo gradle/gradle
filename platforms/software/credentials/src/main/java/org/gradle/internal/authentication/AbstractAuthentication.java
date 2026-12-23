@@ -18,6 +18,7 @@ package org.gradle.internal.authentication;
 
 import org.gradle.api.credentials.Credentials;
 import org.gradle.authentication.Authentication;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -106,7 +107,7 @@ public abstract class AbstractAuthentication implements AuthenticationInternal {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

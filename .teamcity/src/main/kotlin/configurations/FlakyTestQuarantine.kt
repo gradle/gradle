@@ -7,7 +7,6 @@ import common.Os
 import common.applyDefaultSettings
 import common.buildScanTagParam
 import common.buildToolGradleParameters
-import common.checkCleanM2AndAndroidUserHome
 import common.functionalTestExtraParameters
 import common.functionalTestParameters
 import common.getBuildScanCustomValueParam
@@ -21,6 +20,15 @@ import model.Stage
 import model.StageName
 import model.TestCoverage
 import model.TestType
+import model.crossVersionTestParallelizationMethod
+import model.versionRanges
+
+// Version boundaries a cross-version quarantine build is split at when it runs without TestDistribution
+val FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES =
+    listOf(
+        "8.0",
+        "9.0",
+    )
 
 class FlakyTestQuarantineTrigger(
     model: CIBuildModel,
@@ -34,11 +42,9 @@ class FlakyTestQuarantineTrigger(
         applyDefaultSettings()
 
         dependencies {
-            snapshotDependencies(
-                flakyTestQuarantineProject.buildTypes.map {
-                    it as BaseGradleBuildType
-                },
-            )
+            val buildTypes = flakyTestQuarantineProject.buildTypes.map { it as BaseGradleBuildType }
+            val coveredByComposite = buildTypes.filterIsInstance<FlakyTestQuarantineSplits>().flatMap { it.splits }.toSet()
+            snapshotDependencies(buildTypes - coveredByComposite)
         }
     })
 
@@ -54,8 +60,18 @@ class FlakyTestQuarantineProject(
             .filter { it.stageName <= StageName.READY_FOR_RELEASE }
             .flatMap { it.functionalTests }
             .filter { it.os == os }
-            .forEach {
-                buildType(FlakyTestQuarantine(model, stage, it))
+            .forEach { testCoverage ->
+                if (testCoverage.testType == TestType.ALL_VERSIONS_CROSS_VERSION &&
+                    crossVersionTestParallelizationMethod(os) == ParallelizationMethod.None
+                ) {
+                    val splits =
+                        versionRanges(FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES)
+                            .mapIndexed { index, range -> FlakyTestQuarantine(model, stage, testCoverage, range, index + 1) }
+                    splits.forEach(this::buildType)
+                    buildType(FlakyTestQuarantineSplits(model, testCoverage, splits))
+                } else {
+                    buildType(FlakyTestQuarantine(model, stage, testCoverage))
+                }
             }
 
         model.stages
@@ -66,23 +82,41 @@ class FlakyTestQuarantineProject(
             .forEach(this::buildType)
     })
 
+// Keeps the unsplit build's ID, and so its history, as a composite of the version-range splits
+class FlakyTestQuarantineSplits(
+    model: CIBuildModel,
+    testCoverage: TestCoverage,
+    val splits: List<FlakyTestQuarantine>,
+) : OsAwareBaseGradleBuildType(os = testCoverage.os, init = {
+        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}")
+        name = "Flaky Test Quarantine - ${testCoverage.asName()}"
+        type = Type.COMPOSITE
+
+        applyDefaultSettings()
+
+        dependencies {
+            snapshotDependencies(splits)
+        }
+    })
+
 class FlakyTestQuarantine(
     model: CIBuildModel,
     stage: Stage,
     testCoverage: TestCoverage,
+    versionRange: List<String>? = null,
+    rangeIndex: Int = 0,
 ) : OsAwareBaseGradleBuildType(os = testCoverage.os, stage = stage, init = {
         val os = os
         val arch = testCoverage.arch
-        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}")
-        name = "Flaky Test Quarantine - ${testCoverage.asName()}"
+        val idSuffix = if (versionRange == null) "" else "_$rangeIndex"
+        val nameSuffix = versionRange?.let { " (${it[0]} <= gradle <${it[1]})" } ?: ""
+        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}$idSuffix")
+        name = "Flaky Test Quarantine - ${testCoverage.asName()}$nameSuffix"
         description = "Run all flaky tests skipped multiple times"
 
-        // Unlike the regular functional test builds, a quarantine build is not split into buckets and does not use
-        // test distribution, so it runs every test task of its coverage on a single agent. For AllVersionsCrossVersion
-        // that is one task per tested Gradle version per subproject - over a thousand of them - and how long they take
-        // depends entirely on how much of that the build cache can serve. The runs that do pass land between 60 and
-        // 119 minutes, i.e. right at the 120 minute limit, and on Windows 20 of the last 25 runs were killed by it,
-        // so that coverage gets double the headroom until the amount of work itself is reduced.
+        // A quarantine build runs every test task of its coverage on a single agent, and
+        // AllVersionsCrossVersion forks one test JVM per tested Gradle version, so it keeps
+        // double the headroom of the others.
         val timeout = if (testCoverage.testType == TestType.ALL_VERSIONS_CROSS_VERSION) 240 else 120
         applyDefaultSettings(os = os, arch = arch, buildJvm = BuildToolBuildJvm, timeout = timeout)
 
@@ -124,6 +158,7 @@ class FlakyTestQuarantine(
                         ":distributions-integ-tests:configCacheTest",
                     ) +
                     listOf(extraParameters) +
+                    listOfNotNull(versionRange?.let { "-PonlyTestGradleVersion=${it[0]}-${it[1]}" }) +
                     functionalTestParameters(os, arch) +
                     listOf(buildScanTagParam(FUNCTIONAL_TEST_TAG), stage.getBuildScanCustomValueParam())
             ).joinToString(separator = " ")
@@ -132,12 +167,9 @@ class FlakyTestQuarantine(
                 name =
                     "FLAKY_TEST_QUARANTINE_${testCoverage.testType.name.uppercase()}_${testCoverage.testJvmVersion.name.uppercase()}"
                 val testTaskName =
-                    if (testCoverage.testType ==
-                        TestType.ISOLATED_PROJECTS
-                    ) {
-                        "isolatedProjectsIntegTest"
-                    } else {
-                        "${testCoverage.testType.asCamelCase()}Test"
+                    when (testCoverage.testType) {
+                        TestType.ISOLATED_PROJECTS -> "isolatedProjectsIntegTest"
+                        else -> "${testCoverage.testType.asCamelCase()}Test"
                     }
                 tasks = "clean $testTaskName"
                 gradleParams = parameters
@@ -145,10 +177,6 @@ class FlakyTestQuarantine(
             }
         }
         killProcessStep(KILL_PROCESSES_STARTED_BY_GRADLE, os, arch, executionMode = BuildStep.ExecutionMode.ALWAYS)
-
-        steps {
-            checkCleanM2AndAndroidUserHome(os)
-        }
 
         applyDefaultDependencies(model, this)
     })

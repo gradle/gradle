@@ -37,7 +37,6 @@ fun BuildType.applyPerformanceTestSettings(
     detectHangingBuilds = false
     requirements {
         requiresNotEc2Agent()
-        requiresNotSharedHost()
     }
     params {
         param("env.JPROFILER_HOME", os.jprofilerHome)
@@ -83,7 +82,7 @@ fun BuildType.cleanUpGitUntrackedFilesAndDirectories() {
             executionMode = BuildStep.ExecutionMode.RUN_ONLY_ON_FAILURE
             scriptContent = "git clean -fdx -e test-splits/ -e .gradle/workspace-id.txt -e \"*.psoutput\""
             skipConditionally()
-            onlyRunOnGitHubMergeQueueBranch()
+            onlyRunWhenRetryRequested()
         }
     }
 }

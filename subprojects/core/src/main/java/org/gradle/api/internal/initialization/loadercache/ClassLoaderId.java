@@ -17,13 +17,14 @@
 package org.gradle.api.internal.initialization.loadercache;
 
 import org.gradle.api.Describable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Opaque identifier of the classloader. Needed for correct behavior of classloader invalidation.
  */
 public interface ClassLoaderId extends Describable {
     @Override
-    boolean equals(Object o);
+    boolean equals(@Nullable Object o);
     @Override
     int hashCode();
 }

@@ -18,7 +18,7 @@ sourceSets {
 }
 
 java {
-    registerFeature('mysqlSupport') {
+    registerFeature('mysql-support') {
         usingSourceSet(sourceSets.mysqlSupport)
     }
 }

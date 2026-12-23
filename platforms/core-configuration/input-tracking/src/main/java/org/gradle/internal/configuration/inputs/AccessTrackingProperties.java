@@ -505,7 +505,7 @@ public class AccessTrackingProperties extends Properties {
 
     @Override
     @SuppressWarnings("EqualsWhichDoesntCheckParameterClass")
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         reportAggregatingAccess();
         return delegate.equals(o);
     }
@@ -640,7 +640,7 @@ public class AccessTrackingProperties extends Properties {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

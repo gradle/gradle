@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import promotion.PromotionProject
 import common.PLUGINS_PORTAL_URL_OVERRIDE as pluginPortalUrlOverride
 
@@ -58,7 +59,7 @@ class PromotionProjectTests {
 
     @Test
     fun `promotion project has expected build types for other branches`() {
-        val model = setupModelFor("release")
+        val model = setupModelFor("release", mergeTargetBranch = "master")
 
         assertEquals("Promotion", model.name)
         assertEquals(12, model.buildTypes.size)
@@ -373,11 +374,49 @@ class PromotionProjectTests {
         assertEquals(expectedGradleParams, upload.gradleParams)
     }
 
-    private fun setupModelFor(branchName: String): PromotionProject {
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "release   | master    | Merge Release into Master      | MergeReleaseIntoMaster      | true",
+            "release9x | release   | Merge Release9x into Release   | MergeRelease9xIntoRelease   | false",
+            "release8x | release9x | Merge Release8x into Release9x | MergeRelease8xIntoRelease9x | false",
+        ],
+    )
+    fun `merge build type merges into the configured target`(
+        branch: String,
+        target: String,
+        name: String,
+        id: String,
+        triggered: Boolean,
+    ) {
+        val model = setupModelFor(branch, target)
+        val merge = model.findBuildTypeByName(name)
+
+        assertEquals("Gradle_${branch.toCapitalized()}_Promotion_$id", merge.id.toString())
+        gradleStep(merge.steps.items, 0).assertTasks(
+            "updateReleaseVersionsOnMaster gitMergeReleaseToMaster createPreTestCommitPullRequestMergeReleaseIntoMaster " +
+                "-PtriggeredBy=\"%teamcity.build.triggeredBy%\" -PmergeSourceBranch=$branch -PmergeTargetBranch=$target",
+        )
+        assertEquals(triggered, merge.triggers.items.isNotEmpty())
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["release", "release9x"])
+    fun `no merge build type without mergeTargetBranch`(branch: String) {
+        val model = setupModelFor(branch)
+
+        assertTrue(model.buildTypes.none { it.name.startsWith("Merge ") })
+    }
+
+    private fun setupModelFor(
+        branchName: String,
+        mergeTargetBranch: String? = null,
+    ): PromotionProject {
         // Set the project id here, so we can use methods on the DslContext
         DslContext.projectId = AbsoluteId("Gradle_${branchName.toCapitalized()}")
         DslContext.addParameters("branch" to branchName)
-        return PromotionProject(VersionedSettingsBranch(branchName))
+        return PromotionProject(VersionedSettingsBranch(branchName, mergeTargetBranch))
     }
 
     private fun gradleStep(

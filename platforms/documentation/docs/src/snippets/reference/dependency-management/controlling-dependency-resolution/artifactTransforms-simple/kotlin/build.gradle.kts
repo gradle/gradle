@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    implementation("com.google.guava:guava:33.2.1-jre")
+    implementation("com.google.guava:guava:33.8.0-jre")
 }
 
 repositories {
@@ -47,6 +47,6 @@ tasks.register("resolve") {
     val files = configurations.runtimeClasspath.get().incoming.files
     val fileNames = files.map { it.name }
     doLast {
-        check(fileNames.contains("guava-33.2.1-jre-transformed.jar"))
+        check(fileNames.contains("guava-33.8.0-jre-transformed.jar"))
     }
 }

@@ -26,6 +26,7 @@ dependencies {
     api(libs.nativePlatform)
     api(libs.slf4jApi)
 
+    implementation(libs.jsr305)
     implementation(projects.io)
     implementation(projects.loggingApi)
     implementation(projects.modelCore)

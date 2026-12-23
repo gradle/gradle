@@ -17,6 +17,7 @@
 package org.gradle.model.internal.type;
 
 import com.google.common.collect.ImmutableList;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -51,7 +52,7 @@ class ClassTypeWrapper implements TypeWrapper {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (this == obj) {
             return true;
         }

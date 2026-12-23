@@ -39,16 +39,17 @@ public interface DependencySubstitutions {
      * configurations.main.resolutionStrategy.dependencySubstitution {
      *   // Use a rule to change the dependency module while leaving group + version intact
      *   all { DependencySubstitution dependency -&gt;
-     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.module == 'groovy-all') {
-     *       dependency.useTarget dependency.requested.group + ':groovy:' + dependency.requested.version
+     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.module == "groovy-all") {
+     *       dependency.useModule(dependency.requested.group, "groovy", dependency.requested.versionConstraint)
      *     }
      *   }
-     *   // Use a rule to replace all missing projects with module dependencies
+     *   // Use a rule to replace modules with projects of this build
+     *   def projectPathsByModule = ["api": ":api", "util-core": ":util:core"]
      *   all { DependencySubstitution dependency -&gt;
-     *    if (dependency.requested instanceof ProjectComponentSelector) {
-     *       def targetProject = findProject(":${dependency.requested.path}")
-     *       if (targetProject == null) {
-     *         dependency.useTarget "org.myorg:" + dependency.requested.path + ":+"
+     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.group == "org.myorg") {
+     *       def projectPath = projectPathsByModule[dependency.requested.module]
+     *       if (projectPath != null) {
+     *         dependency.useProject(projectPath)
      *       }
      *     }
      *   }

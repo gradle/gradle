@@ -101,7 +101,7 @@ class ScalaBasePluginIntegrationTest extends MultiVersionIntegrationSpec {
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation "com.google.guava:guava:11.0.2"
+                implementation "com.google.guava:guava:33.8.0-jre"
             }
         """
 

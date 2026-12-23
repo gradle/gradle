@@ -436,6 +436,56 @@ Custom test root > My Suite > another failing test FAILED
         failure.assertHasCause("Metadata value can not be null!")
     }
 
+    def "metadata maps with #description aren't allowed"() {
+        given:
+        buildFile("""
+            import java.time.Instant
+
+            abstract class CustomTestTask extends DefaultTask {
+                @Inject
+                abstract TestEventReporterFactory getTestEventReporterFactory()
+
+                @Inject
+                abstract ProjectLayout getLayout()
+
+                @TaskAction
+                void runTests() {
+                    try (def reporter = testEventReporterFactory.createTestEventReporter(
+                        "Custom test root",
+                        getLayout().getBuildDirectory().dir("test-results/Custom test root").get(),
+                        getLayout().getBuildDirectory().dir("reports/tests/Custom test root").get()
+                    )) {
+                       reporter.started(Instant.now())
+                       try (def mySuite = reporter.reportTestGroup("My Suite")) {
+                            mySuite.started(Instant.now())
+                            try (def myTest = mySuite.reportTest("MyTestInternal", "My test!")) {
+                                 myTest.started(Instant.now())
+                                 myTest.metadata(Instant.now(), $metadata)
+                                 myTest.succeeded(Instant.now())
+                            }
+                            mySuite.succeeded(Instant.now())
+                       }
+                       reporter.succeeded(Instant.now())
+                   }
+                }
+            }
+
+            tasks.register("customTest", CustomTestTask)
+        """)
+
+        expect:
+        fails "customTest"
+
+        and:
+        failure.assertHasCause(message)
+
+        where:
+        description         | metadata         | message
+        "non-string values" | '[count: 3]'     | "Metadata value for key 'count' must be a string, got java.lang.Integer"
+        "non-string keys"   | '[(1): "value"]' | "Metadata keys must be strings, got 1"
+        "null values"       | '[key: null]'    | "Metadata value can not be null!"
+    }
+
     def "metadata events can reuse test start time"() {
         given:
         buildFile("""
@@ -568,6 +618,61 @@ Custom test root > My Suite > another failing test FAILED
         firstTestMetadataDetails.size() == 2
         firstTestMetadataDetails[0]["values"]["mykey"] == "myvalue"
         firstTestMetadataDetails[1]["values"]["mykey"] == "updated"
+    }
+
+    def "closing a failed reporter #outcome when created with #description"() {
+        given:
+        buildFile("""
+            import java.time.Instant
+
+            abstract class CustomTestTask extends DefaultTask {
+                @Inject
+                abstract TestEventReporterFactory getTestEventReporterFactory()
+
+                @Inject
+                abstract ProjectLayout getLayout()
+
+                @TaskAction
+                void runTests() {
+                    def binaryResultsDirectory = getLayout().getBuildDirectory().dir("test-results/Custom test root").get()
+                    def htmlReportDirectory = getLayout().getBuildDirectory().dir("reports/tests/Custom test root").get()
+                    try (def reporter = ${reporterCreation}) {
+                       reporter.started(Instant.now())
+                       try (def myTest = reporter.reportTest("myTestInternal", "My failing test")) {
+                            myTest.started(Instant.now())
+                            myTest.failed(Instant.now(), "my failure")
+                       }
+                       reporter.failed(Instant.now())
+                   }
+                }
+            }
+
+            tasks.register("customTest", CustomTestTask)
+        """)
+
+        when:
+        if (closeThrows) {
+            fails "customTest"
+        } else {
+            succeeds "customTest"
+        }
+
+        then:
+        if (closeThrows) {
+            failure.assertHasCause("Test(s) failed.")
+        }
+        def customTestOutput = (closeThrows ? failure : result).groupedOutput.task(":customTest")
+        customTestOutput.assertOutputContains("Custom test root > My failing test FAILED")
+
+        where:
+        description                            | closeThrows | reporterCreation
+        "no options"                           | true        | 'testEventReporterFactory.createTestEventReporter("Custom test root", binaryResultsDirectory, htmlReportDirectory)'
+        "an empty spec"                        | true        | 'testEventReporterFactory.createTestEventReporter("Custom test root", binaryResultsDirectory, htmlReportDirectory) { }'
+        "a spec that throws on close"          | true        | 'testEventReporterFactory.createTestEventReporter("Custom test root", binaryResultsDirectory, htmlReportDirectory) { it.closeThrowsOnTestFailures = true }'
+        "a spec that doesn't throw"            | false       | 'testEventReporterFactory.createTestEventReporter("Custom test root", binaryResultsDirectory, htmlReportDirectory) { it.closeThrowsOnTestFailures = false }'
+        "a spec that doesn't throw, using set" | false       | 'testEventReporterFactory.createTestEventReporter("Custom test root", binaryResultsDirectory, htmlReportDirectory) { it.closeThrowsOnTestFailures.set(false) }'
+
+        outcome = closeThrows ? "throws" : "doesn't throw"
     }
 
     private TestFile singleCustomTestRecordingMetadata(String key, @GroovyBuildScriptLanguage String valueExpression) {

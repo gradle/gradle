@@ -18,7 +18,6 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MavenPublishCoordinatesIntegTest extends AbstractMavenPublishIntegTest {
 
@@ -196,35 +195,33 @@ class MavenPublishCoordinatesIntegTest extends AbstractMavenPublishIntegTest {
         outputContains("Multiple publications with coordinates 'org.example:duplicate-publications:1.0' are published to repository 'mavenLocal'. The publications 'main' in root project 'duplicate-publications' and 'other' in root project 'duplicate-publications' will overwrite each other!")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "warns when publications in different projects share the same coordinates"() {
         given:
-        createDirs("projectA", "projectB")
-        settingsFile << """
-include 'projectA'
-include 'projectB'
-"""
-        buildFile << """
-        subprojects {
-            apply plugin: 'maven-publish'
-            apply plugin: 'java'
+        settingsFile """
+            include 'projectA'
+            include 'projectB'
+        """
+        ["projectA", "projectB"].each {
+            buildFile "$it/build.gradle", """
+                apply plugin: 'maven-publish'
+                apply plugin: 'java'
 
-            group = 'org.example'
-            version = '1.0'
+                group = 'org.example'
+                version = '1.0'
 
-            publishing {
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-                publications {
-                    main(MavenPublication) {
-                        from components.java
-                        artifactId = "duplicate"
+                publishing {
+                    repositories {
+                        maven { url = "${mavenRepo.uri}" }
+                    }
+                    publications {
+                        main(MavenPublication) {
+                            from components.java
+                            artifactId = "duplicate"
+                        }
                     }
                 }
-            }
+            """
         }
-        """
 
         when:
         succeeds 'publish'

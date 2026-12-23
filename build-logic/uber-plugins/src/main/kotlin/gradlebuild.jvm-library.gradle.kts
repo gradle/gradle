@@ -29,6 +29,7 @@ plugins {
     id("gradlebuild.distribution-testing")
     id("gradlebuild.incubation-report")
     id("gradlebuild.removal-report")
+    id("gradlebuild.package-info-data")
     id("gradlebuild.strict-compile")
     id("gradlebuild.code-quality")
     id("gradlebuild.integration-tests")
@@ -36,6 +37,7 @@ plugins {
     id("gradlebuild.ci-lifecycle")
     id("gradlebuild.ci-reporting") // CI: Prepare reports to be uploaded to TeamCity
     id("gradlebuild.configure-ci-artifacts") // CI: Prepare reports to be uploaded to TeamCity
+    id("gradlebuild.teamcity-import-test-data") // CI: Import Test tasks' JUnit XML if they're UP-TO-DATE or FROM-CACHE
     id("gradlebuild.module-target-runtimes")
     id("com.autonomousapps.dependency-analysis") // Auditing dependencies to find unused libraries
 }

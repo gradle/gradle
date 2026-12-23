@@ -17,6 +17,7 @@
 package org.gradle.api.internal.file;
 
 import org.gradle.api.file.FileSystemLocation;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -38,7 +39,7 @@ public class DefaultFileSystemLocation implements FileSystemLocation {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

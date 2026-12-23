@@ -17,7 +17,6 @@
 package org.gradle.api.publish.ivy
 
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class IvyGradleModuleMetadataPublishIntegrationTest extends AbstractIvyPublishIntegTest {
     def setup() {
@@ -51,9 +50,7 @@ class TestCapability implements Capability {
     String version
 }
 
-    allprojects {
-        configurations { implementation }
-    }
+    configurations { implementation }
 
     def testAttributes = project.services.get(org.gradle.api.internal.attributes.AttributesFactory)
          .mutable()
@@ -416,26 +413,17 @@ class TestCapability implements Capability {
         module.parsedModuleMetadata.attributes['org.gradle.status'] == 'milestone'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "maps project dependencies"() {
         given:
-        createDirs("a", "b")
-        settingsFile << """rootProject.name = 'root'
+        settingsFile """
+            rootProject.name = 'root'
             include 'a', 'b'
-"""
-        buildFile << """
-            allprojects {
-                apply plugin: 'ivy-publish'
+        """
+        buildFile """
+            apply plugin: 'ivy-publish'
 
-                group = 'group'
-                version = '1.0'
-
-                publishing {
-                    repositories {
-                        ivy { url = "${ivyRepo.uri}" }
-                    }
-                }
-            }
+            group = 'group'
+            version = '1.0'
 
             def comp = new TestComponent()
             comp.usages.add(new TestUsage(
@@ -450,32 +438,50 @@ class TestCapability implements Capability {
             }
 
             publishing {
+                repositories {
+                    ivy { url = "${ivyRepo.uri}" }
+                }
                 publications {
                     ivy(IvyPublication) {
                         from comp
                     }
                 }
             }
+        """
+        buildFile "a/build.gradle", """
+            apply plugin: 'ivy-publish'
 
-            project(':a') {
-                publishing {
-                    publications {
-                        ivy(IvyPublication) {
-                            organisation = 'group.a'
-                            module = 'lib_a'
-                            revision = '4.5'
-                        }
+            group = 'group'
+            version = '1.0'
+
+            publishing {
+                repositories {
+                    ivy { url = "${ivyRepo.uri}" }
+                }
+                publications {
+                    ivy(IvyPublication) {
+                        organisation = 'group.a'
+                        module = 'lib_a'
+                        revision = '4.5'
                     }
                 }
             }
-            project(':b') {
-                publishing {
-                    publications {
-                        ivy(IvyPublication) {
-                            organisation = 'group.b'
-                            module = 'utils'
-                            revision = '0.01'
-                        }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'ivy-publish'
+
+            group = 'group'
+            version = '1.0'
+
+            publishing {
+                repositories {
+                    ivy { url = "${ivyRepo.uri}" }
+                }
+                publications {
+                    ivy(IvyPublication) {
+                        organisation = 'group.b'
+                        module = 'utils'
+                        revision = '0.01'
                     }
                 }
             }

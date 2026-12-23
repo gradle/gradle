@@ -16,6 +16,8 @@
 
 package org.gradle.platform.base.internal;
 
+import org.jspecify.annotations.Nullable;
+
 public class DefaultPlatformRequirement implements PlatformRequirement {
     private final String platformName;
 
@@ -33,7 +35,7 @@ public class DefaultPlatformRequirement implements PlatformRequirement {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

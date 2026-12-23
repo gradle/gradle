@@ -23,7 +23,7 @@ import org.gradle.api.artifacts.ModuleDependency
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.internal.artifacts.DefaultExcludeRule
 import org.gradle.api.internal.artifacts.capability.DefaultFeatureCapabilitySelector
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.internal.component.external.model.DefaultImmutableCapability
@@ -358,7 +358,7 @@ abstract class AbstractModuleDependencySpec extends Specification {
         dependency.capabilitySelectors == originalSelectors
         copy.capabilitySelectors.size() == 4
         copy.capabilitySelectors == (dependency.capabilitySelectors + [
-            new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "copy", "1")),
+            new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("org", "copy", "1")),
             new DefaultFeatureCapabilitySelector("bar")
         ] as Set)
     }

@@ -17,6 +17,7 @@
 package org.gradle.internal.action;
 
 import com.google.common.collect.ImmutableList;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -63,7 +64,7 @@ public class DefaultConfigurableRules<DETAILS> implements ConfigurableRules<DETA
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

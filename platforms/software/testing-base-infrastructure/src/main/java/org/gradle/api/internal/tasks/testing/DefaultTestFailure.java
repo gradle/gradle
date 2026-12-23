@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.testing;
 
 import org.gradle.api.GradleException;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.gradle.api.tasks.testing.TestFailureDetails;
 import org.gradle.internal.serialize.PlaceholderExceptionSupport;
@@ -34,10 +35,20 @@ public class DefaultTestFailure extends TestFailure {
 
     private final List<TestFailure> causes;
 
-    public DefaultTestFailure(Throwable rawFailure, TestFailureDetails details, List<TestFailure> causes) {
+    private final TestRetrySelector retrySelector;
+
+    public DefaultTestFailure(Throwable rawFailure, TestFailureDetails details, List<TestFailure> causes, TestRetrySelector retrySelector) {
         this.rawFailure = rawFailure;
         this.details = details;
         this.causes = causes;
+        this.retrySelector = retrySelector;
+    }
+
+    /**
+     * Whether and how the failed test is selected when it is retried.
+     */
+    public TestRetrySelector getRetrySelector() {
+        return retrySelector;
     }
 
     @Override
@@ -66,27 +77,43 @@ public class DefaultTestFailure extends TestFailure {
 
     public static TestFailure fromTestAssumptionFailure(Throwable failure) {
         TestFailureDetails details = new AssumptionFailureDetails(messageOf(failure), classNameOf(failure), stacktraceOf(failure));
-        return new DefaultTestFailure(failure, details, Collections.emptyList());
+        return new DefaultTestFailure(failure, details, Collections.<TestFailure>emptyList(), TestRetrySelector.notRetryable());
     }
 
     public static TestFailure fromTestAssertionFailure(Throwable failure, String expected, String actual, @Nullable List<TestFailure> causes) {
+        return fromTestAssertionFailure(failure, expected, actual, causes, TestRetrySelector.notRetryable());
+    }
+
+    public static TestFailure fromTestAssertionFailure(Throwable failure, String expected, String actual, @Nullable List<TestFailure> causes, TestRetrySelector retrySelector) {
         TestFailureDetails details = new AssertionFailureDetails(messageOf(failure), classNameOf(failure), stacktraceOf(failure), expected, actual);
-        return new DefaultTestFailure(failure, details, emptyIfNull(causes));
+        return new DefaultTestFailure(failure, details, emptyIfNull(causes), retrySelector);
     }
 
     public static TestFailure fromFileComparisonTestAssertionFailure(Throwable failure, String expected, String actual, @Nullable List<TestFailure> causes, byte[] expectedContent, byte[] actualContent) {
+        return fromFileComparisonTestAssertionFailure(failure, expected, actual, causes, expectedContent, actualContent, TestRetrySelector.notRetryable());
+    }
+
+    public static TestFailure fromFileComparisonTestAssertionFailure(Throwable failure, String expected, String actual, @Nullable List<TestFailure> causes, byte[] expectedContent, byte[] actualContent, TestRetrySelector retrySelector) {
         TestFailureDetails details = new FileComparisonFailureDetails(messageOf(failure), classNameOf(failure), stacktraceOf(failure), expected, actual, expectedContent, actualContent);
-        return new DefaultTestFailure(failure, details, emptyIfNull(causes));
+        return new DefaultTestFailure(failure, details, emptyIfNull(causes), retrySelector);
     }
 
     public static TestFailure fromTestFrameworkFailure(Throwable failure, @Nullable List<TestFailure> causes) {
+        return fromTestFrameworkFailure(failure, causes, TestRetrySelector.notRetryable());
+    }
+
+    public static TestFailure fromTestFrameworkFailure(Throwable failure, @Nullable List<TestFailure> causes, TestRetrySelector retrySelector) {
         TestFailureDetails details = new TestFrameworkFailureDetails(messageOf(failure), classNameOf(failure), stacktraceOf(failure));
-        return new DefaultTestFailure(failure, details, emptyIfNull(causes));
+        return new DefaultTestFailure(failure, details, emptyIfNull(causes), retrySelector);
     }
 
     public static TestFailure fromTestMethodFailure(Throwable failure) {
+        return fromTestMethodFailure(failure, TestRetrySelector.notRetryable());
+    }
+
+    public static TestFailure fromTestMethodFailure(Throwable failure, TestRetrySelector retrySelector) {
         TestFailureDetails details = new DefaultTestFailureDetails(messageOf(failure), classNameOf(failure), stacktraceOf(failure));
-        return new DefaultTestFailure(failure, details, Collections.emptyList());
+        return new DefaultTestFailure(failure, details, Collections.<TestFailure>emptyList(), retrySelector);
     }
 
     private static List<TestFailure> emptyIfNull(@Nullable List<TestFailure> causes) {

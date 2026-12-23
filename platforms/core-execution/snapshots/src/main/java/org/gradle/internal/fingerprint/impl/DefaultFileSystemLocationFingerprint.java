@@ -20,6 +20,7 @@ import org.gradle.internal.file.FileType;
 import org.gradle.internal.fingerprint.FileSystemLocationFingerprint;
 import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultFileSystemLocationFingerprint implements FileSystemLocationFingerprint {
     private final HashCode normalizedContentHash;
@@ -80,7 +81,7 @@ public class DefaultFileSystemLocationFingerprint implements FileSystemLocationF
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

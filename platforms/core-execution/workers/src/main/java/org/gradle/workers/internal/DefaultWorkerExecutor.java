@@ -17,6 +17,8 @@
 package org.gradle.workers.internal;
 
 import org.gradle.api.Action;
+import org.gradle.api.GradleException;
+import org.gradle.api.tasks.VerificationException;
 import org.gradle.initialization.layout.ProjectCacheDir;
 import org.gradle.internal.Actions;
 import org.gradle.internal.Cast;
@@ -154,7 +156,7 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
             // Isolate parameters in this thread prior to starting work in a separate thread
             spec = actionExecutionSpecFactory.newIsolatedSpec(description, workActionClass, parameters, workerRequirement, Collections.emptySet());
         } catch (Throwable t) {
-            throw new WorkExecutionException(description, t);
+            throw workExecutionException(description, t);
         }
 
         return submitWork(spec, workerFactory, workerRequirement);
@@ -168,7 +170,7 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
                 BuildOperationAwareWorker worker = workerFactory.getWorker(workerRequirement);
                 return worker.execute(spec, currentBuildOperation);
             } catch (Throwable t) {
-                throw new WorkExecutionException(spec.getDisplayName(), t);
+                throw workExecutionException(spec.getDisplayName(), t);
             }
         });
         executionQueue.submit(execution);
@@ -242,14 +244,27 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
         return new Class<?>[]{actionClass};
     }
 
-    @Contextual
-    private static class WorkExecutionException extends RuntimeException implements NonGradleCauseExceptionsHolder {
-        WorkExecutionException(String description, Throwable cause) {
-            super(toMessage(description), cause);
+    /**
+     * Wraps the failure of a work item, and keeps a verification failure a verification failure, so that it does not prevent consumers of the outputs from running.
+     */
+    private static GradleException workExecutionException(String description, Throwable cause) {
+        if (cause instanceof WorkVerificationException) {
+            // Already wrapped by the worker process
+            return (WorkVerificationException) cause;
         }
 
-        private static String toMessage(String description) {
-            return "A failure occurred while executing " + description;
+        String message = "A failure occurred while executing " + description;
+        if (cause instanceof VerificationException) {
+            return new WorkVerificationException(message, cause);
+        } else {
+            return new WorkExecutionException(message, cause);
+        }
+    }
+
+    @Contextual
+    private static class WorkExecutionException extends GradleException implements NonGradleCauseExceptionsHolder {
+        WorkExecutionException(String message, Throwable cause) {
+            super(message, cause);
         }
 
         @Override
@@ -270,7 +285,7 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
         public void waitForCompletion() {
             DefaultWorkResult result = await();
             if (!result.isSuccess()) {
-                throw new WorkExecutionException(description, result.getException());
+                throw workExecutionException(description, result.getException());
             }
         }
     }

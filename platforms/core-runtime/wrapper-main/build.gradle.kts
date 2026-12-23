@@ -69,6 +69,8 @@ gradleModule {
 }
 
 val executableJar = tasks.register<Jar>("executableJar") {
+    group = "build"
+    description = "Builds the unminified executable Gradle wrapper JAR."
     archiveFileName = "gradle-wrapper-executable.jar"
     manifest {
         attributes.remove(Attributes.Name.IMPLEMENTATION_VERSION.toString())
@@ -79,17 +81,20 @@ val executableJar = tasks.register<Jar>("executableJar") {
         attributes("Enable-Native-Access" to "ALL-UNNAMED")
     }
     from(layout.projectDirectory.dir("src/executable/resources"))
-    from(sourceSets.main.get().output)
+    from(sourceSets.main.map { it.output })
 }
 
 // Using Gr8 plugin with ProGuard to minify the wrapper JAR.
 // This minified JAR is added to the project root when the wrapper task is used.
 // It is embedded in the main JAR as a resource called `/gradle-wrapper.jar.`
-gr8.registerFilterTransform(listOf("META-INF/.*"))
+// Ignore module descriptors as they are not relevant
+gr8.registerFilterTransform(listOf("META-INF/.*", "module-info\\.class"))
 
-val filteredRuntimeClasspath = configurations.runtimeClasspath.get().incoming.artifactView {
-    attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FilterTransform.artifactType)
-}.files
+val filteredRuntimeClasspath = files(configurations.runtimeClasspath.map {
+    it.incoming.artifactView {
+        attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FilterTransform.artifactType)
+    }.files
+})
 
 val shadowedWrapperJar = gr8.create("gr") {
     addProgramJarsFrom(executableJar.flatMap { it.archiveFile })
@@ -107,6 +112,8 @@ val shadowedWrapperJar = gr8.create("gr") {
 // After introducing gr8, wrapper jar is generated as build/libs/gradle-wrapper-executable.jar and processed
 //   by gr8, then the processed `gradle-wrapper.jar` need to be copied back to build/libs for promotion build
 val copyGr8OutputJarAsGradleWrapperJar = tasks.register("copyGr8OutputJarAsGradleWrapperJar") {
+    group = "build"
+    description = "Copies the Gr8-minified wrapper JAR back to build/libs/gradle-wrapper.jar for the promotion build."
     // Declare file inputs and outputs
     // We use a custom task to not have Copy "own" its output directory when copying a single file
     val source = shadowedWrapperJar
@@ -125,11 +132,15 @@ val copyGr8OutputJarAsGradleWrapperJar = tasks.register("copyGr8OutputJarAsGradl
 }
 
 val debuggableJar = tasks.register<Jar>("debuggableJar") {
+    group = "build"
+    description = "Builds an unminified wrapper JAR so the launcher can be debugged."
     archiveFileName = "gradle-wrapper.jar"
     from(executableJar.map { it.source })
-    from(configurations.runtimeClasspath.get().incoming.artifactView {
-        attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.CLASSES))
-    }.files)
+    from(configurations.runtimeClasspath.map {
+        it.incoming.artifactView {
+            attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.CLASSES))
+        }.files
+    })
 }
 
 tasks.jar {

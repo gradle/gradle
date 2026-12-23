@@ -1,5 +1,5 @@
 plugins {
-    id("gradlebuild.distribution.api-java")
+    id("gradlebuild.distribution.implementation-java")
 }
 
 description = "Implementation for interacting with Google Cloud Storage (GCS) repositories"
@@ -10,7 +10,7 @@ dependencies {
     api(projects.serviceProvider)
     api(projects.resources)
 
-    api(libs.gcs)
+    api(libs.googleApiServicesStorage)
     api(libs.jspecify)
 
     implementation(projects.stdlibJavaExtensions)

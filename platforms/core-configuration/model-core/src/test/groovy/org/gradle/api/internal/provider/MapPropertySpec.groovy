@@ -19,6 +19,7 @@ package org.gradle.api.internal.provider
 import com.google.common.collect.ImmutableMap
 import org.gradle.api.Task
 import org.gradle.api.Transformer
+import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
@@ -194,6 +195,133 @@ class MapPropertySpec extends PropertySpec<Map<String, String>> {
 
         expect:
         assertValueIs(['k': 'v2'])
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "does not query providers of entries replaced by later #replacement"() {
+        given:
+        property.put('k', brokenValueSupplier())
+        property.put('k', notDefined())
+        replace(property)
+
+        expect:
+        property.present
+        assertValueIs(['k': 'v'])
+        property.keySet().get() == ['k'] as Set
+        property.calculateExecutionTimeValue().fixedValue == ['k': 'v']
+
+        where:
+        replacement             | replace
+        "put of value"          | { MapProperty<String, String> p -> p.put('k', 'v') }
+        "put of value provider" | { MapProperty<String, String> p -> p.put('k', Providers.of('v')) }
+        "putAll of map"         | { MapProperty<String, String> p -> p.putAll(['k': 'v']) }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "#query queries only providers of entries that are not replaced by entries with known keys and keeps order of keys"() {
+        given:
+        def queried = []
+        def entry = { String value -> new DefaultProvider<String>({ queried << value; value }) }
+
+        property.put('a', entry('a1'))
+        property.put('b', entry('b1'))
+        property.put('b', entry('b2'))
+        property.put('c', entry('c1'))
+        property.put('d', entry('d1'))
+        property.put('d', entry('d2'))
+        property.put('e', entry('e1'))
+        property.putAll(new DefaultProvider<Map<String, String>>({ queried << 'all'; [d: 'd-all', e: 'e-all', f: 'f-all'] }))
+        property.put('c', entry('c2'))
+        property.put('d', entry('d3'))
+        property.put('g', entry('g1'))
+
+        expect:
+        read(property).toString() == expected
+        // e1 is replaced by an entry of a provider of entries, so it is still queried to calculate the presence
+        queried.sort() == ['a1', 'all', 'b2', 'c2', 'd3', 'e1', 'g1']
+
+        where:
+        query                          | read                                                       | expected
+        "getting value"                | { it.get().entrySet() }                                    | '[a=a1, b=b2, c=c2, d=d3, e=e-all, f=f-all, g=g1]'
+        "getting keys"                 | { it.keySet().get() }                                      | '[a, b, c, d, e, f, g]'
+        "checking presence"            | { it.present }                                             | 'true'
+        "calculating fixed CC value"   | { it.calculateExecutionTimeValue().fixedValue.entrySet() } | '[a=a1, b=b2, c=c2, d=d3, e=e-all, f=f-all, g=g1]'
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "changing execution time value does not query providers of replaced entries and keeps order of keys"() {
+        given:
+        def queried = []
+        property.put('a', brokenValueSupplier())
+        property.put('b', brokenValueSupplier())
+        property.put('c', new DefaultProvider<String>({ queried << 'c1'; 'c1' }))
+        property.putAll(supplierWithChangingExecutionTimeValues([d: 'd1', c: 'c2'], [d: 'd2', c: 'c3']))
+        property.put('a', supplierWithChangingExecutionTimeValues(String, 'a1', 'a2'))
+        property.put('b', 'b1')
+
+        when:
+        def value = property.calculateExecutionTimeValue()
+
+        then:
+        value.isChangingValue()
+        // Each query of the changing value queries the changing providers once
+        value.getChangingValue().get().entrySet().toString() == '[a=a1, b=b1, c=c2, d=d1]'
+        value.getChangingValue().get().entrySet().toString() == '[a=a2, b=b1, c=c3, d=d2]'
+        queried == ['c1']
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "#query does not query providers of entries after a missing entry"() {
+        given:
+        property.put('a', notDefined())
+        property.putAll(brokenSupplier())
+
+        expect:
+        isMissing(property)
+
+        where:
+        query                  | isMissing
+        "getting value"        | { it.getOrNull() == null }
+        "getting keys"         | { it.keySet().getOrNull() == null }
+        "checking presence"    | { !it.present }
+        "calculating CC value" | { it.calculateExecutionTimeValue().isMissing() }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "queries provider of entry when a later map has an equivalent key that is not equal"() {
+        given:
+        def caseInsensitive = new TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
+        caseInsensitive.put('A', 'x')
+        property.put('a', Providers.of('p'))
+        property.putAll(caseInsensitive)
+
+        expect:
+        property.get().entrySet().toString() == '[a=p, A=x]'
+        property.calculateExecutionTimeValue().fixedValue.entrySet().toString() == '[a=p, A=x]'
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "does not query provider of entry with GString key replaced by entry with String key"() {
+        given:
+        def key = 'k'
+        property.put("$key", brokenValueSupplier())
+        property.put('k', 'v')
+
+        expect:
+        property.present
+        assertValueIs(['k': 'v'])
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32149")
+    def "does not use producer of replaced entry"() {
+        given:
+        def task1 = Stub(Task)
+        def task2 = Stub(Task)
+        property.put('a', supplierWithProducer(task1, '1'))
+        property.put('a', supplierWithProducer(task2, '2'))
+
+        expect:
+        assertHasProducer(property, task2)
     }
 
     def "adds a single entry from value provider using put"() {
@@ -504,6 +632,52 @@ The value of this property is derived from: <source>""")
         then:
         def ex = thrown NullPointerException
         ex.message == "Cannot add an entry with a null value to a property of type ${type().simpleName}."
+    }
+
+    def "throws NullPointerException when adding all from a null map to the property"() {
+        when:
+        property.putAll((Map) null)
+
+        then:
+        def ex = thrown(NullPointerException)
+        ex.message == "Cannot add a null map to a property of type ${type().simpleName}."
+    }
+
+    def "throws NullPointerException when adding all from a null provider to the property"() {
+        when:
+        property.putAll((Provider) null)
+
+        then:
+        def ex = thrown(NullPointerException)
+        ex.message == "Cannot add a null provider to a property of type ${type().simpleName}."
+    }
+
+    def "cannot set convention using a null provider"() {
+        when:
+        property.convention((Provider) null)
+
+        then:
+        def ex = thrown(NullPointerException)
+        ex.message == "Cannot set the convention of a property using a null provider."
+    }
+
+    def "cannot set convention using a provider whose type is known to be incompatible"() {
+        when:
+        property.convention(Providers.of(123))
+
+        then:
+        def ex = thrown(IllegalArgumentException)
+        ex.message == "Cannot set the convention of a property of type java.util.Map using a provider of type java.lang.Integer."
+    }
+
+    def "cannot set convention using a map provider with incompatible key and value types"() {
+        when:
+        property.convention(new DefaultMapProperty<Integer, Boolean>(host, Integer, Boolean))
+
+        then:
+        def ex = thrown(IllegalArgumentException)
+        ex.message == "Cannot set the convention of a property of type java.util.Map with key type java.lang.String and value type java.lang.String " +
+            "using a provider with key type java.lang.Integer and value type java.lang.Boolean."
     }
 
     def "has no producer and fixed execution time value by default"() {
@@ -1775,12 +1949,13 @@ The value of this property is derived from: <source>""")
 
     def "can add a lot of providers"() {
         given:
+        def context = Mock(TaskDependencyResolveContext)
         (0..<100000).each {
             property.putAll(supplierWithProducer(Mock(Task), ImmutableMap.of(it.toString(), it.toString())))
         }
 
         expect:
         property.get().size() == 100000
-        property.getProducer().visitProducerTasks {}
+        property.getProducer().visitDependencies(context)
     }
 }

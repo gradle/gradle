@@ -17,6 +17,7 @@
 package org.gradle.initialization;
 
 import org.gradle.internal.DisplayName;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Details about the origin of the contents of the ClassLoader scope.
@@ -51,7 +52,7 @@ public interface ClassLoaderScopeOrigin {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }

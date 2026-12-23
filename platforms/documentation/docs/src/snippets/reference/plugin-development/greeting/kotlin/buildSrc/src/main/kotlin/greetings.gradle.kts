@@ -17,6 +17,7 @@ extension.message.convention("Hello from Gradle")
 // end::convention[]
 
 // Create a greeting task
+@DisableCachingByDefault(because = "Not worth caching")
 abstract class GreetingTask : DefaultTask() {
     @Input
     val message = project.objects.property<String>()

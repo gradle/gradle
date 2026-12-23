@@ -18,6 +18,7 @@ package org.gradle.platform.base.internal;
 import com.google.common.base.Joiner;
 import org.gradle.api.IllegalDependencyNotation;
 import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -64,7 +65,7 @@ public class DefaultLibraryBinaryDependencySpec implements org.gradle.platform.b
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

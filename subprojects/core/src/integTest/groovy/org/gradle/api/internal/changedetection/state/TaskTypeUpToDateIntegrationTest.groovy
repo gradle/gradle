@@ -167,7 +167,7 @@ class TaskTypeUpToDateIntegrationTest extends AbstractIntegrationSpec {
 
         file("buildSrc/src/main/groovy/SimpleCopy.groovy") << declareSimpleCopyTaskType()
 
-        file("buildSrc/build.gradle") << guavaDependency("15.0")
+        file("buildSrc/build.gradle") << guavaDependency("33.7.2-jre")
 
         buildFile """
             task copy(type: SimpleCopy) {
@@ -189,7 +189,7 @@ class TaskTypeUpToDateIntegrationTest extends AbstractIntegrationSpec {
         skipped(":copy")
 
         when:
-        file("buildSrc/build.gradle").text = guavaDependency("19.0")
+        file("buildSrc/build.gradle").text = guavaDependency("33.8.0-jre")
 
         succeeds "copy"
 

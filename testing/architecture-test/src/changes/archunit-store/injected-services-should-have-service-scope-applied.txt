@@ -11,6 +11,7 @@ Class <org.gradle.api.provider.ValueSourceParameters> is not annotated with @Ser
 Class <org.gradle.api.services.BuildServiceParameters> is not annotated with @ServiceScope in (BuildServiceParameters.java:0)
 Class <org.gradle.api.services.BuildServiceRegistry> is not annotated with @ServiceScope in (BuildServiceRegistry.java:0)
 Class <org.gradle.api.tasks.TaskContainer> is not annotated with @ServiceScope in (TaskContainer.java:0)
+Class <org.gradle.api.tasks.testing.TestReportEntryContributorParameters> is not annotated with @ServiceScope in (TestReportEntryContributorParameters.java:0)
 Class <org.gradle.api.testing.toolchains.internal.JvmTestToolchainParameters> is not annotated with @ServiceScope in (JvmTestToolchainParameters.java:0)
 Class <org.gradle.caching.configuration.BuildCacheConfiguration> is not annotated with @ServiceScope in (BuildCacheConfiguration.java:0)
 Class <org.gradle.deployment.internal.DeploymentRegistry> is not annotated with @ServiceScope in (DeploymentRegistry.java:0)

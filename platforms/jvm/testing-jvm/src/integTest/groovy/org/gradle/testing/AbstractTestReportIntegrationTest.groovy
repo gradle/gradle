@@ -100,43 +100,6 @@ abstract class AbstractTestReportIntegrationTest extends AbstractTestingMultiVer
         resultsFor(testDirectory, "tr").testPath("Thing").onlyRoot().assertChildCount(1, 0)
     }
 
-    def "results or reports are linked to in error output"() {
-        given:
-        buildFile """
-            $junitSetup
-            test {
-                reports.all { it.required = true }
-            }
-        """
-
-        and:
-        failingTestClass "SomeTest"
-
-        when:
-        fails "test"
-
-        then:
-        executedAndNotSkipped(":test")
-        failure.assertHasCause("There were failing tests. See the report at: ")
-
-        when:
-        buildFile << "\ntest.reports.html.required = false\n"
-        fails "test"
-
-        then:
-        executedAndNotSkipped(":test")
-        failure.assertHasCause("There were failing tests. See the results at: ")
-
-        when:
-        buildFile << "\ntest.reports.junitXml.required = false\n"
-        fails "test"
-
-        then:
-        executedAndNotSkipped(":test")
-        failure.assertHasCause("There were failing tests")
-        failure.assertHasNoCause("See the")
-    }
-
     def "output per test case flag invalidates outputs"() {
         when:
         buildFile """

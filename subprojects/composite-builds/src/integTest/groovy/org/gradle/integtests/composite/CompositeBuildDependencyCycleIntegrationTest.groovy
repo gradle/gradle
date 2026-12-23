@@ -97,13 +97,13 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         then:
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                configuration = "runtimeElements"
+                variant("graphElements")
                 compositeSubstitute()
                 edge("org.test:buildC:1.0", ":buildC", "org.test:buildC:1.0") {
-                    configuration = "runtimeElements"
+                    variant("graphElements")
                     compositeSubstitute()
                     edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                        configuration = "runtimeElements"
+                        variant("graphElements")
                         compositeSubstitute()
                     }
                 }
@@ -142,16 +142,16 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         then:
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                configuration = "runtimeElements"
+                variant("graphElements")
                 compositeSubstitute()
                 edge("org.test:buildC:1.0", ":buildC", "org.test:buildC:1.0") {
-                    configuration = "runtimeElements"
+                    variant("graphElements")
                     compositeSubstitute()
                     edge("org.test:buildD:1.0", ":buildD", "org.test:buildD:1.0") {
-                        configuration = "runtimeElements"
+                        variant("graphElements")
                         compositeSubstitute()
                         edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                            configuration = "runtimeElements"
+                            variant("graphElements")
                             compositeSubstitute()
                         }
                     }
@@ -187,13 +187,13 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         then:
         checkGraph {
             edge("org.test:b1:1.0", ":buildB:b1", "org.test:b1:1.0") {
-                configuration = "runtimeElements"
+                variant("graphElements")
                 compositeSubstitute()
                 edge("org.test:buildC:1.0", ":buildC", "org.test:buildC:1.0") {
-                    configuration = "runtimeElements"
+                    variant("graphElements")
                     compositeSubstitute()
                     edge("org.test:b2:1.0", ":buildB:b2", "org.test:b2:1.0") {
-                        configuration = "runtimeElements"
+                        variant("graphElements")
                         compositeSubstitute()
                     }
                 }
@@ -220,10 +220,10 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         then: // No cycle when building dependency graph
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                configuration = "runtimeElements"
+                variant("graphElements")
                 compositeSubstitute()
                 edge("org.test:buildC:1.0", ":buildC", "org.test:buildC:1.0") {
-                    configuration = "runtimeElements"
+                    variant("graphElements")
                     compositeSubstitute()
                 }
             }
@@ -266,13 +266,13 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         then:
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
-                configuration = "runtimeElements"
+                variant("graphElements")
                 compositeSubstitute()
                 edge("org.test:b1:1.0", ":buildB:b1", "org.test:b1:1.0") {
-                    configuration = "runtimeElements"
+                    variant("graphElements")
                     compositeSubstitute()
                     edge("org.test:b2:1.0", ":buildB:b2", "org.test:b2:1.0") {
-                        configuration = "runtimeElements"
+                        variant("graphElements")
                         compositeSubstitute()
                         edge("org.test:b1:1.0", ":buildB:b1", "org.test:b1:1.0") {}
                     }
@@ -405,14 +405,17 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("Depending on the resolving project's module coordinates has been deprecated. This will fail with an error in Gradle 10. Use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
+        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         resolveSucceeds(":checkGraph")
 
         then:
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
                 compositeSubstitute()
-                edge("org.test:buildA:1.0", ":buildA", "org.test:buildA:1.0")
+                edge("org.test:buildA:1.0", ":", "org.test:buildA:1.0") {
+                    variant("graphElements")
+                    edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0")
+                }
             }
         }
     }
@@ -439,7 +442,10 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
                 compositeSubstitute()
-                edge("org.test:buildA:1.0", ":buildA", "org.test:buildA:1.0")
+                edge("org.test:buildA:1.0", ":", "org.test:buildA:1.0") {
+                    variant("graphElements")
+                    edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0")
+                }
             }
         }
     }

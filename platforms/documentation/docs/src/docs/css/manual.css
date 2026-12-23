@@ -678,19 +678,11 @@ select { width: 100%; }
 }
 .clearfix:after, .float-group:after { clear: both; }
 
-/* 6. SITE HEADER */
-
-/* Hamburger */
-
-/* Submenu */
-
-/* Mobile header */
-
-/* Desktop header */
-
 /* 7. SIDE NAVIGATION */
 
 .docs-navigation {
+    /* Comes after the content in the HTML, shown on the left */
+    order: -1;
     width: 18rem;
     padding: 20px 20px 20px 26px;
     background: var(--nav-color);
@@ -805,8 +797,15 @@ select { width: 100%; }
 }
 
 @media screen and (min-width: 64rem) {
+    /* Ancestors must not be scroll containers, or the sticky nav won't stick */
+    .layout { overflow: clip; }
+    .main-content { overflow: visible; }
+
     .docs-navigation {
         flex: 0 0 auto;
+        position: sticky;
+        top: 0;
+        height: 100vh;
     }
 
     .main-content > .appendix,
@@ -820,9 +819,10 @@ select { width: 100%; }
 @media not screen and (min-width: 64rem) {
     .content.content { overflow: visible; }
 
-    .main-content { flex-direction: column-reverse; }
+    .main-content { flex-direction: column; }
 
     .docs-navigation.docs-navigation {
+        order: 0;
         width: 100%;
         overflow: visible;
     }
@@ -1894,8 +1894,6 @@ details p {
     #header { margin-bottom: 20px; }
 }
 
-/* 22. THEME TOGGLE */
-
 /* 23. BUTTONS & BADGES */
 
 .badge-wrapper {
@@ -1986,6 +1984,7 @@ details p {
 /* 24. FEATURE STATUS LABELS */
 
 .incubating-label,
+.deprecated-label,
 .since-gradle-label {
     display: inline-block;
     position: relative;
@@ -2006,6 +2005,10 @@ details p {
 
 .incubating-label {
     background-color: rgb(from var(--warning-color) r g b / 0.2);
+}
+
+.deprecated-label {
+    background-color: rgb(from var(--caution-color) r g b / 0.2);
 }
 
 /* 25. TECHNOLOGY & UI LOGOS */

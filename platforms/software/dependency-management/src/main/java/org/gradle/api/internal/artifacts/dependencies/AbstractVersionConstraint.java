@@ -18,12 +18,21 @@ package org.gradle.api.internal.artifacts.dependencies;
 import com.google.common.base.Joiner;
 import com.google.common.base.Objects;
 import org.gradle.api.artifacts.VersionConstraint;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 public abstract class AbstractVersionConstraint implements VersionConstraint {
+
+    public static boolean isRequiredOnly(VersionConstraint versionConstraint) {
+        return (versionConstraint.getPreferredVersion().isEmpty() || versionConstraint.getRequiredVersion().equals(versionConstraint.getPreferredVersion()))
+            && versionConstraint.getStrictVersion().isEmpty()
+            && versionConstraint.getRejectedVersions().isEmpty()
+            && versionConstraint.getBranch() == null;
+    }
+
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -65,7 +74,7 @@ public abstract class AbstractVersionConstraint implements VersionConstraint {
     @Override
     public String getDisplayName() {
         String requiredVersion = getRequiredVersion();
-        if (requiredOnly()) {
+        if (isRequiredOnly(this)) {
             return requiredVersion;
         }
 
@@ -84,13 +93,6 @@ public abstract class AbstractVersionConstraint implements VersionConstraint {
         append("branch", getBranch(), builder);
         builder.append("}");
         return builder.toString();
-    }
-
-    private boolean requiredOnly() {
-        return (getPreferredVersion().isEmpty() || getRequiredVersion().equals(getPreferredVersion()))
-                && getStrictVersion().isEmpty()
-                && getRejectedVersions().isEmpty()
-                && getBranch() == null;
     }
 
     private String rejectedVersionsString() {

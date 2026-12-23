@@ -22,6 +22,7 @@ import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.model.internal.manage.binding.ManagedProperty;
 import org.gradle.model.internal.type.ModelType;
+import org.jspecify.annotations.Nullable;
 
 public class NodeInitializerContext<T> {
     private final ModelType<T> modelType;
@@ -59,7 +60,7 @@ public class NodeInitializerContext<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

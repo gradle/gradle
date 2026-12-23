@@ -28,6 +28,8 @@ import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.artifacts.repositories.AuthenticationContainer;
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository;
 import org.gradle.api.artifacts.repositories.MavenRepositoryContentDescriptor;
+import org.gradle.api.credentials.HttpHeaderCredentials;
+import org.gradle.api.credentials.PasswordCredentials;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.ComponentResolvers;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.ConfiguredModuleComponentRepository;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.GradleModuleMetadataParser;
@@ -50,27 +52,23 @@ import org.gradle.api.internal.artifacts.repositories.resolver.ExternalResourceA
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenResolver;
 import org.gradle.api.internal.artifacts.repositories.resolver.ResourcePattern;
 import org.gradle.api.internal.artifacts.repositories.resolver.VersionLister;
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransport;
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory;
 import org.gradle.api.internal.file.FileResolver;
-import org.gradle.api.credentials.HttpHeaderCredentials;
-import org.gradle.api.credentials.PasswordCredentials;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.authentication.Authentication;
 import org.gradle.internal.Cast;
+import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.authentication.AbstractAuthentication;
 import org.gradle.internal.authentication.AllSchemesAuthentication;
 import org.gradle.internal.authentication.DefaultHttpHeaderAuthentication;
-import org.gradle.internal.credentials.DefaultHttpHeaderCredentials;
-import org.gradle.internal.credentials.DefaultPasswordCredentials;
-import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactIdentifier;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.component.external.model.ModuleComponentResolveMetadata;
 import org.gradle.internal.component.external.model.MutableModuleComponentResolveMetadata;
 import org.gradle.internal.component.external.model.maven.MutableMavenModuleResolveMetadata;
 import org.gradle.internal.component.model.ComponentOverrideMetadata;
+import org.gradle.internal.credentials.DefaultHttpHeaderCredentials;
+import org.gradle.internal.credentials.DefaultPasswordCredentials;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.instantiation.InstantiatorFactory;
@@ -78,10 +76,13 @@ import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.resolve.result.BuildableModuleComponentMetaDataResolveResult;
 import org.gradle.internal.resolve.result.BuildableModuleVersionListingResolveResult;
+import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.resource.local.FileResourceRepository;
-import org.gradle.internal.verifier.HttpRedirectVerifier;
 import org.gradle.internal.resource.local.FileStore;
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder;
+import org.gradle.internal.resource.transport.RepositoryTransport;
+import org.gradle.internal.resource.transport.RepositoryTransportFactory;
+import org.gradle.internal.verifier.HttpRedirectVerifier;
 import org.jspecify.annotations.NonNull;
 
 import javax.inject.Inject;
@@ -273,7 +274,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
         return mavenMirrorResolver.mirrorFor(url, getName())
             .map(mirror -> {
                 if (mirror.isBlocked()) {
-                    throw new InvalidUserDataException(String.format("Repository '%s' (%s) is blocked by Maven mirror '%s' declared in the Maven settings.", getName(), url, mirror.getId()));
+                    throw new InvalidUserDataException(String.format("Repository '%s' (%s) is blocked by Maven mirror '%s' declared in the Maven settings.", getName(), UriDisplay.maskUserInfo(url), mirror.getId()));
                 }
                 return mirror.getUrl();
             })
@@ -365,7 +366,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     public RepositoryTransport getTransport(String scheme) {
         // Maven mirrors apply to resolution only, never to deployment, so this keeps the
         // repository's own credentials and protocol rules. Publishing uses it.
-        return transportFactory.createTransport(scheme, getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier(), isAllowInsecureProtocol());
     }
 
     /**
@@ -374,7 +375,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
      * mirror's too.
      */
     private RepositoryTransport getTransportForResolution(String scheme) {
-        return transportFactory.createTransport(scheme, getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse(), isAllowInsecureProtocol());
     }
 
     /**
@@ -472,7 +473,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
             if (url == null) {
                 return repository.getName();
             }
-            return repository.getName() + '(' + url + ')';
+            return repository.getName() + '(' + UriDisplay.maskUserInfo(url) + ')';
         }
     }
 

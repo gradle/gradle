@@ -95,7 +95,7 @@ class ArchivesConfigurationDeprecationIntegrationTest extends AbstractIntegratio
         )
         executer.expectDocumentedDeprecationWarning("The archives configuration has been deprecated for consumption. " +
             "This will fail with an error in Gradle 10. " +
-            "For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation."
+            "For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation."
         )
         succeeds(":sub:resolve")
     }

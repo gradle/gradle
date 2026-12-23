@@ -15,6 +15,8 @@
  */
 package org.gradle.api.internal.catalog;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
@@ -117,7 +119,7 @@ public class DefaultVersionCatalog implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

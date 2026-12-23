@@ -17,7 +17,7 @@ package org.gradle.api.internal.artifacts.dependencies;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.capabilities.Capability;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.api.internal.artifacts.capability.DefaultFeatureCapabilitySelector;
 import org.gradle.api.internal.capabilities.ImmutableCapability;
 import org.gradle.api.model.ObjectFactory;
@@ -51,9 +51,9 @@ public abstract class DefaultMutableModuleDependencyCapabilitiesHandler implemen
         }
     }
 
-    private DefaultSpecificCapabilitySelector convertExact(Object notation) {
+    private DefaultModuleCapabilitySelector convertExact(Object notation) {
         Capability capability = capabilityNotationParser.parseNotation(notation);
-        return new DefaultSpecificCapabilitySelector((ImmutableCapability) capability);
+        return new DefaultModuleCapabilitySelector((ImmutableCapability) capability);
     }
 
     @Override

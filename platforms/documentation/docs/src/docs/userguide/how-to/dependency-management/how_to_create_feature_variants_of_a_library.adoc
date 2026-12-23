@@ -28,7 +28,7 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/feature-variants-intro/groovy",files="library/build.gradle[tags=producer]"]
 ====
 
-And a consumer can require the feature's capability:
+And a consumer can require the feature by its name:
 
 ====
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/feature-variants-intro/kotlin",files="consumer/build.gradle.kts[tags=consumer]"]
@@ -91,7 +91,7 @@ NOTE: While the resolution engine supports multi-variant components independentl
 
 Features can be declared by applying the `java-library` plugin.
 
-The following code illustrates how to declare a feature named `mongodbSupport`:
+The following code illustrates how to declare a feature named `mongodb-support`, which uses the `mongodbSupport` source set:
 
 ====
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/producer-separate-sourceset/kotlin",files="build.gradle.kts[tags=register_variant,register_variant2]"]
@@ -100,14 +100,14 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 
 Gradle will automatically set up a number of things for you, in a very similar way to how the <<java_library_plugin#java_library_plugin,Java Library Plugin>> sets up configurations.
 
-When creating feature variants, Gradle automatically configures the following dependency scopes:
+When creating feature variants, Gradle automatically configures the following dependency scopes, named after the source set of the feature:
 
-* `featureNameApi` for API dependencies of the feature.
-* `featureNameImplementation` for implementation-specific dependencies.
-* `featureNameRuntimeOnly` for runtime-only dependencies.
-* `featureCompileOnly` for compile-only dependencies.
+* `sourceSetNameApi` for API dependencies of the feature.
+* `sourceSetNameImplementation` for implementation-specific dependencies.
+* `sourceSetNameRuntimeOnly` for runtime-only dependencies.
+* `sourceSetNameCompileOnly` for compile-only dependencies.
 
-In the example, the feature called "mongodbSupport" automatically creates these configurations:
+In the example, the feature called "mongodb-support" automatically creates these configurations:
 
 * `mongodbSupportApi` - used to _declare API dependencies_ for this feature
 * `mongodbSupportImplementation` - used to _declare implementation dependencies_ for this feature
@@ -119,7 +119,7 @@ Additionally, Gradle exposes two variant-specific configurations for external co
 * `mongodbSupportApiElements` - used by consumers to fetch the artifacts and API dependencies of this feature
 * `mongodbSupportRuntimeElements` - used by consumers to fetch the artifacts and runtime dependencies of this feature
 
-A feature variant should have a corresponding _source set_ named identically.
+Each feature should use a _source set_ of its own.
 
 Gradle automatically creates a `Jar` task for each feature's source set, using a classifier matching the feature name.
 
@@ -132,7 +132,10 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/producer-separate-sourceset/groovy",files="build.gradle[tags=variant_dependencies]"]
 ====
 
-By convention, Gradle maps a feature variant's capability using the same group and version as the main component, while the capability's name is constructed from the main component name followed by a `-` and the kebab-case version of the feature name.
+By convention, Gradle maps a feature variant's capability using the same group and version as the main component, while the capability's name is constructed from the main component name followed by a `-` and the feature name.
+
+Feature names are in kebab case, such as `mongodb-support`, as they appear in the capability.
+A feature name in camel case, such as `mongodbSupport`, is converted to kebab case.
 
 For example, if your component has:
 
@@ -140,7 +143,7 @@ For example, if your component has:
 - name: `provider`
 - version: `1.0`
 
-And you define a feature named `mongodbSupport`, the feature's capability would be:
+And you define a feature named `mongodb-support`, the feature's capability would be:
 
 - `org.gradle.demo:provider-mongodb-support:1.0`
 
@@ -191,7 +194,7 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/requiring-features/groovy/producer",files="build.gradle[tags=producer]"]
 ====
 
-A consumer project can explicitly depend on the "MySQL support" feature by requiring its capability:
+A consumer project can explicitly depend on the "MySQL support" feature by requiring it with `requireFeature`:
 
 ====
 include::sample[dir="snippets/how-to/dependency-management/dependency-management/requiring-features/kotlin/consumer",files="build.gradle.kts[tags=consumer]"]
@@ -199,6 +202,8 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 ====
 
 This setup automatically includes the mysql-connector-java dependency on the consumer's runtime classpath. If multiple dependencies are grouped under the feature variant, all of them are included when the capability is required.
+
+If a consumer requires a feature by its name in camel case, such as `mysqlSupport`, and the producer provides it in kebab case, such as `mysql-support`, dependency resolution fails and suggests the kebab case name.
 
 Similarly, when external libraries with feature variants are published using {metadata-file-spec}[Gradle Module Metadata], consumers can explicitly depend on these external features:
 

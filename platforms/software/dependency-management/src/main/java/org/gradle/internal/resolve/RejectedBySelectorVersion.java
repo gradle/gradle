@@ -17,6 +17,7 @@ package org.gradle.internal.resolve;
 
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionSelector;
+import org.jspecify.annotations.Nullable;
 
 public class RejectedBySelectorVersion extends RejectedVersion {
     private final VersionSelector rejectionSelector;
@@ -36,7 +37,7 @@ public class RejectedBySelectorVersion extends RejectedVersion {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

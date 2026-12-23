@@ -19,6 +19,7 @@ package org.gradle.tooling.events.problems.internal;
 import org.gradle.tooling.events.problems.ProblemGroup;
 import org.gradle.tooling.events.problems.ProblemId;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -41,6 +42,7 @@ public class DefaultProblemId implements ProblemId {
     }
 
     @Override
+    @Deprecated
     public String getDisplayName() {
         return displayName;
     }
@@ -51,7 +53,7 @@ public class DefaultProblemId implements ProblemId {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

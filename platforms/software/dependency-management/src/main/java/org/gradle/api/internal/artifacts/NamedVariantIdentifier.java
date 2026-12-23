@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.internal.component.model.VariantIdentifier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Identifier for a variant of a component, identified by its name.
@@ -52,7 +53,7 @@ public class NamedVariantIdentifier implements VariantIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }

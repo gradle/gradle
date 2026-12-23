@@ -13,7 +13,7 @@ configurations.configureEach {
 
 // tag::dependency-config[]
 dependencies {
-    implementation("com.google.guava:guava:23.0")
+    implementation("com.google.guava:guava:33.8.0-jre")
 }
 // end::dependency-config[]
 // end::transitive-per-configuration[]

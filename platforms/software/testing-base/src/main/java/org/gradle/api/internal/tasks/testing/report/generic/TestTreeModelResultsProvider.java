@@ -41,7 +41,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -63,8 +62,7 @@ public final class TestTreeModelResultsProvider implements TestResultsProvider {
 
     private static final Logger LOGGER = Logging.getLogger(TestTreeModelResultsProvider.class);
 
-    public static void useResultsFrom(Path resultsDir, Consumer<TestTreeModelResultsProvider> resultsConsumer) {
-        SerializableTestResultStore resultsStore = new SerializableTestResultStore(resultsDir);
+    public static void useResultsFrom(SerializableTestResultStore resultsStore, Consumer<TestTreeModelResultsProvider> resultsConsumer) {
         Serializer<TestOutputEvent> testOutputEventSerializer = TestEventSerializer.create().build(TestOutputEvent.class);
         try (TestOutputReader outputReader = resultsStore.createOutputReader(testOutputEventSerializer)) {
             TestTreeModel root = TestTreeModel.loadModelFromStores(Collections.singletonList(resultsStore));
