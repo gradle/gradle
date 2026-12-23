@@ -31,7 +31,7 @@ import java.util.Set;
  *
  * <p>Each build has its own settings, and the default excludes are global, so the patterns of all builds add up.
  * A build run by a {@code GradleBuild} task has its own build session. It shares this state with the outer build,
- * so each of the two sees the patterns of the other.</p>
+ * so it starts from the patterns of the outer build.</p>
  *
  * <p>The sets keep their order, because the file system access compares the resulting lists and drops
  * its state when they differ.</p>
