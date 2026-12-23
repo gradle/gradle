@@ -22,6 +22,8 @@ class SystemPropertiesTest extends Specification {
     def "can be queried for standard system properties"() {
         expect:
         SystemProperties.instance.isStandardProperty("os.name")
+        SystemProperties.instance.isStandardProperty("java.version.date")
+        SystemProperties.instance.isStandardProperty("java.vendor.version")
         !SystemProperties.instance.isStandardProperty("foo.bar")
     }
 }
