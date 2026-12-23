@@ -16,7 +16,6 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.api.problems.AdditionalData;
 import org.gradle.api.problems.ProblemDefinition;
 import org.gradle.api.problems.ProblemId;
@@ -26,8 +25,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 import java.util.List;
-
-import static com.google.common.base.Objects.equal;
+import java.util.Objects;
 
 @NullMarked
 public class DefaultProblem implements Serializable, ProblemInternal {
@@ -151,19 +149,19 @@ public class DefaultProblem implements Serializable, ProblemInternal {
             return false;
         }
         DefaultProblem that = (DefaultProblem) o;
-        return equal(problemDefinition, that.problemDefinition) &&
-            equal(contextualLabel, that.contextualLabel) &&
-            equal(solutions, that.solutions) &&
-            equal(originLocations, that.originLocations) &&
-            equal(details, that.details) &&
-            equal(exception, that.exception) &&
-            equal(additionalData, that.additionalData) &&
+        return Objects.equals(problemDefinition, that.problemDefinition) &&
+            Objects.equals(contextualLabel, that.contextualLabel) &&
+            Objects.equals(solutions, that.solutions) &&
+            Objects.equals(originLocations, that.originLocations) &&
+            Objects.equals(details, that.details) &&
+            Objects.equals(exception, that.exception) &&
+            Objects.equals(additionalData, that.additionalData) &&
             writtenToConsole == that.writtenToConsole;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(problemDefinition, contextualLabel, solutions, originLocations, details, exception, additionalData, writtenToConsole);
+        return Objects.hash(problemDefinition, contextualLabel, solutions, originLocations, details, exception, additionalData, writtenToConsole);
     }
 
     @Override

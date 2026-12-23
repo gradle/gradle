@@ -16,11 +16,11 @@
 
 package org.gradle.util.internal;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Ordering;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Represents, parses, and compares version numbers. Supports a couple of different schemes: <ul> <li>MAJOR.MINOR.MICRO-QUALIFIER (the default).</li> <li>MAJOR.MINOR.MICRO.PATCH-QUALIFIER.</li> </ul>

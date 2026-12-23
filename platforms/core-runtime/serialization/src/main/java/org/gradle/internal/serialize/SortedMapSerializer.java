@@ -15,7 +15,6 @@
  */
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Maps;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Serializer for {@code Map<K, V>} that writes entries in sorted key order,
@@ -74,12 +74,12 @@ public class SortedMapSerializer<K extends Comparable<K>, V> extends AbstractSer
             return false;
         }
         SortedMapSerializer<?, ?> rhs = (SortedMapSerializer<?, ?>) obj;
-        return Objects.equal(keySerializer, rhs.keySerializer)
-            && Objects.equal(valueSerializer, rhs.valueSerializer);
+        return Objects.equals(keySerializer, rhs.keySerializer)
+            && Objects.equals(valueSerializer, rhs.valueSerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), keySerializer, valueSerializer);
+        return Objects.hash(super.hashCode(), keySerializer, valueSerializer);
     }
 }

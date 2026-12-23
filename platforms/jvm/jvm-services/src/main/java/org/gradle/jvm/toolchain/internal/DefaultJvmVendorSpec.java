@@ -16,7 +16,6 @@
 
 package org.gradle.jvm.toolchain.internal;
 
-import com.google.common.base.Objects;
 import org.apache.commons.lang3.Strings;
 import org.gradle.internal.jvm.inspection.JvmInstallationMetadata;
 import org.gradle.internal.jvm.inspection.JvmVendor;
@@ -26,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 public class DefaultJvmVendorSpec extends JvmVendorSpec implements Predicate<JvmInstallationMetadata>, Serializable {
@@ -111,7 +111,7 @@ public class DefaultJvmVendorSpec extends JvmVendorSpec implements Predicate<Jvm
             return false;
         }
         DefaultJvmVendorSpec that = (DefaultJvmVendorSpec) o;
-        return Objects.equal(description, that.description);
+        return Objects.equals(description, that.description);
     }
 
     @Override

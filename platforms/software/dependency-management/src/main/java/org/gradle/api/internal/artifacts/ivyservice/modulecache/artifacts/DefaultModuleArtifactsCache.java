@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.modulecache.artifacts;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.ArtifactCacheLockingAccessCoordinator;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentIdentifierSerializer;
@@ -31,6 +30,7 @@ import org.gradle.internal.serialize.SetSerializer;
 import org.gradle.util.internal.BuildCommencedTimeProvider;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.Set;
 
 public class DefaultModuleArtifactsCache extends AbstractArtifactsCache {
@@ -89,12 +89,12 @@ public class DefaultModuleArtifactsCache extends AbstractArtifactsCache {
             }
 
             ModuleArtifactsKeySerializer rhs = (ModuleArtifactsKeySerializer) obj;
-            return Objects.equal(identifierSerializer, rhs.identifierSerializer);
+            return Objects.equals(identifierSerializer, rhs.identifierSerializer);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), identifierSerializer);
+            return Objects.hash(super.hashCode(), identifierSerializer);
         }
     }
 
@@ -125,12 +125,12 @@ public class DefaultModuleArtifactsCache extends AbstractArtifactsCache {
             }
 
             ModuleArtifactsCacheEntrySerializer rhs = (ModuleArtifactsCacheEntrySerializer) obj;
-            return Objects.equal(artifactsSerializer, rhs.artifactsSerializer);
+            return Objects.equals(artifactsSerializer, rhs.artifactsSerializer);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), artifactsSerializer);
+            return Objects.hash(super.hashCode(), artifactsSerializer);
         }
     }
 }

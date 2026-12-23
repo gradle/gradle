@@ -16,7 +16,6 @@
 
 package org.gradle.vcs.git.internal;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Splitter;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
@@ -24,6 +23,7 @@ import org.gradle.vcs.internal.VersionRef;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 public class GitVersionRef implements VersionRef {
     private final String version;
@@ -59,12 +59,12 @@ public class GitVersionRef implements VersionRef {
             return false;
         }
         GitVersionRef other = (GitVersionRef) obj;
-        return Objects.equal(version, other.version) && Objects.equal(canonicalId, other.canonicalId);
+        return Objects.equals(version, other.version) && Objects.equals(canonicalId, other.canonicalId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(version, canonicalId);
+        return Objects.hash(version, canonicalId);
     }
 
     @Override

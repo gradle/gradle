@@ -15,11 +15,12 @@
  */
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.internal.DisplayName;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultVirtualModuleComponentIdentifier implements VirtualComponentIdentifier, ModuleComponentIdentifier, DisplayName {
     private final ModuleIdentifier moduleIdentifier;
@@ -35,7 +36,7 @@ public class DefaultVirtualModuleComponentIdentifier implements VirtualComponent
         this.version = version;
         // Do NOT change the order of members used in hash code here, it's been empirically
         // tested to reduce the number of collisions on a large dependency graph (performance test)
-        this.hashCode = Objects.hashCode(version, module);
+        this.hashCode = Objects.hash(version, module);
     }
 
     @Override

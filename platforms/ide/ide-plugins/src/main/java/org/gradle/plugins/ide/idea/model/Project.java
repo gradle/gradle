@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Sets;
 import groovy.util.Node;
@@ -32,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -383,11 +383,11 @@ public class Project extends XmlPersistableConfigurationObject {
             return false;
         }
         Project project = (Project) o;
-        return Objects.equal(jdk, project.jdk)
-            && Objects.equal(modulePaths, project.modulePaths)
-            && Objects.equal(projectLibraries, project.projectLibraries)
-            && Objects.equal(wildcards, project.wildcards)
-            && Objects.equal(vcs, project.vcs);
+        return Objects.equals(jdk, project.jdk)
+            && Objects.equals(modulePaths, project.modulePaths)
+            && Objects.equals(projectLibraries, project.projectLibraries)
+            && Objects.equals(wildcards, project.wildcards)
+            && Objects.equals(vcs, project.vcs);
     }
 
     @Override

@@ -16,9 +16,10 @@
 
 package org.gradle.workers.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.classloader.VisitableURLClassLoader;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class FlatClassLoaderStructure implements ClassLoaderStructure {
     private final VisitableURLClassLoader.Spec spec;
@@ -46,7 +47,7 @@ public class FlatClassLoaderStructure implements ClassLoaderStructure {
             return false;
         }
         FlatClassLoaderStructure that = (FlatClassLoaderStructure) o;
-        return Objects.equal(spec, that.spec);
+        return Objects.equals(spec, that.spec);
     }
 
     @Override

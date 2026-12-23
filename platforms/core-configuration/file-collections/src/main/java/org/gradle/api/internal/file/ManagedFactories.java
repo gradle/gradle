@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.file;
 
-import com.google.common.base.Objects;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFile;
@@ -26,6 +25,7 @@ import org.gradle.internal.Cast;
 import org.gradle.internal.state.ManagedFactory;
 
 import java.io.File;
+import java.util.Objects;
 
 public class ManagedFactories {
 

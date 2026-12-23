@@ -17,7 +17,6 @@
 package org.gradle.api.problems.internal;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Objects;
 import org.gradle.api.problems.DocLink;
 import org.gradle.api.problems.ProblemDefinition;
 import org.gradle.api.problems.ProblemId;
@@ -26,8 +25,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
-
-import static com.google.common.base.Objects.equal;
+import java.util.Objects;
 
 @NullMarked
 public class DefaultProblemDefinition implements Serializable, ProblemDefinition {
@@ -73,13 +71,13 @@ public class DefaultProblemDefinition implements Serializable, ProblemDefinition
         }
         DefaultProblemDefinition that = (DefaultProblemDefinition) o;
         return severity == that.severity &&
-            equal(id, that.id) &&
-            equal(documentationLink, that.documentationLink);
+            Objects.equals(id, that.id) &&
+            Objects.equals(documentationLink, that.documentationLink);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(id, severity, documentationLink);
+        return Objects.hash(id, severity, documentationLink);
     }
 
     @Override

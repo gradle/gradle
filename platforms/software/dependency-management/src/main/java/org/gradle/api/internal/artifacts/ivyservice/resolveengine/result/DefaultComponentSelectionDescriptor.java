@@ -15,11 +15,12 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.result;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Describable;
 import org.gradle.api.artifacts.result.ComponentSelectionCause;
 import org.gradle.internal.Describables;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultComponentSelectionDescriptor implements ComponentSelectionDescriptorInternal {
     private final ComponentSelectionCause cause;
@@ -80,7 +81,7 @@ public class DefaultComponentSelectionDescriptor implements ComponentSelectionDe
         return hashCode == that.hashCode
             && cause == that.cause
             && isEquivalentToForce == that.isEquivalentToForce
-            && Objects.equal(description, that.description);
+            && Objects.equals(description, that.description);
     }
 
     @Override

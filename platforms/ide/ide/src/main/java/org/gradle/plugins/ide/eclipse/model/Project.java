@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -32,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -465,13 +465,13 @@ public class Project extends XmlPersistableConfigurationObject {
             return false;
         }
         Project project = (Project) o;
-        return Objects.equal(buildCommands, project.buildCommands)
-            && Objects.equal(comment, project.comment)
-            && Objects.equal(linkedResources, project.linkedResources)
-            && Objects.equal(resourceFilters, project.resourceFilters)
-            && Objects.equal(name, project.name)
-            && Objects.equal(natures, project.natures)
-            && Objects.equal(referencedProjects, project.referencedProjects);
+        return Objects.equals(buildCommands, project.buildCommands)
+            && Objects.equals(comment, project.comment)
+            && Objects.equals(linkedResources, project.linkedResources)
+            && Objects.equals(resourceFilters, project.resourceFilters)
+            && Objects.equals(name, project.name)
+            && Objects.equals(natures, project.natures)
+            && Objects.equals(referencedProjects, project.referencedProjects);
     }
 
     @Override

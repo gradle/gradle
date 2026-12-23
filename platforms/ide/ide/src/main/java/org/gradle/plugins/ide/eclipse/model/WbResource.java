@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A wtp descriptor resource entry.
@@ -107,12 +107,12 @@ public class WbResource implements WbModuleEntry {
             return false;
         }
         WbResource that = (WbResource) o;
-        return Objects.equal(deployPath, that.deployPath) && Objects.equal(sourcePath, that.sourcePath);
+        return Objects.equals(deployPath, that.deployPath) && Objects.equals(sourcePath, that.sourcePath);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(deployPath, sourcePath);
+        return Objects.hash(deployPath, sourcePath);
     }
 
     @Override

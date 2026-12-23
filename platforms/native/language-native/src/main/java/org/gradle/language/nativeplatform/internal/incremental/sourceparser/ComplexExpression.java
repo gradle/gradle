@@ -16,12 +16,12 @@
 
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
-import com.google.common.base.Objects;
 import org.gradle.language.nativeplatform.internal.Expression;
 import org.gradle.language.nativeplatform.internal.IncludeType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * An expression with arguments.
@@ -61,7 +61,7 @@ public class ComplexExpression extends AbstractExpression {
             return false;
         }
         ComplexExpression other = (ComplexExpression) obj;
-        return Objects.equal(value, other.value) && arguments.equals(other.arguments);
+        return Objects.equals(value, other.value) && arguments.equals(other.arguments);
     }
 
     @Override

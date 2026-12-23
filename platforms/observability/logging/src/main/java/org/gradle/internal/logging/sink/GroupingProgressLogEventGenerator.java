@@ -16,7 +16,6 @@
 
 package org.gradle.internal.logging.sink;
 
-import com.google.common.base.Objects;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.internal.logging.events.EndOutputEvent;
 import org.gradle.internal.logging.events.LogEvent;
@@ -38,6 +37,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -224,7 +224,7 @@ public class GroupingProgressLogEventGenerator implements OutputEventListener {
 
         void bufferOutput(RenderableOutputEvent output) {
             // Forward output immediately when the focus is on this operation group
-            if (Objects.equal(buildOpIdentifier, lastRenderedBuildOpId)) {
+            if (Objects.equals(buildOpIdentifier, lastRenderedBuildOpId)) {
                 listener.onOutput(output);
                 lastUpdateTime = currentTimePeriod;
                 needHeaderSeparator = true;

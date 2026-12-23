@@ -16,9 +16,10 @@
 
 package org.gradle.language.nativeplatform.internal.incremental;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.hash.HashCode;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class IncludeFileEdge {
     private final String includePath;
@@ -54,7 +55,7 @@ public class IncludeFileEdge {
             return false;
         }
         IncludeFileEdge other = (IncludeFileEdge) obj;
-        return includePath.equals(other.includePath) && Objects.equal(includedBy, other.includedBy) && resolvedTo.equals(other.resolvedTo);
+        return includePath.equals(other.includePath) && Objects.equals(includedBy, other.includedBy) && resolvedTo.equals(other.resolvedTo);
     }
 
     @Override

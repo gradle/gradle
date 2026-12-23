@@ -15,13 +15,13 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Strings;
 import groovy.util.Node;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Represents an orderEntry of type module in the iml XML.
@@ -116,7 +116,7 @@ public class ModuleDependency implements Dependency {
             return false;
         }
         ModuleDependency that = (ModuleDependency) o;
-        return Objects.equal(name, that.name) && scopeEquals(scope, that.scope);
+        return Objects.equals(name, that.name) && scopeEquals(scope, that.scope);
     }
 
     private static boolean scopeEquals(String lhs, String rhs) {
@@ -125,7 +125,7 @@ public class ModuleDependency implements Dependency {
         } else if ("COMPILE".equals(rhs)) {
             return Strings.isNullOrEmpty(lhs);
         } else {
-            return Objects.equal(lhs, rhs);
+            return Objects.equals(lhs, rhs);
         }
     }
 

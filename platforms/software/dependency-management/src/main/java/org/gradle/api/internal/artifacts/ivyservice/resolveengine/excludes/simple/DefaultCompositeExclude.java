@@ -15,11 +15,12 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.simple;
 
-import com.google.common.base.Objects;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.CompositeExclude;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.ExcludeSpec;
 import org.gradle.internal.collect.PersistentSet;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 abstract class DefaultCompositeExclude implements CompositeExclude {
     private final PersistentSet<ExcludeSpec> components;
@@ -39,7 +40,7 @@ abstract class DefaultCompositeExclude implements CompositeExclude {
             return false;
         }
         DefaultCompositeExclude that = (DefaultCompositeExclude) o;
-        return Objects.equal(components, that.components);
+        return Objects.equals(components, that.components);
     }
 
     @Override

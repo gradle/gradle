@@ -16,8 +16,9 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultPropertyTraceData implements PropertyTraceData {
     private final @Nullable String trace;
@@ -39,7 +40,7 @@ public class DefaultPropertyTraceData implements PropertyTraceData {
             return false;
         }
         DefaultPropertyTraceData that = (DefaultPropertyTraceData) o;
-        return Objects.equal(trace, that.trace);
+        return Objects.equals(trace, that.trace);
     }
 
     @Override

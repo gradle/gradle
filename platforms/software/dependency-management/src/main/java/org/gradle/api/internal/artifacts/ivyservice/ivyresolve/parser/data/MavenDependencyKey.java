@@ -15,8 +15,9 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.data;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class MavenDependencyKey {
     private static final String KEY_SEPARATOR = ":";
@@ -58,15 +59,15 @@ public class MavenDependencyKey {
         }
 
         MavenDependencyKey that = (MavenDependencyKey) o;
-        return Objects.equal(groupId, that.groupId)
-            && Objects.equal(artifactId, that.artifactId)
-            && Objects.equal(classifier, that.classifier)
-            && Objects.equal(type, that.type);
+        return Objects.equals(groupId, that.groupId)
+            && Objects.equals(artifactId, that.artifactId)
+            && Objects.equals(classifier, that.classifier)
+            && Objects.equals(type, that.type);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(groupId, artifactId, classifier, type);
+        return Objects.hash(groupId, artifactId, classifier, type);
     }
 
     @Override

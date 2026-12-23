@@ -16,7 +16,6 @@
 
 package org.gradle.internal;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Lists;
 import org.gradle.TaskExecutionRequest;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 import java.io.Serializable;
 import java.util.List;
+import java.util.Objects;
 
 public class DefaultTaskExecutionRequest implements TaskExecutionRequest, Serializable {
     private final List<String> args;
@@ -79,10 +79,10 @@ public class DefaultTaskExecutionRequest implements TaskExecutionRequest, Serial
         }
 
         DefaultTaskExecutionRequest that = (DefaultTaskExecutionRequest) o;
-        if (!Objects.equal(projectPath, that.projectPath)) {
+        if (!Objects.equals(projectPath, that.projectPath)) {
             return false;
         }
-        if (!Objects.equal(args, that.args)) {
+        if (!Objects.equals(args, that.args)) {
             return false;
         }
 

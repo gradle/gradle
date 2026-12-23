@@ -16,7 +16,6 @@
 
 package org.gradle.internal.execution.history.changes;
 
-import com.google.common.base.Objects;
 import org.gradle.api.tasks.incremental.InputFileDetails;
 import org.gradle.internal.file.FileType;
 import org.gradle.work.ChangeType;
@@ -24,6 +23,7 @@ import org.gradle.work.FileChange;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.util.Objects;
 
 public class DefaultFileChange implements Change, FileChange, InputFileDetails {
     private final String path;
@@ -143,16 +143,16 @@ public class DefaultFileChange implements Change, FileChange, InputFileDetails {
             return false;
         }
         DefaultFileChange that = (DefaultFileChange) o;
-        return Objects.equal(path, that.path)
+        return Objects.equals(path, that.path)
             && change == that.change
-            && Objects.equal(title, that.title)
-            && Objects.equal(previousFileType, that.previousFileType)
-            && Objects.equal(currentFileType, that.currentFileType)
-            && Objects.equal(normalizedPath, that.normalizedPath);
+            && Objects.equals(title, that.title)
+            && Objects.equals(previousFileType, that.previousFileType)
+            && Objects.equals(currentFileType, that.currentFileType)
+            && Objects.equals(normalizedPath, that.normalizedPath);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(path, change, title, previousFileType, currentFileType, normalizedPath);
+        return Objects.hash(path, change, title, previousFileType, currentFileType, normalizedPath);
     }
 }

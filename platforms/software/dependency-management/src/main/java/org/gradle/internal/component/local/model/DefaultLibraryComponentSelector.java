@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.local.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
@@ -28,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 @SuppressWarnings("deprecation")
 public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts.component.LibraryComponentSelector, ComponentSelectorInternal {
@@ -82,9 +82,9 @@ public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts
 
         if (identifier instanceof org.gradle.api.artifacts.component.LibraryBinaryIdentifier) {
             org.gradle.api.artifacts.component.LibraryBinaryIdentifier projectComponentIdentifier = (org.gradle.api.artifacts.component.LibraryBinaryIdentifier) identifier;
-            return Objects.equal(projectComponentIdentifier.getProjectPath(), projectPath)
-                && Objects.equal(projectComponentIdentifier.getLibraryName(), libraryName)
-                && Objects.equal(projectComponentIdentifier.getVariant(), variant);
+            return Objects.equals(projectComponentIdentifier.getProjectPath(), projectPath)
+                && Objects.equals(projectComponentIdentifier.getLibraryName(), libraryName)
+                && Objects.equals(projectComponentIdentifier.getVariant(), variant);
         }
 
         return false;
@@ -114,14 +114,14 @@ public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts
             return false;
         }
         DefaultLibraryComponentSelector that = (DefaultLibraryComponentSelector) o;
-        return Objects.equal(projectPath, that.projectPath)
-            && Objects.equal(libraryName, that.libraryName)
-            && Objects.equal(variant, that.variant);
+        return Objects.equals(projectPath, that.projectPath)
+            && Objects.equals(libraryName, that.libraryName)
+            && Objects.equals(variant, that.variant);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(projectPath, libraryName, variant);
+        return Objects.hash(projectPath, libraryName, variant);
     }
 
     @Override

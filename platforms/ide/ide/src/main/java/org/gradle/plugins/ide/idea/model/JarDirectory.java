@@ -16,8 +16,9 @@
 package org.gradle.plugins.ide.idea.model;
 
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Represents a jar directory element of an idea module library.
@@ -87,7 +88,7 @@ public class JarDirectory {
         }
         JarDirectory that = (JarDirectory) o;
         return recursive == that.recursive
-            && Objects.equal(path, that.path);
+            && Objects.equals(path, that.path);
     }
 
     @Override

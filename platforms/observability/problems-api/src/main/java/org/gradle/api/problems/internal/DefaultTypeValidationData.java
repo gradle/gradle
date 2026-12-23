@@ -16,12 +16,10 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
-
-import static com.google.common.base.Objects.equal;
+import java.util.Objects;
 
 public class DefaultTypeValidationData implements TypeValidationData, Serializable {
 
@@ -75,16 +73,16 @@ public class DefaultTypeValidationData implements TypeValidationData, Serializab
             return false;
         }
         DefaultTypeValidationData that = (DefaultTypeValidationData) o;
-        return equal(pluginId, that.pluginId) &&
-            equal(propertyName, that.propertyName) &&
-            equal(functionName, that.functionName) &&
-            equal(parentPropertyName, that.parentPropertyName) &&
-            equal(typeName, that.typeName);
+        return Objects.equals(pluginId, that.pluginId) &&
+            Objects.equals(propertyName, that.propertyName) &&
+            Objects.equals(functionName, that.functionName) &&
+            Objects.equals(parentPropertyName, that.parentPropertyName) &&
+            Objects.equals(typeName, that.typeName);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(pluginId, propertyName, functionName, parentPropertyName, typeName);
+        return Objects.hash(pluginId, propertyName, functionName, parentPropertyName, typeName);
     }
 
     public static AdditionalDataBuilder<TypeValidationData> builder(@Nullable TypeValidationData from) {

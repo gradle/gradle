@@ -16,7 +16,6 @@
 
 package org.gradle.internal.snapshot.impl;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.snapshot.ValueSnapshot;
@@ -24,6 +23,7 @@ import org.gradle.internal.snapshot.ValueSnapshotter;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * An immutable snapshot of the state of some value.
@@ -62,7 +62,7 @@ public class GradleSerializedValueSnapshot implements ValueSnapshot {
     private boolean hasSameSerializedValue(ValueSnapshot snapshot) {
         if (snapshot instanceof GradleSerializedValueSnapshot) {
             GradleSerializedValueSnapshot newSnapshot = (GradleSerializedValueSnapshot) snapshot;
-            if (!Objects.equal(implementationHash, newSnapshot.implementationHash)) {
+            if (!Objects.equals(implementationHash, newSnapshot.implementationHash)) {
                 // Different implementation - assume value has changed
                 return false;
             }
@@ -94,7 +94,7 @@ public class GradleSerializedValueSnapshot implements ValueSnapshot {
             return false;
         }
         GradleSerializedValueSnapshot other = (GradleSerializedValueSnapshot) obj;
-        return Objects.equal(implementationHash, other.implementationHash) && Arrays.equals(serializedValue, other.serializedValue);
+        return Objects.equals(implementationHash, other.implementationHash) && Arrays.equals(serializedValue, other.serializedValue);
     }
 
     @Override

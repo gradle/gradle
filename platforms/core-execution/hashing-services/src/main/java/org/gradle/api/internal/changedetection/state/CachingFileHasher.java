@@ -16,7 +16,6 @@
 package org.gradle.api.internal.changedetection.state;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Objects;
 import org.gradle.api.internal.cache.StringInterner;
 import org.gradle.cache.IndexedCache;
 import org.gradle.cache.IndexedCacheParameters;
@@ -32,6 +31,7 @@ import org.gradle.internal.serialize.InterningStringSerializer;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.util.Objects;
 
 public class CachingFileHasher implements FileHasher {
     private final IndexedCache<String, FileInfo> cache;
@@ -145,12 +145,12 @@ public class CachingFileHasher implements FileHasher {
             }
 
             FileInfoSerializer rhs = (FileInfoSerializer) obj;
-            return Objects.equal(hashCodeSerializer, rhs.hashCodeSerializer);
+            return Objects.equals(hashCodeSerializer, rhs.hashCodeSerializer);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), hashCodeSerializer);
+            return Objects.hash(super.hashCode(), hashCodeSerializer);
         }
     }
 }

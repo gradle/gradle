@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Describable;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ComponentResolutionState;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
@@ -27,6 +26,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.gradle.api.artifacts.result.ComponentSelectionCause.CONFLICT_RESOLUTION;
@@ -74,7 +74,7 @@ public class VersionConflictResolutionDetails implements Describable {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        return Objects.equal(candidates, ((VersionConflictResolutionDetails) o).candidates);
+        return Objects.equals(candidates, ((VersionConflictResolutionDetails) o).candidates);
     }
 
     @Override

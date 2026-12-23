@@ -16,7 +16,6 @@
 
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.internal.Cast;
 import org.gradle.internal.hash.HashCode;
@@ -28,6 +27,7 @@ import java.math.BigInteger;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
+import java.util.Objects;
 
 public class BaseSerializerFactory {
     public static final Serializer<String> STRING_SERIALIZER = new StringSerializer();
@@ -103,12 +103,12 @@ public class BaseSerializerFactory {
             }
 
             EnumSerializer<?> rhs = (EnumSerializer<?>) obj;
-            return Objects.equal(type, rhs.type);
+            return Objects.equals(type, rhs.type);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), type);
+            return Objects.hash(super.hashCode(), type);
         }
     }
 

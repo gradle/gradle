@@ -16,12 +16,12 @@
 
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
-import com.google.common.base.Objects;
 import org.gradle.language.nativeplatform.internal.Expression;
 import org.gradle.language.nativeplatform.internal.IncludeType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A macro function that returns a fixed expression and ignores its parameters.
@@ -80,7 +80,7 @@ public class ReturnFixedValueMacroFunction extends AbstractMacroFunction impleme
         }
 
         ReturnFixedValueMacroFunction other = (ReturnFixedValueMacroFunction) obj;
-        return Objects.equal(value, other.value) && type == other.type && arguments.equals(other.arguments);
+        return Objects.equals(value, other.value) && type == other.type && arguments.equals(other.arguments);
     }
 
     @Override

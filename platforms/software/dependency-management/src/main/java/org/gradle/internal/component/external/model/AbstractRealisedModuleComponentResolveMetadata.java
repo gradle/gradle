@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -32,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -238,18 +238,18 @@ public abstract class AbstractRealisedModuleComponentResolveMetadata extends Abs
             }
 
             ImmutableRealisedVariantImpl that = (ImmutableRealisedVariantImpl) o;
-            return Objects.equal(componentId, that.componentId)
-                && Objects.equal(name, that.name)
-                && Objects.equal(attributes, that.attributes)
-                && Objects.equal(dependencies, that.dependencies)
-                && Objects.equal(dependencyConstraints, that.dependencyConstraints)
-                && Objects.equal(files, that.files)
+            return Objects.equals(componentId, that.componentId)
+                && Objects.equals(name, that.name)
+                && Objects.equals(attributes, that.attributes)
+                && Objects.equals(dependencies, that.dependencies)
+                && Objects.equals(dependencyConstraints, that.dependencyConstraints)
+                && Objects.equals(files, that.files)
                 && externalVariant == that.externalVariant;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(componentId,
+            return Objects.hash(componentId,
                 name,
                 attributes,
                 dependencies,

@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.UncheckedException;
 
 import java.io.File;
@@ -25,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Path Factory.
@@ -180,7 +180,7 @@ public class PathFactory {
             return null;
         }
 
-        while (i >= 0 && j >= 0 && Objects.equal(r.get(i), f.get(j))) {
+        while (i >= 0 && j >= 0 && Objects.equals(r.get(i), f.get(j))) {
             i--;
             j--;
         }
