@@ -77,6 +77,12 @@ public class NoDaemonGradleExecuter extends AbstractGradleExecuter {
     }
 
     @Override
+    protected boolean mayRunBuildInClientProcess() {
+        // transformInvocation() makes the client JVM match the build JVM in this case, so the client runs the build itself
+        return !isUseDaemon() && !isSingleUseDaemonRequested();
+    }
+
+    @Override
     protected void transformInvocation(GradleInvocation invocation) {
         if (!invocation.buildJvmArgs.isEmpty() && !isUseDaemon() && !isSingleUseDaemonRequested()) {
             // Ensure the arguments match between the launcher and the expected daemon args

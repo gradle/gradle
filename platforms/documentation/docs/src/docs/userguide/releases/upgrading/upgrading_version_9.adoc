@@ -383,6 +383,20 @@ In Kotlin DSL scripts, the accessors for these configurations are also deprecate
 
 Build scripts should continue to use the `dependencies` block, and plugins should provide dependency scope configurations for users to declare their dependencies on.
 
+[[deprecated_build_in_client_process]]
+==== Deprecation of running the build in the Gradle client process
+
+When the <<gradle_daemon.adoc#sec:disabling_the_daemon,Gradle Daemon is disabled>>, for example with `--no-daemon` or `org.gradle.daemon=false`, Gradle runs the build in the client process if the client JVM is compatible with the build's requirements, such as its Java version and JVM arguments.
+Otherwise, Gradle starts a single-use Daemon for the build and stops it when the build finishes.
+
+Gradle 9.10.0 deprecates running the build in the client process and emits a deprecation warning when it does.
+Starting with Gradle 10, Gradle will always run the build in a single-use Daemon when the Daemon is disabled.
+This starts an additional JVM for each build.
+
+The client JVM is usually only compatible with the build because the JVM options in `GRADLE_OPTS` or `JAVA_OPTS` match the JVM arguments of the build, which are set by `org.gradle.jvmargs`.
+To use the Gradle 10 behavior now and stop the warning, remove these JVM options from `GRADLE_OPTS` and `JAVA_OPTS`, and keep them in `org.gradle.jvmargs`.
+To avoid starting a JVM for each build, enable the Gradle Daemon.
+
 [[deprecated_software_model_types_9_10]]
 ==== Deprecation of more software model types
 

@@ -211,6 +211,12 @@ class BuildActionsFactory implements CommandLineActionCreator {
     private Runnable runBuildInProcess(StartParameterInternal startParameter, DaemonParameters daemonParameters, ClientDeprecationLogger clientDeprecationLogger) {
         UnsupportedJavaRuntimeException.assertCurrentProcessSupportsDaemonJavaVersion();
 
+        clientDeprecationLogger.deprecateBuildInvocationFeature("Running the build in the Gradle client process")
+            .withContext("When the Gradle Daemon is disabled, Gradle runs the build in the client process if the client JVM is compatible with the build's requirements.")
+            .startingWithGradle10("builds with the Gradle Daemon disabled will always run in a single-use Daemon")
+            .withUpgradeGuideSection(9, "deprecated_build_in_client_process")
+            .nagUser();
+
         // Set the system properties and use this process
         Properties properties = new Properties();
         properties.putAll(daemonParameters.getEffectiveSystemProperties());
