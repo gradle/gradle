@@ -25,16 +25,11 @@ import org.gradle.api.internal.provider.ValueSupplier.ValueConsumer
 import org.gradle.api.internal.provider.ValueSupplier.ValueProducer
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.internal.extensions.stdlib.uncheckedCast
-import org.gradle.internal.isolate.graph.IsolatedActionDeserializer
-import org.gradle.internal.isolate.graph.IsolatedActionSerializer
-import org.gradle.internal.isolate.graph.IsolationCodecsProvider
 import org.gradle.internal.serialize.graph.Codec
-import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.WriteContext
 import org.gradle.internal.serialize.graph.decodePreservingIdentity
 import org.gradle.internal.serialize.graph.encodePreservingIdentityOf
-import org.gradle.internal.serialize.graph.serviceOf
 
 
 /**
@@ -48,7 +43,7 @@ import org.gradle.internal.serialize.graph.serviceOf
  */
 internal
 class IsolatedValueSourceProviderCodec(
-    private val isolationCodecs: IsolationCodecsProvider
+    private val isolation: IsolatedActionCodecsFactory
 ) : Codec<ProviderInternal<*>> {
 
     override suspend fun WriteContext.encode(value: ProviderInternal<*>) {
@@ -64,26 +59,10 @@ class IsolatedValueSourceProviderCodec(
             val shared = readSharedObject<ValueSourceProvider<Any, *>> {
                 error("Value source providers are read from the isolated action environment")
             }
-            IsolatedValueSourceProvider(shared, isolate(isolate.owner)).also {
+            IsolatedValueSourceProvider(shared, isolation).also {
                 isolate.identities.putInstance(id, it)
             }
         }
-
-    private
-    fun isolate(owner: IsolateOwner): (Any) -> Any = { value ->
-        if (isImmutable(value)) {
-            value
-        } else {
-            val serialized = IsolatedActionSerializer(owner, owner.serviceOf(), isolationCodecs).serialize(value)
-            IsolatedActionDeserializer(owner, owner.serviceOf(), isolationCodecs).deserialize(serialized)
-        }
-    }
-
-    private
-    fun isImmutable(value: Any): Boolean = when (value) {
-        is String, is Boolean, is Char, is Byte, is Short, is Int, is Long, is Float, is Double -> true
-        else -> false
-    }
 }
 
 
@@ -91,16 +70,35 @@ class IsolatedValueSourceProviderCodec(
  * A project's view of a value source provider shared by all projects.
  *
  * The value is obtained by the shared provider, then isolated once for this project.
+ *
+ * When the value is not obtained yet, the configuration cache stores this provider
+ * as it is. The shared provider is stored once for all projects, and the isolation
+ * service is looked up again on load, so each project still gets its own copy.
  */
 private
 class IsolatedValueSourceProvider<T : Any>(
     private val shared: ValueSourceProvider<T, *>,
-    private val isolateValue: (Any) -> Any
+    private val isolationCodecsFactory: IsolatedActionCodecsFactory
 ) : AbstractMinimalProvider<T>() {
 
+    @Transient
     private
-    val isolatedValue: T by lazy {
-        isolateValue(shared.get()).uncheckedCast()
+    var isolatedValue: T? = null
+
+    private
+    fun isolateValue(): T = synchronized(this) {
+        isolatedValue ?: isolateIfMutable(shared.get()).also { isolatedValue = it }
+    }
+
+    private
+    fun isolateIfMutable(value: T): T =
+        if (isImmutable(value)) value
+        else isolationCodecsFactory.isolate(value).uncheckedCast()
+
+    private
+    fun isImmutable(value: Any): Boolean = when (value) {
+        is String, is Boolean, is Char, is Byte, is Short, is Int, is Long, is Float, is Double -> true
+        else -> false
     }
 
     override fun getType(): Class<T>? = shared.type
@@ -110,7 +108,7 @@ class IsolatedValueSourceProvider<T : Any>(
         if (value.isMissing) {
             return value
         }
-        return ValueSupplier.Value.of(isolatedValue)
+        return ValueSupplier.Value.of(isolateValue())
     }
 
     override fun calculateExecutionTimeValue(): ExecutionTimeValue<out T> =
@@ -118,7 +116,7 @@ class IsolatedValueSourceProvider<T : Any>(
             ExecutionTimeValue.ofNullable(calculateOwnValue(ValueConsumer.IgnoreUnsafeRead).orNull())
         } else {
             // Keep the value source, so its value is obtained at execution time and is not a configuration input
-            shared.calculateExecutionTimeValue()
+            ExecutionTimeValue.changingValue(this)
         }
 
     override fun getProducer(): ValueProducer = shared.producer

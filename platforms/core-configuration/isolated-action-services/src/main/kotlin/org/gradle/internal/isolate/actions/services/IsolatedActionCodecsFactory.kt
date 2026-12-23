@@ -22,6 +22,10 @@ import org.gradle.api.internal.file.FilePropertyFactory
 import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory.ValueSourceProvider
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.services.internal.BuildServiceProvider
+import org.gradle.internal.cc.base.serialize.HostServiceProvider
+import org.gradle.internal.cc.base.serialize.IsolateOwners
+import org.gradle.internal.isolate.graph.IsolatedActionDeserializer
+import org.gradle.internal.isolate.graph.IsolatedActionSerializer
 import org.gradle.internal.isolate.graph.IsolationCodecsProvider
 import org.gradle.internal.reflection.access.ObjectOpener
 import org.gradle.internal.serialize.codecs.core.DirectoryCodec
@@ -46,7 +50,9 @@ import org.gradle.internal.serialize.graph.codecs.BeanCodec
 import org.gradle.internal.serialize.graph.codecs.BindingsBlueprint
 import org.gradle.internal.serialize.graph.codecs.BindingsBuilder
 import org.gradle.internal.serialize.graph.codecs.ServicesCodec
+import org.gradle.internal.serialize.graph.serviceOf
 import org.gradle.internal.serialize.graph.unsupported
+import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
 
@@ -67,11 +73,25 @@ class IsolatedActionCodecsFactory(
     val fileFactory: FileFactory,
 
     private
-    val objectOpener: ObjectOpener
+    val objectOpener: ObjectOpener,
+
+    private
+    val services: ServiceRegistry
 
 ) : IsolationCodecsProvider {
 
     override fun isolationCodecs(): Codec<Any?> = isolationCodecs
+
+    /**
+     * Copies [value] through a serialization round trip, so the copy shares no mutable state with [value].
+     */
+    fun isolate(value: Any): Any {
+        val owner = IsolateOwners.OwnerHost(object : HostServiceProvider {
+            override fun <T : Any> service(serviceType: Class<T>): T = services.get(serviceType)
+        })
+        val serialized = IsolatedActionSerializer(owner, owner.serviceOf(), this).serialize(value)
+        return IsolatedActionDeserializer(owner, owner.serviceOf(), this).deserialize(serialized)
+    }
 
     private val isolationCodecs by lazy {
         // Isolation Codecs don't depend on a particular project or have internal encoding/decoding state, so they can be shared.
