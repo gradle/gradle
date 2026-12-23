@@ -34,7 +34,7 @@ import java.util.function.Consumer;
  * A build run by a {@code GradleBuild} task has its own build session. It shares this state with the outer build,
  * so it starts from the patterns of the outer build.</p>
  *
- * <p>Each method hands the default excludes that result to a consumer while it holds the lock of this state.
+ * <p>Each method that changes the patterns hands the default excludes that result to a consumer while it holds the lock of this state.
  * Build sessions that run at the same time therefore publish their lists in the order in which they changed the patterns.</p>
  *
  * <p>The sets keep their order, because the file system access compares the resulting lists and drops
@@ -79,6 +79,14 @@ public class FileSystemDefaultExcludesState {
         excludedPatterns.addAll(Sets.difference(defaultExcludes, GradleDefaultExcludes.DEFAULT_EXCLUDES_SET));
         includedPatterns.addAll(Sets.difference(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, defaultExcludes));
         publisher.accept(resolve());
+    }
+
+    /**
+     * The default excludes that the patterns give now.
+     * A new build session starts from this list.
+     */
+    public synchronized ImmutableList<String> getDefaultExcludes() {
+        return resolve();
     }
 
     /**

@@ -366,7 +366,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             FileSystemAccess.WriteListener writeListener,
             DirectorySnapshotterStatistics.Collector statisticsCollector,
             ProjectCacheDir projectCacheDir,
-            FileWatchingFilter fileWatchingFilter
+            FileWatchingFilter fileWatchingFilter,
+            FileSystemDefaultExcludesState defaultExcludesState
         ) {
             fileWatchingFilter.addCurrentSessionImmutableLocation(projectCacheDir.getDir());
             listenerManager.addListener(new BuildSessionLifecycleListener() {
@@ -383,7 +384,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
                 root,
                 writeListener,
                 statisticsCollector,
-                GradleDefaultExcludes.DEFAULT_EXCLUDES
+                // The build of a GradleBuild task starts from the list of the outer build, so the shared file system state stays valid
+                defaultExcludesState.getDefaultExcludes()
             );
 
             listenerManager.addListener(buildSessionsScopedVirtualFileSystem);
