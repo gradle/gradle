@@ -16,7 +16,6 @@
 
 package org.gradle.internal.remote.internal.inet;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.io.BufferCaster;
@@ -44,6 +43,7 @@ import java.nio.channels.ClosedSelectorException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
+import java.util.Objects;
 
 public class SocketConnection<T> implements RemoteConnection<T> {
     private static final Logger LOGGER = LoggerFactory.getLogger(SocketConnection.class);
@@ -104,16 +104,16 @@ public class SocketConnection<T> implements RemoteConnection<T> {
             return true;
         }
         if (e instanceof IOException) {
-            if (Objects.equal(e.getMessage(), "An existing connection was forcibly closed by the remote host")) {
+            if (Objects.equals(e.getMessage(), "An existing connection was forcibly closed by the remote host")) {
                 return true;
             }
-            if (Objects.equal(e.getMessage(), "An established connection was aborted by the software in your host machine")) {
+            if (Objects.equals(e.getMessage(), "An established connection was aborted by the software in your host machine")) {
                 return true;
             }
-            if (Objects.equal(e.getMessage(), "Connection reset by peer")) {
+            if (Objects.equals(e.getMessage(), "Connection reset by peer")) {
                 return true;
             }
-            if (Objects.equal(e.getMessage(), "Connection reset")) {
+            if (Objects.equals(e.getMessage(), "Connection reset")) {
                 return true;
             }
         }

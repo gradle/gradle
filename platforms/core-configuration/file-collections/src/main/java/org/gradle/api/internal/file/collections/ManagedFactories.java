@@ -16,11 +16,12 @@
 
 package org.gradle.api.internal.file.collections;
 
-import com.google.common.base.Objects;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.internal.state.ManagedFactory;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class ManagedFactories {
     public static class ConfigurableFileCollectionManagedFactory implements ManagedFactory {

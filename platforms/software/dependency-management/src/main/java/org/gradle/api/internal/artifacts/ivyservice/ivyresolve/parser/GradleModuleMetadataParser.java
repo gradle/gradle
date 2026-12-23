@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.stream.JsonReader;
@@ -63,6 +62,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -733,20 +733,20 @@ public class GradleModuleMetadataParser {
             }
 
             ModuleDependency that = (ModuleDependency) o;
-            return Objects.equal(group, that.group)
-                && Objects.equal(module, that.module)
-                && Objects.equal(versionConstraint, that.versionConstraint)
-                && Objects.equal(excludes, that.excludes)
-                && Objects.equal(reason, that.reason)
-                && Objects.equal(attributes, that.attributes)
-                && Objects.equal(requestedCapabilities, that.requestedCapabilities)
+            return Objects.equals(group, that.group)
+                && Objects.equals(module, that.module)
+                && Objects.equals(versionConstraint, that.versionConstraint)
+                && Objects.equals(excludes, that.excludes)
+                && Objects.equals(reason, that.reason)
+                && Objects.equals(attributes, that.attributes)
+                && Objects.equals(requestedCapabilities, that.requestedCapabilities)
                 && endorsing == that.endorsing
-                && Objects.equal(artifact, that.artifact);
+                && Objects.equals(artifact, that.artifact);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(group, module, versionConstraint, excludes, reason, attributes, endorsing, artifact);
+            return Objects.hash(group, module, versionConstraint, excludes, reason, attributes, endorsing, artifact);
         }
 
     }
@@ -775,16 +775,16 @@ public class GradleModuleMetadataParser {
                 return false;
             }
             ModuleDependencyConstraint that = (ModuleDependencyConstraint) o;
-            return Objects.equal(group, that.group)
-                && Objects.equal(module, that.module)
-                && Objects.equal(versionConstraint, that.versionConstraint)
-                && Objects.equal(reason, that.reason)
-                && Objects.equal(attributes, that.attributes);
+            return Objects.equals(group, that.group)
+                && Objects.equals(module, that.module)
+                && Objects.equals(versionConstraint, that.versionConstraint)
+                && Objects.equals(reason, that.reason)
+                && Objects.equals(attributes, that.attributes);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(group, module, versionConstraint, reason, attributes);
+            return Objects.hash(group, module, versionConstraint, reason, attributes);
         }
     }
 }

@@ -16,9 +16,10 @@
 
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * This abstract class provide a sensible default implementation for {@code Serializer} equality. This equality
@@ -33,7 +34,7 @@ public abstract class AbstractSerializer<T extends @Nullable Object> implements 
             return false;
         }
 
-        return Objects.equal(obj.getClass(), getClass());
+        return Objects.equals(obj.getClass(), getClass());
     }
 
     @Override

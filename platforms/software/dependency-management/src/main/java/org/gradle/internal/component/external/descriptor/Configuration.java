@@ -16,12 +16,12 @@
 
 package org.gradle.internal.component.external.descriptor;
 
-import com.google.common.base.Objects;
 import org.gradle.util.internal.CollectionUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 public class Configuration {
     private final String name;
@@ -63,12 +63,12 @@ public class Configuration {
         Configuration that = (Configuration) o;
         return transitive == that.transitive
             && visible == that.visible
-            && Objects.equal(name, that.name)
-            && Objects.equal(extendsFrom, that.extendsFrom);
+            && Objects.equals(name, that.name)
+            && Objects.equals(extendsFrom, that.extendsFrom);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(name, transitive, visible, extendsFrom);
+        return Objects.hash(name, transitive, visible, extendsFrom);
     }
 }

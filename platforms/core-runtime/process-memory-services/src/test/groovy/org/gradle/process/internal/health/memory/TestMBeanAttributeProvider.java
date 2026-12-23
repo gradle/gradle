@@ -16,10 +16,10 @@
 
 package org.gradle.process.internal.health.memory;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Map;
+import java.util.Objects;
 
 @NullMarked
 public class TestMBeanAttributeProvider implements MBeanAttributeProvider {
@@ -56,12 +56,12 @@ public class TestMBeanAttributeProvider implements MBeanAttributeProvider {
                 return false;
             }
             AttributeKey that = (AttributeKey) o;
-            return Objects.equal(mbean, that.mbean) && Objects.equal(attribute, that.attribute) && Objects.equal(type, that.type);
+            return Objects.equals(mbean, that.mbean) && Objects.equals(attribute, that.attribute) && Objects.equals(type, that.type);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(mbean, attribute, type);
+            return Objects.hash(mbean, attribute, type);
         }
     }
 

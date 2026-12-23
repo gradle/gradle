@@ -16,11 +16,11 @@
 
 package org.gradle.plugins.ide.internal.tooling.idea;
 
-import com.google.common.base.Objects;
 import org.gradle.tooling.model.idea.IdeaDependencyScope;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class DefaultIdeaDependencyScope implements IdeaDependencyScope, Serializable {
 
@@ -52,7 +52,7 @@ public class DefaultIdeaDependencyScope implements IdeaDependencyScope, Serializ
         }
 
         DefaultIdeaDependencyScope that = (DefaultIdeaDependencyScope) o;
-        return Objects.equal(scope, that.scope);
+        return Objects.equals(scope, that.scope);
     }
 
     @Override

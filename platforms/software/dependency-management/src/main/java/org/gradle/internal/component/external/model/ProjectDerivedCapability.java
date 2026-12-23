@@ -15,13 +15,14 @@
  */
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Project;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.capabilities.CapabilityInternal;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * A capability with the coordinates of a project, read when it is queried.
@@ -103,9 +104,9 @@ public class ProjectDerivedCapability implements CapabilityInternal {
         }
 
         Capability that = (Capability) o;
-        return Objects.equal(getGroup(), that.getGroup())
-            && Objects.equal(getName(), that.getName())
-            && Objects.equal(getVersion(), that.getVersion());
+        return Objects.equals(getGroup(), that.getGroup())
+            && Objects.equals(getName(), that.getName())
+            && Objects.equals(getVersion(), that.getVersion());
     }
 
     @Override

@@ -17,7 +17,6 @@
 package org.gradle.plugins.ide.eclipse.model;
 
 import com.google.common.base.Joiner;
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import groovy.util.Node;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +26,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * SourceFolder.path contains only project relative path.
@@ -224,17 +224,17 @@ public class SourceFolder extends AbstractClasspathEntry {
         }
         SourceFolder that = (SourceFolder) o;
         return exported == that.exported
-            && Objects.equal(accessRules, that.accessRules)
-            && Objects.equal(excludes, that.excludes)
-            && Objects.equal(includes, that.includes)
-            && Objects.equal(getNativeLibraryLocation(), that.getNativeLibraryLocation())
-            && Objects.equal(output, that.output)
-            && Objects.equal(path, that.path);
+            && Objects.equals(accessRules, that.accessRules)
+            && Objects.equals(excludes, that.excludes)
+            && Objects.equals(includes, that.includes)
+            && Objects.equals(getNativeLibraryLocation(), that.getNativeLibraryLocation())
+            && Objects.equals(output, that.output)
+            && Objects.equals(path, that.path);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(exported, accessRules, excludes, includes, getNativeLibraryLocation(), output, path);
+        return Objects.hash(exported, accessRules, excludes, includes, getNativeLibraryLocation(), output, path);
     }
 
     @Override

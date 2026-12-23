@@ -16,11 +16,11 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.tooling.internal.provider.serialization.SerializedPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class DefaultTypedAdditionalData implements TypedAdditionalData {
     private final SerializedPayload type;
@@ -42,12 +42,12 @@ public class DefaultTypedAdditionalData implements TypedAdditionalData {
             return false;
         }
         DefaultTypedAdditionalData that = (DefaultTypedAdditionalData) o;
-        return Arrays.equals(byteSerializedIsolate, that.byteSerializedIsolate) && Objects.equal(type, that.type);
+        return Arrays.equals(byteSerializedIsolate, that.byteSerializedIsolate) && Objects.equals(type, that.type);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(Arrays.hashCode(byteSerializedIsolate), type);
+        return Objects.hash(Arrays.hashCode(byteSerializedIsolate), type);
     }
 
     @Override

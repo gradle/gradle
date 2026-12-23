@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.collections;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
@@ -49,6 +48,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 
 abstract public class AbstractIterationOrderRetainingElementSource<T> implements ElementSource<T>, TaskDependencyContainer {
@@ -475,13 +475,13 @@ abstract public class AbstractIterationOrderRetainingElementSource<T> implements
                 return false;
             }
             Element<?> that = (Element<?>) o;
-            return Objects.equal(delegate, that.delegate) &&
-                Objects.equal(cache, that.cache);
+            return Objects.equals(delegate, that.delegate) &&
+                Objects.equals(cache, that.cache);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(delegate, cache);
+            return Objects.hash(delegate, cache);
         }
     }
 

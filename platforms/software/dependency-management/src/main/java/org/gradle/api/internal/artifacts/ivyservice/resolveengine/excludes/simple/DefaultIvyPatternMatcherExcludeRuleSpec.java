@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.simple;
 
-import com.google.common.base.Objects;
 import org.apache.ivy.plugins.matcher.PatternMatcher;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.PatternMatchers;
@@ -24,6 +23,8 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.IvyPatternMatcherExcludeRuleSpec;
 import org.gradle.internal.component.model.IvyArtifactName;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 final class DefaultIvyPatternMatcherExcludeRuleSpec implements IvyPatternMatcherExcludeRuleSpec {
     private final ModuleIdentifier moduleId;
@@ -41,7 +42,7 @@ final class DefaultIvyPatternMatcherExcludeRuleSpec implements IvyPatternMatcher
         this.ivyArtifactName = artifact;
         this.matcher = PatternMatchers.getInstance().getMatcher(matcher);
         this.isArtifactExclude = ivyArtifactName != null;
-        this.hashCode = Objects.hashCode(moduleId, ivyArtifactName, matcher, isArtifactExclude);
+        this.hashCode = Objects.hash(moduleId, ivyArtifactName, matcher, isArtifactExclude);
     }
 
     @Override
@@ -95,9 +96,9 @@ final class DefaultIvyPatternMatcherExcludeRuleSpec implements IvyPatternMatcher
         DefaultIvyPatternMatcherExcludeRuleSpec that = (DefaultIvyPatternMatcherExcludeRuleSpec) o;
         return hashCode == that.hashCode &&
             isArtifactExclude == that.isArtifactExclude &&
-            Objects.equal(moduleId, that.moduleId) &&
-            Objects.equal(ivyArtifactName, that.ivyArtifactName) &&
-            Objects.equal(matcher, that.matcher);
+            Objects.equals(moduleId, that.moduleId) &&
+            Objects.equals(ivyArtifactName, that.ivyArtifactName) &&
+            Objects.equals(matcher, that.matcher);
     }
 
     @Override

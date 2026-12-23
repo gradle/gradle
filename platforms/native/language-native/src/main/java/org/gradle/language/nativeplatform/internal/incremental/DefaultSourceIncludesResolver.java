@@ -15,7 +15,6 @@
  */
 package org.gradle.language.nativeplatform.internal.incremental;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.file.FileType;
 import org.gradle.internal.hash.HashCode;
@@ -39,6 +38,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public class DefaultSourceIncludesResolver implements SourceIncludesResolver {
@@ -440,7 +440,7 @@ public class DefaultSourceIncludesResolver implements SourceIncludesResolver {
                 return false;
             }
             SystemIncludeFile other = (SystemIncludeFile) obj;
-            return Objects.equal(file, other.file) && contentHash.equals(other.contentHash);
+            return Objects.equals(file, other.file) && contentHash.equals(other.contentHash);
         }
 
         @Override

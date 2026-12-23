@@ -16,9 +16,10 @@
 
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
-import com.google.common.base.Objects;
 import org.gradle.language.nativeplatform.internal.IncludeType;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * An "object-like" macro #define whose body is an expression with no arguments.
@@ -49,7 +50,7 @@ public class MacroWithSimpleExpression extends AbstractMacro {
             return false;
         }
         MacroWithSimpleExpression other = (MacroWithSimpleExpression) obj;
-        return Objects.equal(value, other.value);
+        return Objects.equals(value, other.value);
     }
 
     @Override

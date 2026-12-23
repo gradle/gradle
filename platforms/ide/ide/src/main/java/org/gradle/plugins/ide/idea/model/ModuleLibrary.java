@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
 import groovy.util.Node;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -205,11 +205,11 @@ public class ModuleLibrary implements Dependency {
             return false;
         }
         ModuleLibrary that = (ModuleLibrary) o;
-        return Objects.equal(classes, that.classes)
-            && Objects.equal(jarDirectories, that.jarDirectories)
-            && Objects.equal(javadoc, that.javadoc)
+        return Objects.equals(classes, that.classes)
+            && Objects.equals(jarDirectories, that.jarDirectories)
+            && Objects.equals(javadoc, that.javadoc)
             && scopeEquals(scope, that.scope)
-            && Objects.equal(sources, that.sources);
+            && Objects.equals(sources, that.sources);
     }
 
     private static boolean scopeEquals(String lhs, String rhs) {
@@ -218,7 +218,7 @@ public class ModuleLibrary implements Dependency {
         } else if ("COMPILE".equals(rhs)) {
             return isNullOrEmpty(lhs);
         } else {
-            return Objects.equal(lhs, rhs);
+            return Objects.equals(lhs, rhs);
         }
     }
 

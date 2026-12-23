@@ -15,7 +15,6 @@
  */
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.Cast;
 import org.gradle.internal.UncheckedException;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.io.StreamCorruptedException;
+import java.util.Objects;
 
 public class DefaultSerializer<T extends @Nullable Object> extends AbstractSerializer<T> {
     private ClassLoader classLoader;
@@ -66,11 +66,11 @@ public class DefaultSerializer<T extends @Nullable Object> extends AbstractSeria
         }
 
         DefaultSerializer<?> rhs = (DefaultSerializer<?>) obj;
-        return Objects.equal(classLoader, rhs.classLoader);
+        return Objects.equals(classLoader, rhs.classLoader);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), classLoader);
+        return Objects.hash(super.hashCode(), classLoader);
     }
 }

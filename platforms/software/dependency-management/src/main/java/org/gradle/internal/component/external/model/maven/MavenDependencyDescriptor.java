@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model.maven;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.internal.component.external.descriptor.MavenScope;
@@ -26,6 +25,7 @@ import org.gradle.internal.component.model.IvyArtifactName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Represents a dependency as represented in a Maven POM file.
@@ -155,15 +155,15 @@ public class MavenDependencyDescriptor extends ExternalDependencyDescriptor {
 
         MavenDependencyDescriptor that = (MavenDependencyDescriptor) o;
         return type == that.type
-            && Objects.equal(selector, that.selector)
+            && Objects.equals(selector, that.selector)
             && scope == that.scope
-            && Objects.equal(excludes, that.excludes)
-            && Objects.equal(dependencyArtifact, that.dependencyArtifact);
+            && Objects.equals(excludes, that.excludes)
+            && Objects.equals(dependencyArtifact, that.dependencyArtifact);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(
+        return Objects.hash(
             selector,
             scope,
             type,

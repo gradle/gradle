@@ -16,10 +16,8 @@
 package org.gradle.api.internal.artifacts.repositories;
 
 import com.google.common.base.CharMatcher;
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
@@ -39,6 +37,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -115,7 +114,7 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
             copy.excludeSpecs = Sets.newHashSet(excludeSpecs);
         }
         if (requiredAttributes != null) {
-            copy.requiredAttributes = Maps.newHashMap(requiredAttributes);
+            copy.requiredAttributes = new HashMap<>(requiredAttributes);
         }
         return copy;
     }
@@ -353,7 +352,7 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
             this.versionSelectorScheme = versionSelectorScheme;
             this.versionSelectors = versionSelectors;
             this.inclusive = inclusive;
-            this.hashCode = Objects.hashCode(matcherKind, group, module, version, inclusive);
+            this.hashCode = Objects.hash(matcherKind, group, module, version, inclusive);
         }
 
         @Override
@@ -367,9 +366,9 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
             ContentSpec that = (ContentSpec) o;
             return matcherKind == that.matcherKind &&
                 hashCode == that.hashCode &&
-                Objects.equal(group, that.group) &&
-                Objects.equal(module, that.module) &&
-                Objects.equal(version, that.version) &&
+                Objects.equals(group, that.group) &&
+                Objects.equals(module, that.module) &&
+                Objects.equals(version, that.version) &&
                 inclusive == that.inclusive;
         }
 

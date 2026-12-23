@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
@@ -35,6 +34,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -226,11 +226,11 @@ public abstract class AbstractLazyModuleComponentResolveMetadata extends Abstrac
         }
 
         AbstractLazyModuleComponentResolveMetadata that = (AbstractLazyModuleComponentResolveMetadata) o;
-        return Objects.equal(configurationDefinitions, that.configurationDefinitions);
+        return Objects.equals(configurationDefinitions, that.configurationDefinitions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), configurationDefinitions);
+        return Objects.hash(super.hashCode(), configurationDefinitions);
     }
 }

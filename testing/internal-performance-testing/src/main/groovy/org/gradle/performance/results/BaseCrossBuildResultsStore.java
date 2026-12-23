@@ -19,7 +19,6 @@ package org.gradle.performance.results;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import org.gradle.performance.measure.Duration;
 import org.gradle.performance.measure.MeasuredOperation;
 
@@ -37,6 +36,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import static org.gradle.performance.results.ResultsStoreHelper.split;
 import static org.gradle.performance.results.ResultsStoreHelper.toArray;
@@ -194,7 +194,7 @@ public class BaseCrossBuildResultsStore<R extends CrossBuildPerformanceResults> 
                     executionsForNameRs = testExecutions;
                     List<CrossBuildPerformanceResults> results = new ArrayList<>();
                     Set<Long> seenExecutionIds = new HashSet<>();
-                    Set<BuildDisplayInfo> builds = Sets.newTreeSet(Comparator.comparing(BuildDisplayInfo::getDisplayName));
+                    Set<BuildDisplayInfo> builds = new TreeSet<>(Comparator.comparing(BuildDisplayInfo::getDisplayName));
                     while (testExecutions.next()) {
                         long id = testExecutions.getLong(1);
                         if (!seenExecutionIds.add(id)) {

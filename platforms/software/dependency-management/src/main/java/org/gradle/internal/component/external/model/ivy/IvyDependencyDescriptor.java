@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model.ivy;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSetMultimap;
 import com.google.common.collect.ListMultimap;
@@ -39,6 +38,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -290,16 +290,16 @@ public class IvyDependencyDescriptor extends ExternalDependencyDescriptor {
         return changing == that.changing
             && transitive == that.transitive
             && optional == that.optional
-            && Objects.equal(selector, that.selector)
-            && Objects.equal(dynamicConstraintVersion, that.dynamicConstraintVersion)
-            && Objects.equal(confs, that.confs)
-            && Objects.equal(excludes, that.excludes)
-            && Objects.equal(dependencyArtifacts, that.dependencyArtifacts);
+            && Objects.equals(selector, that.selector)
+            && Objects.equals(dynamicConstraintVersion, that.dynamicConstraintVersion)
+            && Objects.equals(confs, that.confs)
+            && Objects.equals(excludes, that.excludes)
+            && Objects.equals(dependencyArtifacts, that.dependencyArtifacts);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(selector,
+        return Objects.hash(selector,
             dynamicConstraintVersion,
             changing,
             transitive,

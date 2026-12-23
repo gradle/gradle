@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.ivyservice.modulecache;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Interner;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory;
@@ -36,6 +35,8 @@ import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
 import org.gradle.util.internal.BuildCommencedTimeProvider;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
 
@@ -131,12 +132,12 @@ public class PersistentModuleMetadataCache extends AbstractModuleMetadataCache {
             }
 
             RevisionKeySerializer rhs = (RevisionKeySerializer) obj;
-            return Objects.equal(componentIdSerializer, rhs.componentIdSerializer);
+            return Objects.equals(componentIdSerializer, rhs.componentIdSerializer);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), componentIdSerializer);
+            return Objects.hash(super.hashCode(), componentIdSerializer);
         }
     }
 }

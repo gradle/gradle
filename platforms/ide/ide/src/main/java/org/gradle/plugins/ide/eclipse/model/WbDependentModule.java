@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.api.Incubating;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A wtp descriptor dependent module entry.
@@ -147,7 +147,7 @@ public class WbDependentModule implements WbModuleEntry {
             return false;
         }
         WbDependentModule that = (WbDependentModule) o;
-        return Objects.equal(archiveName, that.archiveName) && Objects.equal(deployPath, that.deployPath) && Objects.equal(handle, that.handle);
+        return Objects.equals(archiveName, that.archiveName) && Objects.equals(deployPath, that.deployPath) && Objects.equals(handle, that.handle);
     }
 
     @Override

@@ -18,7 +18,6 @@ package org.gradle.api.internal.initialization.loadercache;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
-import com.google.common.base.Objects;
 import com.google.common.collect.HashMultiset;
 import com.google.common.collect.Multiset;
 import com.google.common.collect.Sets;
@@ -37,6 +36,7 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -195,10 +195,10 @@ public class DefaultClassLoaderCache implements ClassLoaderCache, Stoppable, Bui
                 return false;
             }
             ManagedClassLoaderSpec that = (ManagedClassLoaderSpec) o;
-            return Objects.equal(this.parent, that.parent)
+            return Objects.equals(this.parent, that.parent)
                 && this.implementationHash.equals(that.implementationHash)
                 && this.classPath.equals(that.classPath)
-                && Objects.equal(this.filterSpec, that.filterSpec);
+                && Objects.equals(this.filterSpec, that.filterSpec);
         }
 
         @Override

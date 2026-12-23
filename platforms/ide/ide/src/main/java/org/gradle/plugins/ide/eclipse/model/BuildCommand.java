@@ -16,13 +16,13 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A build command.
@@ -96,12 +96,12 @@ public class BuildCommand implements Serializable {
             return false;
         }
         BuildCommand that = (BuildCommand) o;
-        return Objects.equal(name, that.name) && Objects.equal(arguments, that.arguments);
+        return Objects.equals(name, that.name) && Objects.equals(arguments, that.arguments);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(name, arguments);
+        return Objects.hash(name, arguments);
     }
 
     @Override

@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A classpath entry representing an output folder.
@@ -92,7 +92,7 @@ public class Output implements ClasspathEntry {
             return false;
         }
         Output output = (Output) o;
-        return Objects.equal(path, output.path);
+        return Objects.equals(path, output.path);
     }
 
     @Override

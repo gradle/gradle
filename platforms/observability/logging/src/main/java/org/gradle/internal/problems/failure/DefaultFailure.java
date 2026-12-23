@@ -16,13 +16,13 @@
 
 package org.gradle.internal.problems.failure;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.internal.exceptions.CompilationFailedIndicator;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 class DefaultFailure implements Failure {
 
@@ -128,16 +128,16 @@ class DefaultFailure implements Failure {
             return false;
         }
         DefaultFailure that = (DefaultFailure) o;
-        return Objects.equal(original, that.original) &&
-            Objects.equal(stackTrace, that.stackTrace) &&
-            Objects.equal(frameRelevance, that.frameRelevance) &&
-            Objects.equal(suppressed, that.suppressed) &&
-            Objects.equal(causes, that.causes) &&
-            Objects.equal(problems, that.problems);
+        return Objects.equals(original, that.original) &&
+            Objects.equals(stackTrace, that.stackTrace) &&
+            Objects.equals(frameRelevance, that.frameRelevance) &&
+            Objects.equals(suppressed, that.suppressed) &&
+            Objects.equals(causes, that.causes) &&
+            Objects.equals(problems, that.problems);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(original, stackTrace, frameRelevance, suppressed, causes, problems);
+        return Objects.hash(original, stackTrace, frameRelevance, suppressed, causes, problems);
     }
 }

@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.google.common.base.Predicates.instanceOf;
 import static com.google.common.base.Predicates.not;
@@ -197,14 +197,14 @@ public class WtpComponent extends XmlPersistableConfigurationObject {
             return false;
         }
         WtpComponent wtp = (WtpComponent) o;
-        return Objects.equal(deployName, wtp.deployName)
-            && Objects.equal(contextPath, wtp.contextPath)
-            && Objects.equal(wbModuleEntries, wtp.wbModuleEntries);
+        return Objects.equals(deployName, wtp.deployName)
+            && Objects.equals(contextPath, wtp.contextPath)
+            && Objects.equals(wbModuleEntries, wtp.wbModuleEntries);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(wbModuleEntries, deployName, contextPath);
+        return Objects.hash(wbModuleEntries, deployName, contextPath);
     }
 
     @Override

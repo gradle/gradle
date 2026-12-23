@@ -16,11 +16,11 @@
 package org.gradle.api.internal.artifacts.dependencies;
 
 import com.google.common.base.Joiner;
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 public abstract class AbstractVersionConstraint implements VersionConstraint {
 
@@ -42,16 +42,16 @@ public abstract class AbstractVersionConstraint implements VersionConstraint {
 
         AbstractVersionConstraint that = (AbstractVersionConstraint) o;
 
-        return Objects.equal(getRequiredVersion(), that.getRequiredVersion())
-            && Objects.equal(getPreferredVersion(), that.getPreferredVersion())
-            && Objects.equal(getStrictVersion(), that.getStrictVersion())
-            && Objects.equal(getBranch(), that.getBranch())
-            && Objects.equal(getRejectedVersions(), that.getRejectedVersions());
+        return Objects.equals(getRequiredVersion(), that.getRequiredVersion())
+            && Objects.equals(getPreferredVersion(), that.getPreferredVersion())
+            && Objects.equals(getStrictVersion(), that.getStrictVersion())
+            && Objects.equals(getBranch(), that.getBranch())
+            && Objects.equals(getRejectedVersions(), that.getRejectedVersions());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getRequiredVersion(), getPreferredVersion(), getStrictVersion(), getRejectedVersions());
+        return Objects.hash(getRequiredVersion(), getPreferredVersion(), getStrictVersion(), getRejectedVersions());
     }
 
     @Override

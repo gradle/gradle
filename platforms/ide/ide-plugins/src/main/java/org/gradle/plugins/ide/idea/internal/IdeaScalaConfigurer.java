@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.internal;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.common.collect.Collections2;
@@ -53,6 +52,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import static org.gradle.plugins.ide.internal.generator.XmlPersistableConfigurationObject.findOrCreateFirstChildNamed;
 import static org.gradle.plugins.ide.internal.generator.XmlPersistableConfigurationObject.findOrCreateFirstChildWithAttributeValue;
@@ -183,7 +183,7 @@ public class IdeaScalaConfigurer {
     }
 
     private static boolean containsLibraryWithSameName(Set<ProjectLibrary> libraries, final String name) {
-        return libraries.stream().anyMatch(library -> Objects.equal(library.getName(), name));
+        return libraries.stream().anyMatch(library -> Objects.equals(library.getName(), name));
     }
 
     private static void declareScalaSdk(ProjectLibrary scalaSdkLibrary, Node iml) {

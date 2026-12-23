@@ -16,7 +16,6 @@
 
 package org.gradle.process.internal.health.memory;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
 
@@ -125,6 +124,6 @@ public class MemoryAmount {
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(bytes);
+        return Long.hashCode(bytes);
     }
 }

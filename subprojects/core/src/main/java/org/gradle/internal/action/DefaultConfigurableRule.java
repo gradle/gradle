@@ -15,7 +15,6 @@
  */
 package org.gradle.internal.action;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Action;
 import org.gradle.api.ActionConfiguration;
 import org.gradle.api.artifacts.CacheableRule;
@@ -27,6 +26,7 @@ import org.gradle.internal.snapshot.impl.IsolatedArray;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class DefaultConfigurableRule<DETAILS> implements ConfigurableRule<DETAILS> {
     private final static Object[] EMPTY_ARRAY = new Object[0];
@@ -93,7 +93,7 @@ public class DefaultConfigurableRule<DETAILS> implements ConfigurableRule<DETAIL
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(rule, ruleParams);
+        return Objects.hash(rule, ruleParams);
     }
 
     @Override
