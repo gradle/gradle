@@ -43,6 +43,13 @@ public interface UnitOfWork extends Describable {
     Identity identify(Map<String, ValueSnapshot> scalarInputs, Map<String, CurrentFileCollectionFingerprint> fileInputs);
 
     /**
+     * Called with the identity the engine executes the work under, right after {@link #identify(Map, Map)}.
+     * This is the identity that build operations report. For immutable work it also covers the default
+     * excludes for outputs, when they differ from the built-in ones.
+     */
+    default void identityAssigned(Identity identity) {}
+
+    /**
      * Executes the work synchronously.
      */
     WorkOutput execute(ExecutionContext executionContext);

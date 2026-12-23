@@ -19,6 +19,7 @@ package org.gradle.internal.execution.steps
 import com.google.common.collect.ImmutableList
 import com.google.common.collect.ImmutableSet
 import com.google.common.collect.ImmutableSortedMap
+import org.gradle.internal.execution.Identity
 import org.gradle.internal.execution.ImmutableUnitOfWork
 import org.gradle.internal.execution.ImplementationVisitor
 import org.gradle.internal.execution.InputFingerprinter
@@ -45,13 +46,16 @@ class IdentifyStepTest extends StepSpec<ExecutionRequestContext> {
     def step = new IdentifyStep<>(buildOperationRunner, classloaderHierarchyHasher, { customOutputExcludes }, delegate)
 
     def "immutable work gets another identity for each list of custom output excludes"() {
+        def assignedIdentities = []
         def immutableWork = Stub(ImmutableUnitOfWork) {
             identify(_, _) >> identity
+            identityAssigned(_) >> { Identity assigned -> assignedIdentities << assigned }
             getInputFingerprinter() >> inputFingerprinter
             visitImplementations(_) >> { ImplementationVisitor visitor -> visitor.visitImplementation(MyWorkClass) }
         }
         def mutableWork = Stub(UnitOfWork) {
             identify(_, _) >> identity
+            identityAssigned(_) >> { Identity assigned -> assignedIdentities << assigned }
             getInputFingerprinter() >> inputFingerprinter
             visitImplementations(_) >> { ImplementationVisitor visitor -> visitor.visitImplementation(MyWorkClass) }
         }
@@ -77,6 +81,7 @@ class IdentifyStepTest extends StepSpec<ExecutionRequestContext> {
         identities[1].uniqueId == identities[3].uniqueId
         identities.take(3)*.uniqueId.toSet().size() == 3
         identities[4].is(identity)
+        assignedIdentities == identities
     }
 
     def "delegates with assigned identity"() {

@@ -94,6 +94,7 @@ abstract class AbstractTransformExecution implements UnitOfWork {
     private final Provider<FileSystemLocation> inputArtifactProvider;
     protected final InputFingerprinter inputFingerprinter;
     private final boolean disableCachingByProperty;
+    private @Nullable TransformWorkspaceIdentity transformWorkspaceIdentity;
 
     private BuildOperationContext operationContext;
 
@@ -131,8 +132,22 @@ abstract class AbstractTransformExecution implements UnitOfWork {
     @Override
     public Identity identify(Map<String, ValueSnapshot> scalarInputs, Map<String, CurrentFileCollectionFingerprint> fileInputs) {
         TransformWorkspaceIdentity transformWorkspaceIdentity = createIdentity(scalarInputs, fileInputs);
-        emitIdentifyTransformExecutionProgressDetails(transformWorkspaceIdentity);
+        this.transformWorkspaceIdentity = transformWorkspaceIdentity;
         return transformWorkspaceIdentity;
+    }
+
+    @Override
+    public void identityAssigned(Identity identity) {
+        TransformWorkspaceIdentity transformWorkspaceIdentity = this.transformWorkspaceIdentity;
+        if (transformWorkspaceIdentity == null) {
+            throw new IllegalStateException("The transform execution has no identity yet");
+        }
+        progressEventEmitter.emitNowIfCurrent(new DefaultIdentifyTransformExecutionProgressDetails(
+            inputArtifact,
+            identity.getUniqueId(),
+            transformWorkspaceIdentity,
+            transform,
+            subject.getInitialComponentIdentifier()));
     }
 
     protected abstract TransformWorkspaceIdentity createIdentity(Map<String, ValueSnapshot> scalarInputs, Map<String, CurrentFileCollectionFingerprint> fileInputs);
@@ -236,14 +251,6 @@ abstract class AbstractTransformExecution implements UnitOfWork {
                     .orElse(FileCollectionFactory.empty())));
     }
 
-    protected void emitIdentifyTransformExecutionProgressDetails(TransformWorkspaceIdentity transformWorkspaceIdentity) {
-        progressEventEmitter.emitNowIfCurrent(new DefaultIdentifyTransformExecutionProgressDetails(
-            inputArtifact,
-            transformWorkspaceIdentity,
-            transform,
-            subject.getInitialComponentIdentifier()));
-    }
-
     protected void visitInputArtifact(InputVisitor visitor) {
         visitor.visitInputFileProperty(INPUT_ARTIFACT_PROPERTY_NAME, INCREMENTAL,
             new InputVisitor.InputFileValueSupplier(
@@ -322,17 +329,20 @@ abstract class AbstractTransformExecution implements UnitOfWork {
     private static class DefaultIdentifyTransformExecutionProgressDetails implements IdentifyTransformExecutionProgressDetails {
 
         private final File inputArtifact;
+        private final String identity;
         private final TransformWorkspaceIdentity transformWorkspaceIdentity;
         private final Transform transform;
         private final ComponentIdentifier componentIdentifier;
 
         public DefaultIdentifyTransformExecutionProgressDetails(
             File inputArtifact,
+            String identity,
             TransformWorkspaceIdentity transformWorkspaceIdentity,
             Transform transform,
             ComponentIdentifier componentIdentifier
         ) {
             this.inputArtifact = inputArtifact;
+            this.identity = identity;
             this.transformWorkspaceIdentity = transformWorkspaceIdentity;
             this.transform = transform;
             this.componentIdentifier = componentIdentifier;
@@ -340,7 +350,7 @@ abstract class AbstractTransformExecution implements UnitOfWork {
 
         @Override
         public String getIdentity() {
-            return transformWorkspaceIdentity.getUniqueId();
+            return identity;
         }
 
         @Override

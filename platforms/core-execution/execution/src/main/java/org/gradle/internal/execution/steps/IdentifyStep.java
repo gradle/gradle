@@ -98,6 +98,7 @@ public class IdentifyStep<C extends ExecutionRequestContext, R extends Result> e
         ImmutableSortedMap<String, ValueSnapshot> scalarInputProperties = inputs.getValueSnapshots();
         ImmutableSortedMap<String, CurrentFileCollectionFingerprint> fileInputProperties = inputs.getFileFingerprints();
         Identity identity = withCustomOutputExcludes(work, work.identify(scalarInputProperties, fileInputProperties));
+        work.identityAssigned(identity);
 
         return new IdentityContext(
             context,
