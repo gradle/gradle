@@ -17,12 +17,11 @@
 package org.gradle.ide.xcode.internal.xcodeproj;
 
 import com.dd.plist.NSDictionary;
-import com.google.common.base.Function;
 import com.google.common.base.Preconditions;
-import com.google.common.collect.Ordering;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -79,12 +78,7 @@ public class PBXProject extends PBXContainer {
 
         s.addField("mainGroup", mainGroup);
 
-        Collections.sort(targets, Ordering.natural().onResultOf(new Function<PBXTarget, String>() {
-            @Override
-            public String apply(PBXTarget input) {
-                return input.getName();
-            }
-        }));
+        Collections.sort(targets, Comparator.comparing(PBXTarget::getName));
         s.addField("targets", targets);
         s.addField("buildConfigurationList", buildConfigurationList);
         s.addField("compatibilityVersion", compatibilityVersion);
