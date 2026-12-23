@@ -16,13 +16,14 @@
 
 package org.gradle.internal.operations.notify
 
-import com.google.common.base.Predicate
 import com.google.common.collect.Sets
 import groovy.transform.CompileStatic
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.jspecify.annotations.Nullable
+
+import java.util.function.Predicate
 
 @CompileStatic
 class BuildOperationNotificationFixture extends BuildOperationsFixture {
@@ -78,7 +79,7 @@ class BuildOperationNotificationFixture extends BuildOperationsFixture {
         if (expectedValue instanceof Closure) {
             expectedValue.call(actualValue)
         } else if (expectedValue instanceof Predicate) {
-            expectedValue.apply(actualValue)
+            expectedValue.test(actualValue)
         } else {
             expectedValue == actualValue
         }
@@ -106,7 +107,7 @@ class BuildOperationNotificationFixture extends BuildOperationsFixture {
             def matchingOps = typedOps.findAll { matchingOp ->
                 def toTest = started ? matchingOp.details : matchingOp.result
                 tested << toTest
-                payloadTest.apply(toTest)
+                payloadTest.test(toTest)
             }
 
             if (matchingOps.empty) {

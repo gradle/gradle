@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.plugins;
 
-import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import org.gradle.api.Action;
 import org.gradle.api.Plugin;
@@ -89,13 +88,7 @@ public class DefaultPluginContainer extends DefaultPluginCollection<Plugin> impl
 
     private Plugin<?> doFindPlugin(String id) {
         for (final PluginManagerInternal.PluginWithId pluginWithId : pluginManager.pluginsForId(id)) {
-            Plugin<?> plugin = Iterables.tryFind(DefaultPluginContainer.this, new Predicate<Plugin>() {
-                @Override
-                public boolean apply(Plugin plugin) {
-                    Class<?> pluginType = GeneratedSubclasses.unpackType(plugin);
-                    return pluginWithId.clazz.equals(pluginType);
-                }
-            }).orNull();
+            Plugin<?> plugin = Iterables.find(this, candidate -> pluginWithId.clazz.equals(GeneratedSubclasses.unpackType(candidate)), null);
 
             if (plugin != null) {
                 return plugin;

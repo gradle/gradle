@@ -16,7 +16,6 @@
 
 package org.gradle.groovy.scripts.internal;
 
-import com.google.common.base.Predicate;
 import org.codehaus.groovy.ast.ClassHelper;
 import org.codehaus.groovy.ast.ClassNode;
 import org.codehaus.groovy.ast.GroovyCodeVisitor;
@@ -44,6 +43,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.function.Predicate;
 
 /**
  * Self contained utility functions for dealing with AST.
@@ -192,7 +192,7 @@ public abstract class AstUtils {
 
     public static @Nullable ScriptBlock detectScriptBlock(Statement statement, Predicate<? super ScriptBlock> predicate) {
         ScriptBlock scriptBlock = detectScriptBlock(statement);
-        if (scriptBlock != null && predicate.apply(scriptBlock)) {
+        if (scriptBlock != null && predicate.test(scriptBlock)) {
             return scriptBlock;
         } else {
             return null;
@@ -200,12 +200,7 @@ public abstract class AstUtils {
     }
 
     public static @Nullable ScriptBlock detectScriptBlock(Statement statement, final Collection<String> names) {
-        return detectScriptBlock(statement, new Predicate<ScriptBlock>() {
-            @Override
-            public boolean apply(ScriptBlock input) {
-                return names.contains(input.getName());
-            }
-        });
+        return detectScriptBlock(statement, input -> names.contains(input.getName()));
     }
 
     public static boolean isOfType(ConstantExpression constantExpression, Class<?> type) {
