@@ -102,8 +102,10 @@ public abstract class IdeaPlugin extends IdePlugin {
     /**
      * The source compatibility.
      *
+     * @deprecated This constant will be removed in Gradle 10. Use {@link JavaPluginExtension#getSourceCompatibility()} instead.
      * @since 3.2
      */
+    @Deprecated
     public static final Function<Project, JavaVersion> SOURCE_COMPATIBILITY = new Function<Project, JavaVersion>() {
         @Override
         public JavaVersion apply(Project p) {
@@ -113,8 +115,10 @@ public abstract class IdeaPlugin extends IdePlugin {
     /**
      * The target compatibility.
      *
+     * @deprecated This constant will be removed in Gradle 10. Use {@link JavaPluginExtension#getTargetCompatibility()} instead.
      * @since 3.2
      */
+    @Deprecated
     public static final Function<Project, JavaVersion> TARGET_COMPATIBILITY = new Function<Project, JavaVersion>() {
         @Override
         public JavaVersion apply(Project p) {
