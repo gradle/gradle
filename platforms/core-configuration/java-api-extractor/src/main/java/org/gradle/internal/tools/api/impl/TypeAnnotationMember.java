@@ -51,15 +51,16 @@ public class TypeAnnotationMember extends AnnotationMember {
     public int compareTo(AnnotationMember o) {
         if (!(o instanceof TypeAnnotationMember)) {
             // The rank of the kinds decides, and it never leaves them equal
-            return super.compare(o).result();
+            return super.compare(o);
         }
         TypeAnnotationMember other = (TypeAnnotationMember) o;
-        return super.compare(o)
-            // The same annotation can appear on several types of the same member,
-            // so the target must be part of the identity
-            .compare(typeRef, other.typeRef)
-            .compare(typePathString(), other.typePathString())
-            .result();
+        int result = super.compare(o);
+        // The same annotation can appear on several types of the same member,
+        // so the target must be part of the identity
+        if (result == 0) {
+            result = Integer.compare(typeRef, other.typeRef);
+        }
+        return result != 0 ? result : typePathString().compareTo(other.typePathString());
     }
 
     private String typePathString() {

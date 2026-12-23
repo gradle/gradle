@@ -7,7 +7,8 @@ description = "Logic to extract API classes from JVM classes that is shared betw
 
 dependencies {
     api(libs.asm)
-    api(libs.guava)
+
+    implementation(libs.guava)
 }
 
 gradleModule {

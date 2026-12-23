@@ -16,8 +16,6 @@
 
 package org.gradle.internal.tools.api.impl;
 
-import com.google.common.collect.ComparisonChain;
-
 public abstract class AccessibleMember extends Member {
 
     private final int access;
@@ -31,7 +29,8 @@ public abstract class AccessibleMember extends Member {
         return access;
     }
 
-    protected ComparisonChain compare(AccessibleMember o) {
-        return super.compare(o).compare(access, o.access);
+    protected int compare(AccessibleMember o) {
+        int result = super.compare(o);
+        return result != 0 ? result : Integer.compare(access, o.access);
     }
 }

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.tools.api.impl;
 
-import com.google.common.collect.ComparisonChain;
 import com.google.common.collect.ImmutableSortedSet;
 
 import java.util.Collection;
@@ -60,14 +59,16 @@ public class AnnotationMember extends Member implements Comparable<AnnotationMem
         return 0;
     }
 
-    protected ComparisonChain compare(AnnotationMember o) {
-        return super.compare(o)
-            .compareFalseFirst(visible, o.visible)
-            .compare(kindRank(), o.kindRank());
+    protected int compare(AnnotationMember o) {
+        int result = super.compare(o);
+        if (result == 0) {
+            result = Boolean.compare(visible, o.visible);
+        }
+        return result != 0 ? result : Integer.compare(kindRank(), o.kindRank());
     }
 
     @Override
     public int compareTo(AnnotationMember o) {
-        return compare(o).result();
+        return compare(o);
     }
 }

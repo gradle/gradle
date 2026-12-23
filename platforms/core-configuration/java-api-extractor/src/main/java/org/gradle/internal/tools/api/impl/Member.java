@@ -16,8 +16,6 @@
 
 package org.gradle.internal.tools.api.impl;
 
-import com.google.common.collect.ComparisonChain;
-
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
@@ -44,7 +42,7 @@ public abstract class Member {
         return name;
     }
 
-    protected ComparisonChain compare(Member o) {
-        return ComparisonChain.start().compare(name, o.name);
+    protected int compare(Member o) {
+        return name.compareTo(o.name);
     }
 }
