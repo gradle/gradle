@@ -18,12 +18,13 @@ package org.gradle.api
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
+import org.gradle.integtests.fixtures.problems.MultipleScriptFilesProblemFixture
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
 @IntegrationTestTimeout(300)
-class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
+class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements MultipleScriptFilesProblemFixture {
     def "executes init.gradle from user home dir"() {
         given:
         executer.requireOwnGradleUserHomeDir()
@@ -207,11 +208,7 @@ try {
         outputDoesNotContain("init from Groovy")
 
         and:
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            contextualLabel == "Multiple init script files were found in directory '${executer.gradleUserHomeDir}'"
-            details.contains("Selected 'init.gradle.kts', and ignoring 'init.gradle'")
-        }
+        assertMultipleScriptFilesProblem(receivedProblem, 'init', executer.gradleUserHomeDir, '.gradle.kts', '.gradle')
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34110")
@@ -244,10 +241,7 @@ try {
         outputDoesNotContain("init from Groovy")
 
         and:
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            details.contains("Selected 'init.gradle.kts', and ignoring 'init.gradle'")
-        }
+        assertMultipleScriptFilesProblem(receivedProblem, 'init', executer.gradleUserHomeDir, '.gradle.kts', '.gradle')
     }
 
     def "init script can inject configuration into the root project and all projects"() {

@@ -17,9 +17,10 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.problems.MultipleScriptFilesProblemFixture
 import spock.lang.Issue
 
-class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
+class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implements MultipleScriptFilesProblemFixture {
 
     def setup() {
         enableProblemsApiCheck()
@@ -43,17 +44,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         // Verify that a problem was reported
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            definition.id.displayName == 'Multiple script files in one directory'
-            contextualLabel == "Multiple build script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'build.gradle.kts'")
-            details.contains("ignoring 'build.gradle', 'build.gradle.dcl'")
-            solutions.size() == 1
-            def solution = solutions[0]
-            solution.contains("Delete the files 'build.gradle', 'build.gradle.dcl'")
-            solution.contains("in directory '${testDirectory}'")
-        }
+        assertMultipleScriptFilesProblem(receivedProblem, 'build', testDirectory, '.gradle.kts', '.gradle', '.gradle.dcl')
     }
 
     def "does not warn when only one build file exists: #buildFileName"() {
@@ -88,16 +79,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         succeeds('help')
 
         then:
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            definition.id.displayName == 'Multiple script files in one directory'
-            contextualLabel == "Multiple build script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'build.gradle.kts'")
-            details.contains("ignoring 'build.gradle', 'build.gradle.dcl'")
-            solutions.size() == 1
-            def solution = solutions[0]
-            solution.contains("Delete the files 'build.gradle', 'build.gradle.dcl'")
-        }
+        assertMultipleScriptFilesProblem(receivedProblem, 'build', testDirectory, '.gradle.kts', '.gradle', '.gradle.dcl')
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34110")
@@ -211,13 +193,6 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         // Should have a problem for the included build
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            definition.id.displayName == 'Multiple script files in one directory'
-            contextualLabel.contains("Multiple build script files were found in directory")
-            contextualLabel.contains("included")
-            details.contains("Selected 'build.gradle.kts'")
-            details.contains("ignoring 'build.gradle'")
-        }
+        assertMultipleScriptFilesProblem(receivedProblem, 'build', file('included'), '.gradle.kts', '.gradle')
     }
 }
