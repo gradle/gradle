@@ -17,11 +17,68 @@
 package org.gradle.internal.vfs.impl
 
 
+import com.google.common.collect.ImmutableList
+import org.gradle.api.internal.cache.StringInterner
+import org.gradle.api.internal.file.TestFiles
+import org.gradle.internal.snapshot.DirectorySnapshot
+import org.gradle.internal.snapshot.FileSystemLocationSnapshot
 import org.gradle.internal.snapshot.SnapshotUtil
 import org.gradle.internal.snapshot.SnapshotVisitorUtil
+import org.gradle.internal.vfs.VirtualFileSystem
 import org.gradle.test.fixtures.file.TestFile
 
+import java.util.stream.Collectors
+import java.util.stream.Stream
+
 class DefaultFileSystemAccessTest extends AbstractFileSystemAccessTest {
+
+    def "does not keep snapshots made with default excludes that changed during the read"() {
+        def dir = temporaryFolder.createDir("dir")
+        def sub = dir.createDir("sub")
+        sub.file("kept.txt").createFile()
+        sub.file("excluded.txt").createFile()
+        def vfs = new ChangingVirtualFileSystem(delegate: TestFiles.virtualFileSystem())
+        def access = new DefaultFileSystemAccess(
+            fileHasher,
+            new StringInterner(),
+            fileSystem::stat,
+            vfs,
+            updateListener,
+            statisticsCollector,
+            ImmutableList.of("**/excluded.txt")
+        )
+        allowFileSystemAccess(true)
+
+        expect:
+        childNames(access.read(sub.absolutePath)) == ["kept.txt"]
+
+        when: "the default excludes change while the parent directory is read"
+        vfs.afterNextSearch = { access.onDefaultExcludesChanged([], []) }
+        access.read(dir.absolutePath)
+        def snapshot = access.read(dir.absolutePath) as DirectorySnapshot
+
+        then:
+        childNames(snapshot.children.find { it.name == "sub" }) == ["excluded.txt", "kept.txt"]
+    }
+
+    private static List<String> childNames(FileSystemLocationSnapshot snapshot) {
+        (snapshot as DirectorySnapshot).children*.name.sort()
+    }
+
+    static class ChangingVirtualFileSystem implements VirtualFileSystem {
+        @Delegate
+        VirtualFileSystem delegate
+        Runnable afterNextSearch
+
+        @Override
+        Stream<FileSystemLocationSnapshot> findRootSnapshotsUnder(String absolutePath) {
+            def found = delegate.findRootSnapshotsUnder(absolutePath).collect(Collectors.toList())
+            def action = afterNextSearch
+            afterNextSearch = null
+            action?.run()
+            return found.stream()
+        }
+    }
 
     def "can read a file"() {
         TestFile someFile = temporaryFolder.file("some/subdir/someFile").createFile()
