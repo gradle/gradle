@@ -67,12 +67,16 @@ class BuildLogicTtyAvailabilityIntegrationTest extends DaemonIntegrationSpec {
         executer.withCommandLineGradleOpts(DaemonParameters.DEFAULT_JVM_ARGS)
         propertiesFile.writeProperties('org.gradle.jvmargs': DaemonParameters.DEFAULT_JVM_ARGS.join(" ") + " -ea")
         executer.usingExecutable(gradleUnderTty.name)
+        // The build emits the deprecation of running in the client process. The terminal wrapper
+        // writes control characters to the output, so the warning cannot be matched line by line.
+        executer.noDeprecationChecks()
         buildFile << checkTtyTask()
 
         when:
         succeeds("checkTty")
 
         then:
+        outputContains("Running the build in the Gradle client process has been deprecated.")
         outputContains("tty available: true")
         outputDoesNotContain("To honour the JVM settings for this build a single-use Daemon process will be forked.")
     }
