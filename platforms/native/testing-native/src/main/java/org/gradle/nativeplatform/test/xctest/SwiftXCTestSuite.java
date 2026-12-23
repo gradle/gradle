@@ -16,8 +16,11 @@
 
 package org.gradle.nativeplatform.test.xctest;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.provider.Provider;
 import org.gradle.language.BinaryCollection;
+import org.gradle.language.ComponentDependencies;
 import org.gradle.language.swift.SwiftComponent;
 import org.gradle.nativeplatform.test.TestSuiteComponent;
 
@@ -40,4 +43,12 @@ public interface SwiftXCTestSuite extends SwiftComponent, TestSuiteComponent {
      */
     @Override
     BinaryCollection<? extends SwiftXCTestBinary> getBinaries();
+
+    /**
+     * Configures the dependencies of this test suite.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super ComponentDependencies> action);
 }

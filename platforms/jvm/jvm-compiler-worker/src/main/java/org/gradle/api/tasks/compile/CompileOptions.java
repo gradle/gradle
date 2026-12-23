@@ -238,9 +238,7 @@ public abstract class CompileOptions implements Serializable {
      *
      * @since 8.11
      */
-    public void debugOptions(Action<? super DebugOptions> action) {
-        action.execute(getDebugOptions());
-    }
+    public abstract void debugOptions(Action<? super DebugOptions> action);
 
     /**
      * Tells whether to run the compiler in its own process. Note that this does
@@ -276,9 +274,7 @@ public abstract class CompileOptions implements Serializable {
      *
      * @since 8.11
      */
-    public void forkOptions(Action<? super ForkOptions> action) {
-        action.execute(getForkOptions());
-    }
+    public abstract void forkOptions(Action<? super ForkOptions> action);
 
     /**
      * Returns the bootstrap classpath to be used for the compiler process. Defaults to {@code null}.

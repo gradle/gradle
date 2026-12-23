@@ -16,11 +16,9 @@
 
 package org.gradle.normalization.internal;
 
-import org.gradle.api.Action;
-import org.gradle.normalization.RuntimeClasspathNormalization;
 import org.jspecify.annotations.Nullable;
 
-public class DefaultInputNormalizationHandler implements InputNormalizationHandlerInternal {
+public abstract class DefaultInputNormalizationHandler implements InputNormalizationHandlerInternal {
     private final RuntimeClasspathNormalizationInternal runtimeClasspathNormalization;
 
     public DefaultInputNormalizationHandler(RuntimeClasspathNormalizationInternal runtimeClasspathNormalization) {
@@ -30,11 +28,6 @@ public class DefaultInputNormalizationHandler implements InputNormalizationHandl
     @Override
     public RuntimeClasspathNormalizationInternal getRuntimeClasspath() {
         return runtimeClasspathNormalization;
-    }
-
-    @Override
-    public void runtimeClasspath(Action<? super RuntimeClasspathNormalization> configuration) {
-        configuration.execute(getRuntimeClasspath());
     }
 
     @Nullable

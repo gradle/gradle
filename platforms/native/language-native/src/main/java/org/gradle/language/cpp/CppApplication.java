@@ -16,7 +16,10 @@
 
 package org.gradle.language.cpp;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.provider.Provider;
+import org.gradle.language.ComponentDependencies;
 
 /**
  * Configuration for a C++ application, defining the source files that make up the application plus other settings.
@@ -31,4 +34,12 @@ public interface CppApplication extends ProductionCppComponent {
      */
     @Override
     Provider<? extends CppExecutable> getDevelopmentBinary();
+
+    /**
+     * Configures the dependencies of this application.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super ComponentDependencies> action);
 }

@@ -196,9 +196,7 @@ public abstract class ScalaDoc extends SourceTask {
      *
      * @since 8.11
      */
-    public void scalaDocOptions(Action<? super ScalaDocOptions> action) {
-        action.execute(getScalaDocOptions());
-    }
+    public abstract void scalaDocOptions(Action<? super ScalaDocOptions> action);
 
     /**
      * Returns the documentation title.

@@ -293,9 +293,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      *
      * @since 8.11
      */
-    public void forkOptions(Action<? super GroovyForkOptions> action) {
-        action.execute(getForkOptions());
-    }
+    public abstract void forkOptions(Action<? super GroovyForkOptions> action);
 
     /**
      * Returns optimization options for the Groovy compiler. Allowed values for an option are {@code true} and {@code false}.

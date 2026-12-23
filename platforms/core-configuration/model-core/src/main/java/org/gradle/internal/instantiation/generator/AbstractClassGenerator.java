@@ -76,9 +76,12 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -99,6 +102,7 @@ import static org.gradle.api.internal.GeneratedSubclasses.unpack;
  * <li>For each property whose getter is annotated with {@link Inject}, service instance will be injected instead. These properties may have a setter method and may be abstract.</li>
  * <li>For each mutable property as set method is generated.</li>
  * <li>For each method whose last parameter is an {@link org.gradle.api.Action}, an override is generated that accepts a {@link groovy.lang.Closure} instead.</li>
+ * <li>For each abstract method {@code void <name>(Action<? super T>)} that matches a read-only property {@code <name>} of type {@code T}, an implementation is generated that executes the action against the property value.</li>
  * <li>Coercion from string to enum property is mixed in.</li>
  * <li>{@link groovy.lang.GroovyObject} and {@link DynamicObjectAware} is mixed in to the class.</li>
  * <li>An {@link ExtensionAware} implementation is added, unless {@link NonExtensible} is attached to the class.</li>
@@ -179,6 +183,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         NamePropertyHandler namePropertyHandler = new NamePropertyHandler();
         ExtensibleTypePropertyHandler extensibleTypeHandler = new ExtensibleTypePropertyHandler();
         DslMixInPropertyType dslMixInHandler = new DslMixInPropertyType(extensibleTypeHandler);
+        PropertyActionMethodHandler propertyActionMethodHandler = new PropertyActionMethodHandler();
 
         // Order is significant. Injection handler should be at the end
         List<ClassGenerationHandler> handlers = new ArrayList<>(5 + enabledAnnotations.size() + disabledAnnotations.size());
@@ -188,6 +193,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         handlers.add(servicesHandler);
         handlers.add(namePropertyHandler);
         handlers.add(managedPropertiesHandler);
+        handlers.add(propertyActionMethodHandler);
         for (Class<? extends Annotation> annotation : enabledAnnotations) {
             customAnnotationPropertyHandlers.add(new CustomInjectAnnotationPropertyHandler(annotation));
         }
@@ -313,19 +319,27 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             for (Method method : property.getSetters()) {
                 assertNotAbstract(type, method);
             }
-            for (Method method : propertyMetaData.setMethods) {
-                assertNotAbstract(type, method);
-            }
         }
 
         for (Method method : classDetails.getInstanceMethods()) {
-            assertNotAbstract(type, method);
+            if (Modifier.isAbstract(method.getModifiers()) && !isClaimedByAnyHandler(method, generationHandlers)) {
+                assertNotAbstract(type, method);
+            }
             for (ClassGenerationHandler handler : generationHandlers) {
                 handler.visitInstanceMethod(method);
             }
         }
 
         visitFields(classDetails, generationHandlers);
+    }
+
+    private static boolean isClaimedByAnyHandler(Method method, List<ClassGenerationHandler> generationHandlers) {
+        for (ClassGenerationHandler handler : generationHandlers) {
+            if (handler.claimMethodImplementation(method)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void visitFields(ClassDetails type, List<ClassGenerationHandler> generationHandlers) {
@@ -365,7 +379,8 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         }
         for (Method method : classDetails.getInstanceMethods()) {
             Class<?>[] parameterTypes = method.getParameterTypes();
-            if (parameterTypes.length == 1) {
+            // Abstract methods cannot be decorated as set methods. Either a handler implements them, or they are rejected
+            if (parameterTypes.length == 1 && !Modifier.isAbstract(method.getModifiers())) {
                 PropertyMetadata propertyMetaData = classMetaData.getProperty(method.getName());
                 if (propertyMetaData != null) {
                     propertyMetaData.addSetMethod(method);
@@ -380,9 +395,22 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             formatter.node("Cannot have abstract method ");
             formatter.appendMethod(method);
             formatter.append(".");
+            if (takesSingleAction(method)) {
+                formatter.append(" Gradle implements an abstract method that takes an Action only when it returns void and the type declares a read-only property '");
+                formatter.append(method.getName());
+                formatter.append("' whose value the Action accepts.");
+            }
             throw new IllegalArgumentException(formatter.toString());
         }
         // Else, ignore abstract methods on non-abstract classes as some other tooling (e.g. the Groovy compiler) has decided this is ok
+    }
+
+    private static boolean takesSingleAction(Method method) {
+        return method.getParameterCount() == 1 && method.getParameterTypes()[0] == Action.class;
+    }
+
+    private static boolean isActionMethod(Method method) {
+        return method.getReturnType() == void.class && takesSingleAction(method);
     }
 
     private static boolean isProvidedManagedProperty(PropertyMetadata property) {
@@ -893,6 +921,14 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         }
 
         /**
+         * Handler can claim an abstract instance method, taking responsibility for generating its implementation.
+         * This is called for abstract instance methods that are not property getter or setter methods, after all properties have been visited.
+         */
+        boolean claimMethodImplementation(Method method) {
+            return false;
+        }
+
+        /**
          * Called when another a handler with higher precedence has also claimed the given property.
          */
         void ambiguous(PropertyMetadata property) {
@@ -1259,6 +1295,76 @@ abstract class AbstractClassGenerator implements ClassGenerator {
          */
         public Set<Class<?>> getNestedManagedTypes() {
             return nestedManagedTypes;
+        }
+    }
+
+    /**
+     * Implements abstract {@code void <name>(Action<? super T>)} methods for read-only properties {@code T get<Name>()}.
+     * The property getter may be implemented by the type itself or generated.
+     */
+    @NullMarked
+    private static class PropertyActionMethodHandler extends ClassGenerationHandler {
+        private Class<?> type;
+        private final Map<String, PropertyMetadata> readOnlyProperties = new HashMap<>();
+        private final Map<Method, PropertyMetadata> actionMethods = new LinkedHashMap<>();
+
+        @Override
+        void startType(Class<?> type) {
+            this.type = type;
+        }
+
+        @Override
+        void visitProperty(PropertyMetadata property) {
+            if (property.isReadableWithoutSetterOfPropertyType()) {
+                readOnlyProperties.put(property.getName(), property);
+            }
+        }
+
+        @Override
+        boolean claimMethodImplementation(Method method) {
+            if (method.isBridge() || !isActionMethod(method)) {
+                return false;
+            }
+            PropertyMetadata property = readOnlyProperties.get(method.getName());
+            if (property == null || !actionAcceptsPropertyValue(method, property)) {
+                return false;
+            }
+            actionMethods.put(method, property);
+            return true;
+        }
+
+        private boolean actionAcceptsPropertyValue(Method method, PropertyMetadata property) {
+            Type actionType = method.getGenericParameterTypes()[0];
+            if (!type.equals(method.getDeclaringClass()) && JavaPropertyReflectionUtil.hasTypeVariable(actionType)) {
+                actionType = TypeToken.of(type).method(method).getParameters().get(0).getType().getType();
+            }
+            Class<?> acceptedType = acceptedType(actionType);
+            return acceptedType != null && acceptedType.isAssignableFrom(TypeToken.of(property.getGenericType()).getRawType());
+        }
+
+        /**
+         * Returns the type of value the given {@code Action} type accepts, or {@code null} when it cannot accept any value, as for {@code Action<? extends T>}.
+         */
+        @Nullable
+        private static Class<?> acceptedType(Type actionType) {
+            if (!(actionType instanceof ParameterizedType)) {
+                // Raw Action
+                return Object.class;
+            }
+            Type typeArgument = ((ParameterizedType) actionType).getActualTypeArguments()[0];
+            if (typeArgument instanceof WildcardType) {
+                Type[] lowerBounds = ((WildcardType) typeArgument).getLowerBounds();
+                if (lowerBounds.length == 0) {
+                    return null;
+                }
+                typeArgument = lowerBounds[0];
+            }
+            return TypeToken.of(typeArgument).getRawType();
+        }
+
+        @Override
+        void applyTo(ClassGenerationVisitor visitor) {
+            actionMethods.forEach((method, property) -> visitor.addPropertyActionMethod(property, method));
         }
     }
 
@@ -1634,6 +1740,11 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         void addSetMethod(PropertyMetadata propertyMetaData, Method setter);
 
         void addActionMethod(Method method);
+
+        /**
+         * Implements the given {@code void <name>(Action<? super T>)} method by executing the action against the value of the given property.
+         */
+        void addPropertyActionMethod(PropertyMetadata property, Method method);
 
         void addLazyGroovySupportSetterOverloads(PropertyMetadata property, MethodMetadata getter);
 
