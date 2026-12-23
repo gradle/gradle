@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import gradlebuild.configureAsRuntimeLibrary
 import gradlebuild.integrationtests.configureTestSourceSetInIde
 import gradlebuild.jmh.tasks.JmhHTMLReport
 
@@ -48,8 +49,19 @@ jmh {
     resultFormat = "CSV"
 }
 
+val jmhReportWebJars = configurations.dependencyScope("jmhReportWebJars")
+val jmhReportWebJarsPath = configurations.resolvable("jmhReportWebJarsPath") {
+    extendsFrom(jmhReportWebJars)
+    configureAsRuntimeLibrary()
+}
+
+dependencies {
+    jmhReportWebJars(versionCatalogs.named("buildLibs").findLibrary("d3").get()) { isTransitive = false }
+}
+
 val jmhReport = tasks.register<JmhHTMLReport>("jmhReport") {
     group = "jmh"
     csv = tasks.jmh.map { layout.buildDirectory.file("results/jmh/results.csv").get() }
+    webJars.from(jmhReportWebJarsPath)
     destination = layout.buildDirectory.dir("reports/jmh-html")
 }
