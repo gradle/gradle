@@ -430,6 +430,47 @@ class GradleLifecycleSupportedTypesIntegrationTest extends AbstractIntegrationSp
 
     @Issue("https://github.com/gradle/gradle/issues/36229")
     @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "controls the configuration cache explicitly")
+    def "tasks of each project get their own copy of the value carried by lifecycle action with #cacheFlag"() {
+        given:
+        createDirs("a", "b")
+        settingsFile """
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class ListValueSource implements ValueSource<List<String>, ValueSourceParameters.None> {
+                List<String> obtain() { ["settings"] }
+            }
+
+            def configureGradleLifecycle() {
+                def value = providers.of(ListValueSource) {}
+                gradle.lifecycle.beforeProject { project ->
+                    project.tasks.register("mutate") {
+                        doLast {
+                            value.get().add(path)
+                            println "\${path} value = " + value.get()
+                        }
+                    }
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "mutate", cacheFlag, "--max-workers=1"
+
+        then:
+        outputContains(":mutate value = [settings, :mutate]")
+        outputContains(":a:mutate value = [settings, :a:mutate]")
+        outputContains(":b:mutate value = [settings, :b:mutate]")
+
+        where:
+        cacheFlag << ["--configuration-cache", "--no-configuration-cache"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "controls the configuration cache explicitly")
     def "value source carried by lifecycle action to a task is not a configuration input"() {
         given:
         def configurationCache = new ConfigurationCacheFixture(this)
