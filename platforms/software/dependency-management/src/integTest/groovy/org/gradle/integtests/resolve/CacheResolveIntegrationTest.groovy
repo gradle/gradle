@@ -237,8 +237,6 @@ Hello world!
         def invalidPath = "org.spring/core/1.0/$hash/artifact-1.0./../../../../boot/2.0/$hashOfBootJar/pwned.txt"
         def invalidLocation = executer.gradleUserHomeDir.file(cachePath + invalidPath).canonicalFile
 
-        server.allowGetOrHead("/repo/org/boot/2.0/$hashOfBootJar/pwned.txt", fakeDep)
-
         and:
         withValidJavaSource()
         buildWithJavaLibraryAndMavenRepoArtifactOnly()
@@ -252,7 +250,7 @@ dependencies { implementation 'org.spring:core:1.0@/../../../../boot/2.0/$hashOf
         fails('compileJava')
 
         then:
-        // The repository refuses to look for the file, so the cache is never asked to store it
+        // The repository refuses to look for the file: the server fails the test if it receives a request for it
         failureCauseContains("Artifact extension '/../../../../boot/2.0/$hashOfBootJar/pwned.txt' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside org.spring/boot/2.0 instead of inside org.spring/core/1.0
         // If we have the real hash of a JAR in those other coordinates, Gradle could overwrite and replace the real JAR with a malicious one
@@ -270,8 +268,6 @@ Hello world!
         def invalidPath = "org.spring/../../../../../core/1.0/$hash/artifact-1.0./../../../../.ssh/pwned.txt"
         def invalidLocation = executer.gradleUserHomeDir.file(cachePath + invalidPath).canonicalFile
 
-        server.allowGetOrHead('/repo/org/.ssh/pwned.txt', fakeDep)
-
         and:
         withValidJavaSource()
         buildWithJavaLibraryAndMavenRepoArtifactOnly()
@@ -285,7 +281,7 @@ dependencies { implementation 'org.spring/../../../../../:core:1.0@/../../../../
         fails('compileJava')
 
         then:
-        // The repository refuses to look for the module, so the cache is never asked to store it
+        // The repository refuses to look for the module: the server fails the test if it receives a request for it
         failureCauseContains("Group 'org.spring/../../../../../' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside a folder that is a sibling to the Gradle User Home
         // If this was ~/.gradle, Gradle would have written in ~/.ssh
@@ -313,7 +309,6 @@ Hello world!
 
         testDep.allowAll()
         abusedCoordinates.allowAll()
-        server.allowGetOrHead('/repo/org/.ssh/pwned.txt', fakeDep)
 
         and:
         withValidJavaSource()
@@ -328,7 +323,7 @@ dependencies { implementation 'org.test:test:1.0' }
         fails('compileJava')
 
         then:
-        // The repository refuses to look for the module, so the cache is never asked to store it
+        // The repository refuses to look for the module: the server fails the test if it receives a request for it
         failureCauseContains("Group 'org.spring/../../../../../' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside a folder that is a sibling to the Gradle User Home
         // If this was ~/.gradle, Gradle would have written in ~/.ssh

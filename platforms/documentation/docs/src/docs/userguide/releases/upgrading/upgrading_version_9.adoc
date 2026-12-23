@@ -241,7 +241,8 @@ The `maven-publish` and `ivy-publish` plugins apply the same rules, so that Grad
 They already refused `/`, `\` and ISO control characters.
 
 Loading a version catalog also fails if a library or a plugin uses such a value.
-A version declared in `[versions]` is only checked if a library or a plugin references it, because builds also use these entries for other purposes.
+A version declared in `[versions]` is only checked if a library or a plugin references it, because builds may use these entries for other purposes.
+See <<how_to_fix_version_catalog_problems.adoc#version-catalog-problems,How to Troubleshoot Version Catalog Problems>> for the errors and their fixes.
 
 An Ivy module with a `/` in its organisation can no longer be resolved.
 To keep nested directories, use dots in the organisation and enable link:{javadocPath}/org/gradle/api/artifacts/repositories/IvyPatternRepositoryLayout.html#setM2compatible(boolean)[`m2compatible`].

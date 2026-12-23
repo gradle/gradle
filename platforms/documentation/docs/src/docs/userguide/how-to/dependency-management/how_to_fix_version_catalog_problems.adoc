@@ -122,7 +122,6 @@ some-alias = { module="com.mycompany:some-lib", version="1.1" }
 ----
 
 The value also cannot contain `/`, `\` or an ISO control character, and cannot consist only of dots.
-See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
 
 [[unsupported_file_format]]
 == 7. Fixing Unsupported Catalog File Formats
@@ -194,7 +193,6 @@ some-alias = { group="my-lib", name="1.0" }
 
 **Solution:** Use the correct format, `plugin.id:version`, and only valid characters.
 The value also cannot contain `/`, `\` or an ISO control character, and cannot consist only of dots.
-See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
 
 [source,toml]
 ----
@@ -249,4 +247,3 @@ library("some-alias", "org.sample:lib").version("1.0")
 
 **Solution:** Place a valid version number before the `!!` modifier, e.g. `1.0!!`, or remove the modifier when it is not needed. Remove any invalid characters.
 The value also cannot contain `/`, `\` or an ISO control character, and cannot consist only of dots.
-See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
