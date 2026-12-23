@@ -16,7 +16,6 @@
 
 package org.gradle.internal.execution.steps;
 
-import com.google.common.base.Functions;
 import com.google.common.collect.ImmutableSortedMap;
 import org.gradle.internal.execution.Execution;
 import org.gradle.internal.execution.Execution.ExecutionOutcome;
@@ -111,7 +110,7 @@ public abstract class ExecuteStep<C extends WorkspaceContext> implements Step<C,
                 case DID_WORK:
                     return context.getInputChanges()
                         .filter(InputChanges::isIncremental)
-                        .map(Functions.constant(EXECUTED_INCREMENTALLY))
+                        .map(changes -> EXECUTED_INCREMENTALLY)
                         .orElse(EXECUTED_NON_INCREMENTALLY);
                 default:
                     throw new AssertionError();

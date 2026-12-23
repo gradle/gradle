@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse;
 
-import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
@@ -407,13 +406,7 @@ public abstract class EclipsePlugin extends IdePlugin {
                 project.getGradle().projectsEvaluated(gradle -> {
                     Set<String> provided = ImmutableSet.of("scala-library", "scala-swing", "scala-dbc");
                     Predicate<Dependency> dependencyInProvided = dependency -> provided.contains(dependency.getName());
-                    List<Dependency> dependencies = Lists.newArrayList(Iterables.filter(Iterables.concat(Iterables.transform(model.getClasspath().getPlusConfigurations(), new Function<Configuration, Iterable<Dependency>>() {
-                        @Override
-                        public Iterable<Dependency> apply(Configuration config) {
-                            return config.getAllDependencies();
-                        }
-
-                    })), dependencyInProvided));
+                    List<Dependency> dependencies = Lists.newArrayList(Iterables.filter(Iterables.concat(Iterables.transform(model.getClasspath().getPlusConfigurations(), Configuration::getAllDependencies)), dependencyInProvided));
                     if (!dependencies.isEmpty()) {
                         Configuration detachedScalaConfiguration = project.getConfigurations().detachedConfiguration(dependencies.toArray(new Dependency[0]));
                         jvmPluginServices.configureAsRuntimeClasspath(detachedScalaConfiguration);

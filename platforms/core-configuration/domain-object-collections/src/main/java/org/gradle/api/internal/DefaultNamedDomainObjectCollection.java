@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal;
 
-import com.google.common.base.Function;
 import com.google.common.collect.Iterables;
 import groovy.lang.Closure;
 import org.gradle.api.Action;
@@ -441,20 +440,15 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
             @Override
             public Iterable<? extends NamedDomainObjectSchema> getElements() {
                 // Simple scheme is to just present the public type of the container
-                return Iterables.transform(getNames(), new Function<String, NamedDomainObjectSchema>() {
+                return Iterables.transform(getNames(), name -> new NamedDomainObjectSchema() {
                     @Override
-                    public NamedDomainObjectSchema apply(final String name) {
-                        return new NamedDomainObjectSchema() {
-                            @Override
-                            public String getName() {
-                                return name;
-                            }
+                    public String getName() {
+                        return name;
+                    }
 
-                            @Override
-                            public TypeOf<?> getPublicType() {
-                                return TypeOf.typeOf(getType());
-                            }
-                        };
+                    @Override
+                    public TypeOf<?> getPublicType() {
+                        return TypeOf.typeOf(getType());
                     }
                 });
             }

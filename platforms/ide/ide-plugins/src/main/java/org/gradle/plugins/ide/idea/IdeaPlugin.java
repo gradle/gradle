@@ -254,12 +254,7 @@ public abstract class IdeaPlugin extends IdePlugin {
                             return p.getPlugins().hasPlugin(IdeaPlugin.class);
                         }
 
-                    }), new Function<Project, IdeaModule>() {
-                        @Override
-                        public IdeaModule apply(Project p) {
-                            return ideaModelFor(p).getModule();
-                        }
-                    }));
+                    }), p -> ideaModelFor(p).getModule()));
                 }
             });
 
