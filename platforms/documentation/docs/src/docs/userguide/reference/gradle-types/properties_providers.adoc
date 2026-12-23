@@ -182,6 +182,27 @@ The property type must be one of the following:
 
 |`ConfigurableFileTree`
 |A mutable `FileTree` which represents a hierarchy of files
+
+|`DomainObjectSet<T>`
+|<<collections.adoc#domainobjectset,Set of objects>> of type `T`, which you create and add yourself
+
+|`NamedDomainObjectSet<T>`
+|<<collections.adoc#nameddomainobjectset,Set of objects>> of type `T`, ordered by name, which you create and add yourself, where `T` has a `name` property
+
+|`NamedDomainObjectList<T>`
+|<<collections.adoc#nameddomainobjectlist,List of objects>> of type `T`, which you create and add yourself, where `T` has a `name` property
+
+|`NamedDomainObjectContainer<T>`
+|<<collections.adoc#nameddomainobjectcontainer,Container>> that creates objects of type `T` by name, where `T` is a <<#managed_types,named managed type>>, or has a `name` property and a constructor that takes the name
+
+|`ExtensiblePolymorphicDomainObjectContainer<T>`
+|<<collections.adoc#extensiblepolymorphicdomainobjectcontainer,Container>> that creates objects of different subtypes of `T` by name, where `T` implements `Named`, once you register a factory or a binding for each type
+
+|`DependencyCollector`
+|Dependencies declared for one dependency scope of a <<implementing_gradle_plugins_binary.adoc#custom_dependencies_blocks,custom `dependencies` block>>
+
+|`CustomHtmlReportEntries`
+|(Incubating) <<test_reporting_api.adoc#sec:custom_test_report_entries,Custom entries for an HTML test report>>, declared on a task with a getter annotated with `@Nested`
 |===
 
 [[read_only_managed_properties]]
