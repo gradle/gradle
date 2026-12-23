@@ -18,9 +18,9 @@ package org.gradle.integtests.resolve.ivy
 import org.gradle.api.credentials.PasswordCredentials
 import org.gradle.integtests.fixtures.resolve.ResolveFailureTestFixture
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.RepositoryServer
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
-import org.junit.Rule
 
 import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHttpTimeoutSettings.SOCKET_TIMEOUT_SYSTEM_PROPERTY
 
@@ -29,7 +29,7 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
     ResolveFailureTestFixture failedResolve = new ResolveFailureTestFixture(buildFile, "compile")
 
-    @Rule
+    @Fixture
     RepositoryHttpServer server = new RepositoryHttpServer(temporaryFolder)
 
     @Override

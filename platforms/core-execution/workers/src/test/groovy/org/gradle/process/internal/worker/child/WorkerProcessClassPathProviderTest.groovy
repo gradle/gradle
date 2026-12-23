@@ -21,13 +21,13 @@ import org.gradle.cache.CacheBuilder
 import org.gradle.cache.PersistentCache
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.function.Consumer
 
 class WorkerProcessClassPathProviderTest extends Specification {
-    @Rule final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final GlobalScopedCacheBuilderFactory cacheBuilderFactory = Mock()
     final ModuleRegistry moduleRegistry = Mock()
     final WorkerProcessClassPathProvider provider = new WorkerProcessClassPathProvider(cacheBuilderFactory, moduleRegistry)

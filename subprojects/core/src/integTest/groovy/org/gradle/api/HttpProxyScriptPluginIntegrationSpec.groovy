@@ -17,6 +17,7 @@ package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.test.matchers.UserAgentMatcher
@@ -25,10 +26,10 @@ import org.gradle.util.SetSystemProperties
 import org.hamcrest.CoreMatchers
 
 class HttpProxyScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
-    @org.junit.Rule SetSystemProperties systemProperties = new SetSystemProperties()
-    @org.junit.Rule TestResources resources = new TestResources(temporaryFolder)
-    @org.junit.Rule TestProxyServer testProxyServer = new TestProxyServer()
-    @org.junit.Rule HttpServer server = new HttpServer()
+    @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestProxyServer testProxyServer = new TestProxyServer()
+    @Fixture HttpServer server = new HttpServer()
 
     def setup() {
         settingsFile << "rootProject.name = 'project'"

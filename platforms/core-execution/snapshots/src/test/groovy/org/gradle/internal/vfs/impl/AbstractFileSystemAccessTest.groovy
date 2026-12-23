@@ -31,7 +31,7 @@ import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics
 import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import javax.annotation.Nullable
@@ -40,7 +40,7 @@ import java.util.function.Predicate
 
 @CleanupTestDirectory
 abstract class AbstractFileSystemAccessTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def fileHasher = new AllowingHasher(TestFiles.fileHasher())

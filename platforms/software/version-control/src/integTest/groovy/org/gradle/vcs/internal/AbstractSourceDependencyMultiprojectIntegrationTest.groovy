@@ -18,16 +18,16 @@ package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.build.BuildTestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.vcs.fixtures.GitHttpRepository
-import org.junit.Rule
 
 abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends AbstractIntegrationSpec implements SourceDependencies {
-    @Rule
+    @Fixture
     BlockingHttpServer httpServer = new BlockingHttpServer()
-    @Rule
+    @Fixture
     GitHttpRepository repo = new GitHttpRepository(httpServer, "repo", testDirectory)
-    @Rule
+    @Fixture
     GitHttpRepository repo2 = new GitHttpRepository(httpServer, "repo2", testDirectory)
     BuildTestFile buildB
 

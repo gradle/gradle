@@ -30,7 +30,7 @@ import org.gradle.api.tasks.bundling.Zip
 import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -39,7 +39,7 @@ import static org.hamcrest.CoreMatchers.equalTo
 
 class ZipCopyActionTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     ZipCopyAction visitor

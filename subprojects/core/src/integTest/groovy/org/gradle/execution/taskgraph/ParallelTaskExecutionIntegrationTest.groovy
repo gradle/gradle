@@ -21,10 +21,10 @@ import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Timeout
 
@@ -33,7 +33,7 @@ import spock.lang.Timeout
 // no point, always runs in parallel
 class ParallelTaskExecutionIntegrationTest extends AbstractIntegrationSpec implements ValidationMessageChecker {
 
-    @Rule
+    @Fixture
     public final BlockingHttpServer blockingServer = new BlockingHttpServer()
 
     def setup() {

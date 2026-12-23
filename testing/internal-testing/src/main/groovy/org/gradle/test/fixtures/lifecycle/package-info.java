@@ -1,5 +1,5 @@
 /*
- * Copyright 2015 the original author or authors.
+ * Copyright 2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,16 +14,10 @@
  * limitations under the License.
  */
 
-package org.gradle.testing.internal.util;
+/**
+ * Test fixtures with a lifecycle around each test, usable from Spock and JUnit Jupiter.
+ */
+@NullMarked
+package org.gradle.test.fixtures.lifecycle;
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-
-@Retention(RetentionPolicy.RUNTIME)
-@Target(value = ElementType.METHOD)
-public @interface ExpectedFailure {
-
-    Class<? extends Throwable> expected();
-}
+import org.jspecify.annotations.NullMarked;

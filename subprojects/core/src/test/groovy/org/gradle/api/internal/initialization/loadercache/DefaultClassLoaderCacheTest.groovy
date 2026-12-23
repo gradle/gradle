@@ -23,7 +23,7 @@ import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.function.Function
@@ -41,7 +41,7 @@ class DefaultClassLoaderCacheTest extends Specification {
         String getDisplayName() { "id2" }
     }
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     TestFile file(String path) {

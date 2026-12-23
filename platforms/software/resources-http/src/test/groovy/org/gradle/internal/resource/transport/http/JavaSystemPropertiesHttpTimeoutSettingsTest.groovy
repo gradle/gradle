@@ -16,8 +16,8 @@
 
 package org.gradle.internal.resource.transport.http
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHttpTimeoutSettings.CONNECTION_TIMEOUT_SYSTEM_PROPERTY
@@ -29,7 +29,7 @@ import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHt
 
 class JavaSystemPropertiesHttpTimeoutSettingsTest extends Specification {
 
-    @Rule
+    @Fixture
     SetSystemProperties setSystemProperties = new SetSystemProperties()
 
     def "can retrieve default values"() {

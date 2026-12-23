@@ -17,9 +17,9 @@
 package org.gradle.integtests.resolve.catalog
 
 import org.gradle.test.fixtures.file.LeaksFileHandles
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 
 /**
  * Mirror test of {@link CatalogPluginsGroovyDSLIntegrationTest}.
@@ -33,7 +33,7 @@ import org.junit.Rule
  */
 @LeaksFileHandles("Kotlin Compiler Daemon working directory")
 class CatalogPluginsKotlinDSLIntegrationTest extends AbstractVersionCatalogIntegrationTest {
-    @Rule
+    @Fixture
     final MavenHttpPluginRepository pluginPortal = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def "can declare multiple catalogs"() {

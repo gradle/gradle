@@ -27,8 +27,9 @@ import org.gradle.integtests.fixtures.executer.NoDaemonGradleExecuter
 import org.gradle.integtests.fixtures.executer.UnderDevelopmentGradleDistribution
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
-import org.junit.rules.ExternalResource
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import spock.lang.Specification
 
 import java.util.concurrent.ExecutorService
@@ -37,10 +38,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class DependencyResolutionStressTest extends Specification {
-    @Rule TestNameTestDirectoryProvider workspace = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider workspace = new TestNameTestDirectoryProvider(getClass())
     GradleDistribution distribution = new UnderDevelopmentGradleDistribution()
-    @Rule StressHttpServer server = new StressHttpServer()
-    @Rule ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
+    @Fixture StressHttpServer server = new StressHttpServer()
+    @Fixture ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
 
     def setup() {
         concurrent.shortTimeout = 180000
@@ -99,7 +100,7 @@ task check {
         concurrent.finished()
     }
 
-    static class StressHttpServer extends ExternalResource {
+    static class StressHttpServer implements JUnit4CompatibleFixture {
         private static final String GET_METHOD = 'GET'
         private static final String HEAD_METHOD = 'HEAD'
         private static final String METADATA_FILE_PATH = '/org.gradle/changing/1.0/ivy-1.0.xml'
@@ -109,6 +110,10 @@ task check {
         private final Resources resources = new Resources()
 
         @Override
+        void before(FixtureContext context) throws Throwable {
+            before()
+        }
+
         protected void before() {
             server = HttpServer.create(new InetSocketAddress(0), 0)
             executor = Executors.newCachedThreadPool()
@@ -140,6 +145,17 @@ task check {
         }
 
         @Override
+        void after(FixtureContext context, Throwable failure) {
+            try {
+                after()
+            } catch (RuntimeException | Error e) {
+                if (failure == null) {
+                    throw e
+                }
+                failure.addSuppressed(e)
+            }
+        }
+
         protected void after() {
             server.stop(0)
             executor.shutdownNow()

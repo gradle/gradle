@@ -29,6 +29,7 @@ import org.gradle.integtests.tooling.fixture.ToolingApiConnector
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.logging.progress.ProgressLoggerFactory
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.ProjectConnection
@@ -37,7 +38,6 @@ import org.gradle.tooling.internal.consumer.Distribution
 import org.gradle.tooling.internal.protocol.InternalBuildProgressListener
 import org.gradle.tooling.model.GradleProject
 import org.gradle.tooling.model.idea.IdeaProject
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Retry
 
@@ -51,7 +51,7 @@ import static spock.lang.Retry.Mode.SETUP_FEATURE_CLEANUP
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "concurrent tooling api is only supported for forked mode")
 class ConcurrentToolingApiIntegrationSpec extends AbstractIntegrationSpec implements OtherGradleVersionFixture {
 
-    @Rule
+    @Fixture
     final ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
     final GradleDistribution dist = new UnderDevelopmentGradleDistribution()
     final ToolingApi toolingApi = new ToolingApi(dist, temporaryFolder)

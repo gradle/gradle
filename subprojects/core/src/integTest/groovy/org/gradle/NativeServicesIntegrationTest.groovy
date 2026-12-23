@@ -21,10 +21,10 @@ import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
 import org.gradle.internal.nativeintegration.jansi.JansiStorageLocator
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.ToBeImplemented
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.internal.nativeintegration.services.NativeServices.NATIVE_DIR_OVERRIDE
@@ -34,7 +34,7 @@ import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "needs to run a distribution from scratch to not have native services on the classpath already")
 class NativeServicesIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def nativeDir = new File(executer.gradleUserHomeDir, 'native')

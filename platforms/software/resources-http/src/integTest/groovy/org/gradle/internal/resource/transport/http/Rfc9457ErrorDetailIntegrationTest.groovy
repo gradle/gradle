@@ -23,10 +23,10 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.resource.HttpErrorStatusCodeException
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpRequest
 import org.gradle.test.fixtures.server.http.HttpResponse
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -36,10 +36,10 @@ import spock.lang.Specification
  * from repositories that support RFC 9457 (e.g., Nexus Repository Manager 3.75+).
  */
 class Rfc9457ErrorDetailIntegrationTest extends Specification {
-    @Rule
+    @Fixture
     private HttpServer httpServer = new HttpServer()
     private CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     private ConfigureLogging logging = new ConfigureLogging(listener, LogLevel.WARN)
     private sslContextFactory = new DefaultSslContextFactory()
     private settings = DefaultHttpSettings.builder()

@@ -23,8 +23,8 @@ import org.gradle.internal.resource.transport.aws.s3.S3Client
 import org.gradle.internal.resource.transport.aws.s3.S3ConnectionProperties
 import org.gradle.internal.resource.transport.aws.s3.S3RegionalResource
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestCredentialUtil
-import org.junit.Rule
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest
 import software.amazon.awssdk.services.s3.model.DeleteBucketRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
@@ -51,7 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class S3CompatibleServerIntegrationTest extends Specification {
     static final int MIB = 1024 * 1024
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     String bucket = "gradle-compat-test-${System.currentTimeMillis()}"

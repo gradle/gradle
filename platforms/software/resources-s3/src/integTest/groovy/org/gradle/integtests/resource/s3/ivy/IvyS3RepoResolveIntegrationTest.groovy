@@ -19,12 +19,12 @@ package org.gradle.integtests.resource.s3.ivy
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.integtests.resolve.ivy.AbstractIvyRemoteRepoResolveIntegrationTest
 import org.gradle.integtests.resource.s3.fixtures.S3Server
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.RepositoryServer
-import org.junit.Rule
 
 class IvyS3RepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveIntegrationTest {
 
-    @Rule
+    @Fixture
     S3Server server = new S3Server(temporaryFolder)
 
     @Override

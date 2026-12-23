@@ -18,7 +18,7 @@ package org.gradle.internal.process
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -26,7 +26,7 @@ import static org.gradle.util.internal.TextUtil.toPlatformLineSeparators
 
 class ArgWriterTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     TestFile argsFile
 
     def setup() {

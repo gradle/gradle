@@ -19,12 +19,12 @@ package org.gradle.ide.visualstudio.plugins
 import org.gradle.ide.visualstudio.VisualStudioExtension
 import org.gradle.ide.visualstudio.VisualStudioRootExtension
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.Rule
 import spock.lang.Specification
 
 class VisualStudioPluginTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def projectDir = tmpDir.createDir("project")
     def project = ProjectBuilder.builder().withProjectDir(projectDir).withName("root").build()

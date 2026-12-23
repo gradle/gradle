@@ -20,12 +20,12 @@ import org.gradle.integtests.tooling.fixture.TestOutputStream
 import org.gradle.integtests.tooling.fixture.TestResultHandler
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.ProjectConnection
-import org.junit.Rule
 
 class ToolingApiLoggingCrossVersionSpec extends ToolingApiSpecification {
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
 
     def "logging is live"() {
         server.start()

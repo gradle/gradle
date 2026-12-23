@@ -19,12 +19,12 @@ package org.gradle.internal.resource.cached
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DefaultCachedExternalResourceIndexTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass())
 
     def commonPath = folder.createDir("common").toPath()
 

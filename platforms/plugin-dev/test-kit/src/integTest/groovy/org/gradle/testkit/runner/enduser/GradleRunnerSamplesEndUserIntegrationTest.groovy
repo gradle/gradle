@@ -19,6 +19,7 @@ package org.gradle.testkit.runner.enduser
 
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
@@ -27,7 +28,6 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 import org.gradle.testing.internal.util.RetryUtil
 import org.gradle.testkit.runner.fixtures.NoDebug
 import org.gradle.testkit.runner.fixtures.NonCrossVersion
-import org.junit.Rule
 
 @NonCrossVersion
 @NoDebug
@@ -37,7 +37,7 @@ import org.junit.Rule
 )
 class GradleRunnerSamplesEndUserIntegrationTest extends BaseTestKitEndUserIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     def setup() {

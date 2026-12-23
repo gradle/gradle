@@ -21,7 +21,7 @@ import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.resolve.ResolveFailureTestFixture
 import org.gradle.test.fixtures.keystore.TestKeyStore
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import static org.hamcrest.CoreMatchers.allOf
 import static org.hamcrest.CoreMatchers.anyOf
@@ -29,7 +29,7 @@ import static org.hamcrest.CoreMatchers.containsString
 import static org.hamcrest.CoreMatchers.startsWith
 
 class DeprecatedTLSVersionDependencyResolutionIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore = TestKeyStore.init(resources.dir)
     ResolveFailureTestFixture failedResolve = new ResolveFailureTestFixture(buildFile)

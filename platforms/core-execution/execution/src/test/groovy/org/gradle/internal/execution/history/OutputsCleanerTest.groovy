@@ -20,14 +20,14 @@ import org.gradle.api.internal.file.TestFiles
 import org.gradle.internal.file.FileType
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.function.Predicate
 
 @CleanupTestDirectory
 class OutputsCleanerTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def deleter = TestFiles.deleter()

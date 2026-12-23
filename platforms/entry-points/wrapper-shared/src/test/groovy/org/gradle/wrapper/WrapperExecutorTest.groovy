@@ -17,11 +17,11 @@ package org.gradle.wrapper
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class WrapperExecutorTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());
     final Install install = Mock()
     final BootstrapMainStarter start = Mock()

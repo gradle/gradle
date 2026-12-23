@@ -39,13 +39,13 @@ import org.gradle.internal.code.UserCodeSource
 import org.gradle.internal.resources.DefaultResourceLockCoordinationService
 import org.gradle.internal.resources.ResourceLock
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 abstract class AbstractExecutionPlanSpec extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
     private def backing = TestUtil.createRootProject(temporaryFolder.testDirectory)
     private def locks = new ArrayList<MockLock>()

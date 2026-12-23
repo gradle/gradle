@@ -17,14 +17,14 @@
 package org.gradle.internal.file.locking
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
 import java.nio.file.FileAlreadyExistsException
 
 class ExclusiveFileAccessManagerTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider temporaryDirectory = new TestNameTestDirectoryProvider(getClass())
     private manager = new ExclusiveFileAccessManager(1000, 10)
 

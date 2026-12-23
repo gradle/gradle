@@ -20,11 +20,11 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.internal.project.DefaultProjectTaskLister
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.tooling.model.gradle.BuildInvocations
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.lang.Unroll
@@ -33,7 +33,7 @@ import spock.lang.Unroll
 @CleanupTestDirectory
 class BuildInvocationsBuilderTest extends Specification {
     @Shared
-    @ClassRule
+    @Fixture
     public TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
     @Shared
     def project = TestUtil.builder(temporaryFolder).withName("root").build()

@@ -31,7 +31,7 @@ import org.gradle.test.fixtures.archive.TarTestFixture
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.api.internal.file.copy.CopyActionExecuterUtil.visit
@@ -39,7 +39,7 @@ import static org.hamcrest.CoreMatchers.equalTo
 
 @CleanupTestDirectory
 class TarCopyActionSpec extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     private TarCopyAction action
 

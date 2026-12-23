@@ -31,8 +31,8 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Timeout
 
@@ -44,7 +44,7 @@ import static org.gradle.api.file.FileVisitorUtil.assertVisits
 import static org.hamcrest.CoreMatchers.equalTo
 
 class DefaultSourceDirectorySetTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     private final TestFile testDir = tmpDir.testDirectory
     private FileCollectionFactory fileCollectionFactory = TestFiles.fileCollectionFactory(testDir)

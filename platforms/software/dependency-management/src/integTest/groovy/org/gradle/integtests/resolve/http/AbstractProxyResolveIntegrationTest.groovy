@@ -16,25 +16,21 @@
 package org.gradle.integtests.resolve.http
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.AuthScheme
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.util.SetSystemProperties
 import org.hamcrest.CoreMatchers
-import org.junit.Rule
 
 abstract class AbstractProxyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @Rule SetSystemProperties systemProperties = new SetSystemProperties()
-    protected TestProxyServer testProxyServer
+    @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
+    @Fixture protected TestProxyServer testProxyServer = new TestProxyServer()
     def MavenHttpModule module
 
-    @Rule
     TestProxyServer getProxyServer() {
-        if (testProxyServer == null) {
-            testProxyServer = new TestProxyServer()
-        }
-        return testProxyServer
+        testProxyServer
     }
 
     abstract MavenHttpRepository getRepo()

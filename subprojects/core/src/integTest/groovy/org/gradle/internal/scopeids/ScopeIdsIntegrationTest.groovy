@@ -18,13 +18,13 @@ package org.gradle.internal.scopeids
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ScopeIdsFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 class ScopeIdsIntegrationTest extends AbstractIntegrationSpec {
 
     // Note: this fixture implies some assertions that are important for this test
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(executer, temporaryFolder)
 
     def "advertises ids"() {

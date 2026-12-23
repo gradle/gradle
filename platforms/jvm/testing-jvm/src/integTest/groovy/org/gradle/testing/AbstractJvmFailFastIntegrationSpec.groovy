@@ -21,19 +21,19 @@ import org.gradle.api.internal.tasks.testing.report.generic.TestPathExecutionRes
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.RichConsoleStyling
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
 import org.gradle.testing.fixture.JvmBlockingTestClassGenerator
-import org.junit.Rule
 
 import static org.gradle.testing.fixture.JvmBlockingTestClassGenerator.DEFAULT_MAX_WORKERS
 import static org.gradle.testing.fixture.JvmBlockingTestClassGenerator.FAILED_RESOURCE
 import static org.gradle.testing.fixture.JvmBlockingTestClassGenerator.OTHER_RESOURCE
 
 abstract class AbstractJvmFailFastIntegrationSpec extends AbstractTestingMultiVersionIntegrationTest {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
     JvmBlockingTestClassGenerator generator
 

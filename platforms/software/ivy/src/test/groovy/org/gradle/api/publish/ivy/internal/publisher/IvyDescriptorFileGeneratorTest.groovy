@@ -31,13 +31,13 @@ import org.gradle.api.publish.ivy.internal.publication.IvyModuleDescriptorSpecIn
 import org.gradle.api.publish.ivy.internal.tasks.IvyDescriptorFileGenerator
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class IvyDescriptorFileGeneratorTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     def descriptor = newDescriptor()
 

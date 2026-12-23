@@ -17,12 +17,12 @@
 package org.gradle.security.internal
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
 class SecuritySupportSpec extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
 
     def "strips data from saved keys on read"() {

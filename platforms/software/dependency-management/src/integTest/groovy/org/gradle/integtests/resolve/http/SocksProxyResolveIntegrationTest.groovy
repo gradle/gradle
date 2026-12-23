@@ -19,17 +19,17 @@ package org.gradle.integtests.resolve.http
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.SocksProxyServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.hamcrest.CoreMatchers
-import org.junit.Rule
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Socks proxy for localhost breaks unrelated connections")
 class SocksProxyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @Rule
+    @Fixture
     SocksProxyServer proxyServer = new SocksProxyServer()
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
     def projectA

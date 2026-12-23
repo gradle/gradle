@@ -20,12 +20,12 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.cli.CommandLineParser
 import org.gradle.initialization.BuildLayoutParameters
 import org.gradle.launcher.configuration.BuildLayoutResult
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class BuildLayoutConverterTest extends Specification {
-    @Rule
+    @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
 
     def "can specify project directory using command-line argument"() {

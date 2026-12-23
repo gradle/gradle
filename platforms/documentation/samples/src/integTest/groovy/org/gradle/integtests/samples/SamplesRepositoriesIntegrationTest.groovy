@@ -20,11 +20,11 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.file.LeaksFileHandles
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesRepositoriesIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     def setup() {

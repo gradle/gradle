@@ -18,7 +18,7 @@ package org.gradle.plugins.ide.eclipse.model
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.plugins.ide.eclipse.model.internal.FileReferenceFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -41,7 +41,7 @@ public class ClasspathTest extends Specification {
 
     private final Classpath classpath = new Classpath(new XmlTransformer(), fileReferenceFactory)
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def setup() {

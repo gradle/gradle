@@ -21,11 +21,11 @@ import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesJavaCustomizedLayoutIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     def setup() {

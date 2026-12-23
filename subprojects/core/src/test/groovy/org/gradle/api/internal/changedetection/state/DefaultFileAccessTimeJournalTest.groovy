@@ -24,9 +24,9 @@ import org.gradle.cache.internal.scopes.DefaultGlobalScopedCacheBuilderFactory
 import org.gradle.internal.file.FileAccessTimeJournal
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -37,7 +37,7 @@ import static org.gradle.util.internal.GUtil.loadProperties
 
 class DefaultFileAccessTimeJournalTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def cachesDir = tmpDir.createDir("caches")
     def cacheScopeMapping = new DefaultCacheScopeMapping(cachesDir, GradleVersion.current())

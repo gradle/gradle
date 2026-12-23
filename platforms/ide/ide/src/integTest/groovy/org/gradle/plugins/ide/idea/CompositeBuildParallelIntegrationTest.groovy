@@ -17,14 +17,14 @@
 package org.gradle.plugins.ide.idea
 
 import org.gradle.plugins.ide.AbstractIdeIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 
 @Requires(TestExecutionPreconditions.NotParallelExecutor)
 class CompositeBuildParallelIntegrationTest extends AbstractIdeIntegrationSpec {
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
 
     def "builds IDE metadata artifacts in parallel"() {
         given:

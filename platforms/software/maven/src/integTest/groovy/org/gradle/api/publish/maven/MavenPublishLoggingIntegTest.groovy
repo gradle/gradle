@@ -18,12 +18,12 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 class MavenPublishLoggingIntegTest extends AbstractMavenPublishIntegTest {
 
-    @Rule
+    @Fixture
     SetSystemProperties sysProp = new SetSystemProperties()
 
     def setup() {

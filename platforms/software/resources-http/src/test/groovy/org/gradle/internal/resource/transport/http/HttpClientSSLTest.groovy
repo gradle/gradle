@@ -21,13 +21,13 @@ import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -38,13 +38,13 @@ import java.security.Security
 import java.security.UnrecoverableKeyException
 
 class HttpClientSSLTest extends Specification {
-    @Rule
+    @Fixture
     SetSystemProperties properties = new SetSystemProperties()
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
-    @Rule
+    @Fixture
     BlockingHttpsServer server = new BlockingHttpsServer()
 
     private HttpClient client

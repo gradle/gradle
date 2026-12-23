@@ -17,16 +17,14 @@
 package org.gradle.integtests.fixtures
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class SampleSpec extends Specification {
 
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
-    Sample sample = new Sample(testDirectoryProvider, 'integration-tests/java/multiproject')
-    @Rule TestRule rule = RuleChain.outerRule(testDirectoryProvider).around(sample)
+    @Fixture Sample sample = new Sample(testDirectoryProvider, 'integration-tests/java/multiproject')
 
     def 'sample dir'() {
         // Sample.dir is named after sample, test method and test class

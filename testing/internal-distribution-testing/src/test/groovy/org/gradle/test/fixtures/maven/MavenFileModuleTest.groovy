@@ -19,11 +19,11 @@ package org.gradle.test.fixtures.maven
 import groovy.xml.XmlSlurper
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class MavenFileModuleTest extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     TestFile testFile
     MavenModule mavenFileModule
     MavenModule snapshotMavenFileModule

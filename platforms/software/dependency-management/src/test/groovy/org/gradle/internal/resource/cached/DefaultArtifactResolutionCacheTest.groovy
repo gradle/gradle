@@ -23,13 +23,13 @@ import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.resource.metadata.DefaultExternalResourceMetaData
 import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.BuildCommencedTimeProvider
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultArtifactResolutionCacheTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     BuildCommencedTimeProvider timeProvider = Stub(BuildCommencedTimeProvider) {

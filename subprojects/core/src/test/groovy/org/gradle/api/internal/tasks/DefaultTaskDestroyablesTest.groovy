@@ -19,8 +19,8 @@ package org.gradle.api.internal.tasks
 
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.concurrent.Callable
@@ -28,7 +28,7 @@ import java.util.concurrent.Callable
 @UsesNativeServices
 class DefaultTaskDestroyablesTest extends Specification {
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
 
     TaskMutator taskMutator = Stub(TaskMutator) {

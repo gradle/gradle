@@ -30,7 +30,7 @@ import org.gradle.performance.measure.MeasuredOperation
 import org.gradle.performance.results.BaselineVersion
 import org.gradle.performance.results.BuildScanResultsStore
 import org.gradle.performance.results.CrossBuildPerformanceResults
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 
@@ -57,7 +57,7 @@ class AbstractBuildScanPluginPerformanceTest extends AbstractPerformanceTest {
 
     private static File pluginInfoDir = resolvePluginInfoDir()
 
-    @Rule
+    @Fixture
     PerformanceTestIdProvider performanceTestIdProvider = new PerformanceTestIdProvider()
 
     @AutoCleanup

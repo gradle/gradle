@@ -19,12 +19,12 @@ package org.gradle.buildinit.plugins.internal
 import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class GradlePropertiesGeneratorTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     InitSettings settings = Mock()

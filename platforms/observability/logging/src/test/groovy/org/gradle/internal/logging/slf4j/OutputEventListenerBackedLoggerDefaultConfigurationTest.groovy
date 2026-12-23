@@ -18,15 +18,15 @@ package org.gradle.internal.logging.slf4j
 
 import org.gradle.api.logging.Logging
 import org.gradle.internal.time.Time
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import org.slf4j.Logger
 import spock.lang.Specification
 
 class OutputEventListenerBackedLoggerDefaultConfigurationTest extends Specification {
 
-    @Rule RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
+    @Fixture RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
 
     String getOut() {
         outputs.stdOut

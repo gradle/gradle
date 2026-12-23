@@ -18,11 +18,11 @@ package org.gradle.integtests.resolve.http
 
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class HttpsToHttpsRedirectResolveIntegrationTest extends AbstractRedirectResolveIntegrationTest {
 
-    @Rule TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
 
     @Override

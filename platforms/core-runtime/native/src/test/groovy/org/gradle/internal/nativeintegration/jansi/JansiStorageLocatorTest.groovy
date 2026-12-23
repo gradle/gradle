@@ -17,12 +17,12 @@
 package org.gradle.internal.nativeintegration.jansi
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class JansiStorageLocatorTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def locator = new JansiStorageLocator()

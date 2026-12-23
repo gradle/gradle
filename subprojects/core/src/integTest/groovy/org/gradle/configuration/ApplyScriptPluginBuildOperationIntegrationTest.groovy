@@ -19,8 +19,8 @@ package org.gradle.configuration
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationNotificationsFixture
 import org.gradle.integtests.fixtures.BuildOperationsFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 
@@ -164,7 +164,7 @@ class ApplyScriptPluginBuildOperationIntegrationTest extends AbstractIntegration
         op.details.buildPath == null
     }
 
-    @Rule
+    @Fixture
     HttpServer httpServer = new HttpServer()
 
 

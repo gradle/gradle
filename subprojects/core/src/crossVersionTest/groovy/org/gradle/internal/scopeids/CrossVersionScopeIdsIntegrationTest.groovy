@@ -20,7 +20,7 @@ import org.gradle.integtests.fixtures.CrossVersionIntegrationSpec
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.integtests.fixtures.TargetVersions
 import org.gradle.integtests.fixtures.executer.GradleExecuter
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 @TargetVersions("4.0+")
 class CrossVersionScopeIdsIntegrationTest extends CrossVersionIntegrationSpec {
@@ -28,7 +28,7 @@ class CrossVersionScopeIdsIntegrationTest extends CrossVersionIntegrationSpec {
     GradleExecuter currentExecuter = version(current)
     GradleExecuter previousExecuter
 
-    @Rule
+    @Fixture
     ScopeIdsFixture scopeIds = new ScopeIdsFixture(currentExecuter, temporaryFolder)
 
     def setup() {

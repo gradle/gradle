@@ -23,13 +23,13 @@ import org.gradle.cache.ObjectHolder
 import org.gradle.language.base.internal.compile.Compiler
 import org.gradle.nativeplatform.toolchain.internal.NativeCompileSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class IncrementalNativeCompilerTest extends Specification {
-    @Rule final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def delegateCompiler = Mock(Compiler)
     def outputs = Mock(TaskOutputsInternal)

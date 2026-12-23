@@ -15,8 +15,8 @@
  */
 package org.gradle.internal.dispatch
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.MultithreadedTestRule
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.hamcrest.CoreMatchers.sameInstance
@@ -24,7 +24,7 @@ import static org.hamcrest.CoreMatchers.sameInstance
 public class AsyncDispatchTest extends Specification {
     private final Dispatch<String> target1 = Mock()
 
-    @Rule
+    @Fixture
     public MultithreadedTestRule parallel = new MultithreadedTestRule()
     private final AsyncDispatch<String> dispatch = new AsyncDispatch<String>(parallel.executor)
 

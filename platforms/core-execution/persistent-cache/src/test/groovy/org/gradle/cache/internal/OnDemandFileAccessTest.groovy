@@ -20,7 +20,7 @@ import org.gradle.cache.FileLock
 import org.gradle.cache.FileLockManager
 import org.gradle.cache.FileLockManager.LockMode
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.function.Supplier
@@ -31,7 +31,7 @@ class OnDemandFileAccessTest extends Specification {
     final FileLockManager manager = Mock()
     final FileLock targetLock = Mock()
 
-    @Rule TestNameTestDirectoryProvider dir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider dir = new TestNameTestDirectoryProvider(getClass())
     OnDemandFileAccess lock
     File file
 

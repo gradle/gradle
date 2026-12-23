@@ -19,14 +19,14 @@ package org.gradle.buildinit.plugins
 
 import org.gradle.api.tasks.wrapper.Wrapper
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class WrapperPluginSpec extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
     def project = TestUtil.createRootProject(testDir.testDirectory)
 

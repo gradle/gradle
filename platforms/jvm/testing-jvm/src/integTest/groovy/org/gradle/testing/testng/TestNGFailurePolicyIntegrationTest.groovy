@@ -19,9 +19,9 @@ package org.gradle.testing.testng
 import org.gradle.api.internal.tasks.testing.report.generic.GenericTestExecutionResult
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testing.fixture.TestNGCoverage
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 
 import static org.hamcrest.CoreMatchers.containsString
 import static org.junit.Assume.assumeFalse
@@ -29,7 +29,7 @@ import static org.junit.Assume.assumeTrue
 
 class TestNGFailurePolicyIntegrationTest extends AbstractTestNGVersionIntegrationTest {
 
-    @Rule public TestResources resources = new TestResources(testDirectoryProvider)
+    @Fixture public TestResources resources = new TestResources(testDirectoryProvider)
 
     GenericTestExecutionResult getTestResults() {
         resultsFor(testDirectory)

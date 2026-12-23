@@ -21,11 +21,11 @@ import org.gradle.launcher.daemon.client.ReportDaemonStatusClient
 import org.gradle.launcher.daemon.logging.DaemonMessages
 import org.gradle.launcher.daemon.registry.DaemonStopEvent
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class DaemonReportStatusIntegrationSpec extends DaemonIntegrationSpec {
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
 
     def "shows default message if no daemons are running"() {
         when:

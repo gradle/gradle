@@ -21,15 +21,15 @@ import org.gradle.internal.serialize.SerializerSpec
 import org.gradle.language.nativeplatform.internal.incremental.sourceparser.IncludeDirectivesSerializer
 import org.gradle.language.nativeplatform.internal.incremental.sourceparser.RegexBackedCSourceParser
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 
 /**
  * An integration test that covers source parsing and include resolution plus persistence of parsed state.
  */
 @UsesNativeServices
 class SourceParseAndResolutionTest extends SerializerSpec {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def includeDir = tmpDir.createDir("headers")
     def header = includeDir.createFile("hello.h")

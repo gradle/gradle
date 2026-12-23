@@ -19,12 +19,12 @@ package org.gradle.initialization.buildsrc
 import org.gradle.internal.buildtree.BuildTreeLifecycleController
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class BuildSrcUpdateFactoryTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def controller = Stub(BuildTreeLifecycleController)

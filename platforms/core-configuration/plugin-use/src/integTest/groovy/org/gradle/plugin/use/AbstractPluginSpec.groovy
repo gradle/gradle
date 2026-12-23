@@ -18,11 +18,11 @@ package org.gradle.plugin.use
 
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 import org.intellij.lang.annotations.Language
-import org.junit.Rule
 
 abstract class AbstractPluginSpec extends AbstractIntegrationSpec {
 
@@ -33,7 +33,7 @@ abstract class AbstractPluginSpec extends AbstractIntegrationSpec {
     protected static final String USE = "plugins { id '$PLUGIN_ID' version '$VERSION' }"
     protected static final String USE_KOTLIN = "plugins { id(\"$PLUGIN_ID\") version \"$VERSION\" }"
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
     PluginBuilder pluginBuilder = new PluginBuilder(file(ARTIFACT))
 

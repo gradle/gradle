@@ -19,7 +19,7 @@ package org.gradle.api.internal.tasks.testing.junitplatform.filters
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec
 import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.junit.platform.engine.FilterResult
 import org.junit.platform.engine.TestDescriptor
 import org.junit.platform.engine.TestSource
@@ -36,7 +36,7 @@ import spock.lang.Specification
  * to its fallback.
  */
 class FilePathFilterTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "files under a definition dir are matched by their path relative to it"() {

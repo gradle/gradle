@@ -17,12 +17,12 @@ package org.gradle.initialization
 
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 @CleanupTestDirectory
 class UserHomeInitScriptFinderTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     private UserHomeInitScriptFinder finder
 

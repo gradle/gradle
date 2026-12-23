@@ -21,13 +21,13 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.internal.nativeintegration.filesystem.FileSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -35,10 +35,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @UsesNativeServices
 abstract class AbstractDirectoryWalkerTest<T> extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
-    @Rule
+    @Fixture
     SetSystemProperties setSystemPropertiesRule
 
     protected abstract List<T> getWalkers()

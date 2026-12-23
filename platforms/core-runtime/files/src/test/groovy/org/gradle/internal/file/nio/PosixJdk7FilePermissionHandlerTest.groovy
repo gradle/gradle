@@ -17,15 +17,15 @@
 package org.gradle.internal.file.nio
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 @Requires(OsTestPreconditions.NotWindows)
 class PosixJdk7FilePermissionHandlerTest extends Specification {
-    @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "test chmod on non windows platforms with JDK7"() {
         setup:

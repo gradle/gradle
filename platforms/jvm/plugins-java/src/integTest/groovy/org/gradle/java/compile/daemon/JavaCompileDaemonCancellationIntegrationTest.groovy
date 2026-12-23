@@ -21,17 +21,17 @@ import org.gradle.integtests.fixtures.daemon.DaemonClientFixture
 import org.gradle.integtests.fixtures.daemon.DaemonIntegrationSpec
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 
 @Requires(JdkVersionTestPreconditions.Jdk9OrLater)
 class JavaCompileDaemonCancellationIntegrationTest extends DaemonIntegrationSpec {
     private static final String ANNOTATION_PROCESSOR_PROJECT_NAME = "processor"
 
-    @Rule
+    @Fixture
     final BlockingHttpServer blockingHttpServer = new BlockingHttpServer()
 
     private DaemonClientFixture client

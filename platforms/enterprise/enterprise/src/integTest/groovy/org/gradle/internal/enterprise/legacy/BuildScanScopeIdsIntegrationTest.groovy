@@ -19,11 +19,11 @@ package org.gradle.internal.enterprise.legacy
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.internal.scan.scopeids.BuildScanScopeIds
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class BuildScanScopeIdsIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(executer, temporaryFolder)
 
     def "exposes scans view of scope IDs"() {

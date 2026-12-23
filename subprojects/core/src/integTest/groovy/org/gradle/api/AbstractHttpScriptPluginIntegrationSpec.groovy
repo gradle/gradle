@@ -19,14 +19,15 @@ package org.gradle.api
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.matchers.UserAgentMatcher
 import org.gradle.util.GradleVersion
 
 class AbstractHttpScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
-    @org.junit.Rule
+    @Fixture
     HttpServer server = new HttpServer()
-    @org.junit.Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
 
     def setup() {

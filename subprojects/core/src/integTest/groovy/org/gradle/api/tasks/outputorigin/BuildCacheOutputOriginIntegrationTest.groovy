@@ -22,18 +22,18 @@ import org.gradle.integtests.fixtures.BuildCacheKeyFixture
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class BuildCacheOutputOriginIntegrationTest extends AbstractIntegrationSpec implements DirectoryBuildCacheFixture {
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(executer, temporaryFolder)
 
-    @Rule
+    @Fixture
     public final OriginFixture outputOrigin = new OriginFixture(executer, temporaryFolder)
 
     @Delegate
-    @Rule
+    @Fixture
     public final BuildCacheKeyFixture buildCacheKeyFixture = new BuildCacheKeyFixture(executer, temporaryFolder)
 
     String getBuildInvocationId() {

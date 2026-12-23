@@ -17,13 +17,13 @@
 package org.gradle.testkit.runner.internal
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testkit.runner.InvalidRunnerConfigurationException
-import org.junit.Rule
 import spock.lang.Specification
 
 class ConstantTestKitDirProviderTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def "creates the directory and its missing parents"() {

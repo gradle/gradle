@@ -21,14 +21,14 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.reporting.DirectoryReport
 import org.gradle.api.reporting.Report
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
-import org.junit.Rule
 import spock.lang.Specification
 
 class BuildDashboardGeneratorSpec extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     File outputFile

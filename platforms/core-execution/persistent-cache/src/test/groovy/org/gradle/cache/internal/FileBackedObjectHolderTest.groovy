@@ -22,9 +22,9 @@ import org.gradle.internal.serialize.DefaultSerializer
 import org.gradle.internal.serialize.InputStreamBackedDecoder
 import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files
@@ -35,7 +35,7 @@ import static org.gradle.cache.internal.DefaultFileLockManagerTestHelper.isInteg
 import static org.gradle.cache.internal.DefaultFileLockManagerTestHelper.unlockUncleanly
 
 class FileBackedObjectHolderTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final FileAccess fileAccess = Mock()
     final Chmod chmod = Mock()

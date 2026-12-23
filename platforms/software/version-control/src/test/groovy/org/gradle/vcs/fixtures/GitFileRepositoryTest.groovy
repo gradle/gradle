@@ -17,15 +17,15 @@
 package org.gradle.vcs.fixtures
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class GitFileRepositoryTest extends Specification {
-    @Rule
+    @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "can create a repository and ignore .gitconfig"() {

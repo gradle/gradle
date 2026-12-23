@@ -21,11 +21,11 @@ import org.gradle.internal.file.FileMetadata
 import org.gradle.internal.file.FileType
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files
@@ -33,7 +33,7 @@ import java.nio.file.LinkOption
 import java.nio.file.attribute.BasicFileAttributeView
 
 class CommonFileSystemTest extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def fs = NativeServicesTestFixture.instance.get(FileSystem)
 

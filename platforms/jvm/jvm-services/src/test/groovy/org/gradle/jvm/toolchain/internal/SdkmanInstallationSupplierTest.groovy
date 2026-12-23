@@ -19,17 +19,17 @@ package org.gradle.jvm.toolchain.internal
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
 @CleanupTestDirectory
 class SdkmanInstallationSupplierTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def toolchainConfiguration = Mock(ToolchainConfiguration)

@@ -32,11 +32,11 @@ import org.gradle.internal.resource.transport.http.ApacheCommonsHttpClientFactor
 import org.gradle.internal.resource.transport.http.DefaultSslContextFactory
 import org.gradle.internal.resource.transport.http.HttpClientFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.AuthScheme
 import org.gradle.test.fixtures.server.http.HttpResourceInteraction
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 
@@ -52,9 +52,9 @@ class HttpBuildCacheServiceTest extends Specification {
         511 // network authentication required
     ]
 
-    @Rule
+    @Fixture
     HttpServer server = new HttpServer()
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
 
     BuildCacheServiceFactory.Describer buildCacheDescriber

@@ -32,14 +32,14 @@ import org.gradle.api.publish.ivy.internal.publication.IvyModuleDescriptorSpecIn
 import org.gradle.api.publish.ivy.internal.tasks.IvyDescriptorFileGenerator
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static java.util.Collections.emptySet
 
 class ValidatingIvyPublisherTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def delegate = Mock(IvyPublisher)

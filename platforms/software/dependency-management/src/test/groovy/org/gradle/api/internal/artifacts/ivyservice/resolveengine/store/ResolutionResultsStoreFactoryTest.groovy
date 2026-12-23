@@ -20,12 +20,12 @@ import org.gradle.api.internal.file.TestFiles
 import org.gradle.cache.internal.BinaryStore
 import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 
 class ResolutionResultsStoreFactoryTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     @AutoCleanup

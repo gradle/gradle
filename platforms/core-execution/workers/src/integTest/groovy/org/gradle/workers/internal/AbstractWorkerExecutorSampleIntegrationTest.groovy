@@ -19,7 +19,7 @@ package org.gradle.workers.internal
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 
 abstract class AbstractWorkerExecutorSampleIntegrationTest extends AbstractIntegrationSpec {
@@ -29,7 +29,7 @@ abstract class AbstractWorkerExecutorSampleIntegrationTest extends AbstractInteg
         ['groovy', 'kotlin']
     }
 
-    @Rule
+    @Fixture
     Sample sampleProvider = new Sample(testDirectoryProvider, sampleName)
 
     TestFile workerExecutorSample(String dsl) {

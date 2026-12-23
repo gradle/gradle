@@ -25,15 +25,15 @@ import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.DefaultGradleVersion
-import org.junit.Rule
 import spock.lang.Subject
 
 @Subject(DeprecationLogger)
 class DeprecationLoggerTest extends ConcurrentSpec {
     final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     final diagnosticsFactory = new NoOpProblemDiagnosticsFactory()
     def buildOperationProgressEventEmitter = Mock(BuildOperationProgressEventEmitter)

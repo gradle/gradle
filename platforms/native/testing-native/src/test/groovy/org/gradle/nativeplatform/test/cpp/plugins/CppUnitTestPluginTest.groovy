@@ -25,14 +25,14 @@ import org.gradle.nativeplatform.tasks.LinkExecutable
 import org.gradle.nativeplatform.test.cpp.CppTestExecutable
 import org.gradle.nativeplatform.test.cpp.CppTestSuite
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class CppUnitTestPluginTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def projectDir = tmpDir.createDir("project")
     def project = ProjectBuilder.builder().withProjectDir(projectDir).withName("someApp").build()

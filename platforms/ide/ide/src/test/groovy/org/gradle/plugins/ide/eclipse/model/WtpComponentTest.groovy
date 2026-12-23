@@ -17,7 +17,7 @@ package org.gradle.plugins.ide.eclipse.model
 
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.xmlunit.builder.DiffBuilder
 import org.xmlunit.diff.ComparisonType
 import org.xmlunit.diff.DifferenceEvaluators
@@ -30,7 +30,7 @@ public class WtpComponentTest extends Specification {
 
     private final WtpComponent component = new WtpComponent(new XmlTransformer())
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "load existing XML file"() {

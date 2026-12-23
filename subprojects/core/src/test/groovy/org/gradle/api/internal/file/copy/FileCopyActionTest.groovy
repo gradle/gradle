@@ -19,7 +19,7 @@ package org.gradle.api.internal.file.copy
 import org.gradle.api.file.RelativePath
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.api.internal.file.copy.CopyActionExecuterUtil.visit
@@ -27,7 +27,7 @@ import static org.gradle.api.internal.file.copy.CopyActionExecuterUtil.visit
 class FileCopyActionTest extends Specification {
     private File destDir
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def setup() throws IOException {

@@ -17,11 +17,11 @@
 package org.gradle.testing
 
 import org.gradle.integtests.fixtures.executer.ProgressLoggingFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
-import org.junit.Rule
 
 abstract class AbstractTestProgressLoggingIntegrationTest extends AbstractTestingMultiVersionIntegrationTest {
-    @Rule ProgressLoggingFixture events = new ProgressLoggingFixture(executer, temporaryFolder)
+    @Fixture ProgressLoggingFixture events = new ProgressLoggingFixture(executer, temporaryFolder)
 
     def setup() {
         buildFile << """

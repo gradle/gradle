@@ -28,13 +28,13 @@ import org.gradle.integtests.fixtures.executer.OutputScrapingExecutionResult
 import org.gradle.internal.nativeintegration.services.NativeServices
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.internal.ToolingApiGradleExecutor
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 @Requires(OsTestPreconditions.NotWindows)
 class UndeclaredBuildInputsTestKitInjectedJavaPluginIntegrationTest extends AbstractUndeclaredBuildInputsIntegrationTest implements JavaPluginImplementation {
@@ -46,7 +46,7 @@ class UndeclaredBuildInputsTestKitInjectedJavaPluginIntegrationTest extends Abst
         return "Plugin 'sneaky'"
     }
 
-    @Rule
+    @Fixture
     SetSystemProperties setSystemProperties = new SetSystemProperties(
         (NativeServices.NATIVE_DIR_OVERRIDE): buildContext.nativeServicesDir.absolutePath
     )

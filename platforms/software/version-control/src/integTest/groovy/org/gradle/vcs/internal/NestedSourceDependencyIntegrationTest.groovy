@@ -17,19 +17,19 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.util.internal.TextUtil
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 class NestedSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     GitFileRepository first = new GitFileRepository('first', testDirectory)
-    @Rule
+    @Fixture
     GitFileRepository second = new GitFileRepository('second', testDirectory)
-    @Rule
+    @Fixture
     GitFileRepository third = new GitFileRepository('third', testDirectory)
-    @Rule
+    @Fixture
     GitFileRepository fourth = new GitFileRepository('fourth', testDirectory)
 
     def setup() {

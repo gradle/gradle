@@ -18,13 +18,13 @@ package org.gradle.testkit.runner
 
 import org.gradle.integtests.fixtures.executer.DaemonGradleExecuter
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testkit.runner.fixtures.CustomDaemonDirectory
 import org.gradle.testkit.runner.fixtures.NoDebug
 import org.gradle.util.GradleVersion
 import org.junit.Assume
-import org.junit.Rule
 
 @NoDebug
 class GradleRunnerDaemonIntegrationTest extends BaseGradleRunnerIntegrationTest {
@@ -34,7 +34,7 @@ class GradleRunnerDaemonIntegrationTest extends BaseGradleRunnerIntegrationTest 
         requireIsolatedTestKitDir = true
     }
 
-    @Rule
+    @Fixture
     final ConcurrentTestUtil concurrent = new ConcurrentTestUtil(60000)
 
     def "daemon process dedicated to test execution uses short idle timeout"() {

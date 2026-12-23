@@ -16,8 +16,8 @@
 
 package org.gradle.integtests.composite
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 
@@ -28,7 +28,7 @@ import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
  */
 class CompositeBuildOverlappingOutputsIntegrationTest extends AbstractCompositeBuildIntegrationTest {
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

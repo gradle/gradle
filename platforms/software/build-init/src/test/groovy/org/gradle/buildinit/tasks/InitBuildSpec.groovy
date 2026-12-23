@@ -30,10 +30,10 @@ import org.gradle.buildinit.plugins.internal.modifiers.Language
 import org.gradle.buildinit.plugins.internal.modifiers.ModularizationOption
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static java.util.Optional.empty
@@ -46,7 +46,7 @@ import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitTestFrame
 
 @UsesNativeServices
 class InitBuildSpec extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
 
     InitBuild init

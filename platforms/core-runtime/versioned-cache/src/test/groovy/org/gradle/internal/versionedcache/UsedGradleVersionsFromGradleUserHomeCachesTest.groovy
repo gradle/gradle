@@ -20,15 +20,15 @@ package org.gradle.internal.versionedcache
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
 @CleanupTestDirectory
 class UsedGradleVersionsFromGradleUserHomeCachesTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def cacheBaseDir = temporaryFolder.createDir("cache-dir")

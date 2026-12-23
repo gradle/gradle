@@ -21,7 +21,7 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.initialization.Environment
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.initialization.properties.GradlePropertiesLoader.ENV_PROJECT_PROPERTIES_PREFIX
@@ -29,7 +29,7 @@ import static org.gradle.initialization.properties.GradlePropertiesLoader.SYSTEM
 
 class DefaultGradlePropertiesLoaderTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     private Map<String, String> prefixedEnvironmentVariables = [:]

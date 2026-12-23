@@ -19,11 +19,11 @@ import org.gradle.api.file.FileTreeElement
 import org.gradle.internal.file.Chmod
 import org.gradle.internal.file.Stat
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DefaultFileTreeElementTest extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "permissions on file can be read"() {
         def stat = Mock(Stat)

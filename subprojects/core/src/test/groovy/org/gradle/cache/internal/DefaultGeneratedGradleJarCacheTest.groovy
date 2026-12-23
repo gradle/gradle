@@ -22,8 +22,8 @@ import org.gradle.cache.FileLockManager
 import org.gradle.cache.PersistentCache
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.cache.internal.GeneratedGradleJarCache.CACHE_DISPLAY_NAME
@@ -31,7 +31,7 @@ import static org.gradle.cache.internal.GeneratedGradleJarCache.CACHE_KEY
 
 class DefaultGeneratedGradleJarCacheTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def cacheBuilderFactory = Mock(GlobalScopedCacheBuilderFactory)

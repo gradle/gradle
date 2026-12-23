@@ -43,7 +43,6 @@ dependencies {
     api(libs.jacksonAnnotations)
     api(libs.jatl)
     api(libs.jspecify)
-    api(testLibs.junit)
     api(testLibs.spock)
 
     implementation(projects.classloaders)
@@ -62,6 +61,7 @@ dependencies {
     implementation(testLibs.commonsMath)
     implementation(testLibs.hikariCP)
     implementation(testLibs.joptSimple)
+    implementation(testLibs.junit)
     implementation(testLibs.junit5JupiterApi)
 
     runtimeOnly(libs.jclToSlf4j)

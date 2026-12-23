@@ -22,7 +22,7 @@ import org.gradle.internal.execution.history.ImmutableWorkspaceMetadata
 import org.gradle.internal.hash.HashCode
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.time.Duration
@@ -31,7 +31,7 @@ import static org.gradle.internal.hash.TestHashCodes.hashCodeFrom
 
 @CleanupTestDirectory
 class DefaultImmutableWorkspaceMetadataStoreTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def workspace = temporaryFolder.createDir("workspace")

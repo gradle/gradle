@@ -17,13 +17,13 @@
 package org.gradle.integtests.resolve.resource.sftp
 
 import org.gradle.integtests.fixtures.AbstractDependencyResolutionTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.sftp.IvySftpRepository
 import org.gradle.test.fixtures.server.sftp.MavenSftpRepository
 import org.gradle.test.fixtures.server.sftp.SFTPServer
-import org.junit.Rule
 
 abstract class AbstractSftpDependencyResolutionTest extends AbstractDependencyResolutionTest {
-    @Rule final SFTPServer server = new SFTPServer(temporaryFolder)
+    @Fixture final SFTPServer server = new SFTPServer(temporaryFolder)
 
     def setup() {
         server.trustHostKey(executer)

@@ -27,7 +27,7 @@ import org.apache.commons.io.IOUtils
 import org.gradle.integtests.resource.gcs.fixtures.GcsServer
 import org.gradle.internal.resource.transport.gcp.gcs.GcsClient
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Ignore
 import spock.lang.Specification
 
@@ -36,10 +36,10 @@ class GcsClientIntegrationTest extends Specification {
     public static final String FILE_NAME = "mavenTest.txt"
     final String bucketName = 'org.gradle.artifacts'
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
-    @Rule
+    @Fixture
     final GcsServer server = new GcsServer(temporaryFolder)
 
     def "should perform put, get and list on an Gcs bucket"() {

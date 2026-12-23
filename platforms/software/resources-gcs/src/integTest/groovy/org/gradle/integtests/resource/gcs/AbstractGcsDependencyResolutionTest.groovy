@@ -21,7 +21,7 @@ import org.gradle.integtests.resource.gcs.fixtures.GcsResource
 import org.gradle.integtests.resource.gcs.fixtures.GcsServer
 import org.gradle.integtests.resource.gcs.fixtures.IvyGcsRepository
 import org.gradle.integtests.resource.gcs.fixtures.MavenGcsRepository
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_DISABLE_AUTH_PROPERTY
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_ENDPOINT_PROPERTY
@@ -29,7 +29,7 @@ import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProper
 
 abstract class AbstractGcsDependencyResolutionTest extends AbstractDependencyResolutionTest {
 
-    @Rule
+    @Fixture
     public final GcsServer server = new GcsServer(temporaryFolder)
 
     def setup() {

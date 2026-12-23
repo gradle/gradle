@@ -25,8 +25,8 @@ import org.gradle.cache.FineGrainedCacheCleanupStrategy
 import org.gradle.cache.internal.filelock.DefaultLockOptions
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.jspecify.annotations.NonNull
-import org.junit.Rule
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.lang.Subject
@@ -40,7 +40,7 @@ import static org.gradle.cache.FineGrainedPersistentCache.LOCKS_DIR_RELATIVE_PAT
 
 class DefaultFineGrainedPersistentCacheTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def cacheDir = tmpDir.file("fine-grained-cache")

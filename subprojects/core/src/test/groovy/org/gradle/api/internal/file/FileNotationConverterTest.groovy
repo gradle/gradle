@@ -22,7 +22,7 @@ import org.gradle.api.file.RegularFile
 import org.gradle.api.resources.TextResource
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -30,7 +30,7 @@ import static org.gradle.util.internal.TextUtil.toPlatformLineSeparators
 
 class FileNotationConverterTest extends Specification {
 
-    @Rule public TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass());
+    @Fixture public TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass());
 
     def "with File returns this File"() {
         setup:

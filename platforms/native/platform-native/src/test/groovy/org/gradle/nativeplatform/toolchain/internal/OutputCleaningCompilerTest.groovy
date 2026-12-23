@@ -23,12 +23,12 @@ import org.gradle.language.base.internal.compile.Compiler
 import org.gradle.nativeplatform.internal.CompilerOutputFileNamingSchemeFactory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class OutputCleaningCompilerTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
 
     TestFile outputDir = tmpDirProvider.createDir("objs")

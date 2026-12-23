@@ -18,14 +18,14 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 /**
  * Tests maven POM customization
  */
 class MavenPublishPomCustomizationIntegTest extends AbstractMavenPublishIntegTest {
-    @Rule
+    @Fixture
     SetSystemProperties sysProp = new SetSystemProperties()
 
     def "can customize pom xml"() {

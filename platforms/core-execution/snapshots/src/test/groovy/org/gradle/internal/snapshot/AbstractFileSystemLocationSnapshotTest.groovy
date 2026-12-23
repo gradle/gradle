@@ -19,12 +19,12 @@ package org.gradle.internal.snapshot
 import org.gradle.api.internal.cache.StringInterner
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 @CleanupTestDirectory
 abstract class AbstractFileSystemLocationSnapshotTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def stringInterner = new StringInterner()

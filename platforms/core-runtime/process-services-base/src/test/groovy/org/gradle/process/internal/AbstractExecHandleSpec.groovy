@@ -21,14 +21,14 @@ import org.gradle.initialization.BuildCancellationToken
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.GUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 import java.util.concurrent.Executor
 
 abstract class AbstractExecHandleSpec extends ConcurrentSpec {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     protected BuildCancellationToken buildCancellationToken = Mock(BuildCancellationToken)
 

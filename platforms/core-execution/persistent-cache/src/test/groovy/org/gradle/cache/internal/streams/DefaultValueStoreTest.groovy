@@ -23,12 +23,12 @@ import org.gradle.internal.serialize.kryo.KryoBackedDecoder
 import org.gradle.internal.serialize.kryo.KryoBackedEncoder
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import java.util.concurrent.ConcurrentHashMap
 
 class DefaultValueStoreTest extends ConcurrentSpec {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(DefaultValueStoreTest.class)
     def dir = tmpDir.file("files")
     def store = store()

@@ -31,14 +31,14 @@ import org.gradle.internal.Actions
 import org.gradle.test.fixtures.file.HeadTestFilterReader
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.file.UpperCaseTestFilterReader
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.charset.Charset
 
 class DefaultCopySpecTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
     private fileCollectionFactory = TestFiles.fileCollectionFactory(testDir.testDirectory)
     private propertyFactory = TestUtil.propertyFactory()

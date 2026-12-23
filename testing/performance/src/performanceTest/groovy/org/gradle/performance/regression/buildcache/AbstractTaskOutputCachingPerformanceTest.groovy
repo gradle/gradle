@@ -23,8 +23,8 @@ import org.gradle.profiler.BuildMutator
 import org.gradle.profiler.InvocationSettings
 import org.gradle.profiler.Phase
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpBuildCacheServer
-import org.junit.Rule
 
 class AbstractTaskOutputCachingPerformanceTest extends AbstractCrossVersionPerformanceTest {
     int firstWarmupWithCache = 1
@@ -33,7 +33,7 @@ class AbstractTaskOutputCachingPerformanceTest extends AbstractCrossVersionPerfo
     boolean pushToRemote
     boolean checkIfCacheUsed = true
 
-    @Rule
+    @Fixture
     HttpBuildCacheServer buildCacheServer = new HttpBuildCacheServer(temporaryFolder)
 
     def setup() {

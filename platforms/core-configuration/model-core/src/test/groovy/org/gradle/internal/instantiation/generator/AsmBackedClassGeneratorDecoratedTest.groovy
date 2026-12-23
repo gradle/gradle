@@ -32,9 +32,9 @@ import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.state.ModelObject
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ConfigureUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.lang.annotation.Annotation
@@ -56,7 +56,7 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
 
     final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
 
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     def "mixes in toString() implementation for class"() {

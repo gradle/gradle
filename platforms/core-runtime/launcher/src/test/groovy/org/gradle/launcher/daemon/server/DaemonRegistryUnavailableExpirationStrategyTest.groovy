@@ -26,7 +26,7 @@ import org.gradle.launcher.daemon.registry.EmbeddedDaemonRegistry
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationResult
 import org.gradle.launcher.daemon.startup.DaemonPriority
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -38,7 +38,7 @@ import static org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus.GR
 class DaemonRegistryUnavailableExpirationStrategyTest extends Specification {
     Daemon daemon = Mock(Daemon)
     @Subject DaemonRegistryUnavailableExpirationStrategy expirationStrategy = new DaemonRegistryUnavailableExpirationStrategy(daemon)
-    @Rule TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
     File daemonDir = tempDir.createDir("test_daemon_dir")
 
     def "daemon should expire when registry file is unreachable"() {

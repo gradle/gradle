@@ -17,11 +17,11 @@
 package org.gradle.api.internal.tasks.userinput
 
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 import static org.gradle.integtests.fixtures.BuildScanUserInputFixture.EOF
 import static org.gradle.integtests.fixtures.BuildScanUserInputFixture.NO
@@ -483,7 +483,7 @@ class UserInputHandlingIntegrationTest extends AbstractUserInputHandlerIntegrati
         ""     | null
     }
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     @Requires([TestExecutionPreconditions.NotEmbeddedExecutor])

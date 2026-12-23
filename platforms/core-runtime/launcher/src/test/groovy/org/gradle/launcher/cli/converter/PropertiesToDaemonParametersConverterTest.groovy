@@ -22,11 +22,11 @@ import org.gradle.launcher.daemon.configuration.DaemonBuildOptions
 import org.gradle.launcher.daemon.configuration.DaemonParameters
 import org.gradle.launcher.daemon.toolchain.DaemonJvmCriteria
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class PropertiesToDaemonParametersConverterTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
     def converter = new DaemonBuildOptions().propertiesConverter()
     def params = new DaemonParameters(temp.file("gradle-user-home"), TestFiles.fileCollectionFactory())

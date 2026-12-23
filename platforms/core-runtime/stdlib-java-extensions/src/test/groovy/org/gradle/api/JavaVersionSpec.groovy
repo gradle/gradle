@@ -16,15 +16,15 @@
 package org.gradle.api
 
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class JavaVersionSpec extends Specification {
     private static final BigInteger TOO_BIG = (BigInteger.valueOf(Integer.MAX_VALUE)).add(BigInteger.ONE)
     private static final String TOO_BIG_STR = TOO_BIG.toString()
 
-    @Rule
+    @Fixture
     SetSystemProperties sysProp = new SetSystemProperties()
 
     def setup() {

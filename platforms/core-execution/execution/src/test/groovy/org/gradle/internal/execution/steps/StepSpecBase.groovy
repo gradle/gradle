@@ -23,7 +23,7 @@ import org.gradle.internal.execution.Identity
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.spockframework.mock.EmptyOrDummyResponse
 import org.spockframework.mock.IDefaultResponse
 import org.spockframework.mock.IMockInvocation
@@ -33,7 +33,7 @@ import java.lang.reflect.ParameterizedType
 
 @CleanupTestDirectory
 class StepSpecBase<C extends Context> extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
 
     final workId = ":test"

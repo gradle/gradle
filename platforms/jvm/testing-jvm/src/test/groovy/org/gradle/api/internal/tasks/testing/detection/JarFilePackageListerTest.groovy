@@ -18,7 +18,7 @@ package org.gradle.api.internal.tasks.testing.detection
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -26,7 +26,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 @Issue("https://github.com/gradle/gradle/issues/18486")
 class JarFilePackageListerTest extends Specification {
-    @Rule
+    @Fixture
     private TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     private final TestFile testDir = tmpDir.testDirectory
     private final TestFile zipFile = testDir.file("lib.jar")

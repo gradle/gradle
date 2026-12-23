@@ -24,6 +24,7 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.internal.service.scopes.VirtualFileSystemServices
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
 import org.gradle.test.precondition.Requires
@@ -31,14 +32,13 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testdistribution.LocalOnly
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 @LocalOnly
 @Flaky(because = "https://github.com/gradle/gradle-private/issues/4642")
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "explicitly requests a daemon")
 class WatchedDirectoriesFileSystemWatchingIntegrationTest extends AbstractFileSystemWatchingIntegrationTest {
-    @Rule
+    @Fixture
     public final RepositoryHttpServer server = new RepositoryHttpServer(temporaryFolder)
 
     def setup() {

@@ -19,14 +19,14 @@ package org.gradle.api.internal.file.archive.impl
 import org.gradle.api.JavaVersion
 import org.gradle.internal.file.FileException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 class FileZipInputTest extends Specification implements ZipFileFixture{
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "selects the correct zip input type"() {

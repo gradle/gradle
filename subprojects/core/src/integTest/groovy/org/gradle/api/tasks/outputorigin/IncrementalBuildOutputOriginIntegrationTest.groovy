@@ -22,16 +22,16 @@ import org.gradle.integtests.fixtures.BuildCacheKeyFixture
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class IncrementalBuildOutputOriginIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final ScopeIdsFixture scopeIds = new ScopeIdsFixture(executer, temporaryFolder)
-    @Rule
+    @Fixture
     public final OriginFixture originBuildInvocationId = new OriginFixture(executer, temporaryFolder)
     @Delegate
-    @Rule
+    @Fixture
     public final BuildCacheKeyFixture buildCacheKeyFixture = new BuildCacheKeyFixture(executer, temporaryFolder)
 
     String getBuildInvocationId() {

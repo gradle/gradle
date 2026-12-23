@@ -34,10 +34,10 @@ import org.gradle.internal.component.external.model.ModuleComponentFileArtifactI
 import org.gradle.security.internal.PublicKeyResultBuilder
 import org.gradle.security.internal.PublicKeyService
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.Subject
@@ -53,7 +53,7 @@ class HtmlDependencyVerificationReportRendererTest extends Specification {
     static private File dummyFile = new File("dummy")
     static private File dummyFileSig = new File("dummy.asc")
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     File verificationFile = temporaryFolder.createFile("verification-metadata.xml")
