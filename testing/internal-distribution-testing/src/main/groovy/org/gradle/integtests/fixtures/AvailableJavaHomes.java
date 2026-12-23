@@ -15,7 +15,6 @@
  */
 package org.gradle.integtests.fixtures;
 
-import com.google.common.base.Suppliers;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
@@ -40,6 +39,7 @@ import org.gradle.internal.jvm.inspection.JavaInstallationCapability;
 import org.gradle.internal.jvm.inspection.JvmInstallationMetadata;
 import org.gradle.internal.jvm.inspection.JvmInstallationMetadataComparator;
 import org.gradle.internal.jvm.inspection.JvmMetadataDetector;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.os.OperatingSystem;
 import org.gradle.jvm.toolchain.internal.AsdfInstallationSupplier;
 import org.gradle.jvm.toolchain.internal.CurrentInstallationSupplier;
@@ -71,7 +71,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -89,7 +88,7 @@ public abstract class AvailableJavaHomes {
     private static final String FORWARDED_JAVA_INSTALLATIONS_PATHS_PROPERTY = JAVA_INSTALLATIONS_PATHS_PROPERTY + ".integTest";
 
     private static final ClientExecHandleBuilderFactory EXEC_HANDLE_FACTORY = DefaultClientExecHandleBuilderFactory.of(new IdentityFileResolver(), new DefaultExecutorFactory(), new DefaultBuildCancellationToken());
-    private static final Supplier<List<JvmInstallationMetadata>> INSTALLATIONS = Suppliers.memoize(AvailableJavaHomes::discoverLocalInstallations);
+    private static final Lazy<List<JvmInstallationMetadata>> INSTALLATIONS = Lazy.locking().of(AvailableJavaHomes::discoverLocalInstallations);
     private static final GradleDistribution DISTRIBUTION = new UnderDevelopmentGradleDistribution();
 
     @Nullable

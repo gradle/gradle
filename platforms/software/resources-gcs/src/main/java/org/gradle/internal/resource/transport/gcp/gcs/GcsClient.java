@@ -28,9 +28,9 @@ import com.google.api.services.storage.Storage;
 import com.google.api.services.storage.model.Objects;
 import com.google.api.services.storage.model.StorageObject;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Suppliers;
 import org.gradle.api.resources.ResourceException;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.resource.ResourceExceptions;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -180,7 +180,7 @@ public class GcsClient {
     }
 
     private static Supplier<Credential> getCredentialSupplier(final HttpTransport transport, final JsonFactory jsonFactory) {
-        return Suppliers.memoize(() -> getCredential(transport, jsonFactory));
+        return Lazy.locking().of(() -> getCredential(transport, jsonFactory));
     }
 
     @SuppressWarnings("deprecation")
