@@ -34,31 +34,51 @@ import org.gradle.internal.vfs.FileSystemAccess;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 public class DefaultFileCollectionSnapshotter implements FileCollectionSnapshotter {
     private final FileSystemAccess fileSystemAccess;
     private final Stat stat;
     private final Supplier<SnapshottingFilter> additionalExcludes;
+    private final LongSupplier excludesGeneration;
 
     public DefaultFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat) {
-        this(fileSystemAccess, stat, () -> SnapshottingFilter.EMPTY);
+        this(fileSystemAccess, stat, () -> SnapshottingFilter.EMPTY, () -> 0);
     }
 
     /**
      * @param additionalExcludes leaves out the default excludes that the snapshots of {@code fileSystemAccess} still contain
+     * @param excludesGeneration the number of the current state of the default excludes, odd while they change,
+     * see {@link org.gradle.internal.file.FileSystemDefaultExcludesProvider#getGeneration()}
      */
-    public DefaultFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, Supplier<SnapshottingFilter> additionalExcludes) {
+    public DefaultFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, Supplier<SnapshottingFilter> additionalExcludes, LongSupplier excludesGeneration) {
         this.fileSystemAccess = fileSystemAccess;
         this.stat = stat;
         this.additionalExcludes = additionalExcludes;
+        this.excludesGeneration = excludesGeneration;
     }
 
     @Override
     public FileSystemSnapshot snapshot(FileCollection fileCollection, FileCollectionStructureVisitor visitor) {
-        SnapshottingVisitor snapshottingVisitor = new SnapshottingVisitor(visitor, additionalExcludes.get());
-        ((FileCollectionInternal) fileCollection).visitStructure(snapshottingVisitor);
-        return CompositeFileSystemSnapshot.of(snapshottingVisitor.getRoots());
+        FileCollectionStructureVisitor delegate = visitor;
+        while (true) {
+            long generation = excludesGeneration.getAsLong();
+            if (generation % 2 != 0) {
+                // Another build changes the default excludes right now
+                LockSupport.parkNanos(100_000);
+                continue;
+            }
+            SnapshottingVisitor snapshottingVisitor = new SnapshottingVisitor(delegate, additionalExcludes.get());
+            ((FileCollectionInternal) fileCollection).visitStructure(snapshottingVisitor);
+            if (excludesGeneration.getAsLong() == generation) {
+                return CompositeFileSystemSnapshot.of(snapshottingVisitor.getRoots());
+            }
+            // The snapshots and the additional excludes come from two states of the default excludes: read again.
+            // The visitor has seen the structure.
+            delegate = FileCollectionStructureVisitor.NO_OP;
+        }
     }
 
     private class SnapshottingVisitor extends DelegatingFileCollectionStructureVisitor {

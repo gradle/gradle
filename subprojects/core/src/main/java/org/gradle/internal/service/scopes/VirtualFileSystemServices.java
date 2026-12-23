@@ -382,6 +382,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             );
 
             listenerManager.addListener(buildSessionsScopedVirtualFileSystem);
+            // Another session may have changed the excludes since this one read them
+            defaultExcludesProvider.notifyCurrent(buildSessionsScopedVirtualFileSystem);
             listenerManager.addListener((OutputChangeListener) buildSessionsScopedVirtualFileSystem::invalidate);
 
             return buildSessionsScopedVirtualFileSystem;
@@ -389,7 +391,7 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
 
         @Provides
         FileCollectionSnapshotter createFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, FileSystemDefaultExcludesProvider defaultExcludesProvider) {
-            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getCommonExcludesMissingFromSnapshots()));
+            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getCommonExcludesMissingFromSnapshots()), defaultExcludesProvider::getGeneration);
         }
 
         @Provides

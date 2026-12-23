@@ -433,7 +433,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     ) {
         Path buildPath = buildIdentity.getBuildPath();
         defaultExcludesProvider.registerBuild(buildPath);
-        return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(buildPath)));
+        return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(buildPath)), defaultExcludesProvider::getGeneration);
     }
 
     @Provides

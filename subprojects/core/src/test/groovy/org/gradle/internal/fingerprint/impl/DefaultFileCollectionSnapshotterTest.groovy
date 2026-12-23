@@ -18,14 +18,24 @@ package org.gradle.internal.fingerprint.impl
 
 import org.gradle.api.Action
 import org.gradle.api.file.FileCollection
+import org.gradle.api.internal.file.FileCollectionInternal
+import org.gradle.api.internal.file.FileCollectionStructureVisitor
+import org.gradle.api.internal.file.FileTreeInternal
 import org.gradle.api.internal.file.TestFiles
+import org.gradle.api.internal.file.collections.FileSystemMirroringFileTree
 import org.gradle.api.internal.file.collections.FileTreeAdapter
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.api.resources.internal.LocalResourceAdapter
 import org.gradle.api.tasks.util.PatternFilterable
+import org.gradle.api.tasks.util.PatternSet
 import org.gradle.internal.Factory
+import org.gradle.internal.snapshot.FileSystemLocationSnapshot
 import org.gradle.internal.snapshot.FileSystemSnapshot
+import org.gradle.internal.snapshot.FileSystemSnapshotHierarchyVisitor
 import org.gradle.internal.snapshot.RegularFileSnapshot
+import org.gradle.internal.snapshot.SnapshotVisitResult
+import org.gradle.internal.snapshot.SnapshottingFilter
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
@@ -37,6 +47,55 @@ class DefaultFileCollectionSnapshotterTest extends Specification {
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def snapshotter = TestFiles.fileCollectionSnapshotter()
+
+    def "reads again when the default excludes change during the read"() {
+        given:
+        def dir = tmpDir.createDir("dir")
+        dir.file("a.txt").text = "a"
+        dir.file("b.log").text = "b"
+        // 1: a change is in progress, 2: stable before the read, 4: another change happened during the read
+        def generations = [1L, 2L, 4L, 4L, 4L]
+        def filtersRead = 0
+        def structureVisits = 0
+        def snapshotter = new DefaultFileCollectionSnapshotter(
+            TestFiles.fileSystemAccess(),
+            TestFiles.fileSystem(),
+            {
+                // The second read sees the new excludes
+                filtersRead++ == 0 ? SnapshottingFilter.EMPTY : DefaultExcludesSnapshottingFilter.of(["**/*.log"])
+            },
+            { generations.remove(0) }
+        )
+        def visitor = new FileCollectionStructureVisitor() {
+            @Override
+            void visitCollection(FileCollectionInternal.Source source, Iterable<File> contents) {
+                structureVisits++
+            }
+
+            @Override
+            void visitFileTree(File root, PatternSet patterns, FileTreeInternal fileTree) {
+                structureVisits++
+            }
+
+            @Override
+            void visitFileTreeBackedByFile(File file, FileTreeInternal fileTree, FileSystemMirroringFileTree sourceTree) {
+                structureVisits++
+            }
+        }
+
+        when:
+        def snapshot = snapshotter.snapshot(TestFiles.fixed(dir), visitor)
+
+        then:
+        filtersRead == 2
+        structureVisits == 1
+        def names = []
+        snapshot.accept({ FileSystemLocationSnapshot it ->
+            names << it.name
+            SnapshotVisitResult.CONTINUE
+        } as FileSystemSnapshotHierarchyVisitor)
+        names == ["dir", "a.txt"]
+    }
 
     def "snapshots a tree with file as root as RegularFileSnapshot"() {
         given:

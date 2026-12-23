@@ -182,7 +182,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         defaultExcludesProvider.registerBuild(buildPath);
         Supplier<@Nullable ImmutableList<String>> customOutputExcludes = () -> defaultExcludesProvider.getCustomOutputExcludes(buildPath);
         OutputSnapshotter outputSnapshotter = new DefaultOutputSnapshotter(
-            new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getOutputExcludesMissingFromSnapshots(buildPath)))
+            new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getOutputExcludesMissingFromSnapshots(buildPath)), defaultExcludesProvider::getGeneration)
         );
 
         // @formatter:off

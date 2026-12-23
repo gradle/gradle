@@ -112,9 +112,12 @@ class ConfigurationCacheFingerprintController internal constructor(
      */
     private
     fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode {
-        val snapshotter = DefaultFileCollectionSnapshotter(fileSystemAccess, stat) {
-            DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes))
-        }
+        val snapshotter = DefaultFileCollectionSnapshotter(
+            fileSystemAccess,
+            stat,
+            { DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes)) },
+            { defaultExcludesProvider.generation }
+        )
         return fileCollectionFingerprinter.fingerprint(snapshotter.snapshot(fileCollection), null).hash
     }
 

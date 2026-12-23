@@ -62,6 +62,8 @@ import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.composite.IncludedBuildInternal;
 import org.gradle.internal.concurrent.Stoppable;
 import org.gradle.internal.deprecation.DeprecationLogger;
+import org.gradle.internal.file.BuildInvocationDefaultExcludes;
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
 import org.gradle.internal.id.UniqueId;
 import org.gradle.internal.jvm.SupportedJavaVersions;
 import org.gradle.internal.jvm.UnsupportedJavaRuntimeException;
@@ -170,6 +172,10 @@ public class ProjectBuilderImpl {
         RunTasksRequirements buildActionRequirements = new RunTasksRequirements(startParameter);
         InternalOptions internalOptions = crossBuildSessionState.getServices().get(InternalOptions.class);
         ServiceRegistry buildSessionServices = buildSessionState.getServices();
+        // A test has no settings script to set default excludes in, so it keeps the ones of the DirectoryScanner.
+        // The provider of the session passes them on to its listeners, so it has to exist first.
+        buildSessionServices.get(FileSystemDefaultExcludesProvider.class);
+        crossBuildSessionState.getServices().get(BuildInvocationDefaultExcludes.class).useDirectoryScannerState();
         BuildModelParameters buildModelParameters = buildSessionServices.get(BuildModelParametersFactory.class).parametersForRootBuildTree(buildActionRequirements, internalOptions);
         BuildInvocationScopeId buildInvocationScopeId = new BuildInvocationScopeId(UniqueId.generate());
         UserCodeApplicationContext userCodeApplicationContext = crossBuildSessionState.getServices().get(UserCodeApplicationContext.class);

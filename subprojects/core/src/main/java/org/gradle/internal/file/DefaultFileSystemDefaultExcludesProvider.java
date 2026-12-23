@@ -127,6 +127,16 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     }
 
     @Override
+    public long getGeneration() {
+        return defaultExcludes.getGeneration();
+    }
+
+    @Override
+    public void notifyCurrent(FileSystemDefaultExcludesListener listener) {
+        defaultExcludes.notifyCurrent(listener);
+    }
+
+    @Override
     public State getState() {
         return defaultExcludes.getState();
     }

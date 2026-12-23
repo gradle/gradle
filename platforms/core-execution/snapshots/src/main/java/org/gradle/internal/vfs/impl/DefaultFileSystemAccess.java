@@ -59,8 +59,8 @@ public class DefaultFileSystemAccess implements FileSystemAccess, FileSystemDefa
     private final Interner<String> stringInterner;
     private final WriteListener writeListener;
     private final DirectorySnapshotterStatistics.Collector statisticsCollector;
-    private ImmutableList<String> defaultExcludes;
-    private DirectorySnapshotter directorySnapshotter;
+    private volatile ImmutableList<String> defaultExcludes;
+    private volatile DirectorySnapshotter directorySnapshotter;
     private final FileHasher hasher;
     private final StripedProducerGuard<String> producingSnapshots = new StripedProducerGuard<>();
 

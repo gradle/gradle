@@ -17,6 +17,7 @@
 package org.gradle.internal.file;
 
 import com.google.common.collect.ImmutableList;
+import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.service.scopes.ListenerService;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
@@ -87,6 +88,18 @@ public interface FileSystemDefaultExcludesProvider {
      * The default excludes that shared snapshots apply: the shared excludes that no build switches off.
      */
     ImmutableList<String> getSnapshotExcludes();
+
+    /**
+     * The number of the current state of the default excludes. It is odd from the start of a change until the
+     * shared snapshots apply it. A reader that combines snapshots with a list of this provider reads both again
+     * when the number differs after the read.
+     */
+    long getGeneration();
+
+    /**
+     * Tells the listener the current excludes. No change happens during the call.
+     */
+    void notifyCurrent(FileSystemDefaultExcludesListener listener);
 
     State getState();
 

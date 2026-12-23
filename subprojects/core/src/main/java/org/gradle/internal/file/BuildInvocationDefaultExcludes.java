@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The default excludes of all builds of a build invocation.
@@ -61,6 +62,11 @@ public class BuildInvocationDefaultExcludes {
     private boolean initialized;
 
     /**
+     * Counts the changes: odd from the start of a change until all listeners know it.
+     */
+    private final AtomicLong generation = new AtomicLong();
+
+    /**
      * Adds a listener for the changes. It reads the current excludes itself, see {@link #getSnapshotExcludes()}.
      */
     public void addListener(FileSystemDefaultExcludesListener listener) {
@@ -69,6 +75,27 @@ public class BuildInvocationDefaultExcludes {
 
     public void removeListener(FileSystemDefaultExcludesListener listener) {
         listeners.remove(listener);
+    }
+
+    /**
+     * Tells the listener the current excludes. No change happens during the call.
+     */
+    public synchronized void notifyCurrent(FileSystemDefaultExcludesListener listener) {
+        listener.onDefaultExcludesChanged(current.shared, current.snapshotExcludes);
+    }
+
+    public long getGeneration() {
+        return generation.get();
+    }
+
+    /**
+     * Takes the default excludes from the {@link DirectoryScanner} as they are, for a build that has no settings
+     * script to set them in: a project that {@code ProjectBuilder} creates.
+     */
+    public synchronized void useDirectoryScannerState() {
+        initialized = true;
+        lastObservedDirectoryScannerState = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
+        update(inStableOrder(lastObservedDirectoryScannerState), ImmutableMap.of(Path.ROOT, Patterns.NONE));
     }
 
     /**
@@ -158,9 +185,14 @@ public class BuildInvocationDefaultExcludes {
     }
 
     private synchronized void update(ImmutableList<String> shared, ImmutableMap<Path, Patterns> patternsByBuild) {
-        current = Resolved.of(shared, patternsByBuild);
-        for (FileSystemDefaultExcludesListener listener : listeners) {
-            listener.onDefaultExcludesChanged(current.shared, current.snapshotExcludes);
+        generation.incrementAndGet();
+        try {
+            current = Resolved.of(shared, patternsByBuild);
+            for (FileSystemDefaultExcludesListener listener : listeners) {
+                listener.onDefaultExcludesChanged(current.shared, current.snapshotExcludes);
+            }
+        } finally {
+            generation.incrementAndGet();
         }
     }
 
