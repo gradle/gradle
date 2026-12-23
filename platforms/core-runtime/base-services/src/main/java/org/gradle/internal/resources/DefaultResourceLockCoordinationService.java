@@ -16,7 +16,6 @@
 
 package org.gradle.internal.resources;
 
-import com.google.common.base.Supplier;
 import org.gradle.api.Action;
 import org.gradle.internal.Cast;
 import org.gradle.internal.MutableReference;
@@ -33,6 +32,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class DefaultResourceLockCoordinationService implements ResourceLockCoordinationService, Closeable {
     private final Object lock = new Object();

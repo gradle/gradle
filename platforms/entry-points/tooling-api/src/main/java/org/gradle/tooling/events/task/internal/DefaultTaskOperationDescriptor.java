@@ -16,8 +16,6 @@
 
 package org.gradle.tooling.events.task.internal;
 
-import com.google.common.base.Supplier;
-import com.google.common.base.Suppliers;
 import org.gradle.tooling.events.OperationDescriptor;
 import org.gradle.tooling.events.PluginIdentifier;
 import org.gradle.tooling.events.internal.DefaultOperationDescriptor;
@@ -27,6 +25,7 @@ import org.gradle.tooling.model.internal.Exceptions;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Implementation of the {@code TaskOperationDescriptor} interface.
@@ -45,7 +44,7 @@ public final class DefaultTaskOperationDescriptor extends DefaultOperationDescri
     }
 
     public DefaultTaskOperationDescriptor(InternalTaskDescriptor descriptor, OperationDescriptor parent, String taskPath, Set<OperationDescriptor> dependencies, @Nullable PluginIdentifier originPlugin) {
-        this(descriptor, parent, taskPath, Suppliers.ofInstance(dependencies), Suppliers.ofInstance(originPlugin));
+        this(descriptor, parent, taskPath, () -> dependencies, () -> originPlugin);
     }
 
     private DefaultTaskOperationDescriptor(InternalTaskDescriptor descriptor, OperationDescriptor parent, String taskPath, Supplier<Set<OperationDescriptor>> dependencies, Supplier<PluginIdentifier> originPlugin) {
@@ -80,11 +79,8 @@ public final class DefaultTaskOperationDescriptor extends DefaultOperationDescri
     }
 
     private static <T> Supplier<T> unsupportedMethodExceptionThrowingSupplier(final String method) {
-        return new Supplier<T>() {
-            @Override
-            public T get() {
-                throw Exceptions.unsupportedMethod(method);
-            }
+        return () -> {
+            throw Exceptions.unsupportedMethod(method);
         };
     }
 

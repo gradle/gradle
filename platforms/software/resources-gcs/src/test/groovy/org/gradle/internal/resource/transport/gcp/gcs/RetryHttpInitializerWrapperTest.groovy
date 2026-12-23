@@ -24,10 +24,10 @@ import com.google.api.client.testing.http.MockHttpTransport
 import com.google.api.client.testing.http.MockLowLevelHttpResponse
 import com.google.api.client.util.Sleeper
 import com.google.api.services.storage.Storage
-import com.google.common.base.Supplier
 import spock.lang.Specification
 
 import java.util.concurrent.TimeUnit
+import java.util.function.Supplier
 
 class RetryHttpInitializerWrapperTest extends Specification {
 
