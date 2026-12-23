@@ -21,7 +21,7 @@ import org.gradle.cache.CacheBuilder
 import org.gradle.cache.PersistentCache
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import java.util.function.Consumer

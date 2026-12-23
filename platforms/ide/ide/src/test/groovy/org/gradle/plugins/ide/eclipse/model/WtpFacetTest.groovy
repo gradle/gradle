@@ -18,7 +18,7 @@ package org.gradle.plugins.ide.eclipse.model
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.plugins.ide.eclipse.model.Facet.FacetType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.xmlunit.builder.DiffBuilder
 import org.xmlunit.diff.ComparisonType
 import org.xmlunit.diff.DifferenceEvaluators

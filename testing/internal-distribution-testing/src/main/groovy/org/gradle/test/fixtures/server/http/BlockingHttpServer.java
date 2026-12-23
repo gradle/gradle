@@ -24,8 +24,9 @@ import org.gradle.api.Action;
 import org.gradle.internal.ErroringAction;
 import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.test.fixtures.ResettableExpectations;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.hamcrest.Matcher;
-import org.junit.rules.ExternalResource;
 
 import java.io.File;
 import java.io.IOException;
@@ -49,12 +50,13 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.ConsoleHandler;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An HTTP server that allows a test to synchronize and make assertions about concurrent activities that happen in another process.
  * For example, can be used to that certain tasks do or do not execute in parallel.
  */
-public class BlockingHttpServer extends ExternalResource implements ResettableExpectations {
+public class BlockingHttpServer implements JUnit4CompatibleFixture, ResettableExpectations {
     private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
     private static final AtomicInteger COUNTER = new AtomicInteger();
     private static final ExecutorService EXECUTOR_SERVICE = Executors.newCachedThreadPool();
@@ -443,6 +445,17 @@ public class BlockingHttpServer extends ExternalResource implements ResettableEx
     }
 
     @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        try {
+            after();
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e;
+            }
+            failure.addSuppressed(e);
+        }
+    }
+
     protected void after() {
         stop();
     }

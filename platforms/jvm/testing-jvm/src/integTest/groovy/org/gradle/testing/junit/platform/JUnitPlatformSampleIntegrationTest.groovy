@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class JUnitPlatformSampleIntegrationTest extends AbstractSampleIntegrationTest implements VerifiesGenericTestReportResults {
     @Rule

@@ -16,8 +16,8 @@
 
 package org.gradle.integtests.composite
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 

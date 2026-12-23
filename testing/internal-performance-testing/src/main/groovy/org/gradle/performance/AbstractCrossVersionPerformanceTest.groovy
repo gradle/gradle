@@ -28,7 +28,7 @@ import org.gradle.performance.results.CrossVersionResultsStore
 import org.gradle.profiler.BuildMutator
 import org.gradle.profiler.ScenarioContext
 import org.gradle.test.fixtures.file.CleanupTestDirectory
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 import static org.gradle.performance.results.ResultsStoreHelper.createResultsStoreWhenDatabaseAvailable
 

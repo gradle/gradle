@@ -21,6 +21,7 @@ import org.gradle.internal.logging.progress.ProgressLoggerFactory
 import org.gradle.internal.time.Time
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.GradleConnectionException
 import org.gradle.tooling.events.FinishEvent
 import org.gradle.tooling.events.StartEvent
@@ -28,7 +29,6 @@ import org.gradle.tooling.events.StatusEvent
 import org.gradle.tooling.internal.protocol.InternalBuildProgressListener
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.DistributionLocator
-import org.junit.Rule
 import spock.lang.Specification
 
 class DistributionFactoryTest extends Specification {

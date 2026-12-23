@@ -26,9 +26,9 @@ import org.gradle.internal.model.DomainObjectContext
 import org.gradle.internal.resource.local.FileResourceListener
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.Path
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.Subject

@@ -23,9 +23,9 @@ import org.gradle.language.nativeplatform.internal.Names
 import org.gradle.nativeplatform.TargetMachine
 import org.gradle.nativeplatform.toolchain.NativeToolChain
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.inject.Inject

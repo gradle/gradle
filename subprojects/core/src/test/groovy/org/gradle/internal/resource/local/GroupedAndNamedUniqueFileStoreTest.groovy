@@ -21,8 +21,8 @@ import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.internal.file.FileAccessTimeJournal
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 

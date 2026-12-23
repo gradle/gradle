@@ -29,8 +29,8 @@ import org.gradle.internal.operations.OperationStartEvent
 import org.gradle.internal.time.Time
 import org.gradle.internal.time.Timer
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 @IntegrationTestTimeout(600)

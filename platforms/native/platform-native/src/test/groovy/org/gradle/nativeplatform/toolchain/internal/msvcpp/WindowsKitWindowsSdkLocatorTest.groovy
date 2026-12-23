@@ -23,9 +23,9 @@ import org.gradle.internal.logging.text.TreeFormatter
 import org.gradle.nativeplatform.platform.internal.ArchitectureInternal
 import org.gradle.nativeplatform.platform.internal.NativePlatformInternal
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.TextUtil
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.nativeplatform.toolchain.internal.msvcpp.AbstractWindowsKitComponentLocator.PLATFORMS

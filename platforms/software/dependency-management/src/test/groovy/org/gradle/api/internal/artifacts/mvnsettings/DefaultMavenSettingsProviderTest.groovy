@@ -22,7 +22,7 @@ import org.apache.maven.settings.io.DefaultSettingsWriter
 import org.codehaus.plexus.util.xml.Xpp3DomBuilder
 import org.gradle.internal.resource.local.FileResourceListener
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 /**

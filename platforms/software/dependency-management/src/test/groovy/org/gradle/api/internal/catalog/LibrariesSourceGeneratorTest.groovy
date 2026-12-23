@@ -37,9 +37,9 @@ import org.gradle.internal.isolation.TestIsolatableFactory
 import org.gradle.internal.management.VersionCatalogBuilderInternal
 import org.gradle.process.ExecOperations
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.function.Supplier

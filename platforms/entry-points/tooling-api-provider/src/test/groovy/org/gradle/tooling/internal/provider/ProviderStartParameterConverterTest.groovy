@@ -20,9 +20,9 @@ import org.gradle.initialization.StartParameterBuildOptions
 import org.gradle.launcher.cli.converter.BuildLayoutConverter
 import org.gradle.launcher.cli.converter.LayoutToPropertiesConverter
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.internal.protocol.InternalLaunchable
 import org.gradle.tooling.internal.provider.connection.ProviderOperationParameters
-import org.junit.Rule
 import spock.lang.Specification
 
 class ProviderStartParameterConverterTest extends Specification {

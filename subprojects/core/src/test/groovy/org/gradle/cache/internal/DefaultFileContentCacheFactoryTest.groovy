@@ -31,10 +31,10 @@ import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
 import org.gradle.util.GradleVersion
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.annotation.Nullable

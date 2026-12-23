@@ -24,18 +24,18 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.gradle.api.Action;
 import org.gradle.internal.ErroringAction;
 import org.gradle.test.fixtures.file.TestFile;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.gradle.test.fixtures.server.http.BlockingHttpServer;
-import org.junit.rules.TestRule;
-import org.junit.runner.Description;
-import org.junit.runners.model.Statement;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.zip.GZIPInputStream;
+import org.jspecify.annotations.Nullable;
 
-public class GitHttpRepository implements TestRule, GitRepository {
+public class GitHttpRepository implements JUnit4CompatibleFixture, GitRepository {
     private final BlockingHttpServer server;
     private final GitFileRepository backingRepo;
 
@@ -45,8 +45,13 @@ public class GitHttpRepository implements TestRule, GitRepository {
     }
 
     @Override
-    public Statement apply(Statement base, Description description) {
-        return backingRepo.apply(base, description);
+    public void before(FixtureContext context) throws Throwable {
+        backingRepo.before(context);
+    }
+
+    @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) throws Throwable {
+        backingRepo.after(context, failure);
     }
 
     @Override

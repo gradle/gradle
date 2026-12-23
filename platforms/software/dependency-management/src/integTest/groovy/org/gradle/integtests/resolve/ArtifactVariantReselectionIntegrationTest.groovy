@@ -17,9 +17,9 @@
 package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.fixtures.server.http.BlockingHttpServer.ExpectedRequest
-import org.junit.Rule
 
 /**
  * Tests variant reselection. i.e. anything of the form:

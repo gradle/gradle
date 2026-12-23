@@ -27,11 +27,11 @@ import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.internal.declarativedsl.DeclarativeTestUtils
 import org.gradle.features.internal.TestScenarioFixture
 import org.gradle.test.fixtures.dsl.GradleDsl
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 
 import org.hamcrest.Matchers
-import org.junit.Rule
 
 import static org.gradle.features.internal.builders.TypeShape.ABSTRACT_CLASS
 import static org.gradle.features.internal.builders.Language.KOTLIN

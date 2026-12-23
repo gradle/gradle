@@ -27,7 +27,7 @@ import org.apache.commons.io.IOUtils
 import org.gradle.integtests.resource.gcs.fixtures.GcsServer
 import org.gradle.internal.resource.transport.gcp.gcs.GcsClient
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Ignore
 import spock.lang.Specification
 

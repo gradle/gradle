@@ -36,9 +36,9 @@ import org.gradle.internal.work.DefaultWorkerLimits
 import org.gradle.internal.work.ResourceLockStatistics
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.Rule
 
 import static org.junit.Assert.assertTrue
 

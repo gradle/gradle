@@ -17,12 +17,13 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 
 class SettingsScriptVisibilityIntegrationTest extends AbstractIntegrationSpec {
 
-    @org.junit.Rule
+    @Rule
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def "classes loaded in settings are visible to buildSrc build scripts and project scripts"() {

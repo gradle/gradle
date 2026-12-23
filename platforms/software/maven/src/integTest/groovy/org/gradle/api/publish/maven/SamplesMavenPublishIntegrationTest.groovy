@@ -20,7 +20,7 @@ package org.gradle.api.publish.maven
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class SamplesMavenPublishIntegrationTest extends AbstractSampleIntegrationTest {
     @Rule

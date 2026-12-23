@@ -19,9 +19,9 @@ package org.gradle.vcs.git.internal
 import org.eclipse.jgit.revwalk.RevCommit
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.gradle.vcs.internal.SourceDependencies
-import org.junit.Rule
 
 import java.util.concurrent.TimeUnit
 

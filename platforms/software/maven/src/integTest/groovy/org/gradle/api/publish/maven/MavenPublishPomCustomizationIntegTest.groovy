@@ -18,8 +18,8 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 /**
  * Tests maven POM customization

@@ -18,10 +18,10 @@ package org.gradle.integtests.tooling.r23
 
 import org.gradle.integtests.tooling.fixture.TestOutputStream
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.ProjectConnection
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 
 class StandardStreamsCrossVersionSpec extends ToolingApiSpecification {
     @Rule RedirectStdOutAndErr stdOutAndErr = new RedirectStdOutAndErr()

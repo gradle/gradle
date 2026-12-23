@@ -16,8 +16,8 @@
 package org.gradle.api
 
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class JavaVersionSpec extends Specification {

@@ -17,7 +17,7 @@
 package org.gradle.test.fixtures.server.http
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 /**

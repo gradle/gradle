@@ -26,9 +26,9 @@ import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.problems.buildtree.ProblemStream
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.IncubationLogger
 import org.gradle.util.internal.Resources
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Issue
 import spock.lang.Specification

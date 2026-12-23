@@ -20,9 +20,9 @@ import org.gradle.integtests.fixtures.daemon.DaemonFixture
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.TestResultHandler
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.model.gradle.GradleBuild
-import org.junit.Rule
 
 import java.nio.file.Path
 import java.nio.file.Paths

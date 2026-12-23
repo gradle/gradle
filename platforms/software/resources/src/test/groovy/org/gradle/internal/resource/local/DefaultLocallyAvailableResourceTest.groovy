@@ -16,8 +16,8 @@
 package org.gradle.internal.resource.local
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultLocallyAvailableResourceTest extends Specification {

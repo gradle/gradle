@@ -17,8 +17,8 @@
 package org.gradle.internal.cc.impl.isolated
 
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class IsolatedProjectsCompositeBuildParallelConfigurationIntegrationTest extends AbstractIsolatedProjectsIntegrationTest implements CompositeBuildFixture {
 

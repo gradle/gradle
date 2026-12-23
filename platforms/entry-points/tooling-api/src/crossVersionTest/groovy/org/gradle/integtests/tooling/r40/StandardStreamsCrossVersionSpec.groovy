@@ -19,9 +19,9 @@ package org.gradle.integtests.tooling.r40
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.TestOutputStream
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.ProjectConnection
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 
 @TargetGradleVersion(">=4.0")
 class StandardStreamsCrossVersionSpec extends ToolingApiSpecification {

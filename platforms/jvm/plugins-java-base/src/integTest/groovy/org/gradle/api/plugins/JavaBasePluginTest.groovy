@@ -32,9 +32,9 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.internal.component.model.DefaultMultipleCandidateResult
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.api.file.FileCollectionMatchers.sameCollection

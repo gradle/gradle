@@ -20,8 +20,8 @@ import org.gradle.integtests.fixtures.jvm.JDWPUtil
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.WithOldConfigurationsSupport
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.BuildException
-import org.junit.Rule
 import spock.lang.Timeout
 
 @TargetGradleVersion(">=5.6")

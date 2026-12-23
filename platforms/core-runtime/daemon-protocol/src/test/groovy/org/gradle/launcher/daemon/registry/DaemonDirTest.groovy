@@ -17,9 +17,9 @@
 package org.gradle.launcher.daemon.registry
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files

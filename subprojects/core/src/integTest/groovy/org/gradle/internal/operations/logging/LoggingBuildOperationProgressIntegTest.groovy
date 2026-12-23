@@ -37,9 +37,9 @@ import org.gradle.internal.operations.OperationStartEvent
 import org.gradle.internal.operations.trace.BuildOperationRecord
 import org.gradle.launcher.exec.RunBuildBuildOperationType
 import org.gradle.test.fixtures.Flaky
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
-import org.junit.Rule
 
 import static org.gradle.util.internal.TextUtil.getPlatformLineSeparator
 

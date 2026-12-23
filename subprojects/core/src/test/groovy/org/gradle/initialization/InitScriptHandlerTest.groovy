@@ -26,7 +26,7 @@ import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.TextFileResourceLoader
 import org.gradle.internal.resource.TextResource
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

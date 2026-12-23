@@ -17,10 +17,10 @@
 package org.gradle.nativeplatform.toolchain.internal.swift
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 

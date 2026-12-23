@@ -15,8 +15,8 @@
  */
 package org.gradle.configuration
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
-import org.junit.Rule
 import org.gradle.util.SetSystemProperties
 
 class GradleLauncherMetaDataTest extends Specification {

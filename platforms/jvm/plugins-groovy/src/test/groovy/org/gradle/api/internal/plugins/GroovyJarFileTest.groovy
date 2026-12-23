@@ -16,8 +16,8 @@
 package org.gradle.api.internal.plugins
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 
 class GroovyJarFileTest extends Specification {
