@@ -24,7 +24,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.tooling.model.idea.IdeaProject
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.plugins.ide.tooling.r210.ConventionsExtensionsCrossVersionFixture.javaSourceCompatibility
 import static org.gradle.plugins.ide.tooling.r210.ConventionsExtensionsCrossVersionFixture.javaTargetCompatibility
@@ -93,7 +93,7 @@ class ToolingApiIdeaModelCrossVersionSpec extends ToolingApiSpecification {
 
     @Requires(value = [InstalledJdkTestPreconditions.Java17HomeAvailable, InstalledJdkTestPreconditions.Java21HomeAvailable, TestExecutionPreconditions.NotEmbeddedExecutor])
     def "can query java sdk for idea project"() {
-        Assume.assumeTrue("Target Gradle version supports running with Java " + jvm.javaVersionMajor, targetDist.daemonWorksWith(jvm.javaVersionMajor))
+        Assumptions.assumeTrue(targetDist.daemonWorksWith(jvm.javaVersionMajor), "Target Gradle version supports running with Java " + jvm.javaVersionMajor)
 
         given:
         buildFile << """
@@ -116,7 +116,7 @@ description = org.gradle.internal.jvm.Jvm.current().javaHome.toString()
 
     @Requires(value = [InstalledJdkTestPreconditions.Java17HomeAvailable, InstalledJdkTestPreconditions.Java21HomeAvailable, TestExecutionPreconditions.NotEmbeddedExecutor])
     def "module java sdk overwrite always null"() {
-        Assume.assumeTrue("Target Gradle version supports running with Java " + jvm.javaVersionMajor, targetDist.daemonWorksWith(jvm.javaVersionMajor))
+        Assumptions.assumeTrue(targetDist.daemonWorksWith(jvm.javaVersionMajor), "Target Gradle version supports running with Java " + jvm.javaVersionMajor)
 
         given:
         includeProjects("root","child1", "child2", "child3")

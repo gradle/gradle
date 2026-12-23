@@ -29,7 +29,7 @@ import java.nio.file.Files
 import java.util.function.Function
 
 import static org.gradle.util.internal.TextUtil.normaliseLineSeparators
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class DefaultDeleterTest extends Specification {
     @Fixture

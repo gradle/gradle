@@ -18,10 +18,10 @@ package org.gradle.external.javadoc;
 
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.gradle.test.fixtures.lifecycle.Fixture;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import spock.lang.Issue;
 
 import java.io.File;
@@ -34,20 +34,20 @@ import java.util.List;
 import java.util.Map;
 
 import static org.gradle.util.Matchers.containsNormalizedString;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class StandardJavadocDocletOptionsTest {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass());
 
     private StandardJavadocDocletOptions options;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         options = new StandardJavadocDocletOptions();
     }
@@ -476,7 +476,7 @@ public class StandardJavadocDocletOptionsTest {
             "'b' 'c' "));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         options = null;
     }

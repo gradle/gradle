@@ -20,9 +20,8 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import spock.lang.Specification
+import spock.lang.TempDir
 
 import java.nio.file.Files
 import java.nio.file.attribute.FileTime
@@ -37,8 +36,8 @@ class ToolingApiDistributionResolverTest extends Specification {
     @Fixture
     SetSystemProperties setSystemProperties = new SetSystemProperties()
 
-    @Rule
-    TemporaryFolder tempFolder = new TemporaryFolder()
+    @TempDir
+    File tempFolder
 
     ToolingApiDistributionResolver underTest = new ToolingApiDistributionResolver()
 
@@ -55,7 +54,7 @@ class ToolingApiDistributionResolverTest extends Specification {
 
     def "can resolve local distributions"() {
         given:
-        def localRepo = new TestFile(tempFolder.root)
+        def localRepo = new TestFile(tempFolder)
         System.setProperty("integTest.localRepository", localRepo.absolutePath.toString())
 
         // Cannot set system property for URL, as that value is cached by RepoScriptBlockUtil
@@ -81,8 +80,8 @@ class ToolingApiDistributionResolverTest extends Specification {
 
     def "can resolve local distributions from one of several local repositories"() {
         given:
-        def otherRepo = new TestFile(tempFolder.root, "other-repo").createDir()
-        def localRepo = new TestFile(tempFolder.root, "tooling-api-repo").createDir()
+        def otherRepo = new TestFile(tempFolder, "other-repo").createDir()
+        def localRepo = new TestFile(tempFolder, "tooling-api-repo").createDir()
         System.setProperty("integTest.localRepository", [otherRepo, localRepo]*.absolutePath.join(File.pathSeparator))
         def localToolingApi = localRepo.file("org/gradle/gradle-tooling-api/10000.0/gradle-tooling-api-10000.0.jar")
         localToolingApi.touch()
@@ -98,7 +97,7 @@ class ToolingApiDistributionResolverTest extends Specification {
 
     def "does not download distributions twice"() {
         when:
-        def destination = tempFolder.root
+        def destination = tempFolder
         System.setProperty("integTest.tmpDir", destination.toString())
         def result = underTest.resolve("8.14")
 
@@ -131,10 +130,10 @@ class ToolingApiDistributionResolverTest extends Specification {
 
     def "re-downloads a jar left behind by an interrupted download"() {
         given:
-        System.setProperty("integTest.tmpDir", tempFolder.root.toString())
+        System.setProperty("integTest.tmpDir", tempFolder.toString())
         // What an interrupted download leaves behind: the jar exists, but the marker file
         // that records a completed download does not.
-        def partialJar = new TestFile(tempFolder.root, "gradle-tooling-api-8.14.jar")
+        def partialJar = new TestFile(tempFolder, "gradle-tooling-api-8.14.jar")
         partialJar.text = "not a jar"
 
         when:
@@ -165,7 +164,7 @@ class ToolingApiDistributionResolverTest extends Specification {
     }
 
     def "can download into subdir that does not exist"() {
-        def destination = tempFolder.root.toPath().resolve("subdir")
+        def destination = tempFolder.toPath().resolve("subdir")
         System.setProperty("integTest.tmpDir", destination.toString())
 
         when:

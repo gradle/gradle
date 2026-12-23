@@ -26,7 +26,7 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "explicitly requests a daemon")
@@ -138,7 +138,7 @@ class DaemonToolchainIntegrationTest extends AbstractIntegrationSpec implements 
         given:
         // Java 10 is not available
         def java10 = AvailableJavaHomes.getAvailableJdks(JavaVersion.VERSION_1_10)
-        Assume.assumeTrue(java10.isEmpty())
+        Assumptions.assumeTrue(java10.isEmpty())
         writeJvmCriteria(JavaVersion.VERSION_1_10)
         captureJavaHome()
 
@@ -151,7 +151,7 @@ class DaemonToolchainIntegrationTest extends AbstractIntegrationSpec implements 
         given:
         // Java 10 is not available
         def java10 = AvailableJavaHomes.getAvailableJdks(JavaVersion.VERSION_1_10)
-        Assume.assumeTrue(java10.isEmpty())
+        Assumptions.assumeTrue(java10.isEmpty())
         writeJvmCriteria(JavaVersion.VERSION_1_10, "ibm")
         captureJavaHome()
 
@@ -165,7 +165,7 @@ class DaemonToolchainIntegrationTest extends AbstractIntegrationSpec implements 
         given:
         // Java 10 is not available
         def java10 = AvailableJavaHomes.getAvailableJdks(JavaVersion.VERSION_1_10)
-        Assume.assumeTrue(java10.isEmpty())
+        Assumptions.assumeTrue(java10.isEmpty())
         writeJvmCriteria(JavaVersion.VERSION_1_10)
         writeNativeImageCapableCriteria()
         captureJavaHome()

@@ -20,7 +20,7 @@ import org.gradle.internal.concurrent.ManagedExecutor
 import org.gradle.internal.concurrent.ManagedScheduledExecutor
 import org.gradle.internal.concurrent.ManagedThreadPoolExecutor
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -48,7 +48,7 @@ import java.util.concurrent.locks.ReentrantLock
  * <li>An action starts another action asynchronously and waits for the result.</li>
  * </ul>
  */
-class ConcurrentTestUtil implements JUnit4CompatibleFixture {
+class ConcurrentTestUtil implements LifecycleFixture {
     private static final Logger LOG = LoggerFactory.getLogger(ConcurrentTestUtil.class)
 
     private Lock lock = new ReentrantLock()

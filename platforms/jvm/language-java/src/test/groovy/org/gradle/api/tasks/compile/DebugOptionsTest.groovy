@@ -17,7 +17,7 @@
 package org.gradle.api.tasks.compile
 
 import org.gradle.util.TestUtil
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class DebugOptionsTest {
     DebugOptions debugOptions = TestUtil.newInstance(DebugOptions)

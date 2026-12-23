@@ -17,7 +17,7 @@
 package org.gradle.integtests.fixtures.executer;
 
 import com.google.common.base.Joiner;
-import junit.framework.AssertionFailedError;
+import org.opentest4j.AssertionFailedError;
 import org.gradle.execution.MultipleBuildFailures;
 import org.gradle.internal.buildevents.ContextAwareExceptionHandler;
 import org.gradle.internal.exceptions.LocationAwareException;
@@ -39,7 +39,7 @@ import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * An execution failure that wraps another failure, but also carries a throwable that caused the failure.

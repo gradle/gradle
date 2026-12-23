@@ -20,7 +20,7 @@ import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.internal.cc.impl.fixtures.BuildLogicChangeFixture
 
-import static org.junit.Assume.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeFalse
 
 class ConfigurationCacheBuildSrcChangesIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
@@ -64,8 +64,8 @@ class ConfigurationCacheBuildSrcChangesIntegrationTest extends AbstractConfigura
     def "invalidates cache upon change to #inputName used by buildSrc"() {
 
         assumeFalse(
-            'property from gradle.properties is not available to buildSrc',
-            inputName == 'gradle.properties'
+            inputName == 'gradle.properties',
+            'property from gradle.properties is not available to buildSrc'
         )
 
         given:

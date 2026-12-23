@@ -64,10 +64,10 @@ import org.gradle.internal.state.OwnerAware;
 import org.gradle.model.internal.asm.AsmClassGeneratorUtils;
 import org.gradle.test.fixtures.ExpectDeprecationExtension;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
+import org.gradle.test.fixtures.lifecycle.Fixture;
 import org.gradle.util.TestUtil;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.function.ThrowingRunnable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import spock.lang.Issue;
 
 import javax.inject.Inject;
@@ -103,16 +103,16 @@ import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class AsmBackedClassGeneratorTest {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());
     final PropertyRoleAnnotationHandler roleHandler = new PropertyRoleAnnotationHandler() {
         @Override
@@ -2139,7 +2139,7 @@ public class AsmBackedClassGeneratorTest {
     }
 
     // Note: @ExpectDeprecation is not used here because it's a groovy extension
-    private static void withDeprecationLoggerSuppressed(ThrowingRunnable testBody) throws Throwable {
+    private static void withDeprecationLoggerSuppressed(Executable testBody) throws Throwable {
         ExpectDeprecationExtension.intercept(
             "Properties should be assigned using the 'propName = value' syntax.",
             testBody

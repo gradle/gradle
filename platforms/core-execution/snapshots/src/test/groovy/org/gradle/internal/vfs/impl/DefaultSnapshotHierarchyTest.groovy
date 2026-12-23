@@ -37,7 +37,7 @@ import org.gradle.internal.snapshot.impl.DirectorySnapshotter
 import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Specification
 
 import java.util.stream.Collectors
@@ -482,7 +482,7 @@ class DefaultSnapshotHierarchyTest extends Specification {
     }
 
     def "root is handled correctly"() {
-        Assume.assumeTrue("Root is only defined for the file separator '/'", File.separator == '/')
+        Assumptions.assumeTrue(File.separator == '/', "Root is only defined for the file separator '/'")
 
         when:
         def set = EMPTY.store("/", new DirectorySnapshot("/", "", AccessType.DIRECT, TestHashCodes.hashCodeFrom(1111), [new RegularFileSnapshot("/root.txt", "root.txt", TestHashCodes.hashCodeFrom(1234), DefaultFileMetadata.file(1, 1, AccessType.DIRECT))]), diffListener)

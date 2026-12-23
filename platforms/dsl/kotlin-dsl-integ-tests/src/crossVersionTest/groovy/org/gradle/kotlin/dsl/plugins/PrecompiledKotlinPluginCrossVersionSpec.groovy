@@ -25,8 +25,8 @@ import org.gradle.util.GradleVersion
 
 import static org.gradle.integtests.fixtures.RepoScriptBlockUtil.mavenCentralRepository
 import static org.gradle.test.fixtures.dsl.GradleDsl.KOTLIN
-import static org.junit.Assume.assumeFalse
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @TargetVersions("6.0+")
 class PrecompiledKotlinPluginCrossVersionSpec extends CrossVersionIntegrationSpec {
@@ -46,7 +46,7 @@ class PrecompiledKotlinPluginCrossVersionSpec extends CrossVersionIntegrationSpe
         assumeTrue(previous.version >= GradleVersion.version('5.0'))
 
         // See https://github.com/gradle/gradle/issues/24754
-        assumeFalse("broken", previous.version == GradleVersion.version("8.1"))
+        assumeFalse(previous.version == GradleVersion.version("8.1"), "broken")
 
         given:
         precompiledKotlinPluginsBuiltWith(previous)

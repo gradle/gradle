@@ -24,7 +24,7 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.testkit.runner.fixtures.Debug
 import org.gradle.testkit.runner.fixtures.NoDebug
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @SuppressWarnings('IntegrationTestFixtures')
 @LocalOnly
@@ -36,7 +36,7 @@ class GradleRunnerFileSystemWatchingIntegrationTest extends BaseGradleRunnerInte
                 id('java')
             }
         """
-        assumeTrue("File system watching is enabled by default", isCompatibleVersion("7.0"))
+        assumeTrue(isCompatibleVersion("7.0"), "File system watching is enabled by default")
     }
 
     @NoDebug
@@ -70,7 +70,7 @@ class GradleRunnerFileSystemWatchingIntegrationTest extends BaseGradleRunnerInte
 
     @Debug
     def "file system watching is disabled when using --debug"() {
-        assumeTrue("Do not initialize file system watching in client", isCompatibleVersion("7.2"))
+        assumeTrue(isCompatibleVersion("7.2"), "Do not initialize file system watching in client")
 
         when:
         def result = runAssemble(*extraArguments)

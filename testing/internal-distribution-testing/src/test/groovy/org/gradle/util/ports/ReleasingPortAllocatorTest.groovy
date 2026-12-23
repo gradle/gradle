@@ -16,8 +16,7 @@
 
 package org.gradle.util.ports
 
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
 import spock.lang.Specification
 
 
@@ -25,18 +24,13 @@ class ReleasingPortAllocatorTest extends Specification {
     def "releases ports after a test"() {
         PortAllocator delegate = Mock(PortAllocator)
         PortAllocator portAllocator = new ReleasingPortAllocator(delegate)
-        Statement base = Mock(Statement)
-        Description description = Mock(Description)
-        def statement = portAllocator.apply(base, description)
 
         when:
-        statement.evaluate()
+        portAllocator.assignPort()
+        portAllocator.assignPort()
+        portAllocator.after(FixtureContext.forClass(ReleasingPortAllocatorTest), null)
 
         then:
-        1 * base.evaluate() >> {
-            portAllocator.assignPort()
-            portAllocator.assignPort()
-        }
         2 * delegate.assignPort()
 
         and:

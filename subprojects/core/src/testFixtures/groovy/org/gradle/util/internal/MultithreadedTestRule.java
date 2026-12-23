@@ -17,16 +17,16 @@
 package org.gradle.util.internal;
 
 import groovy.lang.Closure;
-import junit.framework.AssertionFailedError;
 import org.codehaus.groovy.runtime.InvokerInvocationException;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.DefaultExecutorFactory;
 import org.gradle.internal.concurrent.ExecutorFactory;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.hamcrest.Matcher;
 import org.jspecify.annotations.Nullable;
-import org.junit.After;
+import org.junit.jupiter.api.AfterEach;
+import org.opentest4j.AssertionFailedError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,7 +62,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p>You can use {@link #syncAt(int)} and {@link #expectBlocksUntil(int, groovy.lang.Closure)} to synchronise between
  * test threads.</p>
  */
-public class MultithreadedTestRule implements JUnit4CompatibleFixture {
+public class MultithreadedTestRule implements LifecycleFixture {
     private static final Logger LOGGER = LoggerFactory.getLogger(MultithreadedTestRule.class);
     private static final int MAX_WAIT_TIME = 5000;
     private ExecutorImpl executor;
@@ -261,7 +261,7 @@ public class MultithreadedTestRule implements JUnit4CompatibleFixture {
         }
     }
 
-    @After
+    @AfterEach
     public void waitForStop() {
         lock.lock();
         try {

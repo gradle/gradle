@@ -34,7 +34,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @Requires(TestEnvironmentPreconditions.HasXCode)
 class AbstractXcodeIntegrationSpec extends AbstractIntegrationSpec implements HostPlatform {

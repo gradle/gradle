@@ -25,20 +25,15 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
-import org.junit.Rule
-import org.junit.rules.TestName
 import spock.lang.Specification
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.CoreMatchers.is
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertSame
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertSame
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class DefaultProjectDescriptorTest extends Specification {
-
-    @Rule
-    final TestName testName = new TestName()
 
     @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
@@ -57,7 +52,7 @@ class DefaultProjectDescriptorTest extends Specification {
         descriptor.name = "newName"
 
         then:
-        1 * registry.changeDescriptorPath(Path.path(Project.PATH_SEPARATOR + testName.methodName), Path.path(Project.PATH_SEPARATOR + "newName"))
+        1 * registry.changeDescriptorPath(Path.path(Project.PATH_SEPARATOR + specificationContext.currentFeature.name), Path.path(Project.PATH_SEPARATOR + "newName"))
         descriptor.name == "newName"
     }
 
@@ -102,7 +97,7 @@ class DefaultProjectDescriptorTest extends Specification {
         def problems = Stub(Problems)
         def otherRegistry = new DefaultProjectDescriptorRegistry()
         def parentDescriptor = new DefaultProjectDescriptor(null, "other", new File("other"), otherRegistry, fileResolver, problems)
-        def otherDescriptor = new DefaultProjectDescriptor(parentDescriptor, testName.methodName, testDirectory, otherRegistry, fileResolver, problems)
+        def otherDescriptor = new DefaultProjectDescriptor(parentDescriptor, specificationContext.currentFeature.name, testDirectory, otherRegistry, fileResolver, problems)
 
         expect:
         descriptor != otherDescriptor
@@ -133,11 +128,11 @@ class DefaultProjectDescriptorTest extends Specification {
         descriptorRegistry = descriptorRegistry == null ? this.descriptorRegistry : descriptorRegistry
         def problems = Stub(Problems)
         def parentDescriptor = new DefaultProjectDescriptor(null, "somename", new File("somefile"), descriptorRegistry, fileResolver, scriptFileResolver, problems)
-        def descriptor = new DefaultProjectDescriptor(parentDescriptor, testName.methodName, testDirectory, descriptorRegistry, fileResolver, scriptFileResolver, problems)
+        def descriptor = new DefaultProjectDescriptor(parentDescriptor, specificationContext.currentFeature.name, testDirectory, descriptorRegistry, fileResolver, scriptFileResolver, problems)
         assertSame(parentDescriptor, descriptor.parent)
         assertThat(parentDescriptor.children.size(), is(1))
         assertTrue(parentDescriptor.children.contains(descriptor))
-        assertThat(descriptor.name, equalTo(testName.methodName))
+        assertThat(descriptor.name, equalTo(specificationContext.currentFeature.name))
         assertThat(descriptor.projectDir, equalTo(testDirectory.canonicalFile))
         assertThat(descriptor.buildFileName, equalTo(expectedBuildFileName))
         assertThat(parentDescriptor.path, equalTo(Project.PATH_SEPARATOR))

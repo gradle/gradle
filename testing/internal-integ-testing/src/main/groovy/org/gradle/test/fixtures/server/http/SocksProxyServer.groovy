@@ -21,7 +21,7 @@ import org.bbottema.javasocksproxyserver.RunningSocksServer
 import org.bbottema.javasocksproxyserver.SyncSocksServer
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
@@ -39,7 +39,7 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
  *
  */
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Socks proxy for localhost breaks things")
-class SocksProxyServer implements JUnit4CompatibleFixture {
+class SocksProxyServer implements LifecycleFixture {
     private RunningSocksServer socksServer
     private RecordingServerSocketFactory recordingServerSocketFactory
 

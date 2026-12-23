@@ -16,11 +16,11 @@
 
 package org.gradle.api.tasks.javadoc
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import spock.lang.PendingFeature
 
 class JavadocFileEncodingIntegrationTest extends AbstractIntegrationSpec {
-    @NotYetImplemented
+    @PendingFeature
     def "build is not up-to-date when file.encoding changes"() {
         buildFile << """
             apply plugin: 'java'
@@ -57,7 +57,7 @@ class JavadocFileEncodingIntegrationTest extends AbstractIntegrationSpec {
     }
 
     // Simplified version of the above.
-    @NotYetImplemented
+    @PendingFeature
     def "file.encoding impacts task implementation"() {
         buildFile << """
             class WriteString extends DefaultTask {

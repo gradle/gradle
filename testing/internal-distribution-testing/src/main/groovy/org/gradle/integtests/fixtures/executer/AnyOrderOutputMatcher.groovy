@@ -18,7 +18,7 @@
 
 package org.gradle.integtests.fixtures.executer
 
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 import org.gradle.internal.SystemProperties
 
 /**
@@ -39,13 +39,13 @@ class AnyOrderOutputMatcher extends SequentialOutputMatcher {
             if (matchedLine) {
                 unmatchedLines.remove(matchedLine)
             } else {
-                Assert.fail("Line missing from output.${NL}${expectedLine}${NL}---${NL}Actual output:${NL}$actual${NL}---")
+                Assertions.fail("Line missing from output.${NL}${expectedLine}${NL}---${NL}Actual output:${NL}$actual${NL}---")
             }
         }
 
         if (!(ignoreExtraLines || unmatchedLines.empty)) {
             def unmatched = unmatchedLines.join(NL)
-            Assert.fail("Extra lines in output.${NL}${unmatched}${NL}---${NL}Actual output:${NL}$actual${NL}---")
+            Assertions.fail("Extra lines in output.${NL}${unmatched}${NL}---${NL}Actual output:${NL}$actual${NL}---")
         }
     }
 }

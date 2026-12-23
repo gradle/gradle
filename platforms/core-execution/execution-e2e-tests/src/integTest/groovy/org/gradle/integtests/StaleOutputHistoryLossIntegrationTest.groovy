@@ -16,7 +16,6 @@
 
 package org.gradle.integtests
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.OtherGradleVersionFixture
 import org.gradle.integtests.fixtures.StaleOutputJavaProject
@@ -26,6 +25,7 @@ import org.gradle.integtests.fixtures.executer.NoDaemonGradleExecuter
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 import static org.gradle.integtests.fixtures.StaleOutputJavaProject.JAR_TASK_NAME
 import static org.gradle.util.internal.GFileUtils.forceDelete
@@ -305,7 +305,7 @@ class StaleOutputHistoryLossIntegrationTest extends AbstractIntegrationSpec impl
         targetFile2.assertIsFile()
     }
 
-    @NotYetImplemented
+    @PendingFeature
     // We don't clean anything which is not safe to delete
     def "tasks have output directories outside of build directory"() {
         given:
@@ -343,7 +343,7 @@ class StaleOutputHistoryLossIntegrationTest extends AbstractIntegrationSpec impl
     }
 
     // We don't yet record the previous outputs and automatically clean them up
-    @NotYetImplemented
+    @PendingFeature
     def "output directories are changed"() {
         given:
         def sourceFile1 = file('source/source1.txt')
@@ -402,7 +402,7 @@ class StaleOutputHistoryLossIntegrationTest extends AbstractIntegrationSpec impl
     }
 
     // We don't track outputs that used to be outputs and are no longer "owned" by a task
-    @NotYetImplemented
+    @PendingFeature
     def "task is removed"() {
         def sourceFile1 = file('source1/source.txt')
         sourceFile1 << 'a'

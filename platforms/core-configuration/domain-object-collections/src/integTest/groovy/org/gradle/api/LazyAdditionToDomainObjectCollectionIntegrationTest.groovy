@@ -16,10 +16,10 @@
 
 package org.gradle.api
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.TaskOrderSpecs
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class LazyAdditionToDomainObjectCollectionIntegrationTest extends AbstractIntegrationSpec {
     def setup() {
@@ -212,7 +212,7 @@ class LazyAdditionToDomainObjectCollectionIntegrationTest extends AbstractIntegr
         outputContains("withType(Base) called on ")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "addAllLater(Base, Sub) triggers configuration with eager withType(Sub)"() {
         buildFile << """
             container.withType(Sub) {

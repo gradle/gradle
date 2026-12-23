@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures
 import org.gradle.integtests.fixtures.executer.GradleDistribution
 import org.gradle.integtests.fixtures.versions.ReleasedVersionDistributions
 import org.gradle.internal.jvm.Jvm
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 /**
  * A fixture allowing an integration test to leverage another arbitrary Gradle distribution.
@@ -35,8 +35,8 @@ trait OtherGradleVersionFixture {
 
         // Make sure the prior distribution supports the JVM we are testing on.
         def currentVersion = Jvm.current().javaVersionMajor
-        Assume.assumeTrue(otherVersion.clientWorksWith(currentVersion))
-        Assume.assumeTrue(otherVersion.daemonWorksWith(currentVersion))
+        Assumptions.assumeTrue(otherVersion.clientWorksWith(currentVersion))
+        Assumptions.assumeTrue(otherVersion.daemonWorksWith(currentVersion))
 
         return otherVersion
     }

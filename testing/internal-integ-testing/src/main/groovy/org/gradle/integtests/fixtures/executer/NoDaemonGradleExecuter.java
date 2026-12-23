@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
 
 import static java.util.Arrays.asList;
 import static java.util.stream.Collectors.joining;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class NoDaemonGradleExecuter extends AbstractGradleExecuter {
 

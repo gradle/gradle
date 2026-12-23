@@ -16,8 +16,8 @@
 
 package org.gradle.api.publish.ivy
 
-import groovy.test.NotYetImplemented
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class IvyPublishVersionRangeIntegTest extends AbstractIvyPublishIntegTest {
     def ivyModule = javaLibrary(ivyRepo.module("org.gradle.test", "publishTest", "1.9"))
@@ -68,7 +68,7 @@ class IvyPublishVersionRangeIntegTest extends AbstractIvyPublishIntegTest {
     }
 
     @Issue("GRADLE-3339")
-    @NotYetImplemented
+    @PendingFeature
     def "publishes ivy dependency for Gradle dependency with empty version"() {
         settingsFile << "rootProject.name = 'publishTest' "
         buildFile << """

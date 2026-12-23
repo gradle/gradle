@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.UsesNativeServices
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Specification
 
 @UsesNativeServices
@@ -123,7 +123,7 @@ class AbstractGradleExecuterTest extends Specification {
     }
 
     def "does not allow you to use startBuildProcessInDebugger on CI"() {
-        Assume.assumeTrue(System.getenv().containsKey("CI"))
+        Assumptions.assumeTrue(System.getenv().containsKey("CI"))
         when:
         executer.startBuildProcessInDebugger(true)
         executer.getAllArgs()

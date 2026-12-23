@@ -22,7 +22,7 @@ import org.gradle.process.internal.ExecAction
 import org.gradle.process.internal.ExecActionFactory
 import spock.lang.Specification
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class JavadocExecHandleBuilderTest extends Specification {
 

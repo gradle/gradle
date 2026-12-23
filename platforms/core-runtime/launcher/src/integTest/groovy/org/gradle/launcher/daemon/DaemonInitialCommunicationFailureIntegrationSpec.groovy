@@ -20,7 +20,7 @@ import org.gradle.internal.remote.internal.inet.ConnectionHandshake
 import org.gradle.internal.remote.internal.inet.TcpOutgoingConnector
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.testdistribution.LocalOnly
@@ -197,7 +197,7 @@ class DaemonInitialCommunicationFailureIntegrationSpec extends DaemonIntegration
         socket?.close()
     }
 
-    private static class TestServer implements JUnit4CompatibleFixture {
+    private static class TestServer implements LifecycleFixture {
         ServerSocketChannel socket;
         Thread acceptor;
 

@@ -29,7 +29,7 @@ import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import spock.lang.Specification
 
 import java.util.concurrent.ExecutorService
@@ -100,7 +100,7 @@ task check {
         concurrent.finished()
     }
 
-    static class StressHttpServer implements JUnit4CompatibleFixture {
+    static class StressHttpServer implements LifecycleFixture {
         private static final String GET_METHOD = 'GET'
         private static final String HEAD_METHOD = 'HEAD'
         private static final String METADATA_FILE_PATH = '/org.gradle/changing/1.0/ivy-1.0.xml'

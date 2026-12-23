@@ -17,13 +17,12 @@ package org.gradle.docs.asciidoctor
 
 import org.asciidoctor.Options
 import org.asciidoctor.extension.JavaExtensionRegistry
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
+import spock.lang.TempDir
 
 
 class SampleIncludeProcessorTest extends AbstractAsciidoctorTest {
-    @Rule
-    TemporaryFolder tmpDir = new TemporaryFolder()
+    @TempDir
+    File tmpDir
 
     def setupSpec() {
         JavaExtensionRegistry extensionRegistry = asciidoctor.javaExtensionRegistry()
@@ -31,7 +30,7 @@ class SampleIncludeProcessorTest extends AbstractAsciidoctorTest {
     }
 
     def setup() {
-        tmpDir.newFolder("src", "samples")
+        new File(tmpDir, "src/samples").mkdirs()
     }
 
     def "requires dir and files attributes"() {
@@ -51,7 +50,7 @@ include::sample[]
 
     def "converts a sample include into declared source"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
 task hello {
     doLast {
         println "hello world"
@@ -61,7 +60,7 @@ task hello {
 
         String asciidocContent = """
 = Doctitle
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 include::sample[dir="src/samples",files="build.gradle[]"]
 """
@@ -75,7 +74,7 @@ include::sample[dir="src/samples",files="build.gradle[]"]
 
     def "allows sample included with multiple files"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
 task compile {
     doLast {
         println "compiling source"
@@ -93,7 +92,7 @@ task test(dependsOn: [compile, testCompile]) {
 }
 task build(dependsOn: [test])
 """
-        tmpDir.newFile("src/samples/init.gradle") << """
+        new File(tmpDir, "src/samples/init.gradle") << """
 useLogger(new CustomEventLogger())
 
 class CustomEventLogger extends BuildAdapter implements TaskExecutionListener {
@@ -118,7 +117,7 @@ class CustomEventLogger extends BuildAdapter implements TaskExecutionListener {
 
         String asciidocContent = """
 = Doctitle
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 include::sample[dir="src/samples",files="build.gradle[];init.gradle[tags=before-execute]"]
 """
@@ -134,7 +133,7 @@ include::sample[dir="src/samples",files="build.gradle[];init.gradle[tags=before-
 
     def "allows sample included with tags"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
 task hello {
     // tag::foo[]
     doLast {
@@ -148,7 +147,7 @@ task hello {
 
         String asciidocContent = """
 = Doctitle
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 include::sample[dir="src/samples",files="build.gradle[tags=foo,bar]"]
 """
@@ -166,7 +165,7 @@ include::sample[dir="src/samples",files="build.gradle[tags=foo,bar]"]
      */
     def "allows sample included with #description"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
 task hello {
     // tag::foo[]
     doLast {
@@ -180,7 +179,7 @@ task hello {
 
         String asciidocContent = """
 = Doctitle
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 include::sample[dir="src/samples",files="build.gradle[${tag}]"]
 """
@@ -205,7 +204,7 @@ include::sample[dir="src/samples",files="build.gradle[${tag}]"]
 
     def "allows sample included with tags in XML"() {
         given:
-        tmpDir.newFile("src/samples/foo.xml") << """
+        new File(tmpDir, "src/samples/foo.xml") << """
 <hello>
     <!-- tag::bar[] -->
     <child></child>
@@ -215,7 +214,7 @@ include::sample[dir="src/samples",files="build.gradle[${tag}]"]
 
         String asciidocContent = """
 = Doctitle
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 include::sample[dir="src/samples",files="foo.xml[tag=bar]"]
 """
@@ -230,7 +229,7 @@ include::sample[dir="src/samples",files="foo.xml[tag=bar]"]
 
     def "trims indentation in samples"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
             |    // Comment
             |    doLast {
             |        println "hello world"
@@ -239,7 +238,7 @@ include::sample[dir="src/samples",files="foo.xml[tag=bar]"]
 
         String asciidocContent = """
             |= Doctitle
-            |:samples-dir: ${tmpDir.root.canonicalPath}
+            |:samples-dir: ${tmpDir.canonicalPath}
             |
             |include::sample[dir="src/samples",files="build.gradle[]"]
         """.trim().stripMargin()
@@ -260,7 +259,7 @@ include::sample[dir="src/samples",files="foo.xml[tag=bar]"]
 
     def "trims indentation in samples with tags"() {
         given:
-        tmpDir.newFile("src/samples/build.gradle") << """
+        new File(tmpDir, "src/samples/build.gradle") << """
             |// No-indent comment outside of tag
             |// tag::foo[]
             |    // Comment
@@ -274,7 +273,7 @@ include::sample[dir="src/samples",files="foo.xml[tag=bar]"]
 
         String asciidocContent = """
             |= Doctitle
-            |:samples-dir: ${tmpDir.root.canonicalPath}
+            |:samples-dir: ${tmpDir.canonicalPath}
             |
             |include::sample[dir="src/samples",files="build.gradle[tags=foo]"]
         """.trim().stripMargin()

@@ -20,9 +20,8 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.testing.fixture.GroovyCoverage
 import org.gradle.util.internal.VersionNumber
 
-import static org.hamcrest.CoreMatchers.not
 import static org.hamcrest.CoreMatchers.startsWith
-import static org.junit.Assume.assumeThat
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class CodeNarcGroovyVersionIntegrationTest extends AbstractIntegrationSpec implements CodeNarcTestFixture {
     static final String STABLE_VERSION = "3.2.0"
@@ -52,7 +51,7 @@ class CodeNarcGroovyVersionIntegrationTest extends AbstractIntegrationSpec imple
 
     def "analyze good code (groovy: #groovyMajorVersion, codenarc: #codenarcVersion)"() {
         def groovyVersion = getLatestGroovyVersion(groovyMajorVersion)
-        assumeThat("Groovy $groovyMajorVersion is not supported on this JVM", groovyVersion, not(null))
+        assumeTrue(groovyVersion != null, "Groovy $groovyMajorVersion is not supported on this JVM")
         goodCode()
         writeBuildFile(groovyVersion, codenarcVersion)
 
@@ -69,7 +68,7 @@ class CodeNarcGroovyVersionIntegrationTest extends AbstractIntegrationSpec imple
 
     def "analyze bad code (groovy: #groovyMajorVersion, codenarc: #codenarcVersion)"() {
         def groovyVersion = getLatestGroovyVersion(groovyMajorVersion)
-        assumeThat("Groovy $groovyMajorVersion is not supported on this JVM", groovyVersion, not(null))
+        assumeTrue(groovyVersion != null, "Groovy $groovyMajorVersion is not supported on this JVM")
         badCode()
         writeBuildFile(groovyVersion, codenarcVersion)
 

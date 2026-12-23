@@ -32,7 +32,7 @@ import org.gradle.api.Named;
 import org.gradle.internal.UncheckedException;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.gradle.util.internal.GFileUtils;
 import org.gradle.vcs.git.internal.GitVersionControlSystem;
 
@@ -43,7 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-public class GitFileRepository implements JUnit4CompatibleFixture, Named, GitRepository {
+public class GitFileRepository implements LifecycleFixture, Named, GitRepository {
     private final String repoName;
     private final File parentDirectory;
     private Git git;

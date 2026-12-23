@@ -59,7 +59,6 @@ flot = { group = "org.webjars", name = "flot", version.ref = "flot" }
 gradleProfiler = { group = "org.gradle.profiler", name = "gradle-profiler", version.ref = "gradleProfiler" }
 gradleProfilerBuildAction = { group = "org.gradle.profiler", name = "build-action", version.ref = "gradleProfiler" }
 gradleProfilerBuildOperationsMeasuring = { group = "org.gradle.profiler", name = "build-operations-measuring", version.ref = "gradleProfiler" }
-groovyTest = { group = "org.apache.groovy", name = "groovy-test", version.ref = "groovy" }
 guice = { group = "com.google.inject", name = "guice", version.ref = "guice" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
 hikariCP = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikariCP" }
@@ -70,7 +69,6 @@ jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 junit = { group = "junit", name = "junit", version.ref = "junitForTests" }
 junit5JupiterApi = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit5ForTests" }
 junit5JupiterEngine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junit5ForTests" }
-junit5Vintage = { group = "org.junit.vintage", name = "junit-vintage-engine", version.ref = "junit5ForTests" }
 junitBom = { group = "org.junit", name = "junit-bom", version.ref = "junit5ForTests" }
 junitJupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit5ForTests" }
 junitPlatform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junitPlatformForTests" }
@@ -78,7 +76,7 @@ junitPlatformEngine = { group = "org.junit.platform", name = "junit-platform-eng
 kotestAssertionsCore = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest" }
 kotestProperty = { group = "io.kotest", name = "kotest-property", version.ref = "kotest" }
 kotestRunnerJunit5 = { group = "io.kotest", name = "kotest-runner-junit5", version.ref = "kotest" }
-kotlinTestJunit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
+kotlinTestJunit5 = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit5", version.ref = "kotlin" }
 kotlinxCoroutinesDebug = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-debug", version.ref = "kotlinCoroutines" }
 littleproxy = { group = "io.github.littleproxy", name = "littleproxy", version.ref = "littleproxy" }
 lz4 = { group = "at.yawk.lz4", name = "lz4-java", version.ref = "lz4" }
@@ -102,7 +100,6 @@ samplesCheck = { group = "org.gradle.exemplar", name = "samples-check", version.
 samplesDiscovery = { group = "org.gradle.exemplar", name = "samples-discovery", version.ref = "samples" }
 socksProxy = { group = "com.github.bbottema", name = "java-socks-proxy-server", version.ref = "socksProxy" }
 spock = { group = "org.spockframework", name = "spock-core", version.ref = "spock" }
-spockJUnit4 = { group = "org.spockframework", name = "spock-junit4", version.ref = "spock" }
 testcontainers = { group = "org.testcontainers", name = "testcontainers", version.ref = "testcontainers" }
 testcontainersSpock = { group = "org.testcontainers", name = "spock", version.ref = "testcontainers" }
 xerces = { group = "xerces", name = "xercesImpl", version.ref = "xerces" }

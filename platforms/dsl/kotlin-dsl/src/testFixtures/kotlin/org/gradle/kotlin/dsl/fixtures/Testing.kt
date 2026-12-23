@@ -9,7 +9,7 @@ import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.instanceOf
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Assert.fail
+import org.junit.jupiter.api.fail
 
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -29,7 +29,6 @@ fun <T : Throwable> assertFailsWith(exception: KClass<out T>, block: () -> Unit)
         return e as T
     }
     fail("Expecting exception of type `$exception`, got none.")
-    throw IllegalStateException()
 }
 
 

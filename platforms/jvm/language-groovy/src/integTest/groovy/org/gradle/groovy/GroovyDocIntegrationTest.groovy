@@ -24,7 +24,7 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.testing.fixture.GroovyCoverage
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
@@ -116,7 +116,7 @@ class GroovyDocIntegrationTest extends MultiVersionIntegrationSpec {
 
     @Issue(["GRADLE-3174", "GRADLE-3463"])
     def "output from Groovydoc generation is logged"() {
-        Assume.assumeTrue(versionNumber < VersionNumber.parse("2.4.15"))
+        Assumptions.assumeTrue(versionNumber < VersionNumber.parse("2.4.15"))
         when:
         file("src/main/groovy/pkg/Thing.java") << """
             package pkg;

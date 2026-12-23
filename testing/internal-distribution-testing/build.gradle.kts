@@ -73,7 +73,6 @@ dependencies {
     implementation(libs.jcifs)
     implementation(libs.nativePlatform)
     implementation(testLibs.ansiControlSequenceUtil)
-    implementation(testLibs.junit)
     implementation(testLibs.junit5JupiterApi)
     implementation(testLibs.opentest4j)
 

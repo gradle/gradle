@@ -18,9 +18,9 @@ package org.gradle.integtests.fixtures.executer
 
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 
-abstract class UserInitScriptExecuterFixture implements JUnit4CompatibleFixture {
+abstract class UserInitScriptExecuterFixture implements LifecycleFixture {
 
     GradleExecuter executer
     TestDirectoryProvider testDir

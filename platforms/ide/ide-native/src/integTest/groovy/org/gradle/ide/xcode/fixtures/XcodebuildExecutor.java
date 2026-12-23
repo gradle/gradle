@@ -29,7 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.gradle.ide.fixtures.IdeCommandLineUtil.buildEnvironment;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class XcodebuildExecutor {
     public enum XcodeAction {
@@ -120,7 +120,7 @@ public class XcodebuildExecutor {
 
     private TestFile findXcodeBuild() {
         TestFile xcodebuild = new TestFile("/usr/bin/xcodebuild");
-        assertTrue("This test requires xcode to be installed in " + xcodebuild.getAbsolutePath(), xcodebuild.exists());
+        assertTrue(xcodebuild.exists(), "This test requires xcode to be installed in " + xcodebuild.getAbsolutePath());
         return xcodebuild;
     }
 }

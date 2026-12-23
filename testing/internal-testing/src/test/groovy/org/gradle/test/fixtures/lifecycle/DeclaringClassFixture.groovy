@@ -16,7 +16,7 @@
 
 package org.gradle.test.fixtures.lifecycle
 
-class DeclaringClassFixture implements JUnit4CompatibleFixture {
+class DeclaringClassFixture implements LifecycleFixture {
     @Override
     void before(FixtureContext context) {
         RecordingFixture.EVENTS << "${context.testClass.simpleName} declared in ${context.declaringClass.simpleName}".toString()

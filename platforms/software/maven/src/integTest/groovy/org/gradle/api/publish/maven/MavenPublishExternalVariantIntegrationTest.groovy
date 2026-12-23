@@ -16,9 +16,9 @@
 
 package org.gradle.api.publish.maven
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.maven.MavenResolveTestFixture
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import spock.lang.PendingFeature
 
 /**
  * Tests behavior of publishing variants that depend on components with multiple coordinates.
@@ -822,7 +822,7 @@ class MavenPublishExternalVariantIntegrationTest extends AbstractMavenPublishInt
     }
 
     // This simulates the way AGP and KGP publish
-    @NotYetImplemented
+    @PendingFeature
     def "publishes resolved child coordinates for multi-coordinate project dependency when target component uses separate local and published configurations"() {
         given:
         publishes(multiCoordinateComponent {

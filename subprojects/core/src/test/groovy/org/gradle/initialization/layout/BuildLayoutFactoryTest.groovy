@@ -20,8 +20,9 @@ import org.gradle.internal.FileUtils
 import org.gradle.internal.scripts.ScriptFileUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
-import org.junit.rules.TemporaryFolder
 import spock.lang.Specification
+
+import java.nio.file.Files
 
 class BuildLayoutFactoryTest extends Specification {
 
@@ -136,11 +137,11 @@ class BuildLayoutFactoryTest extends Specification {
         given:
         def locator = buildLayoutFactoryFor()
         // A directory that will not have Gradle settings file in any of its parents up to the file system root
-        def tmpDir = new TemporaryFolder()
-        tmpDir.create()
+        def tmpDir = Files.createTempDirectory("build-layout").toFile()
 
         and:
-        def currentDir = tmpDir.newFolder("sub", "current")
+        def currentDir = new File(tmpDir, "sub/current")
+        currentDir.mkdirs()
 
         expect:
         def layout = locator.getLayoutFor(currentDir, true)
@@ -150,7 +151,7 @@ class BuildLayoutFactoryTest extends Specification {
         layout.buildDefinitionMissing
 
         cleanup:
-        tmpDir.delete()
+        tmpDir.deleteDir()
     }
 
     def "can override build layout by specifying an empty settings script with existing #settingsFilename"() {

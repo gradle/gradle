@@ -17,13 +17,13 @@
 package org.gradle.model.internal.core;
 
 import org.gradle.model.internal.type.ModelType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests that need full static typing.

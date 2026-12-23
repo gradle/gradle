@@ -18,7 +18,7 @@ package org.gradle.api.internal.artifacts;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ExcludeRule;
 import org.gradle.util.internal.WrapUtil;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +31,7 @@ import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class DefaultExcludeRuleContainerTest {
     @Test
@@ -58,13 +59,13 @@ public class DefaultExcludeRuleContainerTest {
         assertExcludeRuleContainerHasCorrectExcludeRules(excludeRuleContainer.getRules(), excludeRuleArgs1, excludeRuleArgs2);
     }
 
-    @Test(expected = InvalidUserDataException.class)
+    @Test
     public void testInvalidExcludeDefinitionThrowsInvalidUserDataException() {
         DefaultExcludeRuleContainer excludeRuleContainer = new DefaultExcludeRuleContainer();
         Map<String, String> excludeRuleArgs1 = WrapUtil.toMap("group", "value1");
         Map<String, String> excludeRuleArgs2 = WrapUtil.toMap("invalidkey2", "value2");
         excludeRuleContainer.add(excludeRuleArgs1);
-        excludeRuleContainer.add(excludeRuleArgs2);
+        assertThrows(InvalidUserDataException.class, () -> excludeRuleContainer.add(excludeRuleArgs2));
     }
 
     private void assertExcludeRuleContainerHasCorrectExcludeRules(Set<ExcludeRule> excludeRules, Map... excludeRuleArgs) {

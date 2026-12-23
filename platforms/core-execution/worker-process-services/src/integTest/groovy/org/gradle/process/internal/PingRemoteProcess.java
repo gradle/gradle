@@ -22,7 +22,7 @@ import org.gradle.process.internal.worker.WorkerProcessContext;
 import java.io.Serializable;
 import java.util.concurrent.CountDownLatch;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class PingRemoteProcess implements Action<WorkerProcessContext>, Serializable, TestListenerInterface {
     CountDownLatch stopReceived;

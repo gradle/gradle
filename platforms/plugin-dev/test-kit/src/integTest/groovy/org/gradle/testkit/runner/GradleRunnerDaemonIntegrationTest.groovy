@@ -24,13 +24,13 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testkit.runner.fixtures.CustomDaemonDirectory
 import org.gradle.testkit.runner.fixtures.NoDebug
 import org.gradle.util.GradleVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 @NoDebug
 class GradleRunnerDaemonIntegrationTest extends BaseGradleRunnerIntegrationTest {
     def setup() {
         // https://github.com/gradle/gradle-private/issues/3207
-        Assume.assumeTrue(gradleVersion >= GradleVersion.version('2.7'))
+        Assumptions.assumeTrue(gradleVersion >= GradleVersion.version('2.7'))
         requireIsolatedTestKitDir = true
     }
 

@@ -23,7 +23,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.tooling.model.eclipse.EclipseProject
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.plugins.ide.tooling.r210.ConventionsExtensionsCrossVersionFixture.javaTargetCompatibility
 
@@ -35,7 +35,7 @@ class ToolingApiEclipseModelCrossVersionSpec extends ToolingApiSpecification {
 
     @Requires(value = [InstalledJdkTestPreconditions.Java17HomeAvailable, InstalledJdkTestPreconditions.Java21HomeAvailable, TestExecutionPreconditions.NotEmbeddedExecutor])
     def "Java project has target bytecode level"() {
-        Assume.assumeTrue("Target Gradle version supports running with Java " + jvm.javaVersionMajor, targetDist.daemonWorksWith(jvm.javaVersionMajor))
+        Assumptions.assumeTrue(targetDist.daemonWorksWith(jvm.javaVersionMajor), "Target Gradle version supports running with Java " + jvm.javaVersionMajor)
 
         given:
         buildFile << "apply plugin: 'java'"
@@ -52,7 +52,7 @@ class ToolingApiEclipseModelCrossVersionSpec extends ToolingApiSpecification {
 
     @Requires(value = [InstalledJdkTestPreconditions.Java17HomeAvailable, InstalledJdkTestPreconditions.Java21HomeAvailable, TestExecutionPreconditions.NotEmbeddedExecutor])
     def "Java project has jdk"() {
-        Assume.assumeTrue("Target Gradle version supports running with Java " + jvm.javaVersionMajor, targetDist.daemonWorksWith(jvm.javaVersionMajor))
+        Assumptions.assumeTrue(targetDist.daemonWorksWith(jvm.javaVersionMajor), "Target Gradle version supports running with Java " + jvm.javaVersionMajor)
 
         given:
         buildFile << """

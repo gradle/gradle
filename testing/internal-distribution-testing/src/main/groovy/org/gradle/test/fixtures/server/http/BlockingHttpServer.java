@@ -25,7 +25,7 @@ import org.gradle.internal.ErroringAction;
 import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.test.fixtures.ResettableExpectations;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.hamcrest.Matcher;
 
 import java.io.File;
@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
  * An HTTP server that allows a test to synchronize and make assertions about concurrent activities that happen in another process.
  * For example, can be used to that certain tasks do or do not execute in parallel.
  */
-public class BlockingHttpServer implements JUnit4CompatibleFixture, ResettableExpectations {
+public class BlockingHttpServer implements LifecycleFixture, ResettableExpectations {
     private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
     private static final AtomicInteger COUNTER = new AtomicInteger();
     private static final ExecutorService EXECUTOR_SERVICE = Executors.newCachedThreadPool();

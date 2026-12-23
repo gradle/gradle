@@ -41,7 +41,7 @@ import javax.inject.Inject;
 import java.io.File;
 import java.util.List;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * A set of classes for use in the AnnotationProcessingTaskFactoryTest.

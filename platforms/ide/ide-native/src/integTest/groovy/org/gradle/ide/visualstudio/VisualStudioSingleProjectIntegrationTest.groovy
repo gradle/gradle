@@ -16,12 +16,12 @@
 
 package org.gradle.ide.visualstudio
 
-import groovy.test.NotYetImplemented
 import org.gradle.ide.visualstudio.fixtures.AbstractVisualStudioIntegrationSpec
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.nativeplatform.fixtures.app.CppHelloWorldApp
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
+import spock.lang.PendingFeature
 
 class VisualStudioSingleProjectIntegrationTest extends AbstractVisualStudioIntegrationSpec {
     def app = new CppHelloWorldApp()
@@ -341,7 +341,7 @@ class VisualStudioSingleProjectIntegrationTest extends AbstractVisualStudioInteg
         solutionFile("app.sln").assertHasProjects("app")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "visual studio project includes headers co-located with sources"() {
         when:
         // Write headers so they sit with sources

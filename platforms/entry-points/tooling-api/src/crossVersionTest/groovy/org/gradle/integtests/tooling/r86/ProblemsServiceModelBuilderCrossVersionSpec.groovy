@@ -23,7 +23,7 @@ import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.integtests.tooling.r85.CustomModel
 import org.gradle.integtests.tooling.r85.ProblemProgressEventCrossVersionSpec.ProblemProgressListener
 import org.gradle.util.GradleVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.integtests.fixtures.AvailableJavaHomes.getJdk17
 import static org.gradle.integtests.fixtures.AvailableJavaHomes.getJdk21
@@ -87,7 +87,7 @@ class ProblemsServiceModelBuilderCrossVersionSpec extends ToolingApiSpecificatio
     @TargetGradleVersion("=8.6")
     def "Can use problems service in model builder and get problem"() {
         given:
-        Assume.assumeTrue(jdk != null)
+        Assumptions.assumeTrue(jdk != null)
         buildFile getBuildScriptSampleContent(false, false, targetVersion)
         def listener = new ProblemProgressListener()
 

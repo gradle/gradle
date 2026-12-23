@@ -21,10 +21,10 @@ import org.gradle.api.internal.file.collections.MinimalFileTree
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.CoreMatchers.hasItem
-import static org.junit.Assert.assertEquals
-import static org.junit.Assert.assertFalse
+import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class FileVisitorUtil {
     static void assertCanStopVisiting(MinimalFileTree tree) {

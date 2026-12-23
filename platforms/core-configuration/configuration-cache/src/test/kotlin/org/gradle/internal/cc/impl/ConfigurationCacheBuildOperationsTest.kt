@@ -27,10 +27,10 @@ import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.operations.CallableBuildOperation
 import org.gradle.internal.operations.RunnableBuildOperation
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.kotlin.doReturn
@@ -40,8 +40,8 @@ import java.util.UUID
 
 
 class ConfigurationCacheBuildOperationsTest {
+    @field:Fixture
     @JvmField
-    @Rule
     val testDirectoryProvider = TestNameTestDirectoryProvider(javaClass)
 
     @Test

@@ -19,7 +19,7 @@ package org.gradle.testing
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 /**
  * Verifies that a test framework can execute tests on all supported JVM versions.
@@ -33,7 +33,7 @@ abstract class AbstractTestJavaVersionIntegrationTest extends AbstractTestingMul
     abstract List<Jvm> getSupportedJvms()
 
     def "can run test on java #jdk.javaVersionMajor"() {
-        Assume.assumeTrue(supportsJavaVersion(jdk.javaVersionMajor))
+        Assumptions.assumeTrue(supportsJavaVersion(jdk.javaVersionMajor))
 
         given:
         file("src/test/java/SomeTest.java") << """

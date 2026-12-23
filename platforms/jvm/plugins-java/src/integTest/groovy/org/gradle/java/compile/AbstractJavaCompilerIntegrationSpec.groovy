@@ -29,7 +29,7 @@ import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.internal.TextUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 abstract class AbstractJavaCompilerIntegrationSpec extends AbstractIntegrationSpec {
@@ -596,7 +596,7 @@ abstract class AbstractJavaCompilerIntegrationSpec extends AbstractIntegrationSp
 
     @Requires(InstalledJdkTestPreconditions.Java8HomeAvailable)
     def "bootclasspath can be set"() {
-        Assume.assumeTrue(Jvm.current().javaVersionMajor > 8)
+        Assumptions.assumeTrue(Jvm.current().javaVersionMajor > 8)
         file('src/main/java/Main.java') << """
             import java.nio.file.Files;
             import java.nio.file.Paths;
@@ -848,7 +848,7 @@ abstract class AbstractJavaCompilerIntegrationSpec extends AbstractIntegrationSp
 
     Jvm getLowerJvm() {
         def lower = AvailableJavaHomes.getAvailableJdk { element -> element.getLanguageVersion() < Jvm.current().javaVersion }
-        Assume.assumeTrue(lower != null)
+        Assumptions.assumeTrue(lower != null)
         return lower
     }
 }

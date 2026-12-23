@@ -24,8 +24,8 @@ import org.gradle.util.GradleVersion
 
 import static org.gradle.integtests.fixtures.RepoScriptBlockUtil.mavenCentralRepository
 import static org.gradle.test.fixtures.dsl.GradleDsl.KOTLIN
-import static org.junit.Assume.assumeFalse
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @TargetVersions("6.0+")
 class ProjectTheExtensionCrossVersionSpec extends CrossVersionIntegrationSpec {
@@ -35,7 +35,7 @@ class ProjectTheExtensionCrossVersionSpec extends CrossVersionIntegrationSpec {
         def isFlaky = OperatingSystem.current().isWindows() &&
             previous.version >= GradleVersion.version("6.5") &&
             previous.version < GradleVersion.version("7.0")
-        assumeFalse("Test is flaky on Windows with Gradle >= 6.5 and < 7.0 ", isFlaky)
+        assumeFalse(isFlaky, "Test is flaky on Windows with Gradle >= 6.5 and < 7.0 ")
 
         when:
         pluginBuiltWith(previous)

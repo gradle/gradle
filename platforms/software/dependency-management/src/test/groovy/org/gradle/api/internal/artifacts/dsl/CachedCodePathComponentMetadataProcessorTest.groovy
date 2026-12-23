@@ -49,12 +49,11 @@ import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.BuildCommencedTimeProvider
 import org.gradle.util.internal.SimpleMapInterner
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 import spock.lang.Issue
 import spock.lang.Specification
 
-import static org.hamcrest.CoreMatchers.sameInstance
-import static org.junit.Assume.assumeThat
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class CachedCodePathComponentMetadataProcessorTest extends Specification {
     def instantiator = TestUtil.instantiatorFactory().decorateLenient()
@@ -73,7 +72,7 @@ class CachedCodePathComponentMetadataProcessorTest extends Specification {
     def "keeps additional variants produced by rules in #metadataKind metadata with #ownVariants own variants"() {
         given: "a component metadata with no derivation strategy"
         def metadata = metadata(metadataKind)
-        assumeThat(metadata.getVariantDerivationStrategy(), sameInstance(NoOpDerivationStrategy.instance))
+        assumeTrue(metadata.getVariantDerivationStrategy().is(NoOpDerivationStrategy.instance))
 
         and: "some variants in the component, or none"
         (0..<ownVariants).forEach {
@@ -160,7 +159,7 @@ class CachedCodePathComponentMetadataProcessorTest extends Specification {
                 mavenMetadataFactory.create(DefaultModuleComponentIdentifier.newId(module, "version"), []) :
                 metadataKind == "ivy" ?
                     ivyMetadataFactory.create(DefaultModuleComponentIdentifier.newId(module, "version"), [])
-                    : Assert.fail("unexpected metadataKind")
+                    : Assertions.fail("unexpected metadataKind")
         for (final def variant in variants) {
             metadata.addVariant(variant)
         }

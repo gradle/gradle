@@ -16,7 +16,6 @@
 
 package org.gradle.ide.visualstudio
 
-import groovy.test.NotYetImplemented
 import org.apache.commons.io.FilenameUtils
 import org.gradle.ide.visualstudio.fixtures.AbstractVisualStudioIntegrationSpec
 import org.gradle.nativeplatform.fixtures.app.CppAppWithLibrary
@@ -25,6 +24,7 @@ import org.gradle.nativeplatform.fixtures.app.ExeWithLibraryUsingLibraryHelloWor
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegrationSpec {
     def app = new CppHelloWorldApp()
@@ -446,7 +446,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         installation('exe/build/install/main/debug').assertNotInstalled()
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "create visual studio solution where multiple projects have same name"() {
         given:
         def app = new ExeWithLibraryUsingLibraryHelloWorldApp()

@@ -48,7 +48,7 @@
 /// ## How it works
 ///
 /// The four annotations are Spock `@ExtensionAnnotation`s handled by [GradleModeTestingExtension].
-/// For JUnit 4 tests, apply [GradleModeTestingRule] as a `@Rule`.
+/// JUnit Jupiter tests get them from [GradleModeTestingJupiterExtension].
 /// The currently-active mode is determined by [GradleModeTesting], which delegates to
 /// [org.gradle.integtests.fixtures.executer.GradleContextualExecuter].
 package org.gradle.integtests.fixtures.modes;

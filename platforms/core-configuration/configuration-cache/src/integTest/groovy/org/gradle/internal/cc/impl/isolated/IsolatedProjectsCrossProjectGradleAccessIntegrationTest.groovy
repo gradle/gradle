@@ -16,7 +16,7 @@
 
 package org.gradle.internal.cc.impl.isolated
 
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 class IsolatedProjectsCrossProjectGradleAccessIntegrationTest extends AbstractIsolatedProjectsIntegrationTest {
 
@@ -211,7 +211,7 @@ class IsolatedProjectsCrossProjectGradleAccessIntegrationTest extends AbstractIs
 
     private static void excludeRootParentVariant(GradleTarget gradleTarget, AccessLocation accessLocation) {
         // `gradle.parent` is null in the root build, so there is nothing to access via the parent there.
-        Assume.assumeFalse(gradleTarget == GradleTarget.PARENT && accessLocation == AccessLocation.ROOT)
+        Assumptions.assumeFalse(gradleTarget == GradleTarget.PARENT && accessLocation == AccessLocation.ROOT)
     }
 
     private void compositeBuild(AccessLocation accessLocation, String script) {

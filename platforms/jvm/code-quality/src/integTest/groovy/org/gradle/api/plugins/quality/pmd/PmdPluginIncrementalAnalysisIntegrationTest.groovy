@@ -18,7 +18,7 @@ package org.gradle.api.plugins.quality.pmd
 import org.gradle.util.Matchers
 import org.gradle.util.internal.VersionNumber
 import org.hamcrest.CoreMatchers
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.hamcrest.CoreMatchers.containsString
 
@@ -52,7 +52,7 @@ class PmdPluginIncrementalAnalysisIntegrationTest extends AbstractPmdPluginVersi
 
     def "incremental analysis can be enabled"() {
         given:
-        Assume.assumeTrue(supportIncrementalAnalysis())
+        Assumptions.assumeTrue(supportIncrementalAnalysis())
         goodCode()
 
         when:
@@ -71,7 +71,7 @@ class PmdPluginIncrementalAnalysisIntegrationTest extends AbstractPmdPluginVersi
 
     def 'incremental analysis is transparent'() {
         given:
-        Assume.assumeTrue(supportIncrementalAnalysis())
+        Assumptions.assumeTrue(supportIncrementalAnalysis())
         goodCode()
         badCode()
 
@@ -91,7 +91,7 @@ class PmdPluginIncrementalAnalysisIntegrationTest extends AbstractPmdPluginVersi
 
     def 'incremental analysis invalidated when #reason'() {
         given:
-        Assume.assumeTrue(supportIncrementalAnalysis())
+        Assumptions.assumeTrue(supportIncrementalAnalysis())
         goodCode()
         file("customRuleSet.xml") << customRuleSet()
 
@@ -119,7 +119,7 @@ class PmdPluginIncrementalAnalysisIntegrationTest extends AbstractPmdPluginVersi
 
     def "incremental analysis is available in 6.0.0 or newer"() {
         given:
-        Assume.assumeTrue(supportIncrementalAnalysis())
+        Assumptions.assumeTrue(supportIncrementalAnalysis())
         goodCode()
 
         expect:
@@ -128,7 +128,7 @@ class PmdPluginIncrementalAnalysisIntegrationTest extends AbstractPmdPluginVersi
 
     def "incremental analysis fails when enabled with older than 6.0.0"() {
         given:
-        Assume.assumeFalse(supportIncrementalAnalysis())
+        Assumptions.assumeFalse(supportIncrementalAnalysis())
         goodCode()
 
         when:

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.classpath
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.internal.artifacts.ivyservice.CacheLayout
 import org.gradle.api.internal.cache.CacheConfigurationsInternal
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
@@ -31,6 +30,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import spock.lang.Issue
+import spock.lang.PendingFeature
 import spock.lang.Unroll
 
 import java.nio.file.Files
@@ -480,7 +480,7 @@ class BuildScriptClasspathIntegrationSpec extends AbstractIntegrationSpec implem
         3200        || 3
     }
 
-    @NotYetImplemented
+    @PendingFeature
     // Instrumentation with artifact transform doesn't support that yet
     def "transformation normalizes input jars before fingerprinting"() {
         requireOwnGradleUserHomeDir("inspects cached content")

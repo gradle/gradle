@@ -23,7 +23,7 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
 import org.gradle.util.Matchers
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 abstract class AbstractTestEnvironmentIntegrationTest extends AbstractTestingMultiVersionIntegrationTest {
     abstract String getModuleName()
@@ -125,7 +125,7 @@ abstract class AbstractTestEnvironmentIntegrationTest extends AbstractTestingMul
 
     @Requires(JdkVersionTestPreconditions.Jdk9OrLater)
     def "can run tests referencing slf4j with modular java"() {
-        Assume.assumeTrue(frameworkSupportsModularJava)
+        Assumptions.assumeTrue(frameworkSupportsModularJava)
 
         given:
         file('src/test/java/org/gradle/example/TestUsingSlf4j.java') << """

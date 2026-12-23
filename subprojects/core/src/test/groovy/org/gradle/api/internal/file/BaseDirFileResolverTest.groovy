@@ -18,21 +18,21 @@ package org.gradle.api.internal.file
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.PathValidation
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.PreconditionVerifier
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 import java.util.concurrent.Callable
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertEquals
-import static org.junit.Assert.assertThrows
-import static org.junit.Assert.fail
+import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertThrows
+import static org.junit.jupiter.api.Assertions.fail
 
 class BaseDirFileResolverTest {
     static final String TEST_PATH = 'testpath'
@@ -42,18 +42,18 @@ class BaseDirFileResolverTest {
     File testDir
 
     BaseDirFileResolver baseDirConverter
-    @Rule public TestNameTestDirectoryProvider rootDir = new TestNameTestDirectoryProvider(getClass())
-    @Rule public PreconditionVerifier preconditions = new PreconditionVerifier()
+    @Fixture public TestNameTestDirectoryProvider rootDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture public PreconditionVerifier preconditions = new PreconditionVerifier()
 
-    @Before public void setUp() {
+    @BeforeEach public void setUp() {
         baseDir = rootDir.testDirectory
         baseDirConverter = new BaseDirFileResolver(baseDir)
         testFile = new File(baseDir, 'testfile')
         testDir = new File(baseDir, 'testdir')
     }
 
-    @Test(expected = IllegalArgumentException) public void testWithNullPath() {
-        baseDirConverter.resolve(null)
+    @Test public void testWithNullPath() {
+        assertThrows(IllegalArgumentException) { baseDirConverter.resolve(null) }
     }
 
     @Test public void testWithNoPathValidation() {

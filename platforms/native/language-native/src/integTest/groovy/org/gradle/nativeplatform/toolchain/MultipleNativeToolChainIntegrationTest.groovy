@@ -23,7 +23,7 @@ import org.gradle.nativeplatform.fixtures.AvailableToolChains
 import org.gradle.nativeplatform.fixtures.RequiresInstalledToolChain
 import org.gradle.nativeplatform.fixtures.ToolChainRequirement
 import org.gradle.nativeplatform.fixtures.app.CppCompilerDetectingTestApp
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 @RequiresInstalledToolChain
 class MultipleNativeToolChainIntegrationTest extends AbstractIntegrationSpec {
@@ -41,7 +41,7 @@ class MultipleNativeToolChainIntegrationTest extends AbstractIntegrationSpec {
         AvailableToolChains.InstalledToolChain sparcToolChain = AvailableToolChains.getToolChain(ToolChainRequirement.GCC)
 
         // This is a JUnit class, but works in Spock too.
-        Assume.assumeNotNull(hostToolChain?.buildScriptConfig, sparcToolChain?.buildScriptConfig)
+        Assumptions.assumeTrue(hostToolChain?.buildScriptConfig != null && sparcToolChain?.buildScriptConfig != null)
 
         when:
         buildFile << """

@@ -17,14 +17,14 @@
 package org.gradle.internal.cc.impl
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
-import org.junit.Assert
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class ConfigurationCacheStateTest {
+    @field:Fixture
     @JvmField
-    @Rule
     val testDirectoryProvider = TestNameTestDirectoryProvider(javaClass)
 
     @Test
@@ -48,6 +48,6 @@ class ConfigurationCacheStateTest {
     }
 
     private fun assertStateFileName(expected: String, relatedStateFile: ConfigurationCacheStateFile) {
-        Assert.assertEquals(expected, relatedStateFile.stateFile.file.name)
+        Assertions.assertEquals(expected, relatedStateFile.stateFile.file.name)
     }
 }

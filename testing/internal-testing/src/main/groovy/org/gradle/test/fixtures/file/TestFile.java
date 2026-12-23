@@ -30,7 +30,7 @@ import org.gradle.internal.hash.Hashing;
 import org.gradle.testing.internal.util.RetryUtil;
 import org.hamcrest.Matcher;
 import org.intellij.lang.annotations.Language;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -68,10 +68,10 @@ import java.util.stream.Collectors;
 import static java.nio.file.StandardCopyOption.COPY_ATTRIBUTES;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class TestFile extends File {
     private boolean useNativeTools;
@@ -100,7 +100,7 @@ public class TestFile extends File {
     }
 
     public TestFile java(@Language("java") String src) {
-        Assert.assertTrue(getName() + " doesn't look like a Java file.", getName().endsWith(".java"));
+        Assertions.assertTrue(getName().endsWith(".java"), getName() + " doesn't look like a Java file.");
         return setText(src);
     }
 
@@ -451,12 +451,12 @@ public class TestFile extends File {
     }
 
     public TestFile assertExists() {
-        assertTrue(String.format("%s does not exist", this), exists());
+        assertTrue(exists(), String.format("%s does not exist", this));
         return this;
     }
 
     public TestFile assertIsFile() {
-        assertTrue(String.format("%s is not a file", this), isFile());
+        assertTrue(isFile(), String.format("%s is not a file", this));
         return this;
     }
 
@@ -465,7 +465,7 @@ public class TestFile extends File {
     }
 
     public TestFile assertIsDir(String hint) {
-        assertTrue(String.format("%s is not a directory. %s", this, hint), isDirectory());
+        assertTrue(isDirectory(), String.format("%s is not a directory. %s", this, hint));
         return this;
     }
 
@@ -490,8 +490,8 @@ public class TestFile extends File {
     public TestFile assertIsCopyOf(TestFile other) {
         assertIsFile();
         other.assertIsFile();
-        assertEquals(String.format("%s is not the same length as %s", this, other), other.length(), this.length());
-        assertEquals(String.format("%s does not have the same content as %s", this, other), getMd5Hash(), other.getMd5Hash());
+        assertEquals(other.length(), this.length(), String.format("%s is not the same length as %s", this, other));
+        assertEquals(getMd5Hash(), other.getMd5Hash(), String.format("%s does not have the same content as %s", this, other));
         return this;
     }
 
@@ -608,7 +608,7 @@ public class TestFile extends File {
         Set<String> missing = new TreeSet<>(expected);
         missing.removeAll(actual);
 
-        assertEquals(String.format("For dir: %s\n extra files: %s, missing files: %s, expected: %s", this, extras, missing, expected), expected, actual);
+        assertEquals(expected, actual, String.format("For dir: %s\n extra files: %s, missing files: %s, expected: %s", this, extras, missing, expected));
 
         return this;
     }
@@ -626,7 +626,7 @@ public class TestFile extends File {
         Set<String> missing = new TreeSet<>(expected);
         missing.removeAll(actual);
 
-        assertTrue(String.format("For dir: %s\n missing files: %s, expected: %s, actual: %s", this, missing, expected, actual), missing.isEmpty());
+        assertTrue(missing.isEmpty(), String.format("For dir: %s\n missing files: %s, expected: %s, actual: %s", this, missing, expected, actual));
 
         return this;
     }
@@ -845,23 +845,23 @@ public class TestFile extends File {
 
     public void assertHasChangedSince(Snapshot snapshot) {
         Snapshot now = snapshot();
-        assertTrue(String.format("contents or modification time of %s have not changed", this), now.modTime != snapshot.modTime || !now.hash.equals(snapshot.hash));
+        assertTrue(now.modTime != snapshot.modTime || !now.hash.equals(snapshot.hash), String.format("contents or modification time of %s have not changed", this));
     }
 
     public void assertContentsHaveChangedSince(Snapshot snapshot) {
         Snapshot now = snapshot();
-        assertNotEquals(String.format("contents of %s have not changed", this), snapshot.hash, now.hash);
+        assertNotEquals(snapshot.hash, now.hash, String.format("contents of %s have not changed", this));
     }
 
     public void assertContentsHaveNotChangedSince(Snapshot snapshot) {
         Snapshot now = snapshot();
-        assertEquals(String.format("contents of %s has changed", this), snapshot.hash, now.hash);
+        assertEquals(snapshot.hash, now.hash, String.format("contents of %s has changed", this));
     }
 
     public void assertHasNotChangedSince(Snapshot snapshot) {
         Snapshot now = snapshot();
-        assertEquals(String.format("last modified time of %s has changed", this), snapshot.modTime, now.modTime);
-        assertEquals(String.format("contents of %s has changed", this), snapshot.hash, now.hash);
+        assertEquals(snapshot.modTime, now.modTime, String.format("last modified time of %s has changed", this));
+        assertEquals(snapshot.hash, now.hash, String.format("contents of %s has changed", this));
     }
 
     /**
@@ -941,7 +941,7 @@ public class TestFile extends File {
      * @see java.nio.file.Path#relativize(Path)
      */
     public String getRelativePathFromBase() {
-        assertNotEquals("relativeBase must have been set during construction", relativeBase.toPath(), this.toPath());
+        assertNotEquals(relativeBase.toPath(), this.toPath(), "relativeBase must have been set during construction");
         return relativeBase.toPath().relativize(this.toPath()).toString();
     }
 

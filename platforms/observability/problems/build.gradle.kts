@@ -58,7 +58,6 @@ dependencies {
     testImplementation(projects.stdlibKotlinExtensions)
     testImplementation(testFixtures(projects.core))
 
-    testImplementation(testLibs.junit)
 
     testImplementation(testLibs.mockitoKotlin)
     testImplementation(libs.kotlinReflect)

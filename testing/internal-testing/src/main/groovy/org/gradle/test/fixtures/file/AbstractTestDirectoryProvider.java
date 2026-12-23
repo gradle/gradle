@@ -20,10 +20,8 @@ import groovy.lang.Closure;
 import org.gradle.api.GradleException;
 import org.gradle.test.fixtures.ConcurrentTestUtil;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.jspecify.annotations.Nullable;
-import org.junit.runner.Description;
-import org.junit.runners.model.Statement;
 
 import java.io.IOException;
 import java.util.Random;
@@ -37,7 +35,7 @@ import java.util.regex.Pattern;
  * ideally less than 90 chars (from repo root to test dir root, e.g. "core/build/tmp/teŝt files/{TestClass}/{testMethod}/qqlj8"),
  * or less than 40 chars for "{TestClass}/{testMethod}/qqlj8"
  */
-public abstract class AbstractTestDirectoryProvider implements JUnit4CompatibleFixture, TestDirectoryProvider {
+public abstract class AbstractTestDirectoryProvider implements LifecycleFixture, TestDirectoryProvider {
     protected final TestFile root;
     private final String className;
 
@@ -106,34 +104,6 @@ public abstract class AbstractTestDirectoryProvider implements JUnit4CompatibleF
             } else {
                 throw new GradleException(message, e);
             }
-        }
-    }
-
-    @Override
-    public Statement apply(Statement base, Description description) {
-        init(description.getMethodName());
-        return new TestDirectoryCleaningStatement(JUnit4CompatibleFixture.super.apply(base, description), description);
-    }
-
-    /**
-     * Lets a JUnit 4 rule that swallows an expected failure still clean up. Goes away with JUnit 4.
-     */
-    public class TestDirectoryCleaningStatement extends Statement {
-        private final Statement base;
-        private final Description description;
-
-        TestDirectoryCleaningStatement(Statement base, Description description) {
-            this.base = base;
-            this.description = description;
-        }
-
-        public void cleanup() {
-            AbstractTestDirectoryProvider.this.cleanup(description.getTestClass(), description.getAnnotation(LeaksFileHandles.class), description.getDisplayName());
-        }
-
-        @Override
-        public void evaluate() throws Throwable {
-            base.evaluate();
         }
     }
 

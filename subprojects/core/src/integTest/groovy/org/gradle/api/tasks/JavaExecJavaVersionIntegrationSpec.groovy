@@ -23,7 +23,7 @@ import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 /**
@@ -83,9 +83,9 @@ class JavaExecJavaVersionIntegrationSpec extends AbstractIntegrationSpec impleme
     @Issue("https://github.com/gradle/gradle/issues/6694")
     def "up-to-date when the Java executable changes but the version does not"() {
         // We must have at least two JDKs of the same version for this test
-        Assume.assumeTrue(jdks.size() > 1)
+        Assumptions.assumeTrue(jdks.size() > 1)
         // it doesn't work if current JAVA_HOME has same major version, because current JVM is always used
-        Assume.assumeTrue(jdks[0].javaVersionMajor != Jvm.current().javaVersionMajor)
+        Assumptions.assumeTrue(jdks[0].javaVersionMajor != Jvm.current().javaVersionMajor)
 
         given:
         configureJavaExecTask()

@@ -30,18 +30,18 @@ import org.gradle.internal.classloader.DefaultClassLoaderFactory
 import org.gradle.internal.installation.GradleInstallation
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.logging.TestOutputEventListener
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.After
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 import static org.hamcrest.CoreMatchers.containsString
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.CoreMatchers.not
 import static org.hamcrest.CoreMatchers.sameInstance
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.fail
+import static org.junit.jupiter.api.Assertions.fail
 
 class DefaultIsolatedAntBuilderTest {
     def testInstallation = new GradleInstallation(IntegrationTestBuildContext.INSTANCE.gradleHomeDir)
@@ -49,16 +49,16 @@ class DefaultIsolatedAntBuilderTest {
     private final ClassPathRegistry registry = new DefaultClassPathRegistry(new DefaultClassPathProvider(moduleRegistry))
     private final DefaultIsolatedAntBuilder builder = TestUtil.newInstance(DefaultIsolatedAntBuilder, registry, new DefaultClassLoaderFactory(), moduleRegistry)
     private final TestOutputEventListener outputEventListener = new TestOutputEventListener()
-    @Rule
+    @Fixture
     public final ConfigureLogging logging = new ConfigureLogging(outputEventListener, LogLevel.INFO)
     private Collection<File> classpath
 
-    @Before
+    @BeforeEach
     void attachAppender() {
         classpath = moduleRegistry.getModule("groovy").implementationClasspath.asFiles
     }
 
-    @After
+    @AfterEach
     void cleanup() {
         builder.stop()
     }

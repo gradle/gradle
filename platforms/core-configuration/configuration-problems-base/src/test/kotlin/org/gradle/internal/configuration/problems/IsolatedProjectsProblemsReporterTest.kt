@@ -17,11 +17,11 @@
 package org.gradle.internal.configuration.problems
 
 import org.gradle.api.Action
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -54,7 +54,7 @@ class IsolatedProjectsProblemsReporterTest {
         }
 
         assertEquals(emptyList<PropertyProblem>(), recorded)
-        assertFalse("problem should not be constructed when ignoring", problemBuilt)
+        assertFalse(problemBuilt, "problem should not be constructed when ignoring")
     }
 
     @Test

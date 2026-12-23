@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures.problems
 import groovy.json.JsonSlurper
 import org.gradle.problems.internal.report.fixtures.HtmlReportDataReader
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 /**
  * A fixture to perform assertions on the contents of the Problems Report.
@@ -36,7 +36,7 @@ class ProblemsReportFixture {
 
     ProblemsReportFixture(File reportFile) {
         this.reportFile = reportFile
-        assertTrue("Problems report file '$reportFile' not found", reportFile.isFile())
+        assertTrue(reportFile.isFile(), "Problems report file '$reportFile' not found")
 
         def reader = new HtmlReportDataReader(reportFile)
         def slurper = new JsonSlurper()

@@ -24,7 +24,7 @@ import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.resources.internal.LocalResourceAdapter;
 import org.gradle.cache.internal.TestDecompressionCoordinators;
 import org.gradle.test.fixtures.file.TestFile;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.util.HashMap;
@@ -38,7 +38,7 @@ import static org.gradle.api.internal.file.TestFiles.fileSystem;
 import static org.gradle.util.internal.WrapUtil.toList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class TarFileTreeTest extends AbstractArchiveFileTreeTest {
     private final TestFile archiveFile = tempDirProvider.getTestDirectory().file("test.tar");

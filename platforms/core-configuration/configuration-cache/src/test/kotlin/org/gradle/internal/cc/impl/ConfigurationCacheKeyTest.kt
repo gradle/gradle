@@ -33,19 +33,19 @@ import org.gradle.internal.hash.Hashing
 import org.gradle.internal.initialization.layout.BuildTreeLocations
 import org.gradle.internal.scripts.DefaultScriptFileResolver
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.EncryptionAlgorithm
 import org.gradle.util.internal.SupportedEncryptionAlgorithm
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class ConfigurationCacheKeyTest {
 
+    @field:Fixture
     @JvmField
-    @Rule
     val testDirectoryProvider = TestNameTestDirectoryProvider(javaClass)
 
     @Test

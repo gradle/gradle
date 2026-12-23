@@ -18,7 +18,7 @@ package org.gradle.testing.junit.junit4
 
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.testing.junit.AbstractJUnitIntegrationTest
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 abstract class AbstractJUnit4JUnitIntegrationTest extends AbstractJUnitIntegrationTest implements JUnit4CommonTestSources {
@@ -26,7 +26,7 @@ abstract class AbstractJUnit4JUnitIntegrationTest extends AbstractJUnitIntegrati
 
     @Issue("https://issues.gradle.org//browse/GRADLE-3114")
     def "creates runner before tests"() {
-        Assume.assumeTrue(supportsBlockJUnit4ClassRunner)
+        Assumptions.assumeTrue(supportsBlockJUnit4ClassRunner)
 
         given:
         file('src/test/java/org/gradle/CustomRunner.java') << """

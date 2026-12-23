@@ -73,7 +73,6 @@ dependencies {
     integTestImplementation(testFixtures(projects.testingBase))
     integTestImplementation(testFixtures(projects.toolingApi))
 
-    integTestImplementation(testLibs.groovyTest)
     integTestImplementation(libs.jetbrainsAnnotations)
 
     integTestLocalRepository(projects.toolingApi) {

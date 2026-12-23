@@ -23,7 +23,7 @@ import org.gradle.internal.jvm.JavaInfo
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.TextUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.concurrent.CountDownLatch
 
@@ -45,7 +45,7 @@ class ParallelTestTaskIntegrationTest extends AbstractIntegrationSpec {
     def subprojects = ['a', 'b', 'c', 'd']
 
     def setup() {
-        Assume.assumeTrue(target != null)
+        Assumptions.assumeTrue(target != null)
 
         def java = TextUtil.escapeString(target.getJavaExecutable())
         buildFile << """

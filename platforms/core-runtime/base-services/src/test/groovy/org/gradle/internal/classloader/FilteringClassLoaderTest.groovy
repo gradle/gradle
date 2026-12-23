@@ -19,13 +19,13 @@ package org.gradle.internal.classloader
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Before
-import org.junit.Test
-import org.junit.runners.BlockJUnit4ClassRunner
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.Extension
 import spock.lang.Issue
 import spock.lang.Specification
 
-import static org.junit.Assert.fail
+import static org.junit.jupiter.api.Assertions.fail
 
 class FilteringClassLoaderTest extends Specification {
     private FilteringClassLoader classLoader
@@ -71,19 +71,21 @@ class FilteringClassLoaderTest extends Specification {
 
     void filtersPackagesByDefault() {
         given:
-        assert classLoader.parent.getPackage('org.junit') != null
+        classLoader.parent.loadClass(Test.name)
+        assert classLoader.parent.getPackage('org.junit.jupiter.api') != null
 
         expect:
-        cannotSeePackage('org.junit')
+        cannotSeePackage('org.junit.jupiter.api')
     }
 
     @Requires(JdkVersionTestPreconditions.Jdk9OrLater)
     void filtersPackagesByDefaultPostJdk8() {
         given:
-        assert classLoader.parent.getDefinedPackage('org.junit') != null
+        classLoader.parent.loadClass(Test.name)
+        assert classLoader.parent.getDefinedPackage('org.junit.jupiter.api') != null
 
         expect:
-        cannotSeePackage('org.junit')
+        cannotSeePackage('org.junit.jupiter.api')
     }
 
     void filtersResourcesByDefault() {
@@ -97,17 +99,17 @@ class FilteringClassLoaderTest extends Specification {
     void passesThroughClassesInSpecifiedPackagesAndSubPackages() {
         given:
         cannotLoadClass(Test)
-        cannotLoadClass(BlockJUnit4ClassRunner)
+        cannotLoadClass(Extension)
 
         and:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.allowPackage('org.junit')
+            spec.allowPackage('org.junit.jupiter.api')
         }
 
         expect:
         canLoadClass(Test)
-        canLoadClass(Before)
-        canLoadClass(BlockJUnit4ClassRunner)
+        canLoadClass(BeforeEach)
+        canLoadClass(Extension)
     }
 
     void passesThroughSpecifiedClasses() {
@@ -121,22 +123,22 @@ class FilteringClassLoaderTest extends Specification {
 
         expect:
         canLoadClass(Test)
-        cannotLoadClass(Before)
+        cannotLoadClass(BeforeEach)
     }
 
     void filtersSpecifiedClasses() {
         given:
         cannotLoadClass(Test)
-        cannotLoadClass(Before)
+        cannotLoadClass(BeforeEach)
 
         and:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.allowPackage("org.junit")
-            spec.disallowClass("org.junit.Test")
+            spec.allowPackage("org.junit.jupiter.api")
+            spec.disallowClass("org.junit.jupiter.api.Test")
         }
 
         expect:
-        canLoadClass(Before)
+        canLoadClass(BeforeEach)
         cannotLoadClass(Test)
     }
 
@@ -153,17 +155,18 @@ class FilteringClassLoaderTest extends Specification {
 
     void passesThroughSpecifiedPackagesAndSubPackages() {
         given:
-        cannotSeePackage('org.junit')
-        cannotSeePackage('org.junit.runner')
+        classLoader.parent.loadClass(Extension.name)
+        cannotSeePackage('org.junit.jupiter.api')
+        cannotSeePackage('org.junit.jupiter.api.extension')
 
         and:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.allowPackage('org.junit')
+            spec.allowPackage('org.junit.jupiter.api')
         }
 
         expect:
-        canSeePackage('org.junit')
-        canSeePackage('org.junit.runner')
+        canSeePackage('org.junit.jupiter.api')
+        canSeePackage('org.junit.jupiter.api.extension')
     }
 
     void passesThroughDefaultPackage() {
@@ -220,20 +223,20 @@ class FilteringClassLoaderTest extends Specification {
     void "can disallow packages"() {
         given:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.disallowPackage("org.junit")
+            spec.disallowPackage("org.junit.jupiter.api")
         }
 
         expect:
         cannotLoadClass(Test)
-        cannotSeePackage("org.junit")
-        cannotSeePackage("org.junit.subpackage")
+        cannotSeePackage("org.junit.jupiter.api")
+        cannotSeePackage("org.junit.jupiter.api.subpackage")
     }
 
     void "disallow wins over allow packages"() {
         given:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.disallowPackage("org.junit")
-            spec.allowPackage("org.junit")
+            spec.disallowPackage("org.junit.jupiter.api")
+            spec.allowPackage("org.junit.jupiter.api")
         }
 
         expect:
@@ -243,13 +246,13 @@ class FilteringClassLoaderTest extends Specification {
     void "allow class wins over disallow package"() {
         given:
         withSpec { FilteringClassLoader.Spec spec ->
-            spec.disallowPackage("org.junit")
+            spec.disallowPackage("org.junit.jupiter.api")
             spec.allowClass(Test)
         }
 
         expect:
         canLoadClass(Test)
-        cannotLoadClass(Before)
+        cannotLoadClass(BeforeEach)
     }
 
     void "visits self and parent"() {
@@ -257,9 +260,9 @@ class FilteringClassLoaderTest extends Specification {
         given:
         withSpec { FilteringClassLoader.Spec spec ->
             spec.allowClass(Test)
-            spec.allowPackage("org.junit")
+            spec.allowPackage("org.junit.jupiter.api")
             spec.allowResource("a/b/c")
-            spec.disallowClass(Before.name)
+            spec.disallowClass(BeforeEach.name)
         }
 
         when:
@@ -268,11 +271,11 @@ class FilteringClassLoaderTest extends Specification {
         then:
         1 * visitor.visitSpec({ it instanceof FilteringClassLoader.Spec }) >> { FilteringClassLoader.Spec spec ->
             spec.classNames == [Test.name]
-            spec.disallowedClassNames == [Before.name]
-            spec.packageNames == ["org.junit"]
-            spec.packagePrefixes == ["org.junit."]
+            spec.disallowedClassNames == [BeforeEach.name]
+            spec.packageNames == ["org.junit.jupiter.api"]
+            spec.packagePrefixes == ["org.junit.jupiter.api."]
             spec.resourceNames == ["a/b/c"]
-            spec.resourcePrefixes == ["org/junit/"]
+            spec.resourcePrefixes == ["org/junit/jupiter/api/"]
         }
         1 * visitor.visitParent(classLoader.parent)
         0 * visitor._

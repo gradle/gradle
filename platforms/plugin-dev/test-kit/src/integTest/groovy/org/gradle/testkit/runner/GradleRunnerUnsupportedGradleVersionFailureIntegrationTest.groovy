@@ -18,7 +18,7 @@ package org.gradle.testkit.runner
 
 import org.gradle.integtests.fixtures.versions.ReleasedVersionDistributions
 import org.gradle.testkit.runner.fixtures.NonCrossVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.logging.Handler
 import java.util.logging.LogRecord
@@ -34,7 +34,7 @@ class GradleRunnerUnsupportedGradleVersionFailureIntegrationTest extends BaseGra
     // Regression test for https://github.com/gradle/gradle/issues/36267
     def "succeeds running build with deprecated Gradle version below minimum supported version"() {
         // The old Gradle versions fail to run on the modern JDKs, so this test is embedded-only
-        Assume.assumeTrue(embedded)
+        Assumptions.assumeTrue(embedded)
 
         given:
         def oldGradleVersion = new ReleasedVersionDistributions().all

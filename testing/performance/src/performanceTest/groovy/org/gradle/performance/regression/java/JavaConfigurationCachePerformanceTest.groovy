@@ -31,7 +31,7 @@ import java.util.regex.Pattern
 import static org.gradle.performance.annotations.ScenarioType.PER_COMMIT
 import static org.gradle.performance.annotations.ScenarioType.PER_DAY
 import static org.gradle.performance.results.OperatingSystem.LINUX
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class JavaConfigurationCachePerformanceTest extends AbstractCrossVersionPerformanceTest {
 
@@ -108,7 +108,7 @@ class JavaConfigurationCachePerformanceTest extends AbstractCrossVersionPerforma
                         lines.anyMatch { line -> pattern.matcher(line).find() }
                     }
                     if (!found) {
-                        assertTrue("Configuration cache log '$tag' not found in '$buildLog'\n\n$buildLog.text", found)
+                        assertTrue(found, "Configuration cache log '$tag' not found in '$buildLog'\n\n$buildLog.text")
                     }
                 }
             }

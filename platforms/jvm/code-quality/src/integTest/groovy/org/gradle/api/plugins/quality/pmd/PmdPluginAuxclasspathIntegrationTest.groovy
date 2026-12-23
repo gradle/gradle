@@ -17,7 +17,7 @@ package org.gradle.api.plugins.quality.pmd
 
 import org.gradle.util.internal.VersionNumber
 import org.hamcrest.Matcher
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.util.Matchers.containsLine
 import static org.gradle.util.Matchers.containsText
@@ -93,7 +93,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath configured for rule-using project"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         given:
         setupRuleUsingProject(classExtendingAssertj(), ASSERTJ_IMPL_DEPENDENCY)
@@ -107,7 +107,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath configured for test sourceset of rule-using project"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         given:
         setupRuleUsingProject(classExtendingAssertj(), ASSERTJ_IMPL_DEPENDENCY)
@@ -123,7 +123,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath not configured properly for rule-using project"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         given:
         setupRuleUsingProject(classExtendingAssertj(), ASSERTJ_IMPL_DEPENDENCY)
@@ -143,7 +143,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath contains transitive implementation dependencies"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         setupIntermediateProject(ASSERTJ_IMPL_DEPENDENCY)
         setupRuleUsingProject(classReferencingIntermediate(), "implementation project(':intermediate')")
@@ -157,7 +157,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath does not contain transitive compileOnly dependencies"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         setupIntermediateProject(ASSERTJ_COMPILE_ONLY_DEPENDENCY)
         setupRuleUsingProject(classReferencingIntermediate(), "implementation project(':intermediate')")
@@ -171,7 +171,7 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def "auxclasspath contains pmdAux dependencies"() {
-        Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
+        Assumptions.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         setupIntermediateProject(ASSERTJ_COMPILE_ONLY_DEPENDENCY)
         setupRuleUsingProject(classReferencingIntermediate(), "implementation project(':intermediate')", ASSERTJ_PMDAUX_DEPENDENCY)

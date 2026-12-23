@@ -34,10 +34,11 @@ import org.hamcrest.CoreMatchers.instanceOf
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.CoreMatchers.notNullValue
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.fail
 import org.mockito.kotlin.mock
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -104,7 +105,8 @@ class DefaultSharedObjectDecoderTest {
         assertThat(thrown.cause!!.message, equalTo("delayed boom"))
     }
 
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(30)
     fun `consumer asking for an id the reader never writes is released when the reader completes normally`() {
         val readerMayComplete = CountDownLatch(1)
 
@@ -147,14 +149,14 @@ class DefaultSharedObjectDecoderTest {
             readerMayComplete.countDown()
 
             consumer.join(TimeUnit.SECONDS.toMillis(10))
-            assertTrue("consumer thread did not finish - it is likely stuck on the value wait timeout", !consumer.isAlive)
+            assertTrue(!consumer.isAlive, "consumer thread did not finish - it is likely stuck on the value wait timeout")
         }
 
         val failure = thrown.get()
         assertThat(failure, notNullValue())
         assertThat(failure, instanceOf(RuntimeException::class.java))
         assertThat(failure, not(instanceOf(TimeoutException::class.java)))
-        assertTrue("consumer took ${elapsedMs.get()}ms - it waited for the value timeout", elapsedMs.get() < 5_000)
+        assertTrue(elapsedMs.get() < 5_000, "consumer took ${elapsedMs.get()}ms - it waited for the value timeout")
     }
 
     private

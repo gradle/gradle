@@ -21,7 +21,7 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Specification
 
 abstract class AbstractSymlinkDeleterTest extends Specification {
@@ -36,7 +36,7 @@ abstract class AbstractSymlinkDeleterTest extends Specification {
     )
 
     def doesNotDeleteFilesInsideSymlinkDir() {
-        Assume.assumeTrue(canCreateSymbolicLinkToDirectory())
+        Assumptions.assumeTrue(canCreateSymbolicLinkToDirectory())
 
         given:
         def keepTxt = tmpDir.createFile("originalDir", "keep.txt")
@@ -63,7 +63,7 @@ abstract class AbstractSymlinkDeleterTest extends Specification {
     }
 
     def deletesFilesInsideSymlinkDirWhenNeeded() {
-        Assume.assumeTrue(canCreateSymbolicLinkToDirectory())
+        Assumptions.assumeTrue(canCreateSymbolicLinkToDirectory())
 
         given:
         def keepTxt = tmpDir.createFile("originalDir", "keep.txt")
@@ -89,7 +89,7 @@ abstract class AbstractSymlinkDeleterTest extends Specification {
     }
 
     def "does not follow symlink to a file when followSymlinks is #followSymlinks"() {
-        Assume.assumeTrue(canCreateSymbolicLinkToFile())
+        Assumptions.assumeTrue(canCreateSymbolicLinkToFile())
 
         given:
         def originalFile = tmpDir.createFile("originalFile", "keep.txt")
