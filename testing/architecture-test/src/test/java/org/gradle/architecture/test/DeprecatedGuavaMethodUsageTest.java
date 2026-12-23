@@ -20,6 +20,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import java.util.Map;
+
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -67,7 +69,11 @@ public class DeprecatedGuavaMethodUsageTest {
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newHashMap")
             .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newHashMap", Map.class)
+            .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newLinkedHashMap")
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newLinkedHashMap", Map.class)
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newIdentityHashMap")
             .orShould()

@@ -18,7 +18,6 @@ package org.gradle.api.internal.artifacts.repositories;
 import com.google.common.base.CharMatcher;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
@@ -115,7 +114,7 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
             copy.excludeSpecs = Sets.newHashSet(excludeSpecs);
         }
         if (requiredAttributes != null) {
-            copy.requiredAttributes = Maps.newHashMap(requiredAttributes);
+            copy.requiredAttributes = new HashMap<>(requiredAttributes);
         }
         return copy;
     }

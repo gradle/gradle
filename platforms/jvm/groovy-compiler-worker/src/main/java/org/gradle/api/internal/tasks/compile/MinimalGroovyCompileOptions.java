@@ -17,12 +17,12 @@
 package org.gradle.api.internal.tasks.compile;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Maps;
 import org.gradle.api.tasks.compile.GroovyCompileOptions;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.Serializable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,7 +52,7 @@ public class MinimalGroovyCompileOptions implements Serializable {
         this.keepStubs = compileOptions.isKeepStubs();
         this.fileExtensions = ImmutableList.copyOf(compileOptions.getFileExtensions());
         this.forkOptions = new MinimalGroovyCompilerDaemonForkOptions(compileOptions.getForkOptions());
-        this.optimizationOptions = Maps.newHashMap(compileOptions.getOptimizationOptions());
+        this.optimizationOptions = new HashMap<>(compileOptions.getOptimizationOptions());
         this.stubDir = compileOptions.getStubDir();
         this.configurationScript = compileOptions.getConfigurationScript();
         this.javaAnnotationProcessing = compileOptions.isJavaAnnotationProcessing();
