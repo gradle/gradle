@@ -18,6 +18,7 @@ package org.gradle.launcher.daemon.server;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.internal.buildprocess.BuildProcessState;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.installation.CurrentGradleInstallation;
 import org.gradle.internal.instrumentation.agent.AgentStatus;
 import org.gradle.internal.logging.LoggingManagerInternal;
@@ -28,6 +29,7 @@ import org.gradle.launcher.daemon.startup.DaemonServerConfiguration;
 
 import java.io.Closeable;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -37,7 +39,10 @@ public class DaemonProcessState implements Closeable {
     private final BuildProcessState buildProcessState;
     private final AtomicReference<DaemonStopState> stopState = new AtomicReference<>();
 
-    public DaemonProcessState(DaemonServerConfiguration configuration, ServiceRegistry loggingServices, LoggingManagerInternal loggingManager) {
+    /**
+     * @param daemonDeprecations deprecations about how the daemon was started, which every build it runs emits
+     */
+    public DaemonProcessState(DaemonServerConfiguration configuration, ServiceRegistry loggingServices, LoggingManagerInternal loggingManager, List<ClientDeprecation> daemonDeprecations) {
         // Merge the daemon services into the build process services
         // It would be better to separate these into different scopes, but many things still assume that daemon services are available in the global scope,
         // so keep them merged as a migration step
@@ -46,7 +51,7 @@ public class DaemonProcessState implements Closeable {
             AgentStatus.of(configuration.isInstrumentationAgentAllowed()),
             CurrentGradleInstallation.locate(),
             ImmutableList.of(
-                new DaemonServices(configuration, loggingManager),
+                new DaemonServices(configuration, loggingManager, daemonDeprecations),
                 new DaemonRegistryServices(configuration.getBaseDir())
             ),
             Arrays.asList(

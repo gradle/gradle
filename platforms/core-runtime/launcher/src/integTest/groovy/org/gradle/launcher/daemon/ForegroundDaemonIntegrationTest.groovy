@@ -45,6 +45,7 @@ class ForegroundDaemonIntegrationTest extends DaemonIntegrationSpec {
         // build in that daemon instead of starting a new one.
         executer.withArgument("-Dorg.gradle.jvmargs=${jvmArgs.join(" ")}")
         executer.withEnvironmentVars(CUSTOM_VAR: "custom-value")
+        expectForegroundDaemonDeprecation()
         succeeds("echoEnv")
 
         then:
@@ -59,4 +60,45 @@ class ForegroundDaemonIntegrationTest extends DaemonIntegrationSpec {
         foregroundDaemon?.abort()
     }
 
+    def "every build that runs in a foreground daemon emits the deprecation of --foreground"() {
+        List<String> jvmArgs = ["-ea", "-Xms256m", "-Xmx512m"]
+
+        given:
+        executer.useOnlyRequestedJvmOpts()
+        executer.withBuildJvmOpts(jvmArgs)
+        def foregroundDaemon = startAForegroundDaemon()
+
+        expect:
+        2.times {
+            // Request the same JVM args as the foreground daemon, so the build runs in it instead of a new daemon
+            executer.useOnlyRequestedJvmOpts()
+            executer.withArgument("-Dorg.gradle.jvmargs=${jvmArgs.join(" ")}")
+            expectForegroundDaemonDeprecation()
+            succeeds("help")
+            assert daemons.registry.all.size() == 1
+        }
+
+        cleanup:
+        foregroundDaemon?.abort()
+    }
+
+    def "builds that run in another daemon do not emit the deprecation of --foreground"() {
+        given:
+        executer.useOnlyRequestedJvmOpts()
+        executer.withBuildJvmOpts(["-ea", "-Xms256m", "-Xmx512m"])
+        def foregroundDaemon = startAForegroundDaemon()
+
+        when:
+        // The build requests different JVM args, so it starts a daemon of its own
+        executer.useOnlyRequestedJvmOpts()
+        executer.withArgument("-Dorg.gradle.jvmargs=-ea -Xms256m -Xmx640m")
+        succeeds("help")
+
+        then:
+        outputDoesNotContain("The --foreground option has been deprecated.")
+        daemons.registry.all.size() == 2
+
+        cleanup:
+        foregroundDaemon?.abort()
+    }
 }

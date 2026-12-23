@@ -96,6 +96,7 @@ class BuildLogicTtyAvailabilityIntegrationTest extends DaemonIntegrationSpec {
         buildFile << checkTtyTask()
 
         when:
+        expectForegroundDaemonDeprecation()
         succeeds("checkTty")
 
         then:

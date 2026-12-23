@@ -73,7 +73,9 @@ class DaemonScanInfoIntegrationSpec extends DaemonIntegrationSpec {
         def daemon = startAForegroundDaemon()
 
         List<ExecutionResult> captureResults = []
+        expectForegroundDaemonDeprecation()
         captureResults << executer.useOnlyRequestedJvmOpts().withArgument("-Dorg.gradle.jvmargs=${daemonJvmArgs.join(" ")}").withTasks('capture1').run()
+        expectForegroundDaemonDeprecation()
         captureResults << executer.useOnlyRequestedJvmOpts().withArgument("-Dorg.gradle.jvmargs=${daemonJvmArgs.join(" ")}").withTasks('capture2').run()
 
         then:

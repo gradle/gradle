@@ -397,6 +397,18 @@ The client JVM is usually only compatible with the build because the JVM options
 To use the Gradle 10 behavior now and stop the warning, remove these JVM options from `GRADLE_OPTS` and `JAVA_OPTS`, and keep them in `org.gradle.jvmargs`.
 To avoid starting a JVM for each build, enable the Gradle Daemon.
 
+[[deprecated_foreground_daemon]]
+==== Deprecation of the `--foreground` option
+
+The `--foreground` command-line option starts a Gradle Daemon in the foreground process instead of running a build.
+Builds only use that Daemon when their client requests exactly the same Daemon, including its JVM arguments, so builds often start another Daemon instead.
+
+Gradle 9.10.0 deprecates the `--foreground` option, and it will be removed in Gradle 10.
+Every build that runs in a foreground Daemon emits a deprecation warning.
+
+To follow what a Daemon does, read its <<gradle_daemon.adoc#sec:daemon_logs,log file>> instead.
+To debug a build, use the <<command_line_interface.adoc#sec:command_line_debugging,debugging options>>.
+
 [[deprecated_software_model_types_9_10]]
 ==== Deprecation of more software model types
 

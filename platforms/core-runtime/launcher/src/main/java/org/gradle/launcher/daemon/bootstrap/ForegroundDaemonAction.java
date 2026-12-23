@@ -16,6 +16,7 @@
 package org.gradle.launcher.daemon.bootstrap;
 
 import org.gradle.internal.concurrent.CompositeStoppable;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.instrumentation.agent.AgentInitializer;
 import org.gradle.internal.logging.LoggingManagerFactory;
 import org.gradle.internal.logging.LoggingManagerInternal;
@@ -27,16 +28,23 @@ import org.gradle.launcher.daemon.server.MasterExpirationStrategy;
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStrategy;
 import org.gradle.launcher.daemon.startup.DaemonServerConfiguration;
 
+import java.util.List;
+
 import static org.gradle.launcher.daemon.server.api.DaemonState.Idle;
 
 public class ForegroundDaemonAction implements Runnable {
 
     private final ServiceRegistry loggingRegistry;
     private final DaemonServerConfiguration configuration;
+    private final List<ClientDeprecation> daemonDeprecations;
 
-    public ForegroundDaemonAction(ServiceRegistry loggingRegistry, DaemonServerConfiguration configuration) {
+    /**
+     * @param daemonDeprecations deprecations about how the daemon was started, which every build it runs emits
+     */
+    public ForegroundDaemonAction(ServiceRegistry loggingRegistry, DaemonServerConfiguration configuration, List<ClientDeprecation> daemonDeprecations) {
         this.loggingRegistry = loggingRegistry;
         this.configuration = configuration;
+        this.daemonDeprecations = daemonDeprecations;
     }
 
     @Override
@@ -44,7 +52,7 @@ public class ForegroundDaemonAction implements Runnable {
         LoggingManagerInternal loggingManager = loggingRegistry.get(LoggingManagerFactory.class).createLoggingManager();
         loggingManager.start();
 
-        DaemonProcessState daemonProcessState = new DaemonProcessState(configuration, loggingRegistry, loggingManager);
+        DaemonProcessState daemonProcessState = new DaemonProcessState(configuration, loggingRegistry, loggingManager, daemonDeprecations);
         ServiceRegistry daemonServices = daemonProcessState.getServices();
         Daemon daemon = daemonServices.get(Daemon.class);
         DaemonRegistry daemonRegistry = daemonServices.get(DaemonRegistry.class);

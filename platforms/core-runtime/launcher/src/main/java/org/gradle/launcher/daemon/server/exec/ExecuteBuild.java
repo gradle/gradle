@@ -15,6 +15,7 @@
  */
 package org.gradle.launcher.daemon.server.exec;
 
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.configuration.DefaultBuildClientMetaData;
@@ -23,6 +24,7 @@ import org.gradle.initialization.BuildRequestContext;
 import org.gradle.initialization.BuildRequestMetaData;
 import org.gradle.initialization.DefaultBuildRequestContext;
 import org.gradle.initialization.DefaultBuildRequestMetaData;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.launcher.daemon.logging.DaemonMessages;
 import org.gradle.launcher.daemon.protocol.Build;
 import org.gradle.launcher.daemon.server.api.DaemonCommandExecution;
@@ -30,6 +32,9 @@ import org.gradle.launcher.daemon.server.stats.DaemonRunningStats;
 import org.gradle.launcher.exec.BuildActionExecutor;
 import org.gradle.launcher.exec.BuildActionParameters;
 import org.gradle.launcher.exec.BuildActionResult;
+import org.gradle.launcher.exec.DefaultBuildActionParameters;
+
+import java.util.List;
 
 /**
  * Actually executes the build.
@@ -42,10 +47,15 @@ public class ExecuteBuild extends BuildCommandOnly {
 
     final private BuildActionExecutor<BuildActionParameters, BuildRequestContext> actionExecuter;
     private final DaemonRunningStats runningStats;
+    private final List<ClientDeprecation> daemonDeprecations;
 
-    public ExecuteBuild(BuildActionExecutor<BuildActionParameters, BuildRequestContext> actionExecuter, DaemonRunningStats runningStats) {
+    /**
+     * @param daemonDeprecations deprecations about how the daemon was started, which every build it runs emits along with the deprecations from its client
+     */
+    public ExecuteBuild(BuildActionExecutor<BuildActionParameters, BuildRequestContext> actionExecuter, DaemonRunningStats runningStats, List<ClientDeprecation> daemonDeprecations) {
         this.actionExecuter = actionExecuter;
         this.runningStats = runningStats;
+        this.daemonDeprecations = daemonDeprecations;
     }
 
     @Override
@@ -67,7 +77,7 @@ public class ExecuteBuild extends BuildCommandOnly {
                     }
                 });
             }
-            BuildActionResult result = actionExecuter.execute(build.getAction(), build.getParameters(), buildRequestContext);
+            BuildActionResult result = actionExecuter.execute(build.getAction(), withDaemonDeprecations(build.getParameters()), buildRequestContext);
             execution.setResult(result);
         } finally {
             buildEventConsumer.waitForFinish();
@@ -76,6 +86,25 @@ public class ExecuteBuild extends BuildCommandOnly {
         }
 
         execution.proceed(); // ExecuteBuild should be the last action, but in case we want to decorate the result in the future
+    }
+
+    private BuildActionParameters withDaemonDeprecations(BuildActionParameters parameters) {
+        if (daemonDeprecations.isEmpty()) {
+            return parameters;
+        }
+        List<ClientDeprecation> deprecations = ImmutableList.<ClientDeprecation>builder()
+            .addAll(parameters.getClientDeprecations())
+            .addAll(daemonDeprecations)
+            .build();
+        return new DefaultBuildActionParameters(
+            parameters.getSystemProperties(),
+            parameters.getEnvVariables(),
+            parameters.getCurrentDir(),
+            parameters.getLogLevel(),
+            parameters.isUseDaemon(),
+            parameters.getInjectedPluginClasspath(),
+            deprecations
+        );
     }
 
 }

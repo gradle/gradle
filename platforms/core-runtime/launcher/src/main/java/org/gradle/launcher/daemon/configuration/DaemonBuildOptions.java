@@ -335,7 +335,7 @@ public class DaemonBuildOptions extends BuildOptionSet<DaemonParameters> {
 
     public static class ForegroundOption extends EnabledOnlyBooleanBuildOption<DaemonParameters> {
         public ForegroundOption() {
-            super(null, CommandLineOptionConfiguration.create("foreground", "Starts the Gradle daemon in the foreground."));
+            super(null, CommandLineOptionConfiguration.create("foreground", "Starts the Gradle daemon in the foreground.").deprecated());
         }
 
         @Override
