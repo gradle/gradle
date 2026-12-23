@@ -57,8 +57,8 @@ import org.gradle.api.provider.SetProperty;
  *     <code>**&#47;.DS_Store</code></li>
  * </ul>
  *
- * <p>The patterns apply to the build whose settings set them. <code>buildSrc</code> and each included
- * build have their own. To use a pattern in several builds, set it in each of them, or once in an init
+ * <p>The patterns apply to the build whose settings set them. <code>buildSrc</code>, each included
+ * build and a build that a {@link org.gradle.api.tasks.GradleBuild} task runs have their own. To use a pattern in several builds, set it in each of them, or once in an init
  * script with {@link org.gradle.api.invocation.Gradle#beforeSettings(org.gradle.api.Action) Gradle.beforeSettings}.</p>
  *
  * <p>Gradle reads both properties when the settings script has run, before it calls

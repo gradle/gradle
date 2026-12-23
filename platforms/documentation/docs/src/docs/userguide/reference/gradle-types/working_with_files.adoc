@@ -367,7 +367,7 @@ include::sample[dir="snippets/reference/gradle-types/copy/groovy",files="setting
 ====
 
 The patterns apply to the build whose settings script sets them.
-`buildSrc` and each included build have their own.
+`buildSrc`, each included build and a build that a `GradleBuild` task runs have their own.
 
 IMPORTANT: Gradle does not support changing default excludes during the execution phase.
 
