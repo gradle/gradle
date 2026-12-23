@@ -16,7 +16,6 @@
 
 package org.gradle.internal.jvm;
 
-import com.google.common.base.Optional;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.internal.jvm.JavaVersionParser;
 import org.gradle.internal.FileUtils;
@@ -33,6 +32,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
@@ -293,12 +293,12 @@ public class Jvm implements JavaInfo {
     @Override
     public @Nullable File getToolsJar() {
         if (toolsJar != null) {
-            return toolsJar.orNull();
+            return toolsJar.orElse(null);
         } else {
             toolsJar = findToolsJar(javaHome);
         }
 
-        return toolsJar.orNull();
+        return toolsJar.orElse(null);
     }
 
     /**
@@ -369,7 +369,7 @@ public class Jvm implements JavaInfo {
             }
         }
 
-        return Optional.absent();
+        return Optional.empty();
     }
 
     public static Map<String, ?> getInheritableEnvironmentVariables(Map<String, ?> envVars) {

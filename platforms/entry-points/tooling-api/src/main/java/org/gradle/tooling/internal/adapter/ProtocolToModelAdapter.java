@@ -15,7 +15,6 @@
  */
 package org.gradle.tooling.internal.adapter;
 
-import com.google.common.base.Optional;
 import org.gradle.internal.Cast;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.reflect.DirectInstantiator;
@@ -50,6 +49,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -741,7 +741,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
                 } else {
                     cacheHit++;
                 }
-                return cached.orNull();
+                return cached.orElse(null);
             } finally {
                 lock.readLock().unlock();
             }
@@ -774,7 +774,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
             try {
                 match = sourceClass.getMethod(methodName, parameterTypes);
             } catch (NoSuchMethodException e) {
-                return Optional.absent();
+                return Optional.empty();
             }
 
             LinkedList<Class<?>> queue = new LinkedList<>();

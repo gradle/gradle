@@ -16,7 +16,6 @@
 
 package org.gradle.ide.xcode.internal.xcodeproj;
 
-import com.google.common.base.Optional;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
@@ -25,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * List of build configurations.
@@ -37,7 +37,7 @@ public class XCConfigurationList extends PBXProjectItem {
 
     public XCConfigurationList() {
         buildConfigurations = new ArrayList<>();
-        defaultConfigurationName = Optional.absent();
+        defaultConfigurationName = Optional.empty();
         defaultConfigurationIsVisible = false;
 
         buildConfigurationsByName = CacheBuilder.newBuilder().build(
