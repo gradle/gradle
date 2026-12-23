@@ -35,6 +35,7 @@ import org.gradle.api.internal.changedetection.state.SplitFileHasher;
 import org.gradle.api.internal.changedetection.state.SplitResourceSnapshotterCacheService;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.initialization.loadercache.DefaultClasspathHasher;
+import org.gradle.api.tasks.util.internal.PatternSpecFactory;
 import org.gradle.cache.GlobalCacheLocations;
 import org.gradle.cache.IndexedCache;
 import org.gradle.cache.IndexedCacheParameters;
@@ -322,8 +323,15 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     @VisibleForTesting
     static class BuildSessionServices implements ServiceRegistrationProvider {
 
+        /**
+         * Takes the {@link PatternSpecFactory}, so that the pattern spec factories listen before the provider broadcasts the first list.
+         */
         @Provides
-        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager, FileSystemDefaultExcludesState state) {
+        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(
+            ListenerManager listenerManager,
+            FileSystemDefaultExcludesState state,
+            @SuppressWarnings("unused") PatternSpecFactory patternSpecFactory
+        ) {
             return new DefaultFileSystemDefaultExcludesProvider(listenerManager, state);
         }
 
