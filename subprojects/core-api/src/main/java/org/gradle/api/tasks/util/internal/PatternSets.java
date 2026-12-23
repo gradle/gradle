@@ -17,9 +17,11 @@
 package org.gradle.api.tasks.util.internal;
 
 import com.google.common.collect.ImmutableList;
+import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.api.tasks.util.PatternSet;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -51,6 +53,30 @@ public class PatternSets {
     public static PatternSet createPatternSet(PatternSetFactory factory, @Nullable ImmutableList<String> ownDefaultExcludes) {
         PatternSpecFactory patternSpecFactory = getPatternSpecFactory(factory.createPatternSet()).withOwnDefaultExcludes(ownDefaultExcludes);
         return new DefaultPatternSetFactory(patternSpecFactory).createPatternSet();
+    }
+
+    /**
+     * A copy of the pattern set that keeps the default excludes that apply to it now. A pattern set
+     * that uses the shared ones follows their later changes otherwise.
+     */
+    public static PatternSet withCurrentDefaultExcludes(PatternSet patternSet) {
+        if (getOwnDefaultExcludes(patternSet) != null) {
+            return patternSet;
+        }
+        if (patternSet instanceof IntersectionPatternSet) {
+            // Both parts create their specs with the factory of the other pattern set
+            PatternSet other = withCurrentDefaultExcludes(((IntersectionPatternSet) patternSet).getOther());
+            PatternSet copy = new IntersectionPatternSet(other);
+            copy.setCaseSensitive(patternSet.isCaseSensitive());
+            copy.setIncludes(patternSet.getIncludesView());
+            copy.setExcludes(patternSet.getExcludesView());
+            copy.includeSpecs(patternSet.getIncludeSpecsView());
+            copy.excludeSpecs(patternSet.getExcludeSpecsView());
+            return copy;
+        }
+        ImmutableList<String> current = ImmutableList.sortedCopyOf(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
+        PatternSpecFactory patternSpecFactory = getPatternSpecFactory(patternSet).withOwnDefaultExcludes(current);
+        return new DefaultPatternSetFactory(patternSpecFactory).createPatternSet().copyFrom(patternSet);
     }
 
     private static PatternSpecFactory getPatternSpecFactory(PatternSet patternSet) {

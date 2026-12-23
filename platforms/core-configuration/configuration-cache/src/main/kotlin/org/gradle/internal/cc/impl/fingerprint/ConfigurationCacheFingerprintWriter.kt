@@ -40,6 +40,7 @@ import org.gradle.api.internal.provider.sources.SystemPropertyValueSource
 import org.gradle.api.internal.provider.sources.process.ProcessOutputValueSource
 import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.api.tasks.util.PatternSet
+import org.gradle.api.tasks.util.internal.PatternSets
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.initialization.buildsrc.BuildSrcDetector
 import org.gradle.internal.build.BuildStateRegistry
@@ -658,7 +659,8 @@ class ConfigurationCacheFingerprintWriter(
         }
 
         override fun visitFileTree(root: File, patterns: PatternSet, fileTree: FileTreeInternal) {
-            elements.add(directoryFileTreeFactory.create(root, patterns))
+            // The check runs after the DirectoryScanner may have got more excludes, so keep the ones of now
+            elements.add(directoryFileTreeFactory.create(root, PatternSets.withCurrentDefaultExcludes(patterns)))
         }
 
         override fun visitFileTreeBackedByFile(file: File, fileTree: FileTreeInternal, sourceTree: FileSystemMirroringFileTree) {

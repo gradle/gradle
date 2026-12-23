@@ -49,6 +49,14 @@ import org.gradle.internal.execution.WorkExecutionTracker
 import org.gradle.internal.execution.impl.DefaultFileNormalizationSpec
 import org.gradle.internal.execution.model.InputNormalizer
 import org.gradle.internal.extensions.core.directoryChildrenNamesHash
+import org.gradle.api.internal.cache.StringInterner
+import org.gradle.internal.file.FileType
+import org.gradle.internal.hash.FileHasher
+import org.gradle.internal.snapshot.FileSystemLocationSnapshot
+import org.gradle.internal.snapshot.SnapshottingFilter
+import org.gradle.internal.snapshot.impl.DirectorySnapshotter
+import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics
+import java.util.Optional
 import org.gradle.internal.file.FileSystemDefaultExcludesProvider
 import org.gradle.internal.file.Stat
 import org.gradle.internal.fingerprint.DirectorySensitivity
@@ -83,6 +91,9 @@ class ConfigurationCacheFingerprintController internal constructor(
     private val inputFileCheckerHost: ConfigurationCacheInputFileChecker.Host,
     private val fileSystemAccess: FileSystemAccess,
     private val stat: Stat,
+    private val fileHasher: FileHasher,
+    private val stringInterner: StringInterner,
+    private val directorySnapshotterStatistics: DirectorySnapshotterStatistics.Collector,
     private val defaultExcludesProvider: FileSystemDefaultExcludesProvider,
     fingerprinterRegistry: FileCollectionFingerprinterRegistry,
     private val buildCommencedTimeProvider: BuildCommencedTimeProvider,
@@ -112,13 +123,56 @@ class ConfigurationCacheFingerprintController internal constructor(
      */
     private
     fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode {
-        val snapshotter = DefaultFileCollectionSnapshotter(
-            fileSystemAccess,
-            stat,
-            { DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes)) },
-            { defaultExcludesProvider.generation }
-        )
+        val snapshotter =
+            if (defaultExcludesProvider.snapshotExcludes.all(defaultExcludes::contains)) {
+                DefaultFileCollectionSnapshotter(
+                    fileSystemAccess,
+                    stat,
+                    { DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes)) },
+                    { defaultExcludesProvider.generation }
+                )
+            } else {
+                // The shared snapshots leave out files that the fingerprint holds: the DirectoryScanner got
+                // an exclude after the fingerprint was written. So read the directories from disk.
+                DefaultFileCollectionSnapshotter(
+                    DirectoriesFromDisk(
+                        fileSystemAccess,
+                        stat,
+                        DirectorySnapshotter(fileHasher, stringInterner, defaultExcludes, directorySnapshotterStatistics)
+                    ),
+                    stat,
+                    { SnapshottingFilter.EMPTY },
+                    { 0L }
+                )
+            }
         return fileCollectionFingerprinter.fingerprint(snapshotter.snapshot(fileCollection), null).hash
+    }
+
+    /**
+     * Reads directories from disk with the default excludes of the given snapshotter, and keeps none of them.
+     */
+    private
+    class DirectoriesFromDisk(
+        private val delegate: FileSystemAccess,
+        private val stat: Stat,
+        private val directorySnapshotter: DirectorySnapshotter
+    ) : FileSystemAccess by delegate {
+
+        override fun read(location: String): FileSystemLocationSnapshot =
+            read(location, SnapshottingFilter.EMPTY).get()
+
+        override fun read(location: String, filter: SnapshottingFilter): Optional<FileSystemLocationSnapshot> =
+            if (stat.stat(File(location)).type == FileType.Directory) {
+                Optional.of(
+                    directorySnapshotter.snapshot(
+                        location,
+                        if (filter.isEmpty) null else filter.asDirectoryWalkerPredicate,
+                        emptyMap<String, FileSystemLocationSnapshot>()
+                    ) {}
+                )
+            } else {
+                delegate.read(location, filter)
+            }
     }
 
     private

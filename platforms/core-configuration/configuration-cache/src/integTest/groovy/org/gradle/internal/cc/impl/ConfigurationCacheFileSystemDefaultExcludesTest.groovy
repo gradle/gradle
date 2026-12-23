@@ -315,6 +315,59 @@ class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurat
         pattern << ["", "settings.fileSystem.excludedPatterns.add('**/secret.txt')"]
     }
 
+    def "reuses the entry when the DirectoryScanner gets an exclude after a task of a plugin build read #input"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        executer.beforeExecute { noDeprecationChecks() }
+        file("build-logic/input/a.txt").text = "a"
+        file("build-logic/input/secret.txt").text = "secret"
+        settingsFile "build-logic/settings.gradle", ""
+        buildFile "build-logic/build.gradle", """
+            plugins { id("java-gradle-plugin") }
+            gradlePlugin { plugins { my { id = "my.settings"; implementationClass = "MyPlugin" } } }
+            def generate = tasks.register("generate") {
+                def out = layout.buildDirectory.file("out.txt")
+                $input
+                outputs.file(out)
+                doLast { out.get().asFile.text = "x" }
+            }
+            tasks.named("processResources") { dependsOn(generate) }
+        """
+        javaFile "build-logic/src/main/java/MyPlugin.java", """
+            public class MyPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+                public void apply(org.gradle.api.initialization.Settings s) {}
+            }
+        """
+        settingsFile """
+            pluginManagement { includeBuild("build-logic") }
+            plugins { id("my.settings") }
+            org.apache.tools.ant.DirectoryScanner.addDefaultExclude('**/secret.txt')
+        """
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateLoaded()
+
+        when: "the file that the later exclude names changes, the entry is still checked with it"
+        file("build-logic/input/secret.txt").text = "changed"
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+
+        where:
+        input << [
+            'inputs.dir("input")',
+            'inputs.files(fileTree("input") { include("**/*.txt") })',
+            'inputs.files(fileTree("input") { include("**/*.txt") }.matching { exclude("**/*.md") })'
+        ]
+    }
+
     private static final String EXCLUDE_GENERATED = "fileSystem.excludedPatterns.add('**/generated/**')"
     private static final String EXCLUDE_SECRET = "fileSystem.excludedPatterns.add('**/secret.txt')"
 
