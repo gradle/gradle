@@ -1351,6 +1351,22 @@
             ]
         },
         {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Field SOURCE_COMPATIBILITY",
+            "acceptation": "Removed accidentally public internal helper that exposed a Guava type",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Field TARGET_COMPATIBILITY",
+            "acceptation": "Removed accidentally public internal helper that exposed a Guava type",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.plugins.signing.Sign",
             "member": "Method org.gradle.plugins.signing.Sign.sign(java.lang.String,java.io.File[])",
             "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
