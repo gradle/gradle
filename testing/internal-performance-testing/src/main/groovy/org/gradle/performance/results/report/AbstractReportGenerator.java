@@ -95,8 +95,7 @@ public abstract class AbstractReportGenerator<R extends ResultsStore> {
         copyResource("jquery.min.js", outputDirectory);
         copyResource("bootstrap.min.css", outputDirectory);
         copyResource("bootstrap.bundle.min.js", outputDirectory);
-        copyResource("jquery.flot.min.js", outputDirectory);
-        copyResource("jquery.flot.selection.min.js", outputDirectory);
+        copyResource("d3.min.js", outputDirectory);
         copyResource("style.css", outputDirectory);
         copyResource("performanceTable.js", outputDirectory);
         copyResource("performanceGraph.js", outputDirectory);

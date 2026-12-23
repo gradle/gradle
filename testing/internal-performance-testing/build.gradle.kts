@@ -22,7 +22,7 @@ val reportWebJarsPath = configurations.resolvable("reportWebJarsPath") {
 
 dependencies {
     reportWebJars(libs.jquery) { isTransitive = false }
-    reportWebJars(testLibs.flot) { isTransitive = false }
+    reportWebJars(testLibs.d3) { isTransitive = false }
     reportWebJars(testLibs.bootstrap) { isTransitive = false }
 
     api(projects.baseServices)
@@ -79,7 +79,7 @@ val reportResources = tasks.register<Sync>("reportResources") {
     into(reportResourcesDir)
     val archiveOperations = project.serviceOf<ArchiveOperations>()
     from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
-        include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
+        include("**/jquery.min.js", "**/d3.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
         eachFile { path = "org/gradle/performance/results/report/$name" }
         includeEmptyDirs = false
     }
