@@ -84,6 +84,10 @@ public class DeprecatedGuavaMethodUsageTest {
             .callMethod(com.google.common.collect.Maps.class, "newTreeMap", SortedMap.class)
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newTreeMap", Comparator.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newEnumMap", Class.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newEnumMap", Map.class)
             .because("These Map creation factory methods are deprecated, see the notes on their Javadoc");
 
     @ArchTest

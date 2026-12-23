@@ -17,13 +17,13 @@
 package org.gradle.nativeplatform.fixtures;
 
 
-import com.google.common.collect.Maps;
 import org.gradle.integtests.fixtures.compatibility.AbstractContextualMultiVersionTestInterceptor;
 import org.gradle.util.internal.CollectionUtils;
 import org.spockframework.runtime.extension.IMethodInvocation;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,7 +39,7 @@ public class NativeToolChainTestInterceptor extends AbstractContextualMultiVersi
     @Override
     protected Collection<AvailableToolChains.ToolChainCandidate> getPartialVersions() {
         List<AvailableToolChains.ToolChainCandidate> toolChains = AvailableToolChains.getToolChains();
-        Map<AvailableToolChains.ToolFamily, AvailableToolChains.ToolChainCandidate> availableByFamily = Maps.newEnumMap(AvailableToolChains.ToolFamily.class);
+        Map<AvailableToolChains.ToolFamily, AvailableToolChains.ToolChainCandidate> availableByFamily = new EnumMap<>(AvailableToolChains.ToolFamily.class);
         for (AvailableToolChains.ToolChainCandidate toolChain : toolChains) {
             if (canUseToolChain(toolChain)) {
                 AvailableToolChains.ToolChainCandidate current = availableByFamily.get(toolChain.getFamily());

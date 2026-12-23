@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.tasks.testing.logging;
 
-import com.google.common.collect.Maps;
 import org.gradle.api.Action;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
@@ -27,12 +26,13 @@ import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
 import org.gradle.api.tasks.testing.logging.TestStackTraceFilter;
 
 import javax.inject.Inject;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
 public class DefaultTestLoggingContainer implements TestLoggingContainer {
-    private final Map<LogLevel, TestLogging> perLevelTestLogging = Maps.newEnumMap(LogLevel.class);
+    private final Map<LogLevel, TestLogging> perLevelTestLogging = new EnumMap<>(LogLevel.class);
 
     @SuppressWarnings("this-escape")
     @Inject

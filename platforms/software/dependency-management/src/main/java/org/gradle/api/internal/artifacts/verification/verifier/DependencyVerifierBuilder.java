@@ -18,7 +18,6 @@ package org.gradle.api.internal.artifacts.verification.verifier;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Maps;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.verification.exceptions.ComponentVerificationException;
 import org.gradle.api.internal.artifacts.verification.exceptions.DependencyVerificationException;
@@ -39,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -280,7 +280,7 @@ public class DependencyVerifierBuilder {
     }
 
     protected static class ArtifactVerificationBuilder {
-        private final Map<ChecksumKind, ChecksumBuilder> builder = Maps.newEnumMap(ChecksumKind.class);
+        private final Map<ChecksumKind, ChecksumBuilder> builder = new EnumMap<>(ChecksumKind.class);
         private final Set<TrustedPgpKey> pgpKeys = new LinkedHashSet<>();
         private final Set<IgnoredKey> ignoredPgpKeys = new LinkedHashSet<>();
 
