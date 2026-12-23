@@ -21,7 +21,6 @@ dependencies {
     testImplementation(projects.resources)
     testImplementation(projects.native)
     testImplementation(projects.persistentCache)
-    testImplementation(libs.ant)
     testImplementation(libs.commonsIo)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.coreApi))

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.vfs
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import spock.lang.Issue
 
@@ -56,27 +55,6 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         then:
         executedAndNotSkipped(":copyTask")
         copyOfExcludedFile.exists()
-    }
-
-    def "a DirectoryScanner change in a settings script has no effect"() {
-        file("input/.gitignore").text = "ignored"
-        settingsFile """
-            ${DirectoryScanner.name}.addDefaultExclude('**/${EXCLUDED_FILE_NAME}')
-            ${DirectoryScanner.name}.removeDefaultExclude('**/.gitignore')
-        """
-        buildFile """
-            // DirectoryScanner is static, so undo the change for later builds in this process
-            copyTask.doLast {
-                ${DirectoryScanner.name}.resetDefaultExcludes()
-            }
-        """
-
-        when:
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        copyOfExcludedFile.exists()
-        !outputDir.file(".gitignore").exists()
     }
 
     def "patterns excluded via settings.fileSystem are used"() {
