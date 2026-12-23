@@ -118,6 +118,12 @@ class BuildActionsFactory implements CommandLineActionCreator {
             // So we will infer the jvm options from the inputArguments()
             List<String> jvmOptions = new CurrentProcess(fileCollectionFactory).getJvmOptions().getAllImmutableJvmArgs();
 
+            // The foreground daemon runs no build of its own, so every build it runs emits this deprecation
+            clientDeprecationLogger.deprecateBuildInvocationFeature("The --foreground option")
+                .willBeRemovedInGradle10()
+                .withUpgradeGuideSection(9, "deprecated_foreground_daemon")
+                .nagUser();
+
             return Actions.toAction(
                 new ForegroundDaemonAction(
                     loggingServices,
@@ -132,7 +138,8 @@ class BuildActionsFactory implements CommandLineActionCreator {
                         jvmOptions,
                         daemonParameters.shouldApplyInstrumentationAgent(),
                         daemonParameters.getNativeServicesMode()
-                    )
+                    ),
+                    clientDeprecationLogger.getDeprecations()
                 )
             );
         }

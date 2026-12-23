@@ -675,6 +675,7 @@ Use the <<gradle_daemon.adoc#gradle_daemon, Gradle Daemon>> to run the build. St
 
 `--foreground`::
 Starts the Gradle Daemon in a foreground process.
+_Deprecated_, and scheduled to be removed in Gradle 10. See the <<upgrading_version_9.adoc#deprecated_foreground_daemon,upgrade guide>>.
 
 `--status` (Standalone command)::
 Run `gradle --status` to list running and recently stopped Gradle daemons. It only displays daemons of the same Gradle version.

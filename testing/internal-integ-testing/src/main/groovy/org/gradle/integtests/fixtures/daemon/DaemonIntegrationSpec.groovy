@@ -26,6 +26,13 @@ import java.util.concurrent.TimeUnit
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "explicitly requests a daemon")
 abstract class DaemonIntegrationSpec extends AbstractIntegrationSpec {
+    /**
+     * Every build that runs in a foreground daemon emits this deprecation.
+     */
+    static final String FOREGROUND_DAEMON_DEPRECATION = "The --foreground option has been deprecated. " +
+        "This is scheduled to be removed in Gradle 10. " +
+        "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_foreground_daemon"
+
     def setup() {
         executer.beforeExecute { withoutExtraRepositories() }
         executer.requireDaemon()
@@ -74,6 +81,13 @@ abstract class DaemonIntegrationSpec extends AbstractIntegrationSpec {
 
     DaemonsFixture daemons(String gradleVersion) {
         new DaemonLogsAnalyzer(executer.daemonBaseDir, gradleVersion)
+    }
+
+    /**
+     * Expects the deprecation of {@code --foreground} in the next build, which must run in a foreground daemon.
+     */
+    void expectForegroundDaemonDeprecation() {
+        executer.expectDocumentedDeprecationWarning(FOREGROUND_DAEMON_DEPRECATION)
     }
 
     GradleHandle startAForegroundDaemon() {

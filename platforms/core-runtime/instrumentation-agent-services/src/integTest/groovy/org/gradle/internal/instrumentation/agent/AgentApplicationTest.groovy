@@ -18,6 +18,7 @@ package org.gradle.internal.instrumentation.agent
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.configurationcache.ConfigurationCacheFixture
+import org.gradle.integtests.fixtures.daemon.DaemonIntegrationSpec
 import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
 import org.gradle.integtests.fixtures.executer.GradleHandle
 import org.gradle.launcher.daemon.configuration.DaemonBuildOptions
@@ -196,6 +197,7 @@ class AgentApplicationTest extends AbstractIntegrationSpec {
         withDumpAgentStatusTask()
 
         when:
+        executer.expectDocumentedDeprecationWarning(DaemonIntegrationSpec.FOREGROUND_DAEMON_DEPRECATION)
         succeeds()
 
         then:

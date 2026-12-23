@@ -21,6 +21,7 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.cache.internal.locklistener.FileLockContentionHandler;
 import org.gradle.internal.concurrent.ExecutorFactory;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.instrumentation.agent.AgentStatus;
 import org.gradle.internal.invocation.BuildAction;
@@ -70,6 +71,7 @@ import org.gradle.launcher.exec.BuildExecutor;
 import org.gradle.tooling.internal.provider.action.BuildActionSerializer;
 
 import java.io.File;
+import java.util.List;
 
 import static org.gradle.internal.FileUtils.canonicalize;
 import static org.gradle.launcher.daemon.server.DaemonLogFile.getDaemonLogFileName;
@@ -80,11 +82,13 @@ import static org.gradle.launcher.daemon.server.DaemonLogFile.getDaemonLogFileNa
 public class DaemonServices implements ServiceRegistrationProvider {
     private final DaemonServerConfiguration configuration;
     private final LoggingManagerInternal loggingManager;
+    private final List<ClientDeprecation> daemonDeprecations;
     private static final Logger LOGGER = Logging.getLogger(DaemonServices.class);
 
-    public DaemonServices(DaemonServerConfiguration configuration, LoggingManagerInternal loggingManager) {
+    public DaemonServices(DaemonServerConfiguration configuration, LoggingManagerInternal loggingManager, List<ClientDeprecation> daemonDeprecations) {
         this.configuration = configuration;
         this.loggingManager = loggingManager;
+        this.daemonDeprecations = daemonDeprecations;
     }
 
     @Provides
@@ -177,7 +181,7 @@ public class DaemonServices implements ServiceRegistrationProvider {
             new RequestStopIfSingleUsedDaemon(),
             new ResetDeprecationLogger(),
             new WatchForDisconnection(),
-            new ExecuteBuild(buildActionExecuter, runningStats)
+            new ExecuteBuild(buildActionExecuter, runningStats, daemonDeprecations)
         );
     }
 

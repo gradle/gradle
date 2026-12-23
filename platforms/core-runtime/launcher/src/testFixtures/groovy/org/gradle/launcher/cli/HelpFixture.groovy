@@ -104,7 +104,7 @@ Diagnostics:
 Daemon:
   --daemon                           Uses the Gradle daemon to run the build. Starts the daemon if it is not running.
   --no-daemon                        Runs the build without the Gradle daemon. Useful occasionally if you have configured Gradle to always run with the daemon by default.
-  --foreground                       Starts the Gradle daemon in the foreground.
+  --foreground                       Starts the Gradle daemon in the foreground. [deprecated]
   --status                           Shows the status of running and recently stopped Gradle daemons.
   --stop                             Stops the Gradle daemon if it is running.
 

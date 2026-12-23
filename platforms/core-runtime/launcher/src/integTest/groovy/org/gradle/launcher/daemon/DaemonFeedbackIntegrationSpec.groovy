@@ -214,6 +214,7 @@ task sleep {
         poll(60) { assert daemon.standardOutput.contains(DaemonMessages.PROCESS_STARTED) }
 
         when:
+        expectForegroundDaemonDeprecation()
         def infoBuild = executer.useOnlyRequestedJvmOpts().withArguments("-i", "-Dorg.gradle.jvmargs=${daemonJvmArgs.join(" ")}").withTasks("log").run()
 
         then:
@@ -228,6 +229,7 @@ task sleep {
         daemon.standardOutput.count(DaemonMessages.ABOUT_TO_START_RELAYING_LOGS) == 0
 
         when:
+        expectForegroundDaemonDeprecation()
         def debugBuild = executer.useOnlyRequestedJvmOpts().withArguments("-d", "-Dorg.gradle.jvmargs=${daemonJvmArgs.join(" ")}").withTasks("log").run()
 
         then:
