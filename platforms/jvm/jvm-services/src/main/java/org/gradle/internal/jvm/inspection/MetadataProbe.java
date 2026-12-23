@@ -16,7 +16,6 @@
 
 package org.gradle.internal.jvm.inspection;
 
-import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import org.gradle.api.GradleException;
 import org.gradle.internal.ErroringAction;
@@ -28,6 +27,7 @@ import org.objectweb.asm.MethodVisitor;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.util.function.Supplier;
 
 import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ACC_STATIC;

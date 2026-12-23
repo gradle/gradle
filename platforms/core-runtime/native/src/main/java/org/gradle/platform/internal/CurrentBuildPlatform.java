@@ -16,7 +16,6 @@
 
 package org.gradle.platform.internal;
 
-import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import net.rubygrapefruit.platform.SystemInfo;
 import org.gradle.api.GradleException;
@@ -28,6 +27,7 @@ import org.gradle.platform.BuildPlatformFactory;
 import org.gradle.platform.OperatingSystem;
 
 import javax.inject.Inject;
+import java.util.function.Supplier;
 
 /**
  * Information about the machine host Gradle is running on.
@@ -41,12 +41,7 @@ public class CurrentBuildPlatform {
 
     @Inject
     public CurrentBuildPlatform(final SystemInfo systemInfo, final org.gradle.internal.os.OperatingSystem operatingSystem) {
-        this.architecture = Suppliers.memoize(new Supplier<Architecture>() {
-            @Override
-            public Architecture get() {
-                return getArchitecture(systemInfo);
-            }
-        });
+        this.architecture = Suppliers.memoize(() -> getArchitecture(systemInfo));
         this.operatingSystem = getOperatingSystem(operatingSystem);
     }
 

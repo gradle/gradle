@@ -15,9 +15,7 @@
  */
 package org.gradle.internal.resource.transport.http;
 
-
 import com.google.common.base.Preconditions;
-import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import org.apache.http.conn.ssl.DefaultHostnameVerifier;
 import org.gradle.authentication.Authentication;
@@ -32,6 +30,7 @@ import javax.net.ssl.X509TrustManager;
 import java.security.GeneralSecurityException;
 import java.security.cert.X509Certificate;
 import java.util.Collection;
+import java.util.function.Supplier;
 
 public class DefaultHttpSettings implements HttpSettings {
 
@@ -227,18 +226,17 @@ public class DefaultHttpSettings implements HttpSettings {
     };
 
     private static final SslContextFactory ALL_TRUSTING_SSL_CONTEXT_FACTORY = new SslContextFactory() {
-        private final Supplier<SSLContext> sslContextSupplier = Suppliers.memoize(new Supplier<SSLContext>() {
-            @Override
-            public SSLContext get() {
-                try {
-                    SSLContext sslcontext = SSLContext.getInstance("TLS");
-                    sslcontext.init(null, allTrustingTrustManager, null);
-                    return sslcontext;
-                } catch (GeneralSecurityException e) {
-                    throw UncheckedException.throwAsUncheckedException(e);
-                }
+        private final Supplier<SSLContext> sslContextSupplier = Suppliers.memoize(this::createAllTrustingSslContext);
+
+        private SSLContext createAllTrustingSslContext() {
+            try {
+                SSLContext sslcontext = SSLContext.getInstance("TLS");
+                sslcontext.init(null, allTrustingTrustManager, null);
+                return sslcontext;
+            } catch (GeneralSecurityException e) {
+                throw UncheckedException.throwAsUncheckedException(e);
             }
-        });
+        }
 
         @Override
         public SSLContext createSslContext() {
