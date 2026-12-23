@@ -37,6 +37,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -134,7 +135,8 @@ public class AnnotationProcessorDetector {
 
         private List<AnnotationProcessorDeclaration> detectProcessorsInJar(File jar) {
             try {
-                ZipFile zipFile = new ZipFile(jar);
+                // Unlike setFile(), a channel is closed by the builder when the jar is corrupt
+                ZipFile zipFile = ZipFile.builder().setSeekableByteChannel(FileChannel.open(jar.toPath())).get();
                 try {
                     List<String> processorClassNames = getProcessorClassNames(zipFile);
                     try {

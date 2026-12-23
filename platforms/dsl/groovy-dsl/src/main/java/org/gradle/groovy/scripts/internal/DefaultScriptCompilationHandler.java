@@ -74,7 +74,6 @@ import java.security.ProtectionDomain;
 import java.util.List;
 import java.util.Map;
 
-@SuppressWarnings("deprecation")
 @ServiceScope(Scope.Build.class)
 public abstract class DefaultScriptCompilationHandler implements ScriptCompilationHandler {
     private final Logger logger = LoggerFactory.getLogger(DefaultScriptCompilationHandler.class);
@@ -239,7 +238,7 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
         }
     }
 
-    private static class PackageStatementDetector extends CompilationUnit.SourceUnitOperation {
+    private static class PackageStatementDetector implements CompilationUnit.ISourceUnitOperation {
         private boolean hasPackageStatement;
 
         @Override
@@ -248,7 +247,7 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
         }
     }
 
-    private static class EmptyScriptDetector extends CompilationUnit.SourceUnitOperation {
+    private static class EmptyScriptDetector implements CompilationUnit.ISourceUnitOperation {
         private boolean emptyScript;
         private boolean hasMethods;
 

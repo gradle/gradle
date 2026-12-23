@@ -15,7 +15,7 @@
  */
 package org.gradle.api.internal.tasks.compile.incremental.recomp;
 
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.Collections;
 import java.util.Set;
@@ -42,7 +42,7 @@ public class FileNameDerivingClassNameConverter implements SourceFileClassNameCo
 
         for (String fileExtension : fileExtensions) {
             if (sourceFileRelativePath.endsWith(fileExtension)) {
-                return Collections.singleton(StringUtils.removeEnd(sourceFileRelativePath.replace('/', '.'), fileExtension));
+                return Collections.singleton(Strings.CS.removeEnd(sourceFileRelativePath.replace('/', '.'), fileExtension));
             }
         }
 
