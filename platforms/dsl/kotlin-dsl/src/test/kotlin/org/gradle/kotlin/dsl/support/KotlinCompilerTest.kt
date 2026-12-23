@@ -21,7 +21,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.core.IsEqual.equalTo
 import org.jetbrains.kotlin.buildtools.api.arguments.enums.JvmTarget as BtaJvmTarget
 import org.jetbrains.kotlin.config.JvmTarget
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class KotlinCompilerTest {

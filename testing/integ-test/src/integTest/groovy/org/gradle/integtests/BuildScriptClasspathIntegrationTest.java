@@ -18,10 +18,10 @@ package org.gradle.integtests;
 import org.gradle.integtests.fixtures.AbstractIntegrationTest;
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder;
 import org.gradle.integtests.fixtures.executer.ExecutionFailure;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 @SuppressWarnings("ResultOfMethodCallIgnored")
 public class BuildScriptClasspathIntegrationTest extends AbstractIntegrationTest {
@@ -201,17 +201,17 @@ public class BuildScriptClasspathIntegrationTest extends AbstractIntegrationTest
         inTestDirectory().withTasks("hello").run();
     }
 
-    @Test @Ignore
+    @Test @Disabled
     public void reportsFailureDuringClasspathDeclaration() {
         fail("implement me");
     }
 
-    @Test @Ignore
+    @Test @Disabled
     public void canInjectClassPathIntoSubProjects() {
         fail("implement me");
     }
 
-    @Test @Ignore
+    @Test @Disabled
     public void canReuseClassPathRepositories() {
         fail("implement me");
     }

@@ -24,7 +24,7 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class PluginSpecBuilderAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {

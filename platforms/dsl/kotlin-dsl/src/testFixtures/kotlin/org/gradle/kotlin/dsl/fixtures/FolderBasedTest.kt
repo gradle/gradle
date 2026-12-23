@@ -1,18 +1,15 @@
 package org.gradle.kotlin.dsl.fixtures
 
-import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import java.io.File
 
 
-@CleanupTestDirectory(fieldName = "tempFolder")
 abstract class FolderBasedTest {
 
+    @Fixture
     @JvmField
-    @Rule
     val tempFolder = TestNameTestDirectoryProvider(javaClass)
 
     val root: File

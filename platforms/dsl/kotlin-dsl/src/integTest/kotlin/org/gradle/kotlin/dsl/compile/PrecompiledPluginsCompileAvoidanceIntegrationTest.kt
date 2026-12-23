@@ -17,7 +17,7 @@
 package org.gradle.kotlin.dsl.compile
 
 import org.gradle.util.internal.ToBeImplemented
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class PrecompiledPluginsCompileAvoidanceIntegrationTest : AbstractCompileAvoidanceIntegrationTest() {

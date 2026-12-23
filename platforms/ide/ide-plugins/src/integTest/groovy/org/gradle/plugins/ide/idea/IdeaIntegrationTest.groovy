@@ -24,9 +24,9 @@ import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.plugins.ide.AbstractIdeIntegrationTest
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.ComparisonFailure
-import org.junit.Rule
-import org.junit.Test
+import org.opentest4j.AssertionFailedError
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 import org.xmlunit.builder.DiffBuilder
 import org.xmlunit.diff.DefaultNodeMatcher
 import org.xmlunit.diff.Diff
@@ -35,7 +35,7 @@ import org.xmlunit.diff.ElementSelectors
 import java.util.regex.Pattern
 
 class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableConfigurationCacheDeprecations {
-    @Rule
+    @Fixture
     public final TestResources testResources = new TestResources(testDirectoryProvider)
 
     @Test
@@ -506,7 +506,7 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
         if (diff.hasDifferences()) {
             println "EXPECTED:\n${expectedXml}"
             println "ACTUAL:\n${actualXml}"
-            throw new ComparisonFailure("Comparison failure: expected: $expectedFile, actual: $actualFile"
+            throw new AssertionFailedError("Comparison failure: expected: $expectedFile, actual: $actualFile"
                 + "\nUnexpected content for generated actualFile: ${diff}", expectedXml, actualXml)
         }
     }

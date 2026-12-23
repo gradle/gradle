@@ -16,11 +16,11 @@
 package org.gradle.plugins.ide.eclipse
 
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 
 class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegrationTest {
-    @Rule
+    @Fixture
     public final TestResources testResources = new TestResources(testDirectoryProvider)
 
     @Test

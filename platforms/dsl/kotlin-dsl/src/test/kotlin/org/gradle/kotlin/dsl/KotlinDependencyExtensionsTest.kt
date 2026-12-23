@@ -19,7 +19,7 @@ package org.gradle.kotlin.dsl
 import org.gradle.api.artifacts.dsl.DependencyHandler
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import spock.lang.Issue
 

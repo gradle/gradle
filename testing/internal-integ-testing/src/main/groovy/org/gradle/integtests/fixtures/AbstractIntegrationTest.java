@@ -24,34 +24,31 @@ import org.gradle.integtests.fixtures.executer.GradleExecuter;
 import org.gradle.integtests.fixtures.executer.InProcessGradleExecuter;
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext;
 import org.gradle.integtests.fixtures.executer.UnderDevelopmentGradleDistribution;
-import org.gradle.integtests.fixtures.modes.GradleModeTestingRule;
+import org.gradle.integtests.fixtures.modes.GradleModeTestingJupiterExtension;
 import org.gradle.test.fixtures.IntegrationTest;
 import org.gradle.test.fixtures.dsl.GradleDsl;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
 import org.gradle.test.fixtures.ivy.IvyFileRepository;
+import org.gradle.test.fixtures.lifecycle.Fixture;
 import org.gradle.test.fixtures.maven.M2Installation;
 import org.gradle.test.fixtures.maven.MavenFileRepository;
 import org.gradle.test.precondition.PreconditionVerifier;
-import org.junit.After;
-import org.junit.Rule;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.File;
 import java.util.List;
 
 @IntegrationTest
-@Category(IntegrationTest.class)
+@ExtendWith(GradleModeTestingJupiterExtension.class)
 public abstract class AbstractIntegrationTest implements HasGradleExecutor {
 
-    @Rule
+    @Fixture
     public final PreconditionVerifier preconditionVerifier = new PreconditionVerifier();
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass());
-
-    @Rule
-    public final GradleModeTestingRule gradleModeTesting = new GradleModeTestingRule();
 
     public final GradleDistribution distribution = new UnderDevelopmentGradleDistribution(getBuildContext());
     public final GradleContextualExecuter executer = createExecuter();
@@ -66,7 +63,7 @@ public abstract class AbstractIntegrationTest implements HasGradleExecutor {
     private MavenFileRepository mavenRepo;
     private IvyFileRepository ivyRepo;
 
-    @After
+    @AfterEach
     public void cleanup() {
         executer.cleanup();
     }

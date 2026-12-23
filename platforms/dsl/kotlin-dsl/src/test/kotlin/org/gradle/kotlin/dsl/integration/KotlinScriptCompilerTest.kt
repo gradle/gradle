@@ -28,7 +28,7 @@ import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.jetbrains.kotlin.buildtools.api.arguments.ExperimentalCompilerArgument
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import java.io.File
 import kotlin.reflect.KClass

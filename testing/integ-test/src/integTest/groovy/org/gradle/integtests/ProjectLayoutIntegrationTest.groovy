@@ -22,15 +22,15 @@ import org.gradle.integtests.fixtures.ScalaCoverage
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 
 class ProjectLayoutIntegrationTest extends AbstractIntegrationTest {
-    @Rule
+    @Fixture
     public final TestResources resources = new TestResources(testDirectoryProvider)
 
-    @Before
+    @BeforeEach
     void setUp() {
         executer.withRepositoryMirrors()
     }

@@ -20,18 +20,16 @@ import org.gradle.internal.file.FileAccessTracker
 import org.gradle.internal.hash.Hashing
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
 
 class KotlinDslClasspathEntrySnapshotCacheTest {
 
-    @JvmField
-    @Rule
-    val tmp = TemporaryFolder()
+    @TempDir
+    lateinit var dir: Path
 
     private val contentHash = Hashing.hashString("classpath entry")
     private val abiHash = Hashing.hashString("abi")
@@ -42,7 +40,6 @@ class KotlinDslClasspathEntrySnapshotCacheTest {
 
     @Test
     fun `publishes snapshot and abi hash on first lookup`() {
-        val dir = tmp.newFolder().toPath()
         val cache = cacheIn(dir)
 
         assertThat(cache.abiHashFor(contentHash, ::writeSnapshot), equalTo(abiHash))
@@ -53,7 +50,6 @@ class KotlinDslClasspathEntrySnapshotCacheTest {
 
     @Test
     fun `can republish a snapshot that another reader holds open`() {
-        val dir = tmp.newFolder().toPath()
         val snapshotFile = dir.resolve("$contentHash.snapshot")
         cacheIn(dir).abiHashFor(contentHash, ::writeSnapshot)
         Files.delete(dir.resolve("$contentHash.abi"))

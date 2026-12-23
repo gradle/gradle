@@ -20,7 +20,7 @@ import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.hamcrest.CoreMatchers
 import org.hamcrest.MatcherAssert
-import org.junit.Before
+import org.junit.jupiter.api.BeforeEach
 import java.io.File
 import java.util.UUID
 
@@ -31,7 +31,7 @@ abstract class AbstractCompileAvoidanceIntegrationTest : AbstractKotlinIntegrati
         var cacheBuster = UUID.randomUUID()
     }
 
-    @Before
+    @BeforeEach
     fun init() {
         cacheBuster = UUID.randomUUID()
 

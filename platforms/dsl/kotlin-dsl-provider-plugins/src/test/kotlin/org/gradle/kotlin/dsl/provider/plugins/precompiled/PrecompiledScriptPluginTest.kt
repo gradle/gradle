@@ -8,7 +8,7 @@ import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.startsWith
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 
 import java.io.File

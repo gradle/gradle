@@ -20,7 +20,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class PackageDependencyRulesTest {

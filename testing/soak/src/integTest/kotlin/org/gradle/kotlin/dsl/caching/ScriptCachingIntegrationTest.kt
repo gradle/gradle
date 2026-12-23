@@ -38,7 +38,7 @@ import org.gradle.kotlin.dsl.execution.ProgramTarget
 import org.gradle.kotlin.dsl.fixtures.DeepThought
 import org.gradle.util.GradleVersion
 import org.jetbrains.kotlin.incremental.deleteRecursivelyOrThrow
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 import java.util.UUID
 

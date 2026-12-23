@@ -22,16 +22,16 @@ import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 
 class SamplesJUnitIntegrationTest extends AbstractIntegrationTest {
 
-    @Rule
+    @Fixture
     public final Sample sample = new Sample(testDirectoryProvider, 'integration-tests/testing/junit-categories')
 
-    @Before
+    @BeforeEach
     void setup() {
         executer.withRepositoryMirrors()
     }

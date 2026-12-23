@@ -23,20 +23,20 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.util.GradleVersion
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 
 import java.nio.file.Files
 
-import static org.junit.Assert.assertEquals
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class CacheProjectIntegrationTest extends AbstractIntegrationTest {
     static final String TEST_FILE = "build/test.txt"
 
-    @Rule
+    @Fixture
     public final HttpServer server = new HttpServer()
 
     TestFile projectDir
@@ -49,7 +49,7 @@ class CacheProjectIntegrationTest extends AbstractIntegrationTest {
 
     MavenHttpRepository repo
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // Use own home dir so we don't blast the shared one when we run with -C rebuild
         executer.requireOwnGradleUserHomeDir()

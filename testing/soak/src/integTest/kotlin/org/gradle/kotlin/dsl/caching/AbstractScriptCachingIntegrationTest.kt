@@ -21,13 +21,13 @@ import org.gradle.integtests.fixtures.executer.GradleExecuter
 
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 
-import org.junit.After
-import org.junit.Before
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 
 
 abstract class AbstractScriptCachingIntegrationTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun isolatedDaemons() {
         executer.apply {
             requireDaemon()
@@ -35,7 +35,7 @@ abstract class AbstractScriptCachingIntegrationTest : AbstractKotlinIntegrationT
         }
     }
 
-    @After
+    @AfterEach
     fun stopDaemons() {
         build("--stop")
     }
