@@ -20,9 +20,6 @@ import org.gradle.internal.service.scopes.ListenerService;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
-import java.util.List;
-import java.util.Set;
-
 /**
  * Provides default excludes for file system traversing
  */
@@ -30,7 +27,13 @@ import java.util.Set;
 @ServiceScope(Scope.BuildSession.class)
 public interface FileSystemDefaultExcludesProvider {
 
-    List<String> getCurrentDefaultExcludes();
+    /**
+     * The patterns of all settings scripts evaluated so far. The configuration cache stores them.
+     */
+    FileSystemDefaultExcludesState.Patterns getPatterns();
 
-    void updateCurrentDefaultExcludes(Set<String> excludes);
+    /**
+     * Replaces the patterns with the ones that the configuration cache stored, and tells the listeners.
+     */
+    void restorePatterns(FileSystemDefaultExcludesState.Patterns patterns);
 }

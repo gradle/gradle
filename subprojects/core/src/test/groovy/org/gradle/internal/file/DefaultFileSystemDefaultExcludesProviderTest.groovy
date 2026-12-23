@@ -88,7 +88,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     }
 
     private Set<String> currentExcludes() {
-        provider.currentDefaultExcludes as Set
+        state.defaultExcludes as Set
     }
 
     def "an included pattern of one settings script wins over the excluded pattern of another (#description)"() {
@@ -138,11 +138,11 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
         when: "the nested build has its own build session, which gets no afterStart"
         def nestedListeners = []
-        def nestedProvider = createProvider(nestedListeners)
+        createProvider(nestedListeners)
         evaluateSettings(fileSystemWith(excluded: ["**/nested"]), nestedListeners)
 
         then:
-        nestedProvider.currentDefaultExcludes as Set == (baselineMinus("**/.git") + ["**/outer", "**/nested"]) as Set
+        currentExcludes() == (baselineMinus("**/.git") + ["**/outer", "**/nested"]) as Set
 
         when:
         settingsEvaluated()
@@ -170,18 +170,34 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         published == [BASELINE + ["**/a"], BASELINE + ["**/a", "**/b"]]
     }
 
-    def "restoring from the configuration cache reapplies the stored set"() {
+    def "restoring from the configuration cache reapplies the stored patterns"() {
+        given:
+        settingsEvaluated(excluded: ["**/stored"], included: ["**/.git"])
+        def stored = provider.patterns
+        afterStart()
+
         when:
-        provider.updateCurrentDefaultExcludes(baselinePlus("**/restored"))
+        provider.restorePatterns(stored)
 
         then:
-        currentExcludes() == baselinePlus("**/restored")
-        broadcasts.last() as Set == baselinePlus("**/restored")
+        currentExcludes() == baselineMinus("**/.git") + ["**/stored"]
+        broadcasts.last() as Set == baselineMinus("**/.git") + ["**/stored"]
+    }
+
+    def "an included pattern restored from the configuration cache wins over a pattern excluded later"() {
+        given:
+        provider.restorePatterns(new FileSystemDefaultExcludesState.Patterns([] as Set, ["**/x"] as Set))
+
+        when:
+        settingsEvaluated(excluded: ["**/x"])
+
+        then:
+        currentExcludes() == BASELINE as Set
     }
 
     def "a settings script evaluated after a configuration-cache restore stacks on the restored set"() {
         given:
-        provider.updateCurrentDefaultExcludes(baselineMinus("**/.git") + ["**/restored"])
+        provider.restorePatterns(new FileSystemDefaultExcludesState.Patterns(["**/restored"] as Set, ["**/.git"] as Set))
 
         when:
         settingsEvaluated(excluded: ["**/later"])

@@ -25,15 +25,11 @@ import org.gradle.initialization.RootBuildLifecycleListener;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
-import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 import org.jspecify.annotations.NonNull;
 
-import java.util.List;
 import java.util.Set;
 
 public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefaultExcludesProvider {
-
-    private ImmutableList<String> currentDefaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
 
     private final FileSystemDefaultExcludesState state;
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
@@ -74,17 +70,16 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
      * Runs while the shared state is locked.
      */
     private void applyDefaultExcludes(ImmutableList<String> excludes) {
-        currentDefaultExcludes = excludes;
         broadcast.getSource().onDefaultExcludesChanged(excludes);
     }
 
     @Override
-    public List<String> getCurrentDefaultExcludes() {
-        return currentDefaultExcludes;
+    public FileSystemDefaultExcludesState.Patterns getPatterns() {
+        return state.getPatterns();
     }
 
     @Override
-    public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        state.replaceWith(excludes, this::applyDefaultExcludes);
+    public void restorePatterns(FileSystemDefaultExcludesState.Patterns patterns) {
+        state.replaceWith(patterns, this::applyDefaultExcludes);
     }
 }

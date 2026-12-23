@@ -17,7 +17,7 @@
 package org.gradle.internal.file;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Sets;
+import com.google.common.collect.ImmutableSet;
 import org.gradle.api.initialization.files.FileSystemSettings;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 import org.gradle.internal.service.scopes.Scope;
@@ -69,16 +69,23 @@ public class FileSystemDefaultExcludesState {
     }
 
     /**
-     * Replaces all patterns with the ones that give the given default excludes.
+     * Replaces all patterns with the given ones.
      *
      * @param publisher receives the default excludes that result
      */
-    public synchronized void replaceWith(Set<String> defaultExcludes, Consumer<? super ImmutableList<String>> publisher) {
+    public synchronized void replaceWith(Patterns patterns, Consumer<? super ImmutableList<String>> publisher) {
         excludedPatterns.clear();
         includedPatterns.clear();
-        excludedPatterns.addAll(Sets.difference(defaultExcludes, GradleDefaultExcludes.DEFAULT_EXCLUDES_SET));
-        includedPatterns.addAll(Sets.difference(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, defaultExcludes));
+        excludedPatterns.addAll(patterns.getExcluded());
+        includedPatterns.addAll(patterns.getIncluded());
         publisher.accept(resolve());
+    }
+
+    /**
+     * The patterns as they are now.
+     */
+    public synchronized Patterns getPatterns() {
+        return new Patterns(excludedPatterns, includedPatterns);
     }
 
     /**
@@ -98,5 +105,27 @@ public class FileSystemDefaultExcludesState {
         resolved.addAll(excludedPatterns);
         resolved.removeAll(includedPatterns);
         return ImmutableList.copyOf(resolved);
+    }
+
+    /**
+     * The excluded and the included patterns of all settings scripts, in the order in which they were added.
+     */
+    public static final class Patterns {
+
+        private final ImmutableSet<String> excluded;
+        private final ImmutableSet<String> included;
+
+        public Patterns(Set<String> excluded, Set<String> included) {
+            this.excluded = ImmutableSet.copyOf(excluded);
+            this.included = ImmutableSet.copyOf(included);
+        }
+
+        public ImmutableSet<String> getExcluded() {
+            return excluded;
+        }
+
+        public ImmutableSet<String> getIncluded() {
+            return included;
+        }
     }
 }

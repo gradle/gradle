@@ -74,6 +74,7 @@ import org.gradle.internal.execution.BuildOutputCleanupRegistry
 import org.gradle.internal.extensions.core.serviceOf
 import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.file.FileSystemDefaultExcludesProvider
+import org.gradle.internal.file.FileSystemDefaultExcludesState
 import org.gradle.internal.flow.services.BuildFlowScope
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId
@@ -812,15 +813,16 @@ class ConfigurationCacheState(
 
     private
     fun WriteContext.writeFileSystemDefaultExcludes(gradle: GradleInternal) {
-        val fileSystemDefaultExcludesProvider = gradle.serviceOf<FileSystemDefaultExcludesProvider>()
-        val currentDefaultExcludes = fileSystemDefaultExcludesProvider.currentDefaultExcludes
-        writeStrings(currentDefaultExcludes.toList())
+        val patterns = gradle.serviceOf<FileSystemDefaultExcludesProvider>().patterns
+        writeStrings(patterns.excluded)
+        writeStrings(patterns.included)
     }
 
     private
     fun ReadContext.readFileSystemDefaultExcludes(gradle: GradleInternal) {
-        val defaultExcludes = readStringsSet()
-        gradle.serviceOf<FileSystemDefaultExcludesProvider>().updateCurrentDefaultExcludes(defaultExcludes)
+        val excluded = readStringsSet()
+        val included = readStringsSet()
+        gradle.serviceOf<FileSystemDefaultExcludesProvider>().restorePatterns(FileSystemDefaultExcludesState.Patterns(excluded, included))
     }
 
     private
