@@ -275,6 +275,20 @@ The entry is shown as a tab on the page of each test:
 
 See the [Writing custom entries for the HTML test report](userguide/test_reporting_api.html#sec:custom_test_report_entries) section in the Gradle User Manual for more details.
 
+#### File attachments in custom test reports
+
+Custom test tasks that use the [Test Event Reporting API](userguide/test_reporting_api.html) can now attach files, such as screenshots or logs, to a test or test group.
+Previously, the API only accepted text key-value metadata.
+
+```java
+test.attachFile(Instant.now(), screenshot, "image/png");
+test.attachFile(Instant.now(), logDirectory);
+```
+
+The HTML test report shows attachments with an `image/*` or `video/*` media type inline, and all others as links.
+
+See the [`TestEventReporter`](javadoc/org/gradle/api/tasks/testing/TestEventReporter.html) API documentation for more details.
+
 #### Built-in test retry
 
 <!-- TODO: placeholder, replace with the final text for built-in test retry -->

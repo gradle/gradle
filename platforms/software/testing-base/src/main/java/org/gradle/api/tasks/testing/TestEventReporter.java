@@ -19,6 +19,7 @@ package org.gradle.api.tasks.testing;
 import org.gradle.api.Incubating;
 import org.gradle.internal.HasInternalProtocol;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 
@@ -80,6 +81,41 @@ public interface TestEventReporter extends AutoCloseable {
      * @since 8.13
      */
     void metadata(Instant logTime, Map<String, String> values);
+
+    /**
+     * Attach a file or directory to the test or test group currently being run. May not be called before {@link #started(Instant)}.
+     * <p>
+     * The HTML test report shows the attachment as a link, even if it is an image or video. To show it inline, use
+     * {@link #attachFile(Instant, Path, String)} with an {@code image/*} or {@code video/*} media type.
+     * <p>
+     * The file is referenced at its original location and is not copied. It must stay there for as long as the test results or reports
+     * are used, so it should be part of the outputs of the task that reports the test. Do not put it in the HTML report directory, as
+     * generating the report deletes any HTML files already there.
+     *
+     * @param logTime the time the file was attached, should be between the start and end times of the test (inclusive)
+     * @param file the absolute path of the file or directory
+     * @throws IllegalArgumentException if the path is not absolute
+     * @since 9.10.0
+     */
+    void attachFile(Instant logTime, Path file);
+
+    /**
+     * Attach a file with a known media type to the test or test group currently being run. May not be called before {@link #started(Instant)}.
+     * <p>
+     * The HTML test report shows attachments with an {@code image/*} or {@code video/*} media type inline, and all others as links.
+     * The media type is not currently checked against the content of the file.
+     * <p>
+     * The file is referenced at its original location and is not copied. It must stay there for as long as the test results or reports
+     * are used, so it should be part of the outputs of the task that reports the test. Do not put it in the HTML report directory, as
+     * generating the report deletes any HTML files already there.
+     *
+     * @param logTime the time the file was attached, should be between the start and end times of the test (inclusive)
+     * @param file the absolute path of the file
+     * @param mediaType the media type of the file, such as {@code image/png}
+     * @throws IllegalArgumentException if the path is not absolute, or the media type is malformed
+     * @since 9.10.0
+     */
+    void attachFile(Instant logTime, Path file, String mediaType);
 
     /**
      * Emit a successful completion event for the test. May not be called before {@link #started(Instant)}.
