@@ -19,6 +19,7 @@ package org.gradle.internal.buildconfiguration.tasks;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.buildconfiguration.DaemonJvmPropertiesConfigurator;
 import org.gradle.internal.buildconfiguration.DaemonJvmPropertiesDefaults;
+import org.gradle.internal.jvm.SupportedJavaVersions;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.util.PropertiesUtils;
@@ -75,10 +76,9 @@ public class DaemonJvmPropertiesModifier {
     private static void validateToolchainVersion(JavaLanguageVersion version) {
         // TODO: It would be nice to enforce this as part of task configuration instead of at runtime.
         // TODO: Need to consider how to handle future versions of Java that are not yet known. This currently allows any version of Java above the minimum.
-        int minimalSupportedVersion = 8;
-        if (!version.canCompileOrRun(minimalSupportedVersion)) {
+        if (!version.canCompileOrRun(SupportedJavaVersions.MINIMUM_DAEMON_JAVA_VERSION)) {
             String exceptionMessage = String.format("Unsupported Java version '%s' provided for the 'jvm-version' option. Gradle can only run with Java %d and above.",
-                version, minimalSupportedVersion);
+                version, SupportedJavaVersions.MINIMUM_DAEMON_JAVA_VERSION);
             throw new IllegalArgumentException(exceptionMessage);
         }
     }
