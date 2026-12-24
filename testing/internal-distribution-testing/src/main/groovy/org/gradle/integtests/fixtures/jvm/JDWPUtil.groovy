@@ -18,19 +18,18 @@ package org.gradle.integtests.fixtures.jvm
 
 import org.gradle.api.JavaVersion
 import org.gradle.internal.jvm.Jvm
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.util.ports.DefaultPortDetector
 import org.gradle.util.ports.FixedAvailablePortAllocator
-import org.junit.Assume
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.opentest4j.TestAbortedException
 
 import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A utility for communicating with a VM in debug mode using JDWP.
  */
-class JDWPUtil implements TestRule {
+class JDWPUtil implements JUnit4CompatibleFixture {
     private static final int ATTACH_TIMEOUT_SECONDS = 30
 
     String host
@@ -45,7 +44,9 @@ class JDWPUtil implements TestRule {
 
     JDWPUtil(Integer port) {
         this("127.0.0.1", port)
-        Assume.assumeTrue(new DefaultPortDetector().isAvailable(port))
+        if (!new DefaultPortDetector().isAvailable(port)) {
+            throw new TestAbortedException("Port $port is not available")
+        }
     }
 
     JDWPUtil(String host, Integer port) {
@@ -54,13 +55,14 @@ class JDWPUtil implements TestRule {
     }
 
     @Override
-    Statement apply(Statement base, Description description) {
-        return new Statement() {
-            @Override
-            void evaluate() throws Throwable {
-                base.evaluate()
-                close()
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            close()
+        } catch (Throwable e) {
+            if (failure == null) {
+                throw e
             }
+            failure.addSuppressed(e)
         }
     }
 

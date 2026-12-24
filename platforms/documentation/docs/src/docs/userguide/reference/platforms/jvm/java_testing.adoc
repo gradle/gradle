@@ -235,6 +235,170 @@ You can also combine filters defined at the command line with <<command_line_int
 $ ./gradlew test --continuous --tests "com.mypackage.foo.*"
 ----
 
+[[sec:test_retry]]
+== Retrying failed tests
+
+A flaky test fails for reasons that do not depend on the code under test, such as timing or an unreliable service.
+The `Test` task can run failed tests again, so that such a test does not fail the build.
+
+NOTE: Test retry is an <<feature_lifecycle.adoc#feature_lifecycle,incubating>> feature.
+
+Failed tests are not retried by default.
+To enable retries, set the maximum number of times that a failed test runs again:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry]"]
+====
+
+After all tests have run, Gradle runs the tests that failed again.
+It repeats this until no test fails or the maximum number of retries is reached.
+Each of these rounds starts new test processes and only runs the tests that failed in the previous round.
+
+The task succeeds when every failed test passed in a later round.
+It then logs a warning that tests failed and passed when they were retried.
+The task fails when a test still fails in the last round.
+
+Tests are retried for all supported testing frameworks (JUnit Platform, JUnit4, TestNG).
+
+For some testing frameworks, Gradle retries exactly the tests that failed, including a single invocation of a parameterized test.
+For other tests, Gradle retries the test method, which runs all invocations of a parameterized test again.
+
+When a configuration method such as a `@BeforeClass` method fails, Gradle retries all tests of the class.
+
+In some cases, Gradle retries more tests than the tests that failed, or cannot retry a failed test, see <<sec:test_retry_limitations>>.
+
+[[sec:test_retry_options]]
+=== Options
+
+The `retry` block of a `Test` task has the following options.
+See link:{groovyDslPath}/org.gradle.testretry.TestRetryTaskExtension.html[TestRetryTaskExtension] for details.
+
+`maxRetries` — default: 0::
+The maximum number of times a failed test runs again.
+A value below 1 disables retries.
+
+`maxFailures` — default: 0::
+The number of failed tests in one round at which Gradle stops retrying.
+A value below 1 means there is no limit.
+
+`failOnPassedAfterRetry` — default: false::
+When `true`, the task fails when a test failed, even when the test passed in a later round.
+Use this to see which tests are flaky without accepting their failures.
+
+`failOnSkippedAfterRetry` — default: true::
+When `true`, a test that failed and was skipped when it ran again is treated as failed.
+
+`filter`::
+Selects the tests that may be retried, see <<sec:test_retry_filter>>.
+
+`classRetry`::
+Selects the test classes that are retried as a whole, see <<sec:test_retry_class>>.
+
+The number of retries and failures, the filter, and the class retry criteria are not inputs of the task.
+Changing them does not run a task again that is up-to-date.
+
+[[sec:test_retry_max_failures]]
+=== Limiting retries when many tests fail
+
+When many tests fail, the cause is usually not flakiness, and running these tests again only takes time.
+With `maxFailures`, Gradle stops retrying when that many tests failed in one round:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-max-failures]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-max-failures]"]
+====
+
+[[sec:test_retry_filter]]
+=== Selecting the tests to retry
+
+All tests can be retried by default.
+A filter restricts retries to some test classes, selected by their name or by the annotations on the class:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-filter]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-filter]"]
+====
+
+A pattern matches the fully qualified name of a test class, or of an annotation of a test class.
+A `*` in a pattern matches any number of characters.
+An annotation of a super class is considered when the annotation is `@Inherited`.
+
+A test may be retried when all of the following apply to its class:
+
+* The name of the class matches one of the `includeClasses` patterns, or there are no such patterns.
+* An annotation of the class matches one of the `includeAnnotationClasses` patterns, or there are no such patterns.
+* The class matches none of the `excludeClasses` and `excludeAnnotationClasses` patterns.
+
+When a test fails that cannot be retried because of the filter, the task fails, and the other failed tests are still retried.
+
+[[sec:test_retry_class]]
+=== Retrying whole test classes
+
+Gradle only runs the failed tests of a class again by default.
+This does not work for a class whose tests depend on each other or on state that the class sets up once.
+Such a class can be retried as a whole, so that all its tests run again when one of them fails:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/kotlin",files="build.gradle.kts[tags=test-retry-class]"]
+include::sample[dir="snippets/reference/platforms/jvm/testRetry/groovy",files="build.gradle[tags=test-retry-class]"]
+====
+
+The patterns work as described in <<sec:test_retry_filter>>.
+A class is retried as a whole when its name matches one of the `includeClasses` patterns, or one of its annotations matches one of the `includeAnnotationClasses` patterns.
+
+In projects that apply a JVM plugin, such as the Java plugin, `includeAnnotationClasses` initially contains the following annotations:
+
+* `spock.lang.Stepwise`, since the features of such a Spock specification depend on each other.
+* `com.gradle.develocity.testing.annotations.ClassRetry` and `com.gradle.enterprise.testing.annotations.ClassRetry` from the Develocity testing annotations.
+
+Adding a pattern keeps these annotations.
+To remove them, set `includeAnnotationClasses` to a new set of patterns.
+
+Gradle always retries a class as a whole when the failure is not a failure of a test method, such as a failure in a static initializer, or in a method that runs before or after all tests of the class.
+
+[[sec:test_retry_reporting]]
+=== Reporting of retried tests
+
+Every execution of a test is reported.
+A test that failed and passed when it was retried is listed in the test reports once as failed and once as passed.
+To report such a test once in the JUnit XML results, enable <<sec:merge_reruns,`mergeReruns`>>.
+
+[[sec:test_retry_limitations]]
+=== Limitations
+
+==== Spock 1
+
+With Spock 1, Gradle cannot select a feature whose iterations are reported with names of their own, such as a feature with `@Unroll`.
+When an iteration of such a feature fails, Gradle retries all tests of the class.
+
+==== Non-class-based tests
+
+With <<#sec:non-class-based-testing,non-class-based testing>>, Gradle cannot select a part of a file that defines tests.
+When a test that is defined by a file in a test definitions directory fails, Gradle retries all tests of the file.
+
+==== TestNG tests that depend on other tests
+
+With TestNG, a test can depend on other tests with `dependsOnMethods` or `dependsOnGroups`.
+TestNG does not run such a test without the tests that it depends on, and skips the tests that depend on a failed test.
+
+When Gradle runs TestNG tests with `useTestNG()` and a test fails in a class with tests that depend on other tests, Gradle retries all tests of the class.
+
+When the tests run with the TestNG engine for the JUnit Platform, Gradle does not know which tests depend on other tests.
+Gradle then cannot retry a failed test that depends on other tests, and the test task fails.
+Gradle also does not retry a test that TestNG skipped because a test that it depends on failed.
+To retry these tests, select their classes to be <<sec:test_retry_class,retried as a whole>>.
+
+In both cases, Gradle cannot retry a failed test that depends on tests of another class, and the test task fails.
+The same applies when you select such a test with <<#test_filtering,test filtering>>.
+
+[[sec:test_retry_plugin]]
+=== Migrating from the Test Retry plugin
+
+Test retry replaces the link:https://github.com/gradle/test-retry-gradle-plugin[`org.gradle.test-retry` plugin] and is configured with the same `retry` block.
+Applying the plugin is <<upgrading_version_9.adoc#test_retry_plugin_deprecated,deprecated>>.
+To migrate, remove the plugin from the build and keep the `retry` configuration.
+
 [[test_reporting]]
 == Test reporting
 
@@ -393,7 +557,7 @@ care should be taken to ensure that the test name is stable and does not unneces
 
 Enabling the `mergeReruns` option does not add any retry/rerun functionality to test execution.
 Rerunning can be enabled by the test execution framework (e.g. JUnit's link:https://junit.org/junit5/docs/current/user-guide/#writing-tests-repeated-tests[@RepeatedTest]),
-or via the separate link:https://github.com/gradle/test-retry-gradle-plugin[Test Retry Gradle plugin].
+or by <<sec:test_retry,retrying failed tests>> with the `Test` task.
 
 [[sec:custom_test_report_entries_for_test]]
 === Adding custom entries to the HTML test report

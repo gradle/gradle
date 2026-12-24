@@ -19,7 +19,7 @@ package org.gradle.internal.enterprise.legacy
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.internal.scan.scopeids.BuildScanScopeIds
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class BuildScanScopeIdsIntegrationTest extends AbstractIntegrationSpec {
 

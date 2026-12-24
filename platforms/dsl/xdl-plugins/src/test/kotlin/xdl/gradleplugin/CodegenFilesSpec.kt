@@ -44,8 +44,8 @@ class CodegenFilesSpec : FunSpec({
         val result = dirs.generate()
 
         dirs.outputFiles() shouldBe listOf(
+            "java/com/example/app/xdl/AppPlugin.java",
             "java/org/example/App.java",
-            "java/xdl/generated/plugins/ComExampleAppPlugin.java",
             "resources/META-INF/xdl/app.xdls",
             "resources/META-INF/xdl/com.example.app.xdl",
         )
@@ -212,7 +212,7 @@ class CodegenFilesSpec : FunSpec({
 
         val result = dirs.generate(dependencyClasspath = listOf(base, reactions))
 
-        File(dirs.output, "java/xdl/generated/plugins/ComExampleAppPlugin.java").readText() shouldContain
+        File(dirs.output, "java/com/example/app/xdl/AppPlugin.java").readText() shouldContain
             "dependsOn = {\"com.example.base\", \"com.example.reactions\"}"
         result.summary shouldBe "xdlCodegen: wrote 1 Java file (0 facades); packed 1 file"
     }

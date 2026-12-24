@@ -19,10 +19,10 @@ import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportRes
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 
 class ScalaTestIntegrationTest extends AbstractIntegrationSpec implements VerifiesGenericTestReportResults {
     @Rule TestResources resources = new TestResources(temporaryFolder)
@@ -37,7 +37,7 @@ ${mavenCentralRepository()}
 dependencies {
     implementation "org.scala-lang:scala-library:2.11.12"
     testImplementation "org.scalatest:scalatest_2.11:2.1.5"
-    testImplementation "junit:junit:4.13"
+    testImplementation "junit:junit:4.13.2"
 }
         """
 

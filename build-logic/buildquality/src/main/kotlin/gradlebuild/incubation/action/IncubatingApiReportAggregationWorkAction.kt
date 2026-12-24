@@ -110,7 +110,7 @@ abstract class IncubatingApiReportAggregationWorkAction : WorkAction<IncubatingA
 
     private
     fun toCategory(version: String, gradleModule: String) = when {
-        gradleModule.endsWith("-native") || gradleModule in listOf("model-core", "platform-base", "testing-base") -> "Software Model and Native"
+        gradleModule.endsWith("-native") -> "Native"
         else -> "Incubating since $version"
     }
 

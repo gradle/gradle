@@ -25,7 +25,7 @@ import org.gradle.language.nativeplatform.internal.Macro
 import org.gradle.language.nativeplatform.internal.MacroFunction
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class RegexBackedCSourceParserTest extends Specification {

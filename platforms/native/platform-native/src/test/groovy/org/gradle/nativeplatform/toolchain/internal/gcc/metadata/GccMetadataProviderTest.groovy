@@ -26,12 +26,12 @@ import org.gradle.process.internal.ExecActionFactory
 import org.gradle.util.TestUtil
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Issue
 

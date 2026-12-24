@@ -24,8 +24,8 @@ import org.gradle.internal.operations.RunnableBuildOperation
 import org.gradle.internal.serialize.NullSafeStringSerializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.cache.FileLockManager.LockMode.OnDemand

@@ -70,6 +70,9 @@ fun configureValidationTask(project: Project,
     return project.tasks.register<ValidatePlugins>("validatePluginWithId_" + idWithoutDots) {
         group = "Plugin development"
         outputFile = project.layout.buildDirectory.file("reports/plugins/validation-report-for-$idWithoutDots.txt")
+        failOnWarning = project.providers.systemProperty("org.gradle.smoketests.plugins-passing-with-warnings")
+            .map { idWithoutDots !in it.split(',') }
+            .orElse(true)
 
         val scriptHandler = project.buildscript as ScriptHandlerInternal
         val scriptClassPath = scriptHandler.scriptClassPath.asFiles

@@ -562,8 +562,8 @@ class PrecompiledScriptPluginIntegrationTest : AbstractKotlinIntegrationTest() {
                 containsString(
                     "Invalid plugin request [id: 'org.gradle.kotlin.kotlin-dsl', version: '${expectedKotlinDslPluginsVersionUnderTest}']. " +
                             "Plugin requests from precompiled scripts must not include a version number. " +
-                            "If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'. " +
-                            "Make sure the module containing the requested plugin 'org.gradle.kotlin.kotlin-dsl' is an implementation dependency of project ':build-logic:meta'."
+                            "If you have been using the `kotlin-dsl` helper function, replace it with 'id(\"org.gradle.kotlin.kotlin-dsl\")'. " +
+                            "If the plugin comes from another module, declare that module as an implementation dependency of project ':build-logic:meta'."
                 )
             )
         }

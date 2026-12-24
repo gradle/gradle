@@ -17,10 +17,10 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.util.internal.TextUtil
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 class NestedSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Rule

@@ -115,7 +115,7 @@ class XdlCodegenTaskSpec : FunSpec({
         val packed = workspace.resourceFile("META-INF/xdl/plugin-b.xdl")
         packed.exists() shouldBe true
         packed.readText() shouldBe config
-        workspace.javaFile("xdl/generated/plugins/PluginBPlugin.java").exists() shouldBe true
+        workspace.javaFile("plugin\$h\$b/xdl/PluginBPlugin.java").exists() shouldBe true
     }
 
     test("a schema-less plugin's MALFORMED descriptor fails codegen with the same CodegenException a schema-carrying project gets") {
@@ -138,7 +138,7 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run()
 
-        val carrier = workspace.javaFile("xdl/generated/plugins/ComExampleAppPlugin.java")
+        val carrier = workspace.javaFile("com/example/app/xdl/AppPlugin.java")
         carrier.exists() shouldBe true
         val src = carrier.readText()
         src shouldContain "@org.gradle.api.xdl.PluginDefaults("
@@ -155,7 +155,7 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run()
 
-        workspace.javaFile("xdl/generated/plugins/ComExampleAppPlugin.java").readText() shouldNotContain "dependsOn"
+        workspace.javaFile("com/example/app/xdl/AppPlugin.java").readText() shouldNotContain "dependsOn"
     }
 
     test("a declared plugin id present via a defaults-shipping dependency jar validates and lands in dependsOn") {
@@ -169,7 +169,7 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run()
 
-        workspace.javaFile("xdl/generated/plugins/ComExampleAppPlugin.java").readText() shouldContain
+        workspace.javaFile("com/example/app/xdl/AppPlugin.java").readText() shouldContain
             "dependsOn = {\"com.example.base\"}"
     }
 
@@ -293,9 +293,9 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run() // must not throw
 
-        workspace.javaFile("xdl/generated/plugins/ComExamplePPlugin.java").readText() shouldContain
+        workspace.javaFile("com/example/p/xdl/PPlugin.java").readText() shouldContain
             "dependsOn = {\"com.example.q\"}"
-        workspace.javaFile("xdl/generated/plugins/ComExampleQPlugin.java").readText() shouldNotContain "dependsOn"
+        workspace.javaFile("com/example/q/xdl/QPlugin.java").readText() shouldNotContain "dependsOn"
     }
 
     test("a declared plugin id present only via a gradle-plugins descriptor (reactions-only dependency) validates") {
@@ -309,7 +309,7 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run()
 
-        workspace.javaFile("xdl/generated/plugins/ComExampleAppPlugin.java").readText() shouldContain
+        workspace.javaFile("com/example/app/xdl/AppPlugin.java").readText() shouldContain
             "dependsOn = {\"com.example.reactionsOnly\"}"
     }
 
@@ -325,7 +325,7 @@ class XdlCodegenTaskSpec : FunSpec({
 
         workspace.task().run()
 
-        workspace.javaFile("xdl/generated/plugins/ComExampleAppPlugin.java").readText() shouldContain
+        workspace.javaFile("com/example/app/xdl/AppPlugin.java").readText() shouldContain
             "dependsOn = {\"com.example.alpha\", \"com.example.zeta\"}"
     }
 
@@ -363,17 +363,17 @@ class XdlCodegenTaskSpec : FunSpec({
         (failure.message ?: "") shouldContain "type mismatch: expected String, got Int"
     }
 
-    test("two plugin ids that collide under carrier naming fail the build loudly") {
+    test("formerly-colliding ids like a.b and a-b generate distinct carriers in one project") {
         val workspace = newWorkspace()
         workspace.writeSchema("app.xdls", "package org.example\nroot App { app { name: String } }")
-        // `a.b` and `a-b` have one carrier class, `ABPlugin` (see `CarrierNaming`).
+        // Under the old rule `a.b` and `a-b` shared the carrier `ABPlugin`; the injective escaping keeps them apart.
         workspace.writeConfig("a.b.xdl", "plugin {}\n")
         workspace.writeConfig("a-b.xdl", "plugin {}\n")
 
-        val failure = runCatching { workspace.task().run() }.exceptionOrNull()
+        workspace.task().run() // must not throw
 
-        checkNotNull(failure)
-        (failure.message ?: "") shouldContain "same carrier class"
+        workspace.javaFile("a/b/xdl/BPlugin.java").exists() shouldBe true
+        workspace.javaFile("a\$h\$b/xdl/ABPlugin.java").exists() shouldBe true
     }
 
     test("importedSchemasDir contributes resolution but not codegen output") {

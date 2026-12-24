@@ -19,7 +19,7 @@ package org.gradle.api.tasks.outputorigin
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class ManualUpToDateOutputOriginIntegrationTest extends AbstractIntegrationSpec {
 

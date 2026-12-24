@@ -30,11 +30,11 @@ import org.gradle.process.ShellScript
 import org.gradle.process.TestExecHttpServer
 import org.gradle.process.TestJavaMain
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.concurrent.TimeUnit

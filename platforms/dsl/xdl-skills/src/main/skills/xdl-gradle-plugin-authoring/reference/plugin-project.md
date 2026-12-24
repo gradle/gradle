@@ -169,28 +169,32 @@ routed `.gradle.xdl` support: they are the distribution, not dependencies.
 
 Everything above assumes the build runs an **xdl-integrated distribution**, and the wrapper is how
 the project pins one (`./gradlew` runs the wrapper's distribution, and so does the `xdl-gradle-sync`
-that its `--print-tools-path` names, SKILL.md step 1). The
-distribution is a snapshot on **Gradle's own distribution server**, installed by version alone.
-When scaffolding a **new** plugin project, generate the wrapper before the first sync/build: read
-the current version `<V>` from the "Use the Gradle distribution" section of
-`https://gradle.github.io/xdcl-starter-kit/downloads.html` — the authoritative "what is current"
-pointer — write the comment-only `settings.gradle` marker stub (stock Gradle's wrapper task needs
-a settings file it recognizes; keep the stub — `settings.gradle.xdl` always wins over it), then,
-with any `gradle` on `PATH`:
+that its `--print-tools-path` names, SKILL.md step 1). The distribution installs by version alone
+from **Gradle's own distribution server**. When scaffolding a **new** plugin project, generate the
+wrapper before the first sync/build: read the current version `<V>` from the "Update the Gradle
+wrapper" section of `https://declarative.gradle.org/get-started/existing-build/index.md` — the
+authoritative "what is current" pointer, whose `./gradlew wrapper --gradle-version <V>` command
+names the version — write an empty `settings.gradle` stub (stock Gradle's wrapper task needs a
+settings file it recognizes, and does not recognize an XDL-only directory), then, with any `gradle`
+on `PATH`:
 
 ```bash
-echo "// Gradle-build marker; the effective settings live in settings.gradle.xdl" > settings.gradle
-SHA=$(curl -fsSL "https://services.gradle.org/distributions-snapshots/gradle-<V>-bin.zip.sha256")
-gradle wrapper --gradle-version <V> --gradle-distribution-sha256-sum "$SHA"
+touch settings.gradle
+gradle wrapper --gradle-version <V>
 # run the task AGAIN through the wrapper just written: the first run records the version but
 # writes the stock Gradle's scripts/jar; the second lets the pinned distribution write its own
-./gradlew wrapper --gradle-version <V> --gradle-distribution-sha256-sum "$SHA"
+./gradlew wrapper
+# delete the stub now that the wrapper is written — an xdl-enabled Gradle finds the build
+# through settings.gradle.xdl
+rm settings.gradle
 ```
 
-If the downloads page is unreachable (tell the user, skip — never guess a version), no `gradle` is
-on `PATH`, or the build already has a wrapper, follow the rules in the `xdl-gradle-authoring`
-skill's `reference/tooling-sync.md` ("Creating a new build" — the tell-the-user-and-skip cases and
-never overwriting an existing wrapper without asking).
+If the page is unreachable (tell the user, skip — never guess a version), no `gradle` is
+on `PATH` (download a temporary copy of the pinned distribution and generate the wrapper with it —
+`--no-daemon`, invoked by full path, temp dir removed after), or the build already has a wrapper,
+follow the rules in the `xdl-gradle-authoring` skill's `reference/tooling-sync.md` ("Creating a new
+build" — the download fallback, the tell-the-user cases, and never overwriting an existing wrapper
+without asking).
 
 ## What `xdlCodegen` does
 

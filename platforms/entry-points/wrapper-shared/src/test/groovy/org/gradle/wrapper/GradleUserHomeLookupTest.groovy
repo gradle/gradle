@@ -17,9 +17,9 @@
 package org.gradle.wrapper
 
 import org.gradle.internal.nativeintegration.ProcessEnvironment
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class GradleUserHomeLookupTest extends Specification {

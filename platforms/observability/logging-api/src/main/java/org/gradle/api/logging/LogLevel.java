@@ -21,26 +21,38 @@ package org.gradle.api.logging;
  */
 public enum LogLevel {
     /**
+     * Debug messages.
+     *
      * @since 0.7
      */
     DEBUG,
     /**
+     * Information messages.
+     *
      * @since 0.7
      */
     INFO,
     /**
+     * Progress information messages.
+     *
      * @since 0.7
      */
     LIFECYCLE,
     /**
+     * Warning messages.
+     *
      * @since 0.7
      */
     WARN,
     /**
+     * Important information messages.
+     *
      * @since 0.7
      */
     QUIET,
     /**
+     * Error messages.
+     *
      * @since 0.7
      */
     ERROR

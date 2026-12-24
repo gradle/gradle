@@ -24,7 +24,7 @@ import org.gradle.internal.execution.UnitOfWork
 import org.gradle.internal.file.TreeType
 import org.gradle.internal.snapshot.FileSystemSnapshot
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DefaultOutputSnapshotterTest extends Specification {

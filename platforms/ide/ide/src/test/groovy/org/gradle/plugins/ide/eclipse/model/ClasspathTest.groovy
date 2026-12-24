@@ -18,7 +18,7 @@ package org.gradle.plugins.ide.eclipse.model
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.plugins.ide.eclipse.model.internal.FileReferenceFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

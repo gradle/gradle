@@ -26,7 +26,7 @@ class JavaModuleBackboxTestExcutionIntegrationTest extends AbstractJavaModuleTes
     def "runs JUnit4 blackbox test as module using the module path"() {
         given:
         buildFile << """
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
         """
 
         when:
@@ -45,7 +45,7 @@ class JavaModuleBackboxTestExcutionIntegrationTest extends AbstractJavaModuleTes
         given:
         buildFile << """
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
                 testImplementation project(path) // depend on the main variant of the project
             }
             def testJarTask = tasks.register(sourceSets.test.jarTaskName, Jar) {
@@ -113,7 +113,7 @@ class JavaModuleBackboxTestExcutionIntegrationTest extends AbstractJavaModuleTes
     def "fails testing a Java module on Java 8"() {
         given:
         buildFile << """
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
             test {
                 executable = '${TextUtil.escapeString(AvailableJavaHomes.getJdk8().javaExecutable)}'
             }
@@ -135,7 +135,7 @@ class JavaModuleBackboxTestExcutionIntegrationTest extends AbstractJavaModuleTes
         given:
         buildFile << """
             tasks.test.modularity.inferModulePath = false
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
         """
 
         when:

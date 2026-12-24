@@ -228,12 +228,22 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
             .filter { it.isFile && it.extension == "jar" }
             .flatMap { jar -> JarFile(jar).use { it.entries().asSequence().map(JarEntry::getName).toList() } }
             .mapNotNull { corePluginDescriptor.matchEntire(it)?.groupValues?.get(1) }
+            .filter { it !in DECLARATIVE_PLUGIN_IDS }
             .distinct()
             .sorted()
             .toList()
 
     private
     val corePluginDescriptor = Regex("META-INF/gradle-plugins/org\\.gradle\\.(.+)\\.properties")
+
+    companion object {
+        /**
+         * Declarative (XDL) carrier plugins ship a plugin descriptor but have no generated Kotlin DSL accessor.
+         *
+         * See https://github.com/gradle/gradle-private/issues/5780
+         */
+        private val DECLARATIVE_PLUGIN_IDS = setOf("declarative-plugins")
+    }
 
     private
     fun withRootPackageJavaAccessorInBuildSrc() =

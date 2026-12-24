@@ -27,7 +27,7 @@ import org.gradle.internal.declarativedsl.dom.writing.TextPreservingTree.ChildTa
 import org.gradle.internal.declarativedsl.dom.writing.TextPreservingTreeBuilder
 import org.gradle.internal.declarativedsl.parsing.ParseTestUtil.parseAsTopLevelBlock
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class MutatedDocumentTextGeneratorTest {

@@ -17,7 +17,7 @@
 package org.gradle.api.internal.classpath
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import java.util.jar.Attributes

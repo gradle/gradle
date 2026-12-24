@@ -16,30 +16,17 @@
 
 package org.gradle.test.precondition
 
-import org.jetbrains.annotations.NotNull
-import org.junit.Assume
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.opentest4j.TestAbortedException
 
-class PreconditionVerifier implements TestRule {
+class PreconditionVerifier implements JUnit4CompatibleFixture {
     @Override
-    Statement apply(@NotNull Statement base, @NotNull Description description) {
-        List<Class<? extends TestPrecondition>> preconditions = description.annotations.findAll { it instanceof Requires }*.value().flatten()
+    void before(FixtureContext context) {
+        List<Class<? extends TestPrecondition>> preconditions = context.getAnnotation(Requires)?.value()?.toList() ?: []
         PredicatesFile.checkValidCombinations(preconditions, PredicatesFile.DEFAULT_ACCEPTED_COMBINATIONS)
-        TestPrecondition.allSatisfied(preconditions.toArray(new Class<? extends TestPrecondition>[0])) ? base : new IgnoreStatement(preconditions)
-    }
-
-    private static class IgnoreStatement extends Statement {
-        private final List<Class<? extends TestPrecondition>> preconditions
-
-        IgnoreStatement(List<Class<? extends TestPrecondition>> preconditions) {
-            this.preconditions = preconditions
-        }
-
-        @Override
-        void evaluate() {
-            Assume.assumeTrue("Not all Requirements ${preconditions*.simpleName} are satisfied", false)
+        if (!TestPrecondition.allSatisfied(preconditions.toArray(new Class<? extends TestPrecondition>[0]))) {
+            throw new TestAbortedException("Not all Requirements ${preconditions*.simpleName} are satisfied")
         }
     }
 }

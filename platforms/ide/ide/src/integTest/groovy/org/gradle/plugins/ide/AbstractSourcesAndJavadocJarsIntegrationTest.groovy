@@ -16,6 +16,7 @@
 package org.gradle.plugins.ide
 
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpModule
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
@@ -25,7 +26,6 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Rule
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyGroupName
 

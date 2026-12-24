@@ -21,8 +21,8 @@ import net.rubygrapefruit.platform.WindowsRegistry
 import org.gradle.internal.logging.text.DiagnosticsVisitor
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 
 class LegacyWindowsSdkLocatorTest extends Specification {

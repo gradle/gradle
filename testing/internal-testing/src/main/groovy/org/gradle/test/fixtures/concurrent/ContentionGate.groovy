@@ -36,11 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * def gate = new ContentionGate()
  * loader.load() >> { gate.hold { "value" } }
  *
- * async {
- *     start { cache.get() }
- *     start { cache.get() }
- *     gate.awaitContention()
- * }
+ * contend(gate) { cache.get() }
  *
  * gate.entries == 1
  * </pre>
@@ -48,7 +44,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * In a mutual-exclusion test, call {@code hold} only from the section of the first caller,
  * because a second entry counts as contention even without a lock. Start the other caller only
  * after the first one has entered {@code hold}, for example by waiting for an instant marked just
- * before it. Otherwise the other caller can finish first, and a correct test fails.
+ * before it. Otherwise the other caller can finish first, and a correct test fails. When the
+ * callers run different sections, start them in an {@code async} block and call
+ * {@code awaitContention()} last in it.
  * <p>
  * Only waits for a lock with an owner are detected: the monitor of {@code synchronized} code, or an
  * exclusive {@code java.util.concurrent} lock such as {@code ReentrantLock}.

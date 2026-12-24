@@ -415,7 +415,7 @@ class AlreadyOnClasspathPluginUseIntegrationTest extends AbstractIntegrationSpec
         """.stripIndent()
         def testKitDependencies = testKitSpec ? """
             testImplementation(gradleTestKit())
-            testImplementation('junit:junit:4.13')
+            testImplementation('junit:junit:4.13.2')
         """ : ""
         file("$projectPath/build.gradle") << """
 

@@ -39,8 +39,8 @@ import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
-import org.junit.Rule
 import org.objectweb.asm.ClassVisitor
 import spock.lang.Subject
 

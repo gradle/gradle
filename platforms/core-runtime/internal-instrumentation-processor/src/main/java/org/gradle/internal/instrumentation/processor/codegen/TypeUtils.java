@@ -16,11 +16,11 @@
 
 package org.gradle.internal.instrumentation.processor.codegen;
 
-import com.squareup.javapoet.AnnotationSpec;
-import com.squareup.javapoet.ArrayTypeName;
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.AnnotationSpec;
+import com.palantir.javapoet.ArrayTypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeName;
 import org.gradle.internal.instrumentation.util.NameUtil;
 import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Type;
@@ -107,8 +107,8 @@ public class TypeUtils {
     }
 
     public static Optional<TypeName> getTypeParameter(TypeName typeName, int index) {
-        if (typeName instanceof ParameterizedTypeName && ((ParameterizedTypeName) typeName).typeArguments.size() > index) {
-            return Optional.of(((ParameterizedTypeName) typeName).typeArguments.get(index));
+        if (typeName instanceof ParameterizedTypeName && ((ParameterizedTypeName) typeName).typeArguments().size() > index) {
+            return Optional.of(((ParameterizedTypeName) typeName).typeArguments().get(index));
         }
         return Optional.empty();
     }

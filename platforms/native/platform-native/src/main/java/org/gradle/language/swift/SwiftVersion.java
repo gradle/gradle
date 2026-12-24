@@ -23,10 +23,14 @@ package org.gradle.language.swift;
  */
 public enum SwiftVersion {
     /**
+     * Swift 3 major version.
+     *
      * @since 4.6
      */
     SWIFT3(3),
     /**
+     * Swift 4 major version.
+     *
      * @since 4.6
      */
     SWIFT4(4),

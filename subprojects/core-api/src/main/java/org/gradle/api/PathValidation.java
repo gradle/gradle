@@ -22,18 +22,26 @@ package org.gradle.api;
  */
 public enum PathValidation {
     /**
+     * The path is not validated.
+     *
      * @since 0.7
      */
     NONE(),
     /**
+     * The path must exist.
+     *
      * @since 0.7
      */
     EXISTS(),
     /**
+     * The path must exist and be a file.
+     *
      * @since 0.7
      */
     FILE(),
     /**
+     * The path must exist and be a directory.
+     *
      * @since 0.7
      */
     DIRECTORY()

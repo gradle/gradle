@@ -6,7 +6,7 @@ import org.gradle.internal.declarativedsl.language.NamedReference
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 private val schema =

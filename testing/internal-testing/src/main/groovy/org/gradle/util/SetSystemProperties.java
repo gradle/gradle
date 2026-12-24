@@ -16,18 +16,18 @@
 
 package org.gradle.util;
 
-import org.junit.rules.TestRule;
-import org.junit.runner.Description;
-import org.junit.runners.model.Statement;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
 /**
- * A JUnit rule which restores system properties at the end of the test.
+ * A test fixture which restores system properties at the end of the test.
  */
-public class SetSystemProperties implements TestRule {
+public class SetSystemProperties implements JUnit4CompatibleFixture {
     private final Properties properties;
     private final Map<String, Object> customProperties = new HashMap<String, Object>();
     private static final String[] IMMUTABLE_SYSTEM_PROPERTIES = new String[]{"java.io.tmpdir"};
@@ -43,19 +43,14 @@ public class SetSystemProperties implements TestRule {
     }
 
     @Override
-    public Statement apply(final Statement base, Description description) {
-        return new Statement() {
-            @Override
-            public void evaluate() throws Throwable {
-                validateCustomProperties();
-                System.getProperties().putAll(customProperties);
-                try {
-                    base.evaluate();
-                } finally {
-                    System.setProperties(properties);
-                }
-            }
-        };
+    public void before(FixtureContext context) {
+        validateCustomProperties();
+        System.getProperties().putAll(customProperties);
+    }
+
+    @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        System.setProperties(properties);
     }
 
     private void validateCustomProperties() {

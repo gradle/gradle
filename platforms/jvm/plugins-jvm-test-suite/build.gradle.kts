@@ -33,6 +33,7 @@ dependencies {
 
     api(libs.inject)
 
+    implementation(projects.logging)
     implementation(projects.pluginsJavaBase)
     implementation(projects.testingBase)
     implementation(projects.reporting)

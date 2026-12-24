@@ -205,7 +205,7 @@ class BasicProjectConfigurationProgressCrossVersionSpec extends ToolingApiSpecif
             allprojects {
                 apply plugin: 'java'
                 ${mavenCentralRepository()}
-                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             }
 """
         file("src/main/java/Thing.java") << """class Thing { }"""
@@ -224,7 +224,7 @@ class BasicProjectConfigurationProgressCrossVersionSpec extends ToolingApiSpecif
             allprojects {
                 apply plugin: 'java'
                 ${mavenCentralRepository()}
-                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             }
             dependencies {
                 ${implementationConfiguration} project(':a')

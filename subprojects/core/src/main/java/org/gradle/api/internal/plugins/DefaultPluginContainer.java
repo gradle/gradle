@@ -67,14 +67,14 @@ public class DefaultPluginContainer extends DefaultPluginCollection<Plugin> impl
         if (!Plugin.class.isAssignableFrom(plugin.asClass())) {
             throw new IllegalArgumentException("Plugin implementation '" + plugin.asClass().getName() + "' does not implement the Plugin interface. This plugin cannot be applied directly via the PluginContainer.");
         } else {
-            return pluginManager.addImperativePlugin(Cast.<PluginImplementation<Plugin<?>>>uncheckedNonnullCast(plugin));
+            return pluginManager.addPlugin(Cast.<PluginImplementation<Plugin<?>>>uncheckedNonnullCast(plugin));
         }
     }
 
     @Override
     @SuppressWarnings("rawtypes")
     public <P extends Plugin> P apply(Class<P> type) {
-        return pluginManager.addImperativePlugin(type);
+        return pluginManager.addPlugin(type);
     }
 
     @Override

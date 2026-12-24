@@ -20,7 +20,7 @@ import org.gradle.api.internal.file.TestFiles
 import org.gradle.internal.snapshot.FileSystemSnapshot
 import org.gradle.internal.snapshot.SnapshotVisitorUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.execution.history.impl.OutputSnapshotUtil.filterOutputAfterExecution

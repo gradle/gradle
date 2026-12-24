@@ -17,8 +17,8 @@ package org.gradle.plugins.ide.eclipse.model.internal
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Matchers
-import org.junit.Rule
 import spock.lang.Specification
 
 class FileReferenceFactoryTest extends Specification {

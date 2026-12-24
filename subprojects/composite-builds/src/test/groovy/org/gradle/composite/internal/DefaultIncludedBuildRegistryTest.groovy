@@ -50,8 +50,8 @@ import org.gradle.internal.work.WorkerLeaseService
 import org.gradle.plugin.management.internal.PluginRequests
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultIncludedBuildRegistryTest extends Specification {

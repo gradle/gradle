@@ -19,7 +19,7 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.internal.FileUtils
 import org.gradle.internal.scripts.ScriptFileUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.junit.rules.TemporaryFolder
 import spock.lang.Specification
 

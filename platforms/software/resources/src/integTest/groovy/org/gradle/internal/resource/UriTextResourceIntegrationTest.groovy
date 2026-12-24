@@ -18,8 +18,8 @@ package org.gradle.internal.resource
 
 import org.gradle.api.internal.file.IdentityFileResolver
 import org.gradle.api.resources.MissingResourceException
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Specification
 
 class UriTextResourceIntegrationTest extends Specification {

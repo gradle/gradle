@@ -62,7 +62,7 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         kotlinVersion << TestedVersions.kotlin.versions
     }
 
-    // KGP 2.5.0-Beta1 stopped registering IncrementalModuleInfoBuildService when Project Isolation is enabled, so only 2.0.x-2.4.x still fail.
+    // KGP 2.5.0 stopped registering IncrementalModuleInfoBuildService when Project Isolation is enabled, so only 2.0.x-2.4.x still fail.
     @ToBeFixedForIsolatedProjects(
         because = "Kotlin accesses projects from tasks in task graph: https://github.com/JetBrains/kotlin/blob/d6383256f1addbe92344b932f7d278f42bfef5bb/libraries/tools/kotlin-gradle-plugin/src/common/kotlin/org/jetbrains/kotlin/compilerRunner/GradleKotlinCompilerRunner.kt#L304",
         iterationMatchers = [".*kotlin=2\\.[0-4]\\..*"]
@@ -95,6 +95,16 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
             .expectLegacyDeprecationWarningIf(
                 kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
                 "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
+            )
+            .expectDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_1_0,
+                setupTaskDestinationDeprecation('org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask', kotlinVersionNumber),
+                "https://youtrack.jetbrains.com/issue/KT-92209"
+            )
+            .expectDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_4_0,
+                setupTaskDestinationDeprecation('org.jetbrains.kotlin.gradle.targets.js.yarn.YarnSetupTask', kotlinVersionNumber),
+                "https://youtrack.jetbrains.com/issue/KT-92209"
             )
             .build()
 
@@ -232,33 +242,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         [
             'org.jetbrains.kotlin.multiplatform': TestedVersions.kotlin
         ]
-    }
-
-    @Override
-    String getSubprojectExtensionAccess(String testedPluginId, String version) {
-        "kotlin {}"
-    }
-
-    @Override
-    List<String> getSubprojectExtensionDeprecations(String testedPluginId, String version) {
-        def kotlinVersionNumber = VersionNumber.parse(version)
-        def deprecations = [parentMethodInvocationDeprecation('kotlin')]
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_20) {
-            // The Kotlin plugin calls the deprecated Configuration.setVisible(boolean) method until KT-78754 was fixed in Kotlin 2.3.20 / 2.4.0
-            deprecations << "The Configuration.setVisible(boolean) method has been deprecated. This is scheduled to be removed in Gradle 11. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate-visible-property".toString()
-        }
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21) {
-            deprecations << "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration".toString()
-        }
-        // KGP 2.0.0 through 2.4.x declare an attribute of type KotlinNativeBundleArtifactsTypes, a plain
-        // enum that does not implement Named. Attribute.of allows this via a targeted compatibility
-        // exception and emits a KGP-specific deprecation warning.
-        // This test has no Kotlin/Native targets. Without them, only KGP 2.0.x declares the attribute,
-        // so only 2.0.x warns here. KGP 2.1.0 through 2.4.x also warn, but only in builds with native targets.
-        if (kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_0_0 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_0) {
-            deprecations << "Using the enum type KotlinNativeBundleArtifactsTypes as an attribute value type has been deprecated. This will fail with an error in Gradle 10. This enum does not implement Named. All Enums used as Attribute values should implement Named. This enum type is used by Kotlin Gradle Plugin 2.0.0 through 2.4.x. Upgrade to KGP 2.5.0 or later, in which the plugin no longer uses a plain enum for this attribute. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kgp_native_bundle_attribute_enum".toString()
-        }
-        return deprecations
     }
 
     private void replaceCssSupportBlocksInBuildFile() {

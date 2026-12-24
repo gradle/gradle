@@ -1324,13 +1324,21 @@ fun accessorDescriptorFor(receiverType: InternalName, returnType: InternalName) 
 
 
 private
-fun ConfigurationEntry<AccessorNameSpec>.getDeclarationDeprecationMessage() = if (hasDeclarationDeprecations()) {
-    val deprecationType = ConfigurationDeprecationType.DEPENDENCY_DECLARATION
-    val summary = "The ${target.original} configuration has been deprecated for ${deprecationType.displayName()}."
-    val suggestion = "Please ${deprecationType.usage} the ${dependencyDeclarationAlternatives.joinToString(" or ", transform = ::quote)} configuration instead."
-    "$summary $suggestion"
-} else {
-    ""
+fun ConfigurationEntry<AccessorNameSpec>.getDeclarationDeprecationMessage() = when {
+    !isDeclarable -> {
+        // TODO: In Gradle 10, we should remove accessors for these dependencies entirely
+        val name = quote(target.original)
+        "The $name configuration is not declarable. Please use a dependency scope configuration that $name extends from instead."
+    }
+    isDeprecatedForDeclaration -> {
+        val deprecationType = ConfigurationDeprecationType.DEPENDENCY_DECLARATION
+        val summary = "The ${target.original} configuration has been deprecated for ${deprecationType.displayName()}."
+        val suggestion =
+            if (dependencyDeclarationAlternatives.isEmpty()) "Please ${deprecationType.usage} another configuration instead."
+            else "Please ${deprecationType.usage} the ${dependencyDeclarationAlternatives.joinToString(" or ", transform = ::quote)} configuration instead."
+        "$summary $suggestion"
+    }
+    else -> ""
 }
 
 

@@ -10,7 +10,7 @@ repositories {
 dependencies {
     implementation(project(":library")) {
         capabilities {
-            requireCapability("org.example:library-json-support")
+            requireFeature("json-support")
         }
     }
 }

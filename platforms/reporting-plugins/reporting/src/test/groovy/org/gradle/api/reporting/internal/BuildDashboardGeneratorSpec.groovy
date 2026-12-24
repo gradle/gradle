@@ -21,9 +21,9 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.reporting.DirectoryReport
 import org.gradle.api.reporting.Report
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
-import org.junit.Rule
 import spock.lang.Specification
 
 class BuildDashboardGeneratorSpec extends Specification {

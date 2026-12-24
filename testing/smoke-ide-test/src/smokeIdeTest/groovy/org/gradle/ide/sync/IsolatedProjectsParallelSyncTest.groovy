@@ -16,8 +16,8 @@
 
 package org.gradle.ide.sync
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class IsolatedProjectsParallelSyncTest extends AbstractIdeSyncTest {
 

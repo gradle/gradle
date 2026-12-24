@@ -14,25 +14,18 @@
  * limitations under the License.
  */
 
-import gradlebuild.basics.googleApisJs
-
 val kotlinVersion = versionCatalogs.find("libs").flatMap { it.findVersion("kotlin") }.map { it.requiredVersion }.orElse("")
 
 // A Kotlin dev build has a build number at the end, for example 2.5.20-dev-2076 or 2.4.20-RC-197
 val kotlinDevVersionRegExp = Regex(".+-\\d+")
 
 repositories {
-    // Serves the jquery and flot JavaScript artifacts bundled into generated reports.
-    // The helper applies its own content filter, so this repository is only ever
-    // consulted for those two groups.
-    googleApisJs()
     val gradlePublicRepository = maven {
         name = "Gradle public repository"
         url = uri("https://repo.gradle.org/gradle/public")
         content {
             includeGroup("net.rubygrapefruit")
             includeGroup("org.gradle.fileevents")
-            includeModule("flot", "flot")
             includeModule("org.gradle", "gradle-tooling-api")
             // The root multiplatform module plus the -jvm module its GMM redirects to, and the
             // fixtures library the integration test fixtures read reports with.

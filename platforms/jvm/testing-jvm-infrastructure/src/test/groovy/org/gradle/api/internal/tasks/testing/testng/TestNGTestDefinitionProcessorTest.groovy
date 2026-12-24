@@ -20,13 +20,15 @@ import org.gradle.api.GradleException
 import org.gradle.api.internal.tasks.testing.ClassTestDefinition
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver
 import org.gradle.api.tasks.testing.TestFailure
 import org.gradle.api.tasks.testing.TestResult.ResultType
 import org.gradle.internal.actor.TestActorFactory
 import org.gradle.internal.id.LongIdGenerator
 import org.gradle.internal.time.Time
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Ignore
 import spock.lang.Specification
 import spock.lang.Subject
@@ -43,7 +45,7 @@ class TestNGTestDefinitionProcessorTest extends Specification {
         [] as Set, [] as Set, [] as Set,
         TestNGTestRunner.DEFAULT_CONFIG_FAILURE_POLICY, false, false, false))
 
-    @Subject classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [], new LongIdGenerator(), Time.clock(), new TestActorFactory())
+    @Subject classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [], new LongIdGenerator(), Time.clock(), new TestActorFactory(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
 
     @SuppressWarnings('GroovyAssignabilityCheck')
     void process(Class... clazz) {
@@ -260,7 +262,7 @@ class TestNGTestDefinitionProcessorTest extends Specification {
     </classes>
   </test>
 </suite>"""
-        classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [suite], new LongIdGenerator(), Time.clock(), new TestActorFactory())
+        classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [suite], new LongIdGenerator(), Time.clock(), new TestActorFactory(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
 
         when:
         classProcessor.startProcessing(processor)
@@ -304,7 +306,7 @@ class TestNGTestDefinitionProcessorTest extends Specification {
     </classes>
   </test>
 </suite>"""
-        classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [suite1, suite2], new LongIdGenerator(), Time.clock(), new TestActorFactory())
+        classProcessor = new TestNGTestDefinitionProcessor(dir.testDirectory, spec, [suite1, suite2], new LongIdGenerator(), Time.clock(), new TestActorFactory(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
 
         when:
         classProcessor.startProcessing(processor)

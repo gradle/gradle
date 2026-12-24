@@ -61,14 +61,15 @@ To declare dependencies in your project, you can use or create *declarable confi
 
 These configurations help organize and categorize dependencies for different parts of the project.
 
-For example, to express a dependency on another project, you would use a *declarable configurations* like `implementation`:
+The following shows three APIs for creating a declarable configuration:
 
 ====
-include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/attributeMatching/kotlin",files="build.gradle.kts[tags=declare-configuration]"]
-include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/attributeMatching/groovy",files="build.gradle[tags=declare-configuration]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/attributeMatching/kotlin",files="build.gradle.kts[tags=declarable-configuration]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/attributeMatching/groovy",files="build.gradle[tags=declarable-configuration]"]
 ====
 
 *Configurations used for declaring dependencies* define and manage the specific libraries or projects your code requires for tasks such as compilation or testing.
+<<sec:adding-dependencies-to-configurations>> shows how to declare dependencies against them.
 
 [[sec:resolvable_configurations]]
 === 2. Resolvable configurations
@@ -110,6 +111,41 @@ A library typically provides consumable configurations like `apiElements` (for c
 These configurations expose the necessary artifacts for other projects to consume, without being resolvable within the current project.
 
 The `canBeDeclared`, `canBeConsumed` and `canBeResolved` <<sec:configuration-flags-roles,flags>> help distinguish the roles of these configurations and are required when using older APIs.
+
+[[sec:adding-dependencies-to-configurations]]
+== Adding dependencies to configurations
+
+Plugin authors should always define <<sec:declarable_configurations, declarable configurations>> for users to declare their dependencies on.
+
+====
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin/build-logic/src/main/kotlin",files="my.tool.gradle.kts[tags=dependency-scope]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/groovy/build-logic/src/main/groovy",files="my.tool.gradle[tags=dependency-scope]"]
+====
+
+The `dependencies` block accepts dependencies only for declarable configurations, such as those created with `dependencyScope()` or those created with older APIs and `canBeDeclared = true`.
+Dependencies may not be declared against resolvable or consumable configurations in the `dependencies` block.
+Declaring a dependency `Provider` is permitted but is deprecated and will fail in Gradle 10.
+
+====
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin",files="build.gradle.kts[tags=declare-dependencies]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/groovy",files="build.gradle[tags=declare-dependencies]"]
+====
+
+When plugins need to resolve dependencies that are not directly declared by the user, they may add dependencies directly to resolvable or consumable configurations.
+
+====
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin/build-logic/src/main/kotlin",files="my.tool.gradle.kts[tags=wiring]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/groovy/build-logic/src/main/groovy",files="my.tool.gradle[tags=wiring]"]
+====
+
+Using project extensions, the plugin can still provide configurability to the user, for example by allowing them to specify the version of a tool.
+
+====
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin",files="build.gradle.kts[tags=tool-version]"]
+include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/groovy",files="build.gradle[tags=tool-version]"]
+====
+
+In both cases, users configure the plugin in the build script, and the plugin keeps the logic that turns that configuration into dependencies.
 
 [[sec:configurations_added_by_plugins]]
 == Configurations added by Plugins
@@ -275,6 +311,8 @@ In short, a configuration's role is determined by the `canBeResolved`, `canBeCon
 |===
 
 For backwards compatibility, the flags have a default value of `true`, but as a plugin author, you should always determine the right values for those flags, or you might accidentally introduce resolution errors.
+
+The `dependencyScope`, `resolvable`, and `consumable` methods set the right flags for each role, so you don't have to set them yourself.
 
 This example demonstrates how to manually declare the core Java configurations (normally provided by the <<java_plugin.adoc#java_plugin,Java plugin>>) in Gradle:
 

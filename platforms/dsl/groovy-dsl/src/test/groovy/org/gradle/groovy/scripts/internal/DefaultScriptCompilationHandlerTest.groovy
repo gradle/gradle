@@ -48,9 +48,9 @@ import org.gradle.internal.resource.StringTextResource
 import org.gradle.internal.resource.TextResource
 import org.gradle.internal.serialize.kryo.KryoBackedDecoder
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Issue
 import spock.lang.Specification

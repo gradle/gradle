@@ -1035,7 +1035,7 @@ compileClasspath - Compile classpath for source set 'main'.
         """
         buildFile "b/build.gradle", compileConfiguration
 
-        executer.expectDocumentedDeprecationWarning("The compile configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use another configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
+        executer.expectDocumentedDeprecationWarning("The compile configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use another configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation.")
 
         expect:
         succeeds ':a:dependencies'

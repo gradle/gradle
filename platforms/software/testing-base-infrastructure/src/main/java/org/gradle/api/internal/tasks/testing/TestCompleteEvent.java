@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 public class TestCompleteEvent {
     private final long endTime;
     private final TestResult.ResultType resultType;
+    private final boolean childFailuresResolved;
 
     @UsedByScanPlugin("test-distribution")
     public TestCompleteEvent(long endTime) {
@@ -32,8 +33,28 @@ public class TestCompleteEvent {
 
     @UsedByScanPlugin("test-distribution")
     public TestCompleteEvent(long endTime, TestResult.ResultType resultType) {
+        this(endTime, resultType, false);
+    }
+
+    private TestCompleteEvent(long endTime, TestResult.@Nullable ResultType resultType, boolean childFailuresResolved) {
         this.endTime = endTime;
         this.resultType = resultType;
+        this.childFailuresResolved = childFailuresResolved;
+    }
+
+    /**
+     * Creates an event that completes a composite test whose failed children do not fail it,
+     * for example because the tests that failed passed when they ran again.
+     */
+    public static TestCompleteEvent withChildFailuresResolved(long endTime) {
+        return new TestCompleteEvent(endTime, null, true);
+    }
+
+    /**
+     * Whether the failures of the children of the completed test do not fail the test.
+     */
+    public boolean isChildFailuresResolved() {
+        return childFailuresResolved;
     }
 
     public long getEndTime() {

@@ -18,7 +18,7 @@ package org.gradle.internal.operations.logging
 
 import org.gradle.api.logging.Logger
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DefaultBuildOperationLoggerFactoryTest extends Specification {

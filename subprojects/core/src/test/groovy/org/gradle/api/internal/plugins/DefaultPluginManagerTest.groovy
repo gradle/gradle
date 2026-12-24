@@ -26,8 +26,8 @@ import org.gradle.internal.code.TestUserCodeApplicationContext
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultPluginManagerTest extends Specification {
@@ -42,17 +42,17 @@ class DefaultPluginManagerTest extends Specification {
     }
     def manager = new DefaultPluginManager(registry, TestUtil.instantiatorFactory().inject(), target, new TestBuildOperationRunner(), new TestUserCodeApplicationContext(), CollectionCallbackActionDecorator.NOOP, TestUtil.domainObjectCollectionFactory())
 
-    Class<? extends Plugin> imperativeClass
+    Class<? extends Plugin> testPluginClass
 
     @Rule
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def setup() {
-        imperativeClass = classLoader.parseClass("""
+        testPluginClass = classLoader.parseClass("""
             import org.gradle.api.Plugin
             import org.gradle.api.Project
 
-            class Imperative implements Plugin<Project> {
+            class TestPlugin implements Plugin<Project> {
                 @Override
                 void apply(Project target) {
 
@@ -70,41 +70,41 @@ class DefaultPluginManagerTest extends Specification {
         manager.findPlugin("foo") == null
     }
 
-    def "can apply imperative plugin with no id"() {
+    def "can apply plugin with no id"() {
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative(null, { imperativeClass.isInstance(it) })
+        1 * target.apply(null, { testPluginClass.isInstance(it) })
 
         and:
         manager.pluginContainer.size() == 1
     }
 
-    def "can apply imperative plugin by class with id"() {
+    def "can apply plugin by class with id"() {
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative(null, { imperativeClass.isInstance(it) })
+        1 * target.apply(null, { testPluginClass.isInstance(it) })
 
         and:
         manager.pluginContainer.size() == 1
         manager.hasPlugin("foo")
     }
 
-    def "can apply imperative plugin by id"() {
+    def "can apply plugin by id"() {
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
 
         when:
         manager.apply("foo")
 
         then:
-        1 * target.applyImperative("foo", { imperativeClass.isInstance(it) })
+        1 * target.apply("foo", { testPluginClass.isInstance(it) })
 
         and:
         manager.pluginContainer.size() == 1
@@ -121,56 +121,56 @@ class DefaultPluginManagerTest extends Specification {
 
     def "hasPlugin is true for actively applying plugin even when withPlugin was registered for it first"() {
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
         manager.withPlugin("foo") {}
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative(null, { imperativeClass.isInstance(it) }) >> {
+        1 * target.apply(null, { testPluginClass.isInstance(it) }) >> {
             assert manager.hasPlugin("foo")
         }
     }
 
-    def "imperative plugin applied via plugins container is visible via plugins manager"() {
+    def "plugin applied via plugins container is visible via plugins manager"() {
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
 
         when:
-        manager.pluginContainer.apply(imperativeClass)
+        manager.pluginContainer.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative(null, { imperativeClass.isInstance(it) })
+        1 * target.apply(null, { testPluginClass.isInstance(it) })
 
         and:
         manager.pluginContainer.size() == 1
         manager.pluginContainer.hasPlugin("foo")
-        manager.pluginContainer.hasPlugin(imperativeClass)
+        manager.pluginContainer.hasPlugin(testPluginClass)
         manager.hasPlugin("foo")
     }
 
-    def "imperative plugin is applied at most once"() {
+    def "plugin is applied at most once"() {
         def action = Mock(Action)
 
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
         manager.withPlugin("foo", action)
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
         manager.apply("foo")
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative(null, { imperativeClass.isInstance(it) })
+        1 * target.apply(null, { testPluginClass.isInstance(it) })
         1 * action.execute(_)
         0 * action._
     }
 
-    def "imperative plugin with id appears in plugins container"() {
+    def "plugin with id appears in plugins container"() {
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
 
         when:
         manager.apply("foo")
@@ -178,39 +178,39 @@ class DefaultPluginManagerTest extends Specification {
         then:
         manager.pluginContainer.size() == 1
         manager.pluginContainer.findPlugin("foo") != null
-        manager.pluginContainer.findPlugin(imperativeClass) != null
-        manager.pluginContainer.hasPlugin(imperativeClass)
+        manager.pluginContainer.findPlugin(testPluginClass) != null
+        manager.pluginContainer.hasPlugin(testPluginClass)
         manager.pluginContainer.hasPlugin("foo")
     }
 
-    def "action is notified when imperative plugin with id is applied"() {
+    def "action is notified when plugin with id is applied"() {
         def action = Mock(Action)
 
         given:
-        addPluginId("foo", imperativeClass)
+        addPluginId("foo", testPluginClass)
         manager.withPlugin("foo", action)
         manager.pluginContainer.withId("foo", action)
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
         1 * action.execute(_) >> { AppliedPlugin p ->
             assert p.id == "foo"
         }
         1 * action.execute(_) >> { Plugin p ->
-            assert p.class == imperativeClass
+            assert p.class == testPluginClass
         }
         0 * action._
     }
 
     def "plugin with multiple ids visible with all ids"() {
         given:
-        addPluginId("foo", imperativeClass)
-        addPluginId("bar", imperativeClass)
+        addPluginId("foo", testPluginClass)
+        addPluginId("bar", testPluginClass)
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
         manager.hasPlugin("foo")
@@ -218,15 +218,15 @@ class DefaultPluginManagerTest extends Specification {
         manager.pluginContainer.size() == 1
         manager.pluginContainer.hasPlugin("foo")
         manager.pluginContainer.hasPlugin("bar")
-        manager.pluginContainer.hasPlugin(imperativeClass)
+        manager.pluginContainer.hasPlugin(testPluginClass)
     }
 
     def "plugin with org.gradle id is visible with unqualified id"() {
         given:
-        addPluginId("org.gradle.foo", imperativeClass)
+        addPluginId("org.gradle.foo", testPluginClass)
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
         manager.hasPlugin("foo")
@@ -247,13 +247,13 @@ class DefaultPluginManagerTest extends Specification {
         def action2 = Mock(Action)
 
         given:
-        addPluginId("foo", imperativeClass)
-        addPluginId("bar", imperativeClass)
+        addPluginId("foo", testPluginClass)
+        addPluginId("bar", testPluginClass)
 
         when:
         manager.withPlugin("foo", action1)
         manager.withPlugin("bar", action2)
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
         manager.withPlugin("foo", action1)
         manager.withPlugin("bar", action2)
 
@@ -273,12 +273,12 @@ class DefaultPluginManagerTest extends Specification {
         def action2 = Mock(Action)
 
         given:
-        addPluginId("org.gradle.foo", imperativeClass)
+        addPluginId("org.gradle.foo", testPluginClass)
 
         when:
         manager.withPlugin("foo", action1)
         manager.withPlugin("org.gradle.foo", action2)
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
         manager.withPlugin("foo", action1)
         manager.withPlugin("org.gradle.foo", action2)
 
@@ -297,17 +297,17 @@ class DefaultPluginManagerTest extends Specification {
         def action = Mock(Action)
 
         given:
-        addPluginId("foo", imperativeClass)
-        addPluginId("bar", imperativeClass)
+        addPluginId("foo", testPluginClass)
+        addPluginId("bar", testPluginClass)
         manager.withPlugin("foo", action)
 
         when:
         manager.apply("bar")
         manager.apply("foo")
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
-        1 * target.applyImperative("bar", { imperativeClass.isInstance(it) })
+        1 * target.apply("bar", { testPluginClass.isInstance(it) })
         1 * action.execute(_)
         0 * action._
 
@@ -333,7 +333,7 @@ class DefaultPluginManagerTest extends Specification {
         """
 
         when:
-        addPluginId("plugin", imperativeClass)
+        addPluginId("plugin", testPluginClass)
         manager.withPlugin("plugin") { applied << it }
 
         then:
@@ -349,7 +349,7 @@ class DefaultPluginManagerTest extends Specification {
         applied.size() == 1
 
         when:
-        manager.apply(imperativeClass)
+        manager.apply(testPluginClass)
 
         then:
         applied.size() == 2

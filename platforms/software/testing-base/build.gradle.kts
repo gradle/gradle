@@ -68,7 +68,7 @@ dependencies {
     testFixturesImplementation(projects.modelCore)
 
     testFixturesImplementation(libs.guava)
-    testFixturesImplementation(libs.jsoup)
+    testFixturesImplementation(testLibs.jsoup)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")

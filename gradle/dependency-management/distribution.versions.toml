@@ -6,8 +6,8 @@ bouncycastle = "1.86!!"
 commonsCodec = "1.23.0!!"
 commonsCompress = "1.28.0!!"
 commonsHttpclient = "4.5.14!!"
-commonsIo = "2.20.0!!"
-commonsLang = "3.20.0!!"
+commonsIo = "2.22.0!!"
+commonsLang = "3.22.0!!"
 configurationCacheReport = "1.36!!"
 fastutil = "8.5.2!!"
 googleApiClient = "1.34.0!!" # our googleApiServicesStorage version requires 1.34.0
@@ -15,25 +15,24 @@ googleApiServicesStorage = "v1-rev20220705-1.32.1!!"
 googleHttpClient = "1.42.2!!" # Covers googleHttpClient, googleHttpClientGson, googleHttpClientApacheV2, our Google API Client version requires it
 googleOauthClient = "1.34.1!!" # our Google API Client version requires 1.34.1
 gradleFileEvents = "0.2.8!!"
-gson = "2.14.0!!"
+gson = "2.15.0!!"
 guava = "33.8.0-jre!!"
 httpcore = "4.4.16!!"
 inject = "1!!"
 ivy = "2.6.0!!"
 jansi = "2.4.2!!" # If JANSI is updated run on a Windows terminal CMD.EXE to make sure the ansi control characters are not messing up the output
 jatl = "0.2.3!!"
-javaParser = "3.27.1!!"
+javaParser = { strictly = "[3.28.2,)", prefer = "3.28.2" } # transitive dependency of groovy-groovydoc; Groovy may raise it
 jcifs = "1.3.17!!"
 jctools = "4.0.5!!"
 jetbrainsAnnotations = "24.0.1!!"
-jgit = "7.2.1.202505142326-r!!"
+jgit = "7.8.1.202611041320-r!!"
 jna = "5.17.0!!"
 jnr = "0.10.4!!"
 joda = "2.14.0!!"
-jquery = "3.7.1!!" # used in resoures
+jquery = "3.8.0!!" # used in resources
 jsch = "0.2.16!!"
-jsoup = "1.23.2!!"
-jspecify = "1.0.0!!"
+jspecify = "1.0.1!!"
 jsr305 = "3.0.2!!"
 kotlinxSerialization = "1.11.0!!"
 kryo = "2.24.0!!"
@@ -44,10 +43,10 @@ objenesis = "2.6!!" # transitive dependency of kryo
 plexusCipher = "2.0!!"
 plexusInterpolation = "1.26!!"
 plexusSecDispatcher = "2.0!!"
-plexusUtils = "3.6.1!!"
-plist = "1.31!!"
-slf4j = "2.0.17!!"
-snakeyaml = "2.6!!"
+plexusUtils = "3.6.4!!"
+plist = "1.32.0!!"
+slf4j = "2.0.20!!"
+snakeyaml = "2.7!!"
 sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
 xdl = "0.2.0!!"
@@ -58,7 +57,7 @@ xdl = "0.2.0!!"
 # It is not the version that this checkout publishes (see platforms/dsl/kotlin-dsl-plugins), nor the one that this build uses (see the wrapper).
 # Most tests use the locally built plugins instead. Gradleception uses this version, and fails while it is not published.
 # See platforms/dsl/kotlin-dsl-plugins/README.md.
-kotlinDslPlugins = "6.7.13!!"
+kotlinDslPlugins = "6.8.2!!"
 
 [libraries]
 ant = { group = "org.apache.ant", name = "ant", version.ref = "ant" }
@@ -112,7 +111,7 @@ guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 httpcore = { group = "org.apache.httpcomponents", name = "httpcore", version.ref = "httpcore" }
 inject = { group = "javax.inject", name = "javax.inject", version.ref = "inject" }
 ivy = { group = "org.apache.ivy", name = "ivy", version.ref = "ivy" }
-jacksonAnnotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.22!!" } # jackson-annotations is released without a patch digit for .0 minors (matches jackson 2.22.0)
+jacksonAnnotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.23!!" } # jackson-annotations is released without a patch digit for .0 minors (matches jackson 2.23.0)
 jacksonCore = { group = "com.fasterxml.jackson.core", name = "jackson-core", version.ref = "jackson" }
 jacksonDatabind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
 jacksonDatatypeJdk8 = { group = "com.fasterxml.jackson.datatype", name = "jackson-datatype-jdk8", version.ref = "jackson" }
@@ -131,9 +130,8 @@ jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 jnaPlatform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
 jnrConstants = { group = "com.github.jnr", name = "jnr-constants", version.ref = "jnr" }
 joda = { group = "joda-time", name = "joda-time", version.ref = "joda" }
-jquery = { group = "jquery", name = "jquery.min", version.ref = "jquery" }
+jquery = { group = "org.webjars", name = "jquery", version.ref = "jquery" }
 jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 jspecify = { group = "org.jspecify", name = "jspecify", version.ref = "jspecify" }
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version.ref = "jsr305" }
 julToSlf4j = { group = "org.slf4j", name = "jul-to-slf4j", version.ref = "slf4j" }
@@ -157,7 +155,6 @@ kotlinScriptingCompilerImplEmbeddable = { group = "org.jetbrains.kotlin", name =
 kotlinScriptingJvm = { group = "org.jetbrains.kotlin", name = "kotlin-scripting-jvm", version.ref = "kotlin" }
 kotlinScriptingJvmHost = { group = "org.jetbrains.kotlin", name = "kotlin-scripting-jvm-host", version.ref = "kotlin" }
 kotlinStdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
-kotlinToolingCore = { group = "org.jetbrains.kotlin", name = "kotlin-tooling-core", version.ref = "kotlin" }
 kotlinxCoroutinesJvm = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core-jvm", version.ref = "kotlinCoroutines" }
 kotlinxSerializationCore = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinxSerializationJson = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }

@@ -19,8 +19,8 @@ package org.gradle.integtests.resource.s3.ivy
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.integtests.resolve.ivy.AbstractIvyRemoteRepoResolveIntegrationTest
 import org.gradle.integtests.resource.s3.fixtures.S3Server
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.RepositoryServer
-import org.junit.Rule
 
 class IvyS3RepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveIntegrationTest {
 

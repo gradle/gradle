@@ -116,6 +116,7 @@ public abstract class PerformanceExecutionDataProvider {
                 performanceTestExecution.getStartTime(),
                 performanceTestExecution.getTeamCityBuildId(),
                 getCommit(performanceTestExecution),
+                performanceTestExecution.getVersionUnderTest(),
                 nonEmptyExecutions.get(size - 2),
                 nonEmptyExecutions.get(size - 1)
             );

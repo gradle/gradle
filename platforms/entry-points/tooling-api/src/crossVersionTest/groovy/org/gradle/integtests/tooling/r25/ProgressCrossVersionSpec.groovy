@@ -113,7 +113,7 @@ class ProgressCrossVersionSpec extends ToolingApiSpecification implements WithOl
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true
         """
 

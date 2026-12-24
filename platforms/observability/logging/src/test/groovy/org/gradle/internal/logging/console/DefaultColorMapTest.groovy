@@ -19,8 +19,8 @@ import org.fusesource.jansi.Ansi
 import org.fusesource.jansi.Ansi.Attribute
 import org.fusesource.jansi.Ansi.Color
 import org.gradle.internal.logging.text.StyledTextOutput.Style
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultColorMapTest extends Specification {

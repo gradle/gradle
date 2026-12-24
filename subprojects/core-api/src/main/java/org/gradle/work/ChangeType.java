@@ -23,14 +23,20 @@ package org.gradle.work;
  */
 public enum ChangeType {
     /**
+     * The element was added.
+     *
      * @since 5.4
      */
     ADDED,
     /**
+     * The element was modified.
+     *
      * @since 5.4
      */
     MODIFIED,
     /**
+     * The element was removed.
+     *
      * @since 5.4
      */
     REMOVED

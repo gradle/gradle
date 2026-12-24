@@ -367,9 +367,10 @@ for (``/// xdl property `for`.``).
   — Java forbids a member type from repeating its enclosing type's name. And a type in the **default
   package** that a generated nested type shadows is refused, because there is no qualified name to
   reach past the shadow with: put it in a named package.
-- **`xdl.generated.plugins` is reserved.** That is where each `<plugin-id>.xdl` descriptor's
-  generated carrier is written, and the carrier's name is the plugin id's, so it cannot move.
-  Declaring a schema type whose facade would land on the same path is a located error at your
+- **A carrier's path is reserved.** Each `<plugin-id>.xdl` descriptor's generated carrier is written
+  to `<plugin-id>.xdl.<LastSegment>Plugin` (the package derived from the id), and that is a function of
+  the id, so it cannot move. Declaring a schema type whose facade would land on the same path is a
+  located error at your
   declaration — declare it in another package. Unrelated types in that package are fine.
 
 ## 4. `ConfigurationNode` — the read API
@@ -466,15 +467,15 @@ only fix that keeps everything the carrier carries:
 ```java
 public class GreetingPlugin implements Plugin<Settings> {
     @Override public void apply(Settings settings) {
-        settings.getPluginManager().apply(xdl.generated.plugins.ComExampleGreetingPlugin.class);
+        settings.getPluginManager().apply(com.example.greeting.xdl.GreetingPlugin.class);
         // … your imperative setup
     }
 }
 ```
 
-The carrier's name is deterministic — `xdl.generated.plugins.<PascalCasedId>Plugin`
-(`com.example.greeting` → `ComExampleGreetingPlugin`) — and it compiles in from
-`build/generated/xdl/java/`.
+The carrier's name is deterministic — `<plugin-id>.xdl.<LastSegment>Plugin`, the id's package plus an
+`xdl` marker and the last segment PascalCased (`com.example.greeting` →
+`com.example.greeting.xdl.GreetingPlugin`) — and it compiles in from `build/generated/xdl/java/`.
 
 Self-annotating `@BindReaction` on your own class (Path B) **also** makes the reactions fire — but it
 fixes *only* reactions. The descriptor's `defaults [ … ]` and `presets [ … ]` ride the generated

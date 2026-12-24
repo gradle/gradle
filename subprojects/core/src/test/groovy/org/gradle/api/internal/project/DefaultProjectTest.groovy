@@ -103,11 +103,11 @@ import org.gradle.internal.service.scopes.ServiceRegistryFactory
 import org.gradle.invocation.GradleLifecycleActionExecutor
 import org.gradle.normalization.internal.InputNormalizationHandlerInternal
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
 import org.gradle.util.TestClosure
 import org.gradle.util.TestUtil
 import org.jspecify.annotations.Nullable
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.lang.reflect.Type
@@ -697,7 +697,7 @@ def scriptMethod(Closure closure) {
 
         then:
         project."$propertyName" == expectedValue
-        child1."$propertyName" == expectedValue
+        !child1.hasProperty(propertyName)
     }
 
     def propertyMissingWithNullProperty() {
@@ -757,23 +757,11 @@ def scriptMethod(Closure closure) {
         properties['someTask'] == testTask
     }
 
-    def extraPropertiesAreInheritable() {
+    def "extra properties are not visible to child projects"() {
         when:
         project.ext.somename = 'somevalue'
         then:
-        project.inheritedScope.hasProperty('somename')
-        project.inheritedScope.getProperty('somename') == 'somevalue'
-    }
-
-    def inheritedPropertiesAreInheritable() {
-        when:
-        project.ext.somename = 'somevalue'
-        then:
-        // The inherited scope exposes only the project's own inheritable members;
-        // ancestors are reached by walking getParent() one level at a time.
-        !child1.inheritedScope.hasProperty('somename')
-        child1.inheritedScope.parent.hasProperty('somename')
-        child1.inheritedScope.parent.getProperty('somename') == 'somevalue'
+        !child1.hasProperty('somename')
     }
 
     def getProjectProperty() {

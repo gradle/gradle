@@ -64,17 +64,16 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                 html();
                     head();
                         metaTag(this);
-                        link().rel("stylesheet").type("text/css").href("https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css").end();
-                        link().rel("stylesheet").type("text/css").href("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css").end();
-                        script().src("https://code.jquery.com/jquery-3.3.1.min.js").end();
-                        script().src("https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.bundle.min.js").end();
+                        link().rel("stylesheet").type("text/css").href("css/bootstrap.min.css").end();
+                        script().src("js/jquery.min.js").end();
+                        script().src("js/bootstrap.bundle.min.js").end();
                         script().src("js/performanceReport.js").end();
                         title().text(getPageTitle());
                     end();
                     body();
                         div().id("accordion").classAttr("mx-auto");
                         renderTableHeader();
-                        renderTable("Cross version scenarios", "Compare the performance of the same build on different code versions.", determineBaseline(), getCrossVersionScenarios());
+                        renderTable("Cross version scenarios", "Compare the performance of the same build on different code versions.", determineComparedVersions(), getCrossVersionScenarios());
                         renderTable("Cross build scenarios", "Compare the performance of different builds", Optional.empty(), getCrossBuildScenarios());
                         renderPopoverDiv();
                     end();
@@ -109,21 +108,21 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                         }
                     end();
                     div().classAttr("col text-right mt-1");
-                        i().classAttr("fa fa-filter").attr("data-toggle", "popover", "data-placement", "bottom").title("Filter by tag").style("cursor: pointer").text(" ").end();
+                        span().attr("data-toggle", "popover", "data-placement", "bottom").title("Filter by tag").style("cursor: pointer").text("Filter 🏷️").end();
                     end();
                     div().classAttr("col p-0")
                         .attr("data-toggle", "tooltip")
                         .style("font-size: smaller")
                         .title("The difference between two series of execution data (usually baseline vs current Gradle), positive numbers indicate current Gradle is slower, and vice versa.")
                         .text("Difference");
-                            i().classAttr("fa fa-info-circle").text(" ").end()
+                            span().text(" ⓘ").end()
                     .end();
                     div().classAttr("col p-0")
                         .attr("data-toggle", "tooltip")
                         .style("font-size: smaller")
                         .title("The confidence with which these two data series are different. E.g. 90% means they're different with 90% confidence. Currently we fail the test if the confidence > 99.9%.")
                         .text("Confidence");
-                            i().classAttr("fa fa-info-circle").text(" ").end()
+                            span().text(" ⓘ").end()
                     .end();
                 end();
             }
@@ -145,11 +144,11 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                 end();
             }
 
-            private void renderTable(String title, String description, Optional<String> baselineVersion, List<PerformanceReportScenario> scenarios) {
+            private void renderTable(String title, String description, Optional<String> comparedVersions, List<PerformanceReportScenario> scenarios) {
                 div().classAttr("row alert alert-primary m-0");
                     div().classAttr("col-12 p-0").text(title);
-                        i().classAttr("fa fa-info-circle").attr("data-toggle", "tooltip").title(description).text(" ").end();
-                        baselineVersion.ifPresent(version -> b().text("(vs " + version + ")").end());
+                        span().attr("data-toggle", "tooltip").title(description).text(" ⓘ").end();
+                        comparedVersions.ifPresent(versions -> b().text("(" + versions + ")").end());
                     end();
                 end();
                 scenarios.forEach(scenario -> renderScenario(counter.incrementAndGet(), scenario));
@@ -246,7 +245,7 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                         th().text("Date").end();
                         th().text("Commit").end();
                         renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : scenario.getHistoryExecutions().get(0).getBaseVersion().getName());
-                        renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : scenario.getHistoryExecutions().get(0).getCurrentVersion().getName());
+                        renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : currentVersionHeader(scenario, scenario.getHistoryExecutions().get(0)));
                         th().text("Difference").end();
                         th().text("Confidence").end();
                     end();
@@ -267,6 +266,14 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                 end();
             }
 
+            private String currentVersionHeader(PerformanceReportScenario scenario, PerformanceReportScenarioHistoryExecution execution) {
+                String name = execution.getCurrentVersion().getName();
+                if (scenario.isCrossBuild() || execution.getVersionUnderTest() == null) {
+                    return name;
+                }
+                return name + " (" + execution.getVersionUnderTest() + ")";
+            }
+
             private void renderVersionHeader(String version) {
                 th();
                     colspan("2").text(version);
@@ -275,12 +282,20 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
             // @formatter:on
     }
 
-    private Optional<String> determineBaseline() {
+    private Optional<String> determineComparedVersions() {
         return executionDataProvider.getReportScenarios().stream()
             .filter(scenario -> !scenario.getCrossBuild())
             .flatMap(scenario -> scenario.getHistoryExecutions().stream())
             .filter(execution -> DEPENDENCY_PERFORMANCE_TEST_TEAM_CITY_BUILD_IDS.contains(execution.getTeamCityBuildId()))
             .findFirst()
-            .map(execution -> execution.getBaseVersion().getName());
+            .map(AbstractTablePageGenerator::comparedVersions);
+    }
+
+    private static String comparedVersions(PerformanceReportScenarioHistoryExecution execution) {
+        String baseline = execution.getBaseVersion().getName();
+        if (execution.getVersionUnderTest() == null) {
+            return "vs " + baseline;
+        }
+        return "Gradle " + execution.getVersionUnderTest() + " vs " + baseline;
     }
 }

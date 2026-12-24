@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing;
 import com.google.common.base.Preconditions;
 import org.gradle.api.internal.tasks.testing.results.DefaultTestResult;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.gradle.api.tasks.testing.TestFailureDetails;
 import org.gradle.api.tasks.testing.TestMetadataEvent;
@@ -129,7 +130,7 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
     @Override
     public void failed(Instant endTime, String message, String additionalContent) {
         TestFailureDetails failureDetails = new AssertionFailureDetails(message, Throwable.class.getName(), additionalContent, null, null);
-        TestFailure testFailure = new DefaultTestFailure(new Throwable(message), failureDetails, Collections.emptyList());
+        TestFailure testFailure = new DefaultTestFailure(new Throwable(message), failureDetails, Collections.emptyList(), TestRetrySelector.notRetryable());
         failed(endTime, Collections.singletonList(testFailure));
     }
 

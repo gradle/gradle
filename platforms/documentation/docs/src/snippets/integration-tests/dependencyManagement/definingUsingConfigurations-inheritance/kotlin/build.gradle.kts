@@ -12,7 +12,7 @@ val smokeTest = configurations.create("smokeTest") {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
     smokeTest("org.apache.httpcomponents:httpclient:4.5.5")
 }
 // end::configuration-definition[]

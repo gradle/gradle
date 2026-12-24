@@ -208,19 +208,24 @@ declaration order (order is never significant). New files: adapt the closest exa
 
 **Scaffolding a brand-new build** (a fresh `settings.gradle.xdl` where none existed)? Also
 **generate the wrapper** against the latest xdl-enabled Gradle distribution, before the first
-sync: read the current version `<V>` from the "Use the Gradle distribution" section of
-`https://gradle.github.io/xdcl-starter-kit/downloads.html` (the distribution is a snapshot on
-Gradle's own server, installed by version alone; if the page is unreachable, tell the user and
-skip — never guess a version), write the comment-only `settings.gradle` marker stub (kept in
-place — stock Gradle's wrapper task needs it, and `settings.gradle.xdl` always wins over it),
-then — with any `gradle` on `PATH` — run the wrapper task **twice**: `gradle wrapper
---gradle-version <V> --gradle-distribution-sha256-sum <sha>` (the sha is the bare hash behind
-`…/distributions-snapshots/gradle-<V>-bin.zip.sha256`), then the same command again as
-`./gradlew wrapper …` — the first run records the version but writes the stock Gradle's
-scripts/jar; the second lets the pinned distribution write its own.
-No `gradle` on `PATH` → tell the user the exact commands once and continue without a wrapper. For an
-existing build with no wrapper, *offer* it; never overwrite an existing wrapper without asking.
-Full rules: `reference/tooling-sync.md` ("Creating a new build").
+sync: read the current version `<V>` from the "Update the Gradle wrapper" section of
+`https://declarative.gradle.org/get-started/existing-build/index.md` — its `./gradlew wrapper
+--gradle-version <V>` command names the version (the distribution installs by version alone from
+Gradle's own server; if the page is unreachable, tell the user and skip — never guess a version).
+A build that has only XDL files needs an empty `settings.gradle` stub for the wrapper task to find
+a build (stock Gradle does not recognize an XDL-only directory); write one, and delete it once the
+wrapper is written. Then run the wrapper task **twice**: first with the build's current Gradle —
+`./gradlew wrapper --gradle-version <V>` if it already has a wrapper, otherwise `gradle wrapper
+--gradle-version <V>` with any `gradle` on `PATH` — then `./gradlew wrapper` a second time, so the
+pinned xdl-enabled distribution writes its own `gradlew` scripts and wrapper jar.
+No `gradle` on `PATH` and no existing wrapper → download the pinned `<V>` distribution to a temp
+dir and generate the wrapper with it. That distribution *is* `<V>`, so it is xdl-aware: it needs no
+`settings.gradle` stub and a single `gradle wrapper --gradle-version <V> --no-daemon` run writes a
+complete wrapper. Invoke it by its full path (never put it on `PATH`), use `--no-daemon` so no
+daemon from the temp distribution survives the cleanup, then remove the temp dir and use `./gradlew`
+thereafter. Only with no `curl`/`unzip` or no network → tell the user the exact commands once and
+continue without a wrapper. For an existing build with no wrapper, *offer* it; never overwrite an
+existing wrapper without asking. Full rules: `reference/tooling-sync.md` ("Creating a new build").
 
 > **Edited any `.gradle.xdl` by hand? → run the Step 6 runbook now, before any `gradle build`.** The LSP
 > pass is where you'd otherwise skip; don't.
@@ -324,12 +329,11 @@ The mistakes most worth catching before you write:
   preset beats ambient defaults of its layer but loses to `config` and to a higher layer.
   Provenance: `<layer> preset '<name>' for <scope>`. Full rules in `reference/defaults.md`.
 - A **new build** gets a **wrapper pinned to the latest xdl-enabled distribution** (version from
-  the downloads page's "Use the Gradle distribution" section → comment-only `settings.gradle`
-  stub, kept → `gradle wrapper --gradle-version <V> --gradle-distribution-sha256-sum <sha>`,
-  run **twice**, the second time as `./gradlew wrapper …` so the pinned distribution writes its
-  own scripts/jar) — the wrapper is what makes `./gradlew`, and the `xdl-gradle-sync` that its
-  `--print-tools-path` names, run an xdl-integrated Gradle (`reference/tooling-sync.md`, "Creating a
-  new build").
+  the XDL site's "Update the Gradle wrapper" section → empty `settings.gradle` stub →
+  `gradle wrapper --gradle-version <V>`, run **twice**, the second time as `./gradlew wrapper` so
+  the pinned distribution writes its own scripts/jar → delete the stub) — the wrapper is what makes
+  `./gradlew`, and the `xdl-gradle-sync` that its `--print-tools-path` names, run an xdl-integrated
+  Gradle (`reference/tooling-sync.md`, "Creating a new build").
 - After any edit, **run the Step 6 validation runbook** (sync → LSP validate). The LSP client — not
   `gradle build` — is how you check a `.gradle.xdl`; always pass `--root <build-dir>`.
 

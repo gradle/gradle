@@ -23,8 +23,8 @@ import org.gradle.internal.scripts.DefaultScriptFileResolver
 import org.gradle.internal.scripts.ScriptFileResolver
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
-import org.junit.Rule
 import org.junit.rules.TestName
 import spock.lang.Specification
 
@@ -36,7 +36,7 @@ import static org.junit.Assert.assertTrue
 
 class DefaultProjectDescriptorTest extends Specification {
 
-    @Rule
+    @org.junit.Rule
     final TestName testName = new TestName()
 
     @Rule

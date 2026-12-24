@@ -18,8 +18,8 @@ package org.gradle.api.publish.ivy
 
 import org.gradle.test.fixtures.ivy.IvyFileRepository
 import org.gradle.test.fixtures.ivy.IvyModule
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 
 class IvyPublishChangingUrlIntegTest extends AbstractIvyPublishIntegTest {
 

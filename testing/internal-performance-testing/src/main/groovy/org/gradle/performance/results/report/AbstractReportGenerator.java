@@ -92,11 +92,13 @@ public abstract class AbstractReportGenerator<R extends ResultsStore> {
                 renderScenarioPage(projectName, outputDirectory, testResults);
             });
 
-        copyResource("jquery.min-3.7.1.js", outputDirectory);
-        copyResource("flot-0.8.1-min.js", outputDirectory);
-        copyResource("flot.selection.min.js", outputDirectory);
+        copyResource("jquery.min.js", outputDirectory);
+        copyResource("bootstrap.min.css", outputDirectory);
+        copyResource("bootstrap.bundle.min.js", outputDirectory);
+        copyResource("jquery.flot.min.js", outputDirectory);
+        copyResource("jquery.flot.selection.min.js", outputDirectory);
         copyResource("style.css", outputDirectory);
-        copyResource("report.js", outputDirectory);
+        copyResource("performanceTable.js", outputDirectory);
         copyResource("performanceGraph.js", outputDirectory);
         copyResource("performanceReport.js", outputDirectory);
     }
@@ -190,7 +192,7 @@ public abstract class AbstractReportGenerator<R extends ResultsStore> {
     }
 
     protected void copyResource(String resourceName, File outputDirectory) {
-        URL resource = getClass().getClassLoader().getResource("org/gradle/reporting/" + resourceName);
+        URL resource = AbstractReportGenerator.class.getResource(resourceName);
         String dir = StringUtils.substringAfterLast(resourceName, ".");
         GFileUtils.copyURLToFile(resource, new File(outputDirectory, dir + "/" + resourceName));
     }

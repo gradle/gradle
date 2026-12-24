@@ -277,7 +277,7 @@ Artifacts
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             tasks.withType(Test).configureEach {
@@ -323,7 +323,7 @@ Artifacts
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             tasks.withType(Jar).configureEach {
@@ -371,7 +371,7 @@ Artifacts
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }""".stripIndent()
 
         file("src/main/java/com/example/SampleClass.java") << """
@@ -420,7 +420,7 @@ Artifacts
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }""".stripIndent()
 
 
@@ -458,7 +458,7 @@ Artifacts
 
             dependencies {
                 implementation project(':subA')
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
             """.stripIndent()
 

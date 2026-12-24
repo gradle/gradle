@@ -23,8 +23,8 @@ import org.gradle.api.internal.project.TestNonPluginClass
 import org.gradle.api.plugins.InvalidPluginException
 import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultPluginRegistryTest extends Specification {
@@ -37,7 +37,7 @@ class DefaultPluginRegistryTest extends Specification {
     def pluginInspector = new PluginInspector()
     private DefaultPluginRegistry pluginRegistry = new DefaultPluginRegistry(pluginInspector, classLoaderScope)
 
-    def "can locate imperative plugin implementation given an id"() {
+    def "can locate plugin implementation given an id"() {
         def url = writePluginProperties(TestPlugin1)
 
         given:
@@ -47,12 +47,12 @@ class DefaultPluginRegistryTest extends Specification {
         expect:
         def plugin = pluginRegistry.lookup(DefaultPluginId.of("somePlugin"))
         plugin.pluginId == DefaultPluginId.of("somePlugin")
-        plugin.type == PotentialPlugin.Type.IMPERATIVE_CLASS
+        plugin.isPlugin()
         plugin.displayName.displayName == "plugin 'somePlugin'"
         plugin.asClass() == TestPlugin1
     }
 
-    def "a plugin implementation that is not a Plugin has an unknown type"() {
+    def "a plugin implementation that is not a Plugin is not applicable"() {
         def ruleUrl = writePluginProperties(TestNonPluginClass)
 
         given:
@@ -62,7 +62,7 @@ class DefaultPluginRegistryTest extends Specification {
         expect:
         def plugin = pluginRegistry.lookup(DefaultPluginId.of("someNonPluginClass"))
         plugin.pluginId == DefaultPluginId.of("someNonPluginClass")
-        plugin.type == PotentialPlugin.Type.UNKNOWN
+        !plugin.isPlugin()
         plugin.displayName.displayName == "plugin 'someNonPluginClass'"
         plugin.asClass() == TestNonPluginClass
     }
@@ -167,17 +167,17 @@ class DefaultPluginRegistryTest extends Specification {
         !plugin2.isAlsoKnownAs(DefaultPluginId.of("plugin-1"))
     }
 
-    def "inspects imperative plugin implementation"() {
+    def "inspects plugin implementation"() {
         classLoader.loadClass(TestPlugin1.name) >> TestPlugin1
 
         expect:
         def plugin = pluginRegistry.inspect(TestPlugin1.class)
-        plugin.type == PotentialPlugin.Type.IMPERATIVE_CLASS
+        plugin.isPlugin()
         plugin.pluginId == null
         plugin.displayName.displayName == "plugin class '${TestPlugin1.name}'"
     }
 
-    def "inspects imperative plugin implementation that has no id mapping"() {
+    def "inspects plugin implementation that has no id mapping"() {
         classLoader.loadClass(TestPlugin1.name) >> TestPlugin1
 
         expect:
@@ -216,7 +216,7 @@ class DefaultPluginRegistryTest extends Specification {
         classLoader.loadClass(String.name) >> String
 
         expect:
-        pluginRegistry.inspect(String.class).type == PotentialPlugin.Type.UNKNOWN
+        !pluginRegistry.inspect(String.class).isPlugin()
     }
 
     def "fails when no implementation class specified in properties file"() {
@@ -243,7 +243,7 @@ class DefaultPluginRegistryTest extends Specification {
         e.message == "No implementation class specified for plugin 'noImpl' in $url."
     }
 
-    def "can locate a plugin implementation that is neither imperative or rule source"() {
+    def "can locate a plugin implementation that is not a Plugin"() {
         def url = writePluginProperties(String)
 
         given:
@@ -251,7 +251,7 @@ class DefaultPluginRegistryTest extends Specification {
         classLoader.loadClass(String.name) >> String
 
         expect:
-        pluginRegistry.lookup(DefaultPluginId.of("brokenImpl")).type == PotentialPlugin.Type.UNKNOWN
+        !pluginRegistry.lookup(DefaultPluginId.of("brokenImpl")).isPlugin()
     }
 
     def "wraps failure to load implementation class"() {

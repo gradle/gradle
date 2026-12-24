@@ -22,8 +22,8 @@ import org.gradle.cache.internal.CacheVersion
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory

@@ -68,7 +68,7 @@ dependencies {
 
     testImplementation(project(":base-services"))
     testImplementation(project(":core"))
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
 
     docsTestImplementation(platform(project(":distributions-dependencies")))
     docsTestImplementation(project(":internal-integ-testing"))
@@ -79,12 +79,6 @@ dependencies {
 
     integTestDistributionRuntimeOnly(project(":distributions-full"))
     integTestLocalRepository(project(":kotlin-dsl-plugins"))
-
-    constraints {
-        docsTestImplementation(libs.commonsLang) {
-            because("Bump version brought in transitively by Exemplar, to resolve CVE-2025-48924")
-        }
-    }
 }
 
 jvmCompile {

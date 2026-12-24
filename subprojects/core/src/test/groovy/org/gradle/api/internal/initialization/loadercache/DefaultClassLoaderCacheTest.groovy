@@ -23,7 +23,7 @@ import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import java.util.function.Function

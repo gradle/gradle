@@ -24,6 +24,7 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.internal.service.scopes.VirtualFileSystemServices
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
 import org.gradle.test.precondition.Requires
@@ -31,7 +32,6 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testdistribution.LocalOnly
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 @LocalOnly

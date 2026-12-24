@@ -34,7 +34,6 @@ import org.gradle.language.plugins.NativeBasePlugin;
 import org.gradle.nativeplatform.toolchain.internal.ToolType;
 import org.gradle.nativeplatform.toolchain.internal.plugins.StandardToolChainsPlugin;
 import org.gradle.swiftpm.internal.NativeProjectPublication;
-import org.gradle.swiftpm.internal.SwiftPmTarget;
 import org.jspecify.annotations.NullMarked;
 
 import javax.inject.Inject;
@@ -95,11 +94,9 @@ public abstract class CppBasePlugin implements Plugin<Project> {
         });
 
         project.getComponents().withType(ProductionCppComponent.class, component -> {
-            project.afterEvaluate(p -> {
-                DefaultCppComponent componentInternal = (DefaultCppComponent) component;
-                ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
-                publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), new SwiftPmTarget(component.getBaseName().get())));
-            });
+            DefaultCppComponent componentInternal = (DefaultCppComponent) component;
+            ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
+            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getBaseName(), component));
         });
     }
 }
