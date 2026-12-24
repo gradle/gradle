@@ -94,7 +94,6 @@ class AndroidProjectCachingSmokeTest extends AbstractAndroidProjectSmokeTest {
         }
         runnerForLocation(relocatedDir, agpVersion, "clean", *ossLicensesTasksExcludes, *excludingCCIncompatibleTasks())
             .deprecations(AndroidDeprecations) {
-                expectProjectDependencyNotationDeprecation()
                 expectSetVisibleDeprecation()
             }
             .build()

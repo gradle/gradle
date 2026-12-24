@@ -58,11 +58,11 @@ class TasksFromDependentProjectsTest extends AbstractProjectBuilderSpec {
         def checker = new TasksFromDependentProjects.TaskDependencyChecker()
 
         child2.configurations.create "testRuntime"
-        child2.dependencies.add("testRuntime", child1) //good
+        child2.dependencies.add("testRuntime", child1.asDependency()) //good
 
         child3.configurations.create "conf"
         child3.configurations.create "testRuntime"
-        child3.dependencies.add("conf", child1) //different config dependency, no good
+        child3.dependencies.add("conf", child1.asDependency()) //different config dependency, no good
 
         child4.configurations.create "conf"     //different config, no good
 

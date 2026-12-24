@@ -208,7 +208,6 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
 
         DependencyNotationParser dependencyNotationParser = DependencyNotationParser.create(
             instantiator,
-            factory,
             classPathRegistry,
             fileCollectionFactory,
             runtimeShadedJarFactory,
@@ -231,14 +230,13 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
     DependencyConstraintFactoryInternal createDependencyConstraintFactory(
         Instantiator instantiator,
         ObjectFactory objectFactory,
-        DefaultProjectDependencyFactory factory,
         AttributesFactory attributesFactory,
         SimpleMapInterner stringInterner,
         Problems problems
     ) {
         return new DefaultDependencyConstraintFactory(
             objectFactory,
-            DependencyConstraintNotationParser.parser(instantiator, factory, stringInterner, attributesFactory, problems),
+            DependencyConstraintNotationParser.parser(instantiator, stringInterner, attributesFactory, problems),
             attributesFactory
         );
     }

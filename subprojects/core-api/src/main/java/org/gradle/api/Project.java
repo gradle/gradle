@@ -1678,13 +1678,7 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     /**
      * Returns a {@link ProjectDependency} on this project. This is a convenience for turning a
      * {@code Project} you already hold into a dependency, for example when aggregating artifacts
-     * across projects:
-     *
-     * <pre>
-     * subprojects { sub -&gt;
-     *     reportAggregation.dependencies.add(sub.asDependency())
-     * }
-     * </pre>
+     * across projects.
      *
      * When you only have a project path (and not the {@code Project} object), prefer
      * {@link org.gradle.api.artifacts.dsl.DependencyHandler#project(String)} instead.

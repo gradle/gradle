@@ -178,11 +178,11 @@ class JavaLibraryPluginTest extends AbstractProjectBuilderSpec {
 
         when:
         project.dependencies {
-            implementation commonProject
+            implementation commonProject.asDependency()
         }
         commonProject.dependencies {
-            api toolsProject
-            implementation internalProject
+            api toolsProject.asDependency()
+            implementation internalProject.asDependency()
         }
 
         def task = project.tasks.compileJava

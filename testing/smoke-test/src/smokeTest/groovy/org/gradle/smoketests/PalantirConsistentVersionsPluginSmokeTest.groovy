@@ -17,9 +17,12 @@
 package org.gradle.smoketests
 
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import spock.lang.Ignore
 
 class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
 
+    @Ignore("The plugin passes a Project object as a dependency notation, which is an error since Gradle 10.0.0. " +
+        "Re-enable once https://github.com/palantir/gradle-consistent-versions/issues/1637 is fixed and the tested version is bumped.")
     @ToBeFixedForIsolatedProjects(because = "Plugin has IP incompatible logic")
     def 'basic functionality'() {
         given:
@@ -61,10 +64,6 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
     @Override
     SmokeTestGradleRunner runner(String... tasks) {
         return super.runner(tasks)
-            .expectDeprecationWarning(
-                "Using a Project object as a dependency notation has been deprecated. This will fail with an error in Gradle 10. Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#dependency_project_notation",
-                "https://github.com/palantir/gradle-consistent-versions/issues/1637"
-            )
             // The deprecation warning is expected until https://github.com/palantir/gradle-consistent-versions/issues/1700 is fixed
             .expectDeprecationWarning(
                 "The Configuration.setVisible(boolean) method has been deprecated. " +

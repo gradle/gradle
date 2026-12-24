@@ -87,6 +87,8 @@ Gradle provides a flexible [dependency management](userguide/getting_started_dep
 
 #### Turn a `Project` into a dependency with `asDependency()`
 
+Passing a `Project` object directly as a dependency notation was deprecated in Gradle 9.6.0 and is now an error in Gradle 10.0.0. Previously, turning an existing `Project` object into a dependency was awkward and required narrowing it to its path first (for example `dependencies.project(someProject.path)`).
+
 When you already hold a `Project` object, you can now turn it directly into a `ProjectDependency` with the new incubating `Project.asDependency()` method.
 This is particularly handy when aggregating artifacts across projects:
 
@@ -95,8 +97,6 @@ subprojects { sub ->
     reportAggregation.dependencies.add(sub.asDependency())
 }
 ```
-
-Previously, turning a `Project` you held into a dependency required narrowing it to its path first (for example `dependencies.project(sub.path)`), since passing a `Project` object directly as a dependency notation is deprecated.
 
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
