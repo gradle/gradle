@@ -518,6 +518,15 @@ See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of
 
 If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
 
+[[deprecated_idea_plugin_compatibility_constants]]
+==== Deprecation of `IdeaPlugin.SOURCE_COMPATIBILITY` and `IdeaPlugin.TARGET_COMPATIBILITY`
+
+The `SOURCE_COMPATIBILITY` and `TARGET_COMPATIBILITY` constants of link:{javadocPath}/org/gradle/plugins/ide/idea/IdeaPlugin.html[`IdeaPlugin`] are deprecated and will be removed in Gradle 10.
+They are internal helpers of the plugin that were made public by accident, and they expose Guava's `Function` type.
+Using them does not emit a deprecation warning at runtime.
+
+To get the same values, call link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getSourceCompatibility()[`getSourceCompatibility()`] or link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getTargetCompatibility()[`getTargetCompatibility()`] on the project's `JavaPluginExtension`.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
