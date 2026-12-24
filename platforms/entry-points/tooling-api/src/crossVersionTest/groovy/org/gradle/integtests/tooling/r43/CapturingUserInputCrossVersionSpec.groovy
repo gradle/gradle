@@ -36,27 +36,12 @@ class CapturingUserInputCrossVersionSpec extends ToolingApiSpecification {
             toolingApi.requireDaemons()
         }
 
-        file('buildSrc/src/main/java/BuildScanPlugin.java') << """
-            import org.gradle.api.Project;
-            import org.gradle.api.Plugin;
-
-            import org.gradle.api.internal.project.ProjectInternal;
-            import org.gradle.api.internal.tasks.userinput.BuildScanUserInputHandler;
-
-            public class BuildScanPlugin implements Plugin<Project> {
-                @Override
-                public void apply(Project project) {
-                    BuildScanUserInputHandler userInputHandler = ((ProjectInternal) project).getServices().get(BuildScanUserInputHandler.class);
-                    Boolean accepted = userInputHandler.askYesNoQuestion("Accept license?");
-                    System.out.println("License accepted: " + accepted);
-                }
-            }
-        """
-        file('build.gradle') << """
-            apply plugin: BuildScanPlugin
+        file('build.gradle') << '''
+            def userInputHandler = project.services.get(org.gradle.api.internal.tasks.userinput.BuildScanUserInputHandler)
+            println "License accepted: " + userInputHandler.askYesNoQuestion("Accept license?")
 
             task doSomething
-        """
+        '''
     }
 
 
