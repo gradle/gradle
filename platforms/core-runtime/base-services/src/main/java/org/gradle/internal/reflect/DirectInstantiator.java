@@ -16,7 +16,6 @@
 package org.gradle.internal.reflect;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Function;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Iterables;
 import org.gradle.api.reflect.ObjectInstantiationException;
@@ -112,15 +111,7 @@ public class DirectInstantiator implements Instantiator {
         }
 
         private String prettify(Class<?>[] argumentTypes) {
-            return Joiner.on(", ").join(Iterables.transform(Arrays.asList(argumentTypes), new Function<Class<?>, String>() {
-                @Override
-                public String apply(Class<?> input) {
-                    if (input == null) {
-                        return "null";
-                    }
-                    return input.getName();
-                }
-            }));
+            return Joiner.on(", ").join(Iterables.transform(Arrays.asList(argumentTypes), input -> input == null ? "null" : input.getName()));
         }
 
         private boolean isMatch(Class<?>[] argumentTypes, Class<?>[] parameterTypes) {

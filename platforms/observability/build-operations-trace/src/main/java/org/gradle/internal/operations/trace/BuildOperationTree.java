@@ -16,7 +16,7 @@
 
 package org.gradle.internal.operations.trace;
 
-import com.google.common.base.Function;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 
@@ -33,7 +33,7 @@ public class BuildOperationTree {
         for (BuildOperationRecord record : roots) {
             visit(records, record);
         }
-        this.roots = BuildOperationRecord.ORDERING.immutableSortedCopy(roots);
+        this.roots = ImmutableList.sortedCopyOf(BuildOperationRecord.ORDERING, roots);
         this.records = records.build();
     }
 
@@ -45,12 +45,7 @@ public class BuildOperationTree {
     }
 
     static List<Map<String, ?>> serialize(List<BuildOperationRecord> roots) {
-        return Lists.transform(roots, new Function<BuildOperationRecord, Map<String, ?>>() {
-            @Override
-            public Map<String, ?> apply(BuildOperationRecord input) {
-                return input.toSerializable();
-            }
-        });
+        return Lists.transform(roots, BuildOperationRecord::toSerializable);
     }
 
 }

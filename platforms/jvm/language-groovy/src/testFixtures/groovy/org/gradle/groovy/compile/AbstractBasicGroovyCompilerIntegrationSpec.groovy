@@ -16,7 +16,6 @@
 package org.gradle.groovy.compile
 
 import org.gradle.api.problems.Severity
-import com.google.common.collect.Ordering
 import org.gradle.api.Action
 import org.gradle.integtests.fixtures.FeaturePreviewsFixture
 import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
@@ -626,10 +625,7 @@ ${compilerConfiguration()}
     }
 
     int compareToVersion(String other) {
-        def versionParts = groovyVersionNumber.split("\\.") as List
-        def otherParts = other.split("\\.") as List
-        def ordering = Ordering.<Integer> natural().lexicographical()
-        ordering.compare(versionParts, otherParts)
+        Arrays.compare(groovyVersionNumber.split("\\."), other.split("\\."))
     }
 
     String getAnnotationText() {

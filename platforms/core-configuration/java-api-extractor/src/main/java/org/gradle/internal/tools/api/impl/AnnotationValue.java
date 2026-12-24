@@ -31,7 +31,7 @@ public abstract class AnnotationValue<V> extends Member implements Comparable<An
 
     @Override
     public int compareTo(AnnotationValue<?> o) {
-        return super.compare(o).result();
+        return super.compare(o);
     }
 
     @Override

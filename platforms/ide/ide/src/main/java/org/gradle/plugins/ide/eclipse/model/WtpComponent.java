@@ -31,8 +31,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static com.google.common.base.Predicates.instanceOf;
-import static com.google.common.base.Predicates.not;
 import static com.google.common.base.Strings.isNullOrEmpty;
 
 /**
@@ -124,7 +122,7 @@ public class WtpComponent extends XmlPersistableConfigurationObject {
      * @since 1.0
      */
     public void configure(String deployName, String contextPath, List<WbModuleEntry> newEntries) {
-        Iterable<WbModuleEntry> toKeep = Iterables.filter(wbModuleEntries, not(instanceOf(WbDependentModule.class)));
+        Iterable<WbModuleEntry> toKeep = Iterables.filter(wbModuleEntries, entry -> !(entry instanceof WbDependentModule));
         this.wbModuleEntries = Lists.newArrayList(Sets.newLinkedHashSet(Iterables.concat(toKeep, newEntries)));
         if (!isNullOrEmpty(deployName)) {
             this.deployName = deployName;

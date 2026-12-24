@@ -16,8 +16,6 @@
 package org.gradle.plugins.ide.idea.internal;
 
 import com.google.common.base.Objects;
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
@@ -119,7 +117,7 @@ public class IdeaScalaConfigurer {
         for (final Project scalaProject : scalaProjects) {
             ProjectState owner = ((ProjectInternal) scalaProject).getOwner();
             ProjectLibrary library = owner.fromMutableState(p -> createScalaSdkLibrary(p, useScalaSdk));
-            ProjectLibrary duplicate = Iterables.find(scalaCompilerLibraries.values(), Predicates.equalTo(library), null);
+            ProjectLibrary duplicate = Iterables.find(scalaCompilerLibraries.values(), library::equals, null);
             scalaCompilerLibraries.put(owner.getIdentity().getProjectPath().toString(), duplicate == null ? library : duplicate);
         }
         return scalaCompilerLibraries;
@@ -219,13 +217,10 @@ public class IdeaScalaConfigurer {
     }
 
     private Collection<Project> findProjectsApplyingIdeaAndScalaPlugins() {
-        return Collections2.filter(rootProject.getAllprojects(), new Predicate<Project>() {
-            @Override
-            public boolean apply(Project project) {
-                final boolean hasIdeaPlugin = IdeaIsolatedProjectsWorkarounds.hasPlugin(project, IdeaPlugin.class);
-                final boolean hasScalaPlugin = IdeaIsolatedProjectsWorkarounds.hasPlugin(project, ScalaBasePlugin.class);
-                return hasIdeaPlugin && hasScalaPlugin;
-            }
+        return Collections2.filter(rootProject.getAllprojects(), project -> {
+            final boolean hasIdeaPlugin = IdeaIsolatedProjectsWorkarounds.hasPlugin(project, IdeaPlugin.class);
+            final boolean hasScalaPlugin = IdeaIsolatedProjectsWorkarounds.hasPlugin(project, ScalaBasePlugin.class);
+            return hasIdeaPlugin && hasScalaPlugin;
         });
     }
 

@@ -24,7 +24,6 @@ import com.google.common.collect.ImmutableSortedSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.MultimapBuilder;
-import com.google.common.collect.Ordering;
 import com.google.common.collect.SetMultimap;
 import org.gradle.api.Action;
 import org.gradle.cache.Cache;
@@ -321,9 +320,10 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
 
     private ImmutableList<PropertyAnnotationMetadataBuilder> convertMethodToPropertyBuilders(Map<String, PropertyAnnotationMetadataBuilder> methodBuilders) {
         Map<String, PropertyAnnotationMetadataBuilder> propertyBuilders = new LinkedHashMap<>();
-        List<PropertyAnnotationMetadataBuilder> metadataBuilders = Ordering.<PropertyAnnotationMetadataBuilder>from(
-                comparing(metadataBuilder -> metadataBuilder.getMethod().getName()))
-            .sortedCopy(methodBuilders.values());
+        List<PropertyAnnotationMetadataBuilder> metadataBuilders = ImmutableList.sortedCopyOf(
+            comparing(metadataBuilder -> metadataBuilder.getMethod().getName()),
+            methodBuilders.values()
+        );
         for (PropertyAnnotationMetadataBuilder metadataBuilder : metadataBuilders) {
             String propertyName = metadataBuilder.getPropertyName();
             PropertyAnnotationMetadataBuilder previouslySeenBuilder = propertyBuilders.putIfAbsent(propertyName, metadataBuilder);

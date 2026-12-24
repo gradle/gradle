@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.internal.tooling;
 
-import com.google.common.collect.Ordering;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
@@ -38,9 +37,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static com.google.common.collect.ImmutableList.toImmutableList;
-import static com.google.common.collect.Maps.newTreeMap;
 import static org.gradle.plugins.ide.internal.tooling.ToolingModelBuilderSupport.buildFromTask;
 
 public class BuildInvocationsBuilder implements ToolingModelBuilder {
@@ -71,7 +70,7 @@ public class BuildInvocationsBuilder implements ToolingModelBuilder {
         DefaultProjectIdentifier projectIdentifier = getProjectIdentifier(project);
         // construct task selectors
         List<LaunchableGradleTaskSelector> selectors = new ArrayList<>();
-        Map<String, LaunchableGradleTaskSelector> selectorsByName = newTreeMap(Ordering.natural());
+        Map<String, LaunchableGradleTaskSelector> selectorsByName = new TreeMap<>();
         Set<String> visibleTasks = new LinkedHashSet<>();
         findTasks(projectState, selectorsByName, visibleTasks);
         for (String selectorName : selectorsByName.keySet()) {

@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.tasks.testing.junit.result;
 
-import com.google.common.base.Function;
 import com.google.common.collect.Iterables;
 import org.gradle.api.internal.tasks.testing.DefaultTestFileAttachmentDataEvent;
 import org.gradle.api.internal.tasks.testing.DefaultTestKeyValueDataEvent;
@@ -159,22 +158,19 @@ public class JUnitXmlResultWriter {
     }
 
     private Iterable<TestCaseExecution> mergeRerunExecutions(final boolean allFailed, final List<TestMethodResult> groupedExecution, final TestMethodResult firstExecution, final long classId) {
-        return Iterables.concat(Iterables.transform(groupedExecution, new Function<TestMethodResult, Iterable<? extends TestCaseExecution>>() {
-            @Override
-            public Iterable<? extends TestCaseExecution> apply(final TestMethodResult execution) {
-                switch (execution.getResultType()) {
-                    case SUCCESS:
-                        return Collections.singleton(success(classId, execution.getId(), execution.getMetadatas()));
-                    case SKIPPED:
-                        return Collections.singleton(skipped(classId, execution.getId(), execution.getAssumptionFailure(), execution.getMetadatas()));
-                    case FAILURE:
-                        return failures(classId, execution, allFailed
-                            ? execution == firstExecution ? FailureType.FAILURE : FailureType.RERUN_FAILURE
-                            : FailureType.FLAKY_FAILURE
-                        );
-                    default:
-                        throw new IllegalStateException("unhandled type: " + execution.getResultType());
-                }
+        return Iterables.concat(Iterables.transform(groupedExecution, execution -> {
+            switch (execution.getResultType()) {
+                case SUCCESS:
+                    return Collections.singleton(success(classId, execution.getId(), execution.getMetadatas()));
+                case SKIPPED:
+                    return Collections.singleton(skipped(classId, execution.getId(), execution.getAssumptionFailure(), execution.getMetadatas()));
+                case FAILURE:
+                    return failures(classId, execution, allFailed
+                        ? execution == firstExecution ? FailureType.FAILURE : FailureType.RERUN_FAILURE
+                        : FailureType.FLAKY_FAILURE
+                    );
+                default:
+                    throw new IllegalStateException("unhandled type: " + execution.getResultType());
             }
         }));
     }
@@ -423,13 +419,10 @@ public class JUnitXmlResultWriter {
             return Collections.emptyList();
         }
         final SerializableFailure firstFailure = failures.get(0);
-        return Iterables.transform(failures, new Function<SerializableFailure, TestCaseExecution>() {
-            @Override
-            public TestCaseExecution apply(final SerializableFailure failure) {
-                boolean isFirst = failure == firstFailure;
-                OutputProvider outputProvider = isFirst ? outputProvider(classId, methodResult.getId()) : NullOutputProvider.INSTANCE;
-                return new TestCaseExecutionFailure(outputProvider, options, failureType, failure, methodResult.getMetadatas());
-            }
+        return Iterables.transform(failures, failure -> {
+            boolean isFirst = failure == firstFailure;
+            OutputProvider outputProvider = isFirst ? outputProvider(classId, methodResult.getId()) : NullOutputProvider.INSTANCE;
+            return new TestCaseExecutionFailure(outputProvider, options, failureType, failure, methodResult.getMetadatas());
         });
     }
 

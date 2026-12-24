@@ -16,7 +16,7 @@
 
 package org.gradle.internal.instantiation.generator;
 
-import com.google.common.collect.Ordering;
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.Describable;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instantiation.ClassGenerationException;
@@ -109,7 +109,7 @@ class IdentityClassGenerator implements ClassGenerator {
                         }
                     });
                 }
-                return Ordering.from(new ConstructorComparator()).sortedCopy(constructors);
+                return ImmutableList.sortedCopyOf(new ConstructorComparator(), constructors);
             }
         };
     }

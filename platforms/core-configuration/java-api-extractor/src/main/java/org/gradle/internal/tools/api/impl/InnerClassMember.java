@@ -16,8 +16,9 @@
 
 package org.gradle.internal.tools.api.impl;
 
-
 import org.jspecify.annotations.Nullable;
+
+import static com.google.common.base.Strings.nullToEmpty;
 
 public class InnerClassMember extends AccessibleMember implements Comparable<InnerClassMember> {
 
@@ -44,9 +45,10 @@ public class InnerClassMember extends AccessibleMember implements Comparable<Inn
 
     @Override
     public int compareTo(InnerClassMember o) {
-        return super.compare(o)
-            .compare(outerName == null ? "" : outerName, o.outerName == null ? "" : o.outerName)
-            .compare(innerName == null ? "" : innerName, o.innerName == null ? "" : o.innerName)
-            .result();
+        int result = super.compare(o);
+        if (result == 0) {
+            result = nullToEmpty(outerName).compareTo(nullToEmpty(o.outerName));
+        }
+        return result != 0 ? result : nullToEmpty(innerName).compareTo(nullToEmpty(o.innerName));
     }
 }

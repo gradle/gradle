@@ -16,7 +16,6 @@
 
 package org.gradle.internal.tools.api.impl;
 
-import com.google.common.collect.ComparisonChain;
 import org.jspecify.annotations.Nullable;
 
 public abstract class TypedMember extends AnnotatableMember {
@@ -32,8 +31,8 @@ public abstract class TypedMember extends AnnotatableMember {
         return typeDesc;
     }
 
-    protected ComparisonChain compare(TypedMember o) {
-        return super.compare(o)
-            .compare(typeDesc, o.typeDesc);
+    protected int compare(TypedMember o) {
+        int result = super.compare(o);
+        return result != 0 ? result : typeDesc.compareTo(o.typeDesc);
     }
 }

@@ -16,13 +16,12 @@
 
 package org.gradle.launcher.daemon.server;
 
-import com.google.common.base.Function;
-import com.google.common.base.Functions;
 import com.google.common.base.Preconditions;
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationResult;
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStrategy;
 
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import static org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus.QUIET_EXPIRE;
 
@@ -33,12 +32,16 @@ public class DaemonIdleTimeoutExpirationStrategy implements DaemonExpirationStra
     public static final String EXPIRATION_REASON = "after being idle";
 
     public DaemonIdleTimeoutExpirationStrategy(Daemon daemon, int idleTimeout, TimeUnit timeUnit) {
-        this(daemon, Functions.constant(timeUnit.toMillis(idleTimeout)));
+        this(daemon, constant(timeUnit.toMillis(idleTimeout)));
     }
 
     public DaemonIdleTimeoutExpirationStrategy(Daemon daemon, Function<?, Long> timeoutClosure) {
         this.daemon = daemon;
         this.idleTimeout = Preconditions.checkNotNull(timeoutClosure);
+    }
+
+    private static Function<?, Long> constant(long value) {
+        return ignored -> value;
     }
 
     @Override

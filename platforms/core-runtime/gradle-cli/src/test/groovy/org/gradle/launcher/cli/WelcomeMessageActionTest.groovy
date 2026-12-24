@@ -16,7 +16,6 @@
 
 package org.gradle.launcher.cli
 
-import com.google.common.base.Function
 import org.gradle.api.Action
 import org.gradle.api.launcher.cli.WelcomeMessageConfiguration
 import org.gradle.api.launcher.cli.WelcomeMessageDisplayMode
@@ -30,6 +29,8 @@ import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.TextUtil
 import spock.lang.Specification
 import spock.lang.TempDir
+
+import java.util.function.Function
 
 class WelcomeMessageActionTest extends Specification {
 

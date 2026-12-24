@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.internal;
 
-import com.google.common.base.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Action;
 import org.gradle.api.Plugin;
@@ -40,6 +39,7 @@ import javax.inject.Inject;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.util.Optional;
 
 public abstract class IdePlugin implements Plugin<Project> {
     private static final Logger LOGGER = Logging.getLogger(IdePlugin.class);
@@ -59,7 +59,7 @@ public abstract class IdePlugin implements Plugin<Project> {
      */
     public static String toGradleCommand(Project project) {
         Gradle gradle = project.getGradle();
-        Optional<String> gradleWrapperPath = Optional.absent();
+        Optional<String> gradleWrapperPath = Optional.empty();
 
         // TODO: read from the settings directory after https://github.com/gradle/gradle/issues/40173
         String gradlewExtension = OperatingSystem.current().isWindows() ? ".bat" : "";
@@ -75,7 +75,7 @@ public abstract class IdePlugin implements Plugin<Project> {
             return gradle.getGradleHomeDir().getAbsolutePath() + "/bin/gradle";
         }
 
-        return gradleWrapperPath.or("gradle");
+        return gradleWrapperPath.orElse("gradle");
     }
 
     @Override

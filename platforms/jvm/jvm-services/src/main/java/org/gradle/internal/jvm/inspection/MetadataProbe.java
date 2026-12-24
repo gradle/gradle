@@ -16,11 +16,10 @@
 
 package org.gradle.internal.jvm.inspection;
 
-import com.google.common.base.Supplier;
-import com.google.common.base.Suppliers;
 import org.gradle.api.GradleException;
 import org.gradle.internal.ErroringAction;
 import org.gradle.internal.IoActions;
+import org.gradle.internal.lazy.Lazy;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
@@ -44,7 +43,7 @@ public class MetadataProbe {
     public static final String PROBE_CLASS_NAME = "JavaProbe";
     public static final String MARKER_PREFIX = "GRADLE_PROBE_VALUE:";
 
-    private final Supplier<byte[]> probeClass = Suppliers.memoize(() -> createProbeClass());
+    private final Lazy<byte[]> probeClass = Lazy.locking().of(() -> createProbeClass());
 
     public File writeClass(File outputDirectory) {
         File probeFile = new File(outputDirectory, PROBE_CLASS_NAME + ".class");

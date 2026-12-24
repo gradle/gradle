@@ -38,10 +38,9 @@ public class ParameterAnnotationMember extends AnnotationMember {
     public int compareTo(AnnotationMember o) {
         if (!(o instanceof ParameterAnnotationMember)) {
             // The rank of the kinds decides, and it never leaves them equal
-            return super.compare(o).result();
+            return super.compare(o);
         }
-        return super.compare(o)
-            .compare(parameter, ((ParameterAnnotationMember) o).parameter)
-            .result();
+        int result = super.compare(o);
+        return result != 0 ? result : Integer.compare(parameter, ((ParameterAnnotationMember) o).parameter);
     }
 }

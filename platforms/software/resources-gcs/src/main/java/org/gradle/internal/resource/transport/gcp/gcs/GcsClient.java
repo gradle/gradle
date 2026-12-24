@@ -28,10 +28,9 @@ import com.google.api.services.storage.Storage;
 import com.google.api.services.storage.model.Objects;
 import com.google.api.services.storage.model.StorageObject;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Supplier;
-import com.google.common.base.Suppliers;
 import org.gradle.api.resources.ResourceException;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.resource.ResourceExceptions;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -46,6 +45,7 @@ import java.net.URLDecoder;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static java.util.Collections.singletonList;
 
@@ -180,18 +180,17 @@ public class GcsClient {
     }
 
     private static Supplier<Credential> getCredentialSupplier(final HttpTransport transport, final JsonFactory jsonFactory) {
-        return Suppliers.memoize(new Supplier<Credential>() {
-            @Override
-            @SuppressWarnings("deprecation")
-            public Credential get() {
-                try {
-                    GoogleCredential googleCredential = GoogleCredential.getApplicationDefault(transport, jsonFactory);
-                    // Ensure we have a scope
-                    return googleCredential.createScoped(singletonList("https://www.googleapis.com/auth/devstorage.read_write"));
-                } catch (IOException e) {
-                    throw new UncheckedIOException("Failed to get Google credentials for GCS connection", e);
-                }
-            }
-        });
+        return Lazy.locking().of(() -> getCredential(transport, jsonFactory));
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Credential getCredential(HttpTransport transport, JsonFactory jsonFactory) {
+        try {
+            GoogleCredential googleCredential = GoogleCredential.getApplicationDefault(transport, jsonFactory);
+            // Ensure we have a scope
+            return googleCredential.createScoped(singletonList("https://www.googleapis.com/auth/devstorage.read_write"));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to get Google credentials for GCS connection", e);
+        }
     }
 }

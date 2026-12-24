@@ -16,7 +16,6 @@
 
 package org.gradle.internal.properties.bean;
 
-import com.google.common.base.Suppliers;
 import org.gradle.api.Buildable;
 import org.gradle.api.internal.provider.HasConfigurableValueInternal;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
@@ -27,6 +26,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.properties.PropertyValue;
 import org.gradle.internal.properties.PropertyVisitor;
 import org.gradle.internal.properties.annotations.NestedValidationUtil;
@@ -113,7 +113,7 @@ public class DefaultPropertyWalker implements PropertyWalker {
             boolean isUpgradedProperty
         ) {
             this.declaredType = declaredType;
-            this.cachedInvoker = Suppliers.memoize(() -> {
+            this.cachedInvoker = Lazy.locking().of(() -> {
                 Object value = DeprecationLogger.whileDisabled(supplier::get);
                 if (isUpgradedProperty && isConfigurable()) {
                     ((HasConfigurableValueInternal) value).markAsUpgradedProperty();

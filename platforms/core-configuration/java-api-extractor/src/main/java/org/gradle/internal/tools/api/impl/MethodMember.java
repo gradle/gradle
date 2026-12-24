@@ -18,7 +18,6 @@ package org.gradle.internal.tools.api.impl;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSortedSet;
-import com.google.common.collect.Ordering;
 import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.TypeReference;
@@ -27,13 +26,13 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
 public class MethodMember extends TypedMember implements Comparable<MethodMember> {
-    private static final Ordering<Iterable<String>> LEXICOGRAPHICAL_ORDERING = Ordering.<String>natural().lexicographical();
     private final SortedSet<String> exceptions = new TreeSet<>();
     private final List<String> declaredExceptions;
     private final List<ParameterMember> parameters = new ArrayList<>();
@@ -102,9 +101,20 @@ public class MethodMember extends TypedMember implements Comparable<MethodMember
 
     @Override
     public int compareTo(MethodMember o) {
-        return super.compare(o)
-            .compare(exceptions, o.exceptions, LEXICOGRAPHICAL_ORDERING)
-            .result();
+        int result = super.compare(o);
+        return result != 0 ? result : compareLexicographically(exceptions, o.exceptions);
+    }
+
+    private static int compareLexicographically(Iterable<String> left, Iterable<String> right) {
+        Iterator<String> leftIterator = left.iterator();
+        Iterator<String> rightIterator = right.iterator();
+        while (leftIterator.hasNext() && rightIterator.hasNext()) {
+            int result = leftIterator.next().compareTo(rightIterator.next());
+            if (result != 0) {
+                return result;
+            }
+        }
+        return Boolean.compare(leftIterator.hasNext(), rightIterator.hasNext());
     }
 
     @Override
