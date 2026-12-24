@@ -221,6 +221,10 @@ internal class ConfigurationCacheFingerprintEventHandler(
         delegate?.fileCollectionObserved(fileCollection)
     }
 
+    override fun filesOfFileCollectionObserved(fileCollection: FileCollectionInternal) {
+        delegate?.filesOfFileCollectionObserved(fileCollection)
+    }
+
     override fun scriptSourceObserved(scriptSource: ScriptSource) {
         delegate?.scriptSourceObserved(scriptSource)
     }

@@ -36,6 +36,7 @@ import org.gradle.internal.extensions.core.fileSystemEntryType
 import org.gradle.internal.extensions.stdlib.filterKeysByPrefix
 import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.file.FileType
+import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.uri.UriDisplay
 import org.gradle.internal.serialize.graph.ReadContext
@@ -64,7 +65,7 @@ class ConfigurationCacheFingerprintChecker(private val host: Host) {
         val ignoreInputsDuringConfigurationCacheStore: Boolean
         val instrumentationAgentUsed: Boolean
         val ignoredFileSystemCheckInputs: String?
-        fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode
+        fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode
         fun hashCodeOfDirectoryContent(file: File): HashCode?
         fun instantiateValueSourceOf(obtainedValue: ObtainedValue): ValueSource<Any, ValueSourceParameters>
         fun isRemoteScriptUpToDate(uri: URI): Boolean
@@ -212,7 +213,7 @@ class ConfigurationCacheFingerprintChecker(private val host: Host) {
     fun check(input: ConfigurationCacheFingerprint): InvalidationReason? = structuredMessageOrNull {
         when (input) {
             is ConfigurationCacheFingerprint.WorkInputs -> input.run {
-                val currentFingerprint = host.fingerprintOf(fileSystemInputs)
+                val currentFingerprint = host.fingerprintOf(fileSystemInputs, directorySensitivity)
                 ifOrNull(currentFingerprint != fileSystemInputsFingerprint) {
                     // TODO: summarize what has changed (see https://github.com/gradle/configuration-cache/issues/282)
                     text("an input to $workDisplayName has changed")

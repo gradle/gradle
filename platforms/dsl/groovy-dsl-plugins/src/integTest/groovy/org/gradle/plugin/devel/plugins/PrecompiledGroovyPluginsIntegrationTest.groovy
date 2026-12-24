@@ -1176,6 +1176,62 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         configurationCacheFixture.assertStateLoaded()
     }
 
+    @Requires(TestExecutionPreconditions.NotConfigCached)
+    @Issue("https://github.com/gradle/gradle/issues/38599")
+    def "hits configuration cache after the first build generates sources without script plugins into a directory that #description"() {
+        given:
+        buildFile("buildSrc/build.gradle", """
+            plugins {
+                id("groovy-gradle-plugin")
+            }
+
+            def generateSources = tasks.register("generateSources") {
+                def outputDir = layout.buildDirectory.dir("generated/sources/java")
+                outputs.dir(outputDir)
+                doLast {
+                    outputDir.get().file("Generated.java").asFile.text = "public class Generated {}"
+                }
+            }
+            sourceSets.main.java.srcDir(generateSources)
+        """)
+        if (directoryExists) {
+            createDir("buildSrc/build/generated/sources/java")
+        }
+
+        buildFile("buildSrc/src/main/groovy/plugins/foo.gradle", """
+            plugins {
+                id("java")
+            }
+        """)
+
+        buildFile """
+            plugins {
+                id("foo")
+            }
+        """
+        def configurationCacheFixture = new ConfigurationCacheFixture(this)
+
+        when:
+        executer.withConfigurationCacheEnabled()
+        run("help")
+
+        then:
+        configurationCacheFixture.assertStateStored()
+        file("buildSrc/build/generated/sources/java/Generated.java").assertIsFile()
+
+        when:
+        executer.withConfigurationCacheEnabled()
+        run("help")
+
+        then:
+        configurationCacheFixture.assertStateLoaded()
+
+        where:
+        description      | directoryExists
+        "does not exist" | false
+        "is empty"       | true
+    }
+
     def "can recompile after a statically imported class from #description changes in a warm daemon"() {
         given:
         executer.requireDaemon().requireIsolatedDaemons()
