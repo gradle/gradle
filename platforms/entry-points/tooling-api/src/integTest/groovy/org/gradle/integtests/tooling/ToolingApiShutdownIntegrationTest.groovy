@@ -17,13 +17,11 @@ package org.gradle.integtests.tooling
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
-import spock.lang.Retry
 import spock.lang.Timeout
 
 class ToolingApiShutdownIntegrationTest extends AbstractIntegrationSpec {
 
-    @Retry(count = 3)
-    @Timeout(30)
+    @Timeout(120)
     def "tooling api can disconnect from hanging daemon"() {
         setup:
         settingsFile << "rootProject.name = 'client-runner'"
@@ -68,6 +66,7 @@ class ToolingApiShutdownIntegrationTest extends AbstractIntegrationSpec {
                         public void onComplete(Void result) { }
                         public void onFailure(GradleConnectionException failure) { }
                     });
+                    System.out.println("Disconnecting at " + System.currentTimeMillis());
                     connector.disconnect();
                 }
             }
@@ -78,8 +77,10 @@ class ToolingApiShutdownIntegrationTest extends AbstractIntegrationSpec {
 
         when:
         succeeds("runGradleBuildWithUnstableDaemon")
+        def finishedAt = System.currentTimeMillis()
 
         then:
-        output.contains("BUILD SUCCESSFUL")
+        def disconnectingAt = (output =~ /Disconnecting at (\d+)/)[0][1] as long
+        finishedAt - disconnectingAt < 60000
     }
 }
