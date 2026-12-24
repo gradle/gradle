@@ -26,11 +26,6 @@ class CheckProject(
             StatisticsBasedPerformanceTestBucketProvider(model, File("performance-test-durations.json"), File("performance-tests-ci.json"))
 
         params {
-            if (model.branch.isMaster || model.branch.isExperimental) {
-                // Clear the `-Dorg.gradle.isolated-projects=false` of the root project,
-                // so that `org.gradle.isolated-projects=true` in gradle.properties applies.
-                param("env.GRADLE_OPTS", "")
-            }
             param("credentialsStorageType", "credentialsJSON")
             // Disallow Web UI changes to TeamCity settings
             param("teamcity.ui.settings.readOnly", "true")

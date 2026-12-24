@@ -29,9 +29,4 @@ class GradleBuildToolRootProject(
             subProject(UtilProject)
             subProject(UtilPerformanceProject)
         }
-
-        params {
-            // Isolated Projects is off by default. The Check project turns it on for some branches.
-            param("env.GRADLE_OPTS", "-Dorg.gradle.isolated-projects=false")
-        }
     })
