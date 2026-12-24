@@ -24,11 +24,15 @@ import com.google.common.collect.ImmutableList;
 import net.rubygrapefruit.platform.NativeException;
 import org.gradle.fileevents.internal.InotifyInstanceLimitTooLowException;
 import org.gradle.fileevents.internal.InotifyWatchesLimitTooLowException;
+import org.gradle.internal.file.FileMetadata;
+import org.gradle.internal.file.FileMetadataAccessor;
 import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.CallableBuildOperation;
+import org.gradle.internal.snapshot.FileSystemLocationSnapshot;
 import org.gradle.internal.snapshot.FileSystemNode;
+import org.gradle.internal.snapshot.RegularFileSnapshot;
 import org.gradle.internal.snapshot.SnapshotHierarchy;
 import org.gradle.internal.vfs.impl.AbstractVirtualFileSystem;
 import org.gradle.internal.watch.WatchingNotSupportedException;
@@ -65,9 +69,10 @@ public class WatchingVirtualFileSystem extends AbstractVirtualFileSystem impleme
 
     private final FileWatcherRegistryFactory watcherRegistryFactory;
     private final FileSystemWatchingDocumentationIndex fileSystemWatchingDocumentationIndex;
-    private final FileWatchingFilter locationsWrittenByCurrentBuild;
+    private final FileWatchingFilter fileWatchingFilter;
     private final WatchableFileSystemDetector watchableFileSystemDetector;
     private final FileChangeListeners fileChangeListeners;
+    private final FileMetadataAccessor fileMetadataAccessor;
     private final List<File> unsupportedFileSystems = new ArrayList<>();
     private Logger warningLogger = LOGGER;
 
@@ -86,16 +91,18 @@ public class WatchingVirtualFileSystem extends AbstractVirtualFileSystem impleme
         FileWatcherRegistryFactory watcherRegistryFactory,
         SnapshotHierarchy root,
         FileSystemWatchingDocumentationIndex fileSystemWatchingDocumentationIndex,
-        FileWatchingFilter locationsWrittenByCurrentBuild,
+        FileWatchingFilter fileWatchingFilter,
         WatchableFileSystemDetector watchableFileSystemDetector,
-        FileChangeListeners fileChangeListeners
+        FileChangeListeners fileChangeListeners,
+        FileMetadataAccessor fileMetadataAccessor
     ) {
         super(root);
         this.watcherRegistryFactory = watcherRegistryFactory;
         this.fileSystemWatchingDocumentationIndex = fileSystemWatchingDocumentationIndex;
-        this.locationsWrittenByCurrentBuild = locationsWrittenByCurrentBuild;
+        this.fileWatchingFilter = fileWatchingFilter;
         this.watchableFileSystemDetector = watchableFileSystemDetector;
         this.fileChangeListeners = fileChangeListeners;
+        this.fileMetadataAccessor = fileMetadataAccessor;
     }
 
     @Override
@@ -324,7 +331,7 @@ public class WatchingVirtualFileSystem extends AbstractVirtualFileSystem impleme
     @CheckReturnValue
     private SnapshotHierarchy startWatching(SnapshotHierarchy currentRoot, WatchMode watchMode, List<File> unsupportedFileSystems) {
         try {
-            watchRegistry = watcherRegistryFactory.createFileWatcherRegistry(new FilterChangesToOutputsChangesHandler(locationsWrittenByCurrentBuild,
+            watchRegistry = watcherRegistryFactory.createFileWatcherRegistry(new FilterChangesToOutputsChangesHandler(
                 new CompositeChangeHandler(
                     new InvalidateVfsChangeHandler(),
                     new BroadcastingChangeHandler()
@@ -349,20 +356,46 @@ public class WatchingVirtualFileSystem extends AbstractVirtualFileSystem impleme
         return false;
     }
 
-    private static class FilterChangesToOutputsChangesHandler implements FileWatcherRegistry.ChangeHandler {
-        private final FileWatchingFilter locationsWrittenByCurrentBuild;
+    private class FilterChangesToOutputsChangesHandler implements FileWatcherRegistry.ChangeHandler {
         private final FileWatcherRegistry.ChangeHandler delegate;
 
-        public FilterChangesToOutputsChangesHandler(FileWatchingFilter locationsWrittenByCurrentBuild, FileWatcherRegistry.ChangeHandler delegate) {
-            this.locationsWrittenByCurrentBuild = locationsWrittenByCurrentBuild;
+        public FilterChangesToOutputsChangesHandler(FileWatcherRegistry.ChangeHandler delegate) {
             this.delegate = delegate;
         }
 
         @Override
         public void handleChange(FileWatcherRegistry.Type type, Path path) {
-            if (locationsWrittenByCurrentBuild.shouldWatchLocation(path.toString())) {
+            String location = path.toString();
+            if (fileWatchingFilter.shouldWatchLocation(location) && !isUnchangedOutputOfPreviousBuild(type, location)) {
                 delegate.handleChange(type, path);
             }
+        }
+
+        private boolean isUnchangedOutputOfPreviousBuild(FileWatcherRegistry.Type type, String location) {
+            if (type == FileWatcherRegistry.Type.INVALIDATED || type == FileWatcherRegistry.Type.OVERFLOW || !fileWatchingFilter.isWrittenByPreviousBuild(location)) {
+                return false;
+            }
+            return findSnapshot(location)
+                .map(snapshot -> matchesFileSystem(snapshot, location))
+                .orElse(false);
+        }
+
+        private boolean matchesFileSystem(FileSystemLocationSnapshot snapshot, String location) {
+            FileMetadata metadata;
+            try {
+                metadata = fileMetadataAccessor.stat(new File(location));
+            } catch (RuntimeException e) {
+                return false;
+            }
+            if (snapshot.getType() != metadata.getType()) {
+                return false;
+            }
+            if (snapshot instanceof RegularFileSnapshot) {
+                FileMetadata snapshotMetadata = ((RegularFileSnapshot) snapshot).getMetadata();
+                return snapshotMetadata.getLength() == metadata.getLength()
+                    && snapshotMetadata.getLastModified() == metadata.getLastModified();
+            }
+            return true;
         }
 
         @Override

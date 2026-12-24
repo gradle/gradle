@@ -93,4 +93,50 @@ class FileWatchingFilterTest extends Specification {
         // with both the session immutable location and the exemption gone, the location is no longer tracked
         !filter.isImmutableLocation(exemptedDir.absolutePath)
     }
+
+    def "locations written by a build are remembered as written by the previous build until the next build finishes"() {
+        def outputDir = new File("project/build").absoluteFile
+        def outputFile = new File(outputDir, "classes/Foo.class")
+
+        when:
+        filter.buildStarted()
+        filter.locationsWritten([outputDir.absolutePath])
+
+        then:
+        !filter.shouldWatchLocation(outputFile.absolutePath)
+        !filter.isWrittenByPreviousBuild(outputFile.absolutePath)
+
+        when:
+        filter.buildFinished()
+
+        then:
+        filter.shouldWatchLocation(outputFile.absolutePath)
+        filter.isWrittenByPreviousBuild(outputFile.absolutePath)
+
+        when:
+        filter.buildStarted()
+
+        then:
+        filter.shouldWatchLocation(outputFile.absolutePath)
+        filter.isWrittenByPreviousBuild(outputFile.absolutePath)
+
+        when:
+        filter.buildFinished()
+
+        then:
+        filter.shouldWatchLocation(outputFile.absolutePath)
+        !filter.isWrittenByPreviousBuild(outputFile.absolutePath)
+    }
+
+    def "locations are not recorded as written when no build is running"() {
+        def outputDir = new File("project/build").absoluteFile
+
+        when:
+        filter.locationsWritten([outputDir.absolutePath])
+        filter.buildStarted()
+        filter.buildFinished()
+
+        then:
+        !filter.isWrittenByPreviousBuild(outputDir.absolutePath)
+    }
 }
