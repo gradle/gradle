@@ -530,7 +530,7 @@ abstract class ProviderSpec<T> extends Specification implements ProviderAssertio
         provider instanceof Managed
         provider.isImmutable() == noValueProviderImmutable
         def state = provider.unpackState()
-        def copy = managedFactory().fromState(provider.publicType(), state)
+        def copy = managedFactory().fromState(provider.publicType(), provider.typeArguments(), state)
         !copy.is(provider) || noValueProviderImmutable
         !copy.present
         copy.getOrNull() == null
@@ -544,7 +544,7 @@ abstract class ProviderSpec<T> extends Specification implements ProviderAssertio
         provider instanceof Managed
         !provider.isImmutable()
         def state = provider.unpackState()
-        def copy = managedFactory().fromState(provider.publicType(), state)
+        def copy = managedFactory().fromState(provider.publicType(), provider.typeArguments(), state)
         !copy.is(provider)
         copy.present
         copy.getOrNull() == someValue()

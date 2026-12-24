@@ -2802,7 +2802,7 @@ The value of this provider is derived from:
         property instanceof Managed
         !property.isImmutable()
         def state = property.unpackState()
-        def copy = managedFactory().fromState(property.publicType(), state)
+        def copy = managedFactory().fromState(property.publicType(), property.typeArguments(), state)
         !copy.is(property)
         !copy.present
         copy.getOrNull() == null
@@ -2811,7 +2811,7 @@ The value of this provider is derived from:
         copy.getOrNull() == null
 
         def state2 = property.unpackState()
-        def copy2 = managedFactory().fromState(property.publicType(), state2)
+        def copy2 = managedFactory().fromState(property.publicType(), property.typeArguments(), state2)
         !copy2.is(property)
         copy2.get() == someValue()
 

@@ -89,7 +89,12 @@ public abstract class ClassLoaderUtils {
 
     public static Class<?> classFromContextLoader(String className) {
         try {
-            return Thread.currentThread().getContextClassLoader().loadClass(className);
+            ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+            if (className.startsWith("[")) {
+                // ClassLoader.loadClass() does not accept array names such as "[Ljava.lang.String;", but Class.forName is slower
+                return Class.forName(className, false, classLoader);
+            }
+            return classLoader.loadClass(className);
         } catch (ClassNotFoundException e) {
             throw UncheckedException.throwAsUncheckedException(e);
         }

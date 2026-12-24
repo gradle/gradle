@@ -23,7 +23,9 @@ import org.gradle.internal.isolation.Isolatable
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.WriteContext
+import org.gradle.internal.serialize.graph.readClassArray
 import org.gradle.internal.serialize.graph.readNonNull
+import org.gradle.internal.serialize.graph.writeClassArray
 import org.gradle.internal.snapshot.impl.BooleanValueSnapshot
 import org.gradle.internal.snapshot.impl.FileValueSnapshot
 import org.gradle.internal.snapshot.impl.IntegerValueSnapshot
@@ -178,15 +180,17 @@ object BooleanValueSnapshotCodec : Codec<BooleanValueSnapshot> {
 class IsolatedManagedValueCodec(private val managedFactory: ManagedFactoryRegistry) : Codec<IsolatedManagedValue> {
     override suspend fun WriteContext.encode(value: IsolatedManagedValue) {
         writeClass(value.targetType)
+        writeClassArray(value.typeArguments)
         writeSmallInt(value.factoryId)
         write(value.state)
     }
 
     override suspend fun ReadContext.decode(): IsolatedManagedValue {
         val targetType = readClass()
+        val typeArguments = readClassArray()
         val factoryId = readSmallInt()
         val state = readNonNull<Isolatable<Any>>()
-        return IsolatedManagedValue(targetType, managedFactory.lookup(factoryId), state)
+        return IsolatedManagedValue(targetType, typeArguments, managedFactory.lookup(factoryId), state)
     }
 }
 

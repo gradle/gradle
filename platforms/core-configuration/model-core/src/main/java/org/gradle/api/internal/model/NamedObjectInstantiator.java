@@ -90,7 +90,7 @@ public class NamedObjectInstantiator implements ManagedFactory {
     }
 
     @Override
-    public <T> T fromState(Class<T> type, Object state) {
+    public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
         return Named.class.isAssignableFrom(type)
             ? uncheckedCast(named(uncheckedCast(type), (String) state))
             : null;

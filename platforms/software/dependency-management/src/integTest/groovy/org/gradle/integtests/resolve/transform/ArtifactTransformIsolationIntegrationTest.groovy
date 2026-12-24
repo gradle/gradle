@@ -149,6 +149,130 @@ abstract class Resolve extends Copy {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34667")
+    def "can isolate file system location property with #valueType value"() {
+        given:
+        mavenRepo.module("test", "test", "1.3").publish()
+
+        buildFile """
+            abstract class PrintTransform implements TransformAction<Parameters> {
+                interface Parameters extends TransformParameters {
+                    @Internal
+                    Property<FileSystemLocation> getValue()
+                }
+
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInputArtifact()
+
+                void transform(TransformOutputs outputs) {
+                    println("value = \${parameters.value.get().asFile}")
+                    outputs.file(inputArtifact.get().asFile)
+                }
+            }
+
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
+            }
+
+            configurations {
+                compile
+            }
+
+            dependencies {
+                compile 'test:test:1.3'
+            }
+
+            dependencies {
+                registerTransform(PrintTransform) {
+                    from.attribute(artifactType, 'jar')
+                    to.attribute(artifactType, 'transformedJar')
+                    parameters {
+                        value = $value
+                    }
+                }
+            }
+
+            tasks.register("resolve", Resolve) {
+                artifactTypeAttribute = 'transformedJar'
+                into layout.buildDirectory.dir('transformed')
+            }
+        """
+
+        when:
+        succeeds("resolve")
+
+        then:
+        outputContains("value = ")
+        outputContains(File.separator + "foo")
+
+        where:
+        valueType     | value
+        "Directory"   | "layout.projectDirectory.dir('foo')"
+        "RegularFile" | "layout.projectDirectory.file('foo')"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34667#issuecomment-3249221078")
+    def "can isolate #propertyType set from a provider"() {
+        given:
+        mavenRepo.module("test", "test", "1.3").publish()
+
+        buildFile """
+            abstract class PrintTransform implements TransformAction<Parameters> {
+                interface Parameters extends TransformParameters {
+                    @Internal
+                    ${propertyType} getValue()
+                }
+
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInputArtifact()
+
+                void transform(TransformOutputs outputs) {
+                    println("value = \${parameters.value.get().asFile}")
+                    outputs.file(inputArtifact.get().asFile)
+                }
+            }
+
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
+            }
+
+            configurations {
+                compile
+            }
+
+            dependencies {
+                compile 'test:test:1.3'
+            }
+
+            dependencies {
+                registerTransform(PrintTransform) {
+                    from.attribute(artifactType, 'jar')
+                    to.attribute(artifactType, 'transformedJar')
+                    parameters {
+                        value = $value
+                    }
+                }
+            }
+
+            tasks.register("resolve", Resolve) {
+                artifactTypeAttribute = 'transformedJar'
+                into layout.buildDirectory.dir('transformed')
+            }
+        """
+
+        when:
+        succeeds("resolve")
+
+        then:
+        outputContains("value = ")
+        outputContains(File.separator + "foo")
+
+        where:
+        propertyType          | value
+        "RegularFileProperty" | "layout.file(providers.provider { file('foo') })"
+        "DirectoryProperty"   | "layout.dir(providers.provider { file('foo') })"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34667")
     def "can isolate managed object property with property holding #valueType value"() {
         given:
         mavenRepo.module("test", "test", "1.3").publish()
