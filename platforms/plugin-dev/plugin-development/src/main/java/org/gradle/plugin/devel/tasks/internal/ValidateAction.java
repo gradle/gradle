@@ -35,6 +35,7 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.UntrackedTask;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.reflect.DefaultTypeValidationContext;
 import org.gradle.model.internal.asm.AsmConstants;
 import org.gradle.work.DisableCachingByDefault;
@@ -78,7 +79,10 @@ public abstract class ValidateAction implements WorkAction<ValidateAction.Params
 
         Params params = getParameters();
 
-        params.getClasses().getAsFileTree().visit(new ValidationProblemCollector(taskValidationWarnings, taskValidationErrors, taskValidationFutureErrors, params, getProblems()));
+        // The validation worker is process-isolated and DeprecationLogger is not initialized there.
+        // Inspecting a type must not fail just because it uses a deprecated property shape.
+        DeprecationLogger.whileDisabled(() ->
+            params.getClasses().getAsFileTree().visit(new ValidationProblemCollector(taskValidationWarnings, taskValidationErrors, taskValidationFutureErrors, params, getProblems())));
         storeResults(taskValidationWarnings, taskValidationErrors, taskValidationFutureErrors, params.getOutputFile(), getProblems().getGroups());
     }
 
