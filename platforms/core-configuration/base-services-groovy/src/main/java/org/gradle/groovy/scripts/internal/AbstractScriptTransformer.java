@@ -18,8 +18,7 @@ package org.gradle.groovy.scripts.internal;
 import org.codehaus.groovy.control.CompilationUnit;
 import org.gradle.groovy.scripts.Transformer;
 
-@SuppressWarnings("deprecation")
-public abstract class AbstractScriptTransformer extends CompilationUnit.SourceUnitOperation implements Transformer {
+public abstract class AbstractScriptTransformer implements CompilationUnit.ISourceUnitOperation, Transformer {
     @Override
     public void register(CompilationUnit compilationUnit) {
         compilationUnit.addPhaseOperation(this, getPhase());

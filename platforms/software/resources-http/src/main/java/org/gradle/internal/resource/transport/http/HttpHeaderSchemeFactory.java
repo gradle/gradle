@@ -19,13 +19,13 @@ package org.gradle.internal.resource.transport.http;
 import org.apache.http.annotation.Contract;
 import org.apache.http.annotation.ThreadingBehavior;
 import org.apache.http.auth.AuthScheme;
+import org.apache.http.auth.AuthSchemeProvider;
 import org.apache.http.protocol.HttpContext;
 
 import java.nio.charset.Charset;
 
 @Contract(threading = ThreadingBehavior.IMMUTABLE)
-@SuppressWarnings("deprecation")
-public class HttpHeaderSchemeFactory implements org.apache.http.auth.AuthSchemeFactory, org.apache.http.auth.AuthSchemeProvider {
+public class HttpHeaderSchemeFactory implements AuthSchemeProvider {
 
     public HttpHeaderSchemeFactory(final Charset charset) {
         super();
@@ -33,11 +33,6 @@ public class HttpHeaderSchemeFactory implements org.apache.http.auth.AuthSchemeF
 
     public HttpHeaderSchemeFactory() {
         this(null);
-    }
-
-    @Override
-    public AuthScheme newInstance(final org.apache.http.params.HttpParams params) {
-        return new HttpHeaderAuthScheme();
     }
 
     @Override
