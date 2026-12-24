@@ -20,8 +20,8 @@ import org.gradle.integtests.fixtures.jvm.JDWPUtil
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.WithOldConfigurationsSupport
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.BuildException
-import org.junit.Rule
 import spock.lang.Timeout
 
 @TargetGradleVersion(">=5.6")
@@ -34,7 +34,7 @@ class TestLauncherDebugTestsCrossVersionSpec extends ToolingApiSpecification imp
         buildFile << """
             plugins { id 'java-library' }
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
         """
         file('src/test/java/example/MyTest.java').text = """
             package example;

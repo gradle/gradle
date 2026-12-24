@@ -16,7 +16,7 @@
 package org.gradle.util
 
 import org.gradle.test.fixtures.ConcurrentTestUtil
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class ConcurrentSpecification extends Specification {

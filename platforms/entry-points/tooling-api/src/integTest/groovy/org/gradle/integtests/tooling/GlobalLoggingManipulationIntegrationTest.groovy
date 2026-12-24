@@ -18,13 +18,13 @@ package org.gradle.integtests.tooling
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RedirectStdIn
 import org.gradle.integtests.tooling.fixture.ToolingApi
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.internal.consumer.BlockingResultHandler
 import org.gradle.tooling.model.GradleProject
-import org.junit.Rule
 
 import java.util.logging.LogManager
 

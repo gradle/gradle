@@ -18,8 +18,8 @@ package org.gradle.launcher
 import org.gradle.launcher.bootstrap.CommandLineActionFactory
 import org.gradle.launcher.bootstrap.ExecutionCompleter
 import org.gradle.launcher.cli.DefaultCommandLineActionFactory
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 class MainTest extends Specification {

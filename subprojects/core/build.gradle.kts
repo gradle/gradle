@@ -128,7 +128,7 @@ dependencies {
     testImplementation(projects.platformNative)
     testImplementation(projects.io)
     testImplementation(projects.testingBase)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(libs.log4jToSlf4j)
     testImplementation(libs.jclToSlf4j)
 
@@ -257,9 +257,6 @@ dependencies {
     }
 
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(testLibs.spockJUnit4) {
-        because("Required for @org.junit.Rule")
-    }
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
 

@@ -23,10 +23,10 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.resource.HttpErrorStatusCodeException
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpRequest
 import org.gradle.test.fixtures.server.http.HttpResponse
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

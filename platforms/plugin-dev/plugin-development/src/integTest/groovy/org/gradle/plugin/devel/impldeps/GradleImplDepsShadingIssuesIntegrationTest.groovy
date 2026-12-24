@@ -40,7 +40,7 @@ class GradleImplDepsShadingIssuesIntegrationTest extends BaseGradleImplDepsInteg
                     project.${mavenCentralRepository()}
 
                     project.dependencies {
-                        bug 'junit:junit:4.13'
+                        bug 'junit:junit:4.13.2'
                     }
                     conf.resolve()
                 }

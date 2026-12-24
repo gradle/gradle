@@ -16,9 +16,11 @@
 
 package org.gradle.integtests.resolve.catalog
 
+import org.gradle.api.internal.catalog.problems.VersionCatalogProblemId
+import org.gradle.api.internal.catalog.problems.VersionCatalogProblemTestFor
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 import spock.lang.Issue
 
 class CatalogPluginsGroovyDSLIntegrationTest extends AbstractVersionCatalogIntegrationTest {
@@ -157,18 +159,21 @@ dependencyResolutionManagement {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27208")
-    def "declaring a plugin in a TOML catalog with version #version is deprecated"() {
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a TOML catalog with version #version fails"() {
+        enableProblemsApiCheck()
         file("gradle/libs.versions.toml") << """
             [plugins]
             greeter = { id = "com.acme.greeter", version = $version }
         """
 
         when:
-        expectNonRequiredPluginVersionDeprecation(displayName)
-        succeeds 'help'
+        fails 'help'
 
         then:
-        noExceptionThrown()
+        verifyUnsupportedPluginVersionProblem(displayName, "catalog libs.versions.toml")
 
         where:
         version                                  | displayName
@@ -181,7 +186,11 @@ dependencyResolutionManagement {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27208")
-    def "declaring a plugin in a TOML catalog referencing a version with non-required constraints is deprecated"() {
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a TOML catalog referencing a version with non-required constraints fails"() {
+        enableProblemsApiCheck()
         file("gradle/libs.versions.toml") << """
             [versions]
             greeter = { require = "[1.0,)", prefer = "1.5" }
@@ -191,15 +200,18 @@ dependencyResolutionManagement {
         """
 
         when:
-        expectNonRequiredPluginVersionDeprecation('{require [1.0,); prefer 1.5}')
-        succeeds 'help'
+        fails 'help'
 
         then:
-        noExceptionThrown()
+        verifyUnsupportedPluginVersionProblem('{require [1.0,); prefer 1.5}', "catalog libs.versions.toml")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27208")
-    def "declaring a plugin in a catalog with non-required constraints in settings is deprecated"() {
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "declaring a plugin in a catalog with non-required constraints in settings fails"() {
+        enableProblemsApiCheck()
         settingsFile << """
             dependencyResolutionManagement {
                 versionCatalogs {
@@ -213,15 +225,14 @@ dependencyResolutionManagement {
         """
 
         when:
-        expectNonRequiredPluginVersionDeprecation('{prefer 1.5}')
-        succeeds 'help'
+        fails 'help'
 
         then:
-        noExceptionThrown()
+        verifyUnsupportedPluginVersionProblem('{prefer 1.5}', null)
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27208")
-    def "declaring a plugin in a TOML catalog with required version #version is not deprecated"() {
+    def "declaring a plugin in a TOML catalog with required version #version is accepted"() {
         file("gradle/libs.versions.toml") << """
             [plugins]
             greeter = { id = "com.acme.greeter", version = $version }
@@ -324,16 +335,5 @@ dependencyResolutionManagement {
 
         where:
         alias << ['greeter', 'some.greeter', 'some-greeter']
-    }
-
-    private void expectNonRequiredPluginVersionDeprecation(String displayName) {
-        executer.expectDocumentedDeprecationWarning(
-            "Declaring a plugin version in a version catalog with constraints other than a required version. " +
-                "This behavior has been deprecated. " +
-                "This will fail with an error in Gradle 10. " +
-                "Plugin 'greeter' in catalog 'libs' declares version '$displayName', but only the required version is used when resolving a plugin. " +
-                "Declare the plugin version using only a required version. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#version_catalog_plugin_non_required_versions"
-        )
     }
 }

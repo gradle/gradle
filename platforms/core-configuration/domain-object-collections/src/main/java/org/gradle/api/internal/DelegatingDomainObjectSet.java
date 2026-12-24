@@ -26,7 +26,6 @@ import org.gradle.api.tasks.Internal;
 
 import java.util.Collection;
 import java.util.Iterator;
-import java.util.Set;
 
 public class DelegatingDomainObjectSet<T> implements DomainObjectSet<T>, DomainObjectCollectionInternal<T> {
 
@@ -210,13 +209,6 @@ public class DelegatingDomainObjectSet<T> implements DomainObjectSet<T>, DomainO
     public <S> S[] toArray(S[] a) {
         onMethodCall("toArray(Object[])");
         return getDelegate().toArray(a);
-    }
-
-    @Override
-    @Deprecated
-    public Set<T> findAll(Closure spec) {
-        onMethodCall("findAll(Closure)");
-        return getDelegate().findAll(spec);
     }
 
     @Override

@@ -281,7 +281,7 @@ public interface Script {
      *    exclude '**&#47;.svn/**'
      *    from('src/main/webapp') {
      *       include '**&#47;*.jsp'
-     *       filter(ReplaceTokens, tokens:[copyright:'2009', version:'2.3.1'])
+     *       expand(copyright: '2009', version: '2.3.1')
      *    }
      *    from('src/main/js') {
      *       include '**&#47;*.js'

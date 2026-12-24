@@ -19,7 +19,7 @@ package org.gradle.integtests.samples.dependencymanagement
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class SamplesDefiningUsingConfigurationsIntegrationTest extends AbstractIntegrationSpec {
 
@@ -39,7 +39,7 @@ class SamplesDefiningUsingConfigurationsIntegrationTest extends AbstractIntegrat
         succeeds('copyLibs')
 
         then:
-        sample.dir.file("$dsl/build/libs/junit-4.13.jar").isFile()
+        sample.dir.file("$dsl/build/libs/junit-4.13.2.jar").isFile()
         sample.dir.file("$dsl/build/libs/httpclient-4.5.5.jar").isFile()
 
         where:

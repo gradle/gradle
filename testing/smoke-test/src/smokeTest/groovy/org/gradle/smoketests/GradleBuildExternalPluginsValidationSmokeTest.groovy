@@ -19,10 +19,11 @@ package org.gradle.smoketests
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.node.ArrayNode
-import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
+import org.gradle.util.internal.KotlinDslVersion
+import org.gradle.util.internal.VersionNumber
 
 
 /**
@@ -35,7 +36,7 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 @Requires([
     TestExecutionPreconditions.NotConfigCached,
 ])
-class GradleBuildExternalPluginsValidationSmokeTest extends AbstractGradleceptionSmokeTest implements WithPluginValidation, ValidationMessageChecker {
+class GradleBuildExternalPluginsValidationSmokeTest extends AbstractGradleceptionSmokeTest implements WithPluginValidation, WithKotlinGradlePluginValidationProblems {
 
     def setup() {
         allPlugins.projectPathToBuildDir = new GradleBuildDirLocator()
@@ -43,13 +44,26 @@ class GradleBuildExternalPluginsValidationSmokeTest extends AbstractGradleceptio
 
     def "performs static validation of plugins used by the Gradle build"() {
         when:
-        allPlugins.passing { it != 'org.ysb33r.grolifant5.api.core.plugins.GrolifantServicePlugin' }
+        allPlugins.passing { true }
         def appRunnerSpecProblem = Tuple2.tuple(
             ignoredAnnotationOnField { type('org.ysb33r.grolifant5.api.core.runnable.AbstractExecSpec').property('appRunnerSpec').annotatedWith('Nested').includeLink() },
             "error"
         )
         allPlugins.onPlugin('org.ysb33r.grolifant5.api.core.plugins.GrolifantServicePlugin', ':docs') {
             failsWith([appRunnerSpecProblem] * 3)
+        }
+        // Validation doesn't depend on the project, so checking one project per plugin is enough
+        def kotlinGradlePluginWarnings = kotlinGradlePluginValidationWarnings(VersionNumber.parse(KotlinDslVersion.current().kotlinVersion).baseVersion)
+        [
+            'org.jetbrains.kotlin.jvm': ':bean-serialization-services',
+            'org.jetbrains.kotlin.gradle.plugin.BuildMetricsPlugin_Decorated': ':bean-serialization-services',
+            'org.jetbrains.kotlin.gradle.scripting.internal.ScriptingGradleSubplugin': ':bean-serialization-services',
+            'org.jetbrains.kotlin.gradle.scripting.internal.ScriptingKotlinGradleSubplugin': ':bean-serialization-services',
+            'org.jetbrains.kotlin.gradle.plugin.KotlinBaseApiPlugin_Decorated': ':distributions-full',
+        ].each { pluginId, projectPath ->
+            allPlugins.onPlugin(pluginId, projectPath) {
+                passesWithWarnings(kotlinGradlePluginWarnings)
+            }
         }
 
         then:

@@ -29,11 +29,11 @@ import org.gradle.internal.execution.impl.DefaultWorkValidationContext
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.ProjectBuilderImpl
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.function.Predicate

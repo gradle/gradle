@@ -133,7 +133,7 @@ import java.util.concurrent.Callable;
  * script clearer in some cases. For example, you could use <code>project.name</code> rather than <code>name</code> to
  * access the project's name.</p>
  *
- * <p>A project has 5 property 'scopes', which it searches for properties. You can access these properties by name in
+ * <p>A project has 4 property 'scopes', which it searches for properties. You can access these properties by name in
  * your build file, or by calling the project's {@link #property(String)} method. The scopes are:</p>
  *
  * <ul>
@@ -155,9 +155,6 @@ import java.util.concurrent.Callable;
  * <li>The tasks of the project.  A task is accessible by using its name as a property name.  The properties of this
  * scope are read-only. For example, a task called <code>compile</code> is accessible as the <code>compile</code>
  * property.</li>
- *
- * <li>The extra properties and extensions of ancestor projects, starting with the parent project and continuing to
- * the root project. The properties of this scope are read-only.</li>
  *
  * </ul>
  *
@@ -207,8 +204,6 @@ import java.util.concurrent.Callable;
  * taking a single closure or {@link org.gradle.api.Action} parameter. The method calls the {@link Task#configure(groovy.lang.Closure)} method for the
  * associated task with the provided closure. For example, if the project has a task called <code>compile</code>, then a
  * method is added with the following signature: <code>void compile(Closure configureClosure)</code>.</li>
- *
- * <li>The methods of the parent project, recursively up to the root project.</li>
  *
  * <li>A property of the project whose value is a closure. The closure is treated as a method and called with the provided parameters.
  * The property is located as described above.</li>
@@ -1498,9 +1493,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      *
      * <li>If this project has a task with the given name, return the task.</li>
      *
-     * <li>Search up through this project's ancestor projects, starting with the parent project, for an extra property
-     * or extension with the given name.</li>
-     *
      * <li>If not found, a {@link MissingPropertyException} is thrown.</li>
      *
      * </ol>
@@ -1528,9 +1520,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      * <li>If this project has an extension with the given name, return the extension.</li>
      *
      * <li>If this project has a task with the given name, return the task.</li>
-     *
-     * <li>Search up through this project's ancestor projects, starting with the parent project, for an extra property
-     * or extension with the given name.</li>
      *
      * <li>If not found, null value is returned.</li>
      *
@@ -1723,7 +1712,7 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      *    exclude '**&#47;.svn/**'
      *    from('src/main/webapp') {
      *       include '**&#47;*.jsp'
-     *       filter(ReplaceTokens, tokens:[copyright:'2009', version:'2.3.1'])
+     *       expand(copyright: '2009', version: '2.3.1')
      *    }
      *    from('src/main/js') {
      *       include '**&#47;*.js'

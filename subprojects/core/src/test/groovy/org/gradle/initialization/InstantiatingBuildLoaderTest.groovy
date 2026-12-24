@@ -30,9 +30,9 @@ import org.gradle.internal.build.BuildProjectRegistry
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.service.DefaultServiceRegistry
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class InstantiatingBuildLoaderTest extends Specification {

@@ -78,11 +78,6 @@ object Codegen {
      *   function checks a descriptor against those of the plugins that the descriptor declares
      *   (`docs/specs/presets-spec.md` §15.1); see [generateCarriers].
      *
-     * TODO: Report a carrier class that two descriptors of [configs] share as a located [CodegenException], with
-     * advice for every merge of [CarrierNaming.carrierSimpleName]. Today it throws an unlocated
-     * `IllegalStateException`. Its advice, to make the ids differ by more than a separator, does not fit ids that
-     * differ in case.
-     *
      * @throws CodegenException when it refuses the input, at the text that causes the refusal:
      * - a schema of [schemas] or [importedSchemas] does not parse;
      * - the registry build fails, for example on two declarations of one name or on an unresolved reference;
@@ -94,8 +89,8 @@ object Codegen {
      *   - a branch whose wrapper record would have the Java name of its union;
      *   - two members of a `Symbol` set refinement that map to one enum constant;
      * - a root of [schemas] has the block name of a bootstrap root ([checkBootstrapBlockNamesAreFree]);
-     * - a facade would have the path of a carrier ([checkCarrierPathsAreFree]).
-     * @throws IllegalStateException when two descriptors of [configs] have ids that map to one carrier class.
+     * - a facade would have the path of a carrier ([checkCarrierPathsAreFree]);
+     * - a descriptor's id is outside the plugin-id grammar ([CarrierNaming.pluginIdProblem]).
      */
     fun generate(
         schemas: List<NamedSchema>,
@@ -191,9 +186,9 @@ object Codegen {
     private val BOOTSTRAP_PACKAGE = BootstrapSchemas.PACKAGE.split('.')
 
     /**
-     * Refuses a facade whose path a carrier has. A schema can declare a type in [CarrierNaming.PACKAGE], since nothing
-     * in the language reserves the package. Without the check, the carrier would replace the facade in the output,
-     * which merges `javaOutput.files + carrierFiles`, and [CodegenOutput.facadeCount] would still count the facade.
+     * Refuses a facade whose path a carrier has. A schema can declare a type at a carrier's path, since nothing in the
+     * language reserves it. Without the check, the carrier would replace the facade in the output, which merges
+     * `javaOutput.files + carrierFiles`, and [CodegenOutput.facadeCount] would still count the facade.
      *
      * Deliberate: it refuses the facade, and does not rename the carrier. The name of a carrier is a function of its
      * plugin id, which the file name of the descriptor gives.
@@ -208,9 +203,8 @@ object Codegen {
             val name = entry.decl.name.name
             throw CodegenException(
                 entry.origin.documentName, entry.decl.name.loc, entry.origin.sourceMap,
-                "the facade for '$name' would be written to '$path', where a generated plugin carrier " +
-                    "already is; package '${CarrierNaming.PACKAGE}' is reserved for the carriers codegen " +
-                    "generates from each '<plugin-id>.xdl' descriptor — declare '$name' in another package",
+                "the facade for '$name' would be written to '$path', where codegen generates a plugin carrier " +
+                    "from a '<plugin-id>.xdl' descriptor — declare '$name' in another package",
             )
         }
     }
@@ -300,6 +294,10 @@ object Codegen {
             val own = ownDocs.getValue(documentName)
             val pluginId = own.pluginId
 
+            // The id comes from the descriptor's file name, which `PluginDescriptor.pluginIdOf` does not validate. The
+            // carrier naming assumes the plugin-id grammar, so codegen establishes it here, located at the descriptor.
+            CarrierNaming.pluginIdProblem(pluginId)?.let { throw CodegenException(documentName, 0, own.sourceMap, it) }
+
             // `Evaluator.evaluate` takes no document name, and names the document of each error `config`. The errors
             // get the name of the descriptor here, as each error of the composition has the name of its document.
             val structuralErrors = Evaluator.evaluate(
@@ -344,11 +342,12 @@ object Codegen {
 
             val dependsOn = declaredPlugins.map { it.value }.sorted()
             val carrier = CarrierGenerator.generate(pluginId, own.file, source, dependsOn, registry)
-            // Without the check, a second descriptor whose id maps to the same carrier class would replace the
-            // first carrier. See the `TODO` of `generate`.
+            // A defensive assertion only: the carrier naming is injective over the plugin-id grammar ([CarrierNaming]),
+            // and two descriptors of one project have distinct ids (their file names differ), so distinct descriptors
+            // always produce distinct carrier paths.
             check(!carriers.containsKey(carrier.path)) {
-                "two plugins generate the same carrier class '${carrier.path}'; their ids collide " +
-                    "under carrier naming — rename one so the ids differ by more than a separator"
+                "two plugin descriptors generate the same carrier class '${carrier.path}'; this should not happen " +
+                    "under the injective carrier naming — please report it"
             }
             carriers[carrier.path] = carrier.source
         }

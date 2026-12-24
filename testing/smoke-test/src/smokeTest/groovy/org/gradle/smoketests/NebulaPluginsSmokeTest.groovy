@@ -53,9 +53,14 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
     @Issue('https://plugins.gradle.org/plugin/com.netflix.nebula.plugin-plugin')
     def 'nebula plugin plugin'() {
         when:
+        settingsFile << """
+            plugins {
+                id 'com.netflix.nebula.oss.settings' version '${TestedVersions.nebulaPluginPlugin}'
+            }
+        """
         buildFile << """
             plugins {
-                id 'com.netflix.nebula.plugin-plugin' version '${TestedVersions.nebulaPluginPlugin}'
+                id 'com.netflix.nebula.plugin-plugin'
             }
         """
 
@@ -71,7 +76,7 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
         """
 
         then:
-        runner('groovydoc', '-s')
+        runner('groovydoc', '-s').build()
     }
 
     @Ignore("https://github.com/nebula-plugins/gradle-lint-plugin/issues/417")
@@ -94,7 +99,7 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
             gradleLint.rules = ['dependency-parentheses']
 
             dependencies {
-                testImplementation('junit:junit:4.7')
+                testImplementation('junit:junit:4.13.2')
             }
         """.stripIndent()
 
@@ -106,8 +111,8 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
         result.output.contains("parentheses are unnecessary for dependencies")
         result.output.contains("warning   dependency-parentheses")
         result.output.contains("build.gradle:$numOfRepoBlockLines")
-        result.output.contains("testImplementation('junit:junit:4.7')")
-        buildFile.text.contains("testImplementation('junit:junit:4.7')")
+        result.output.contains("testImplementation('junit:junit:4.13.2')")
+        buildFile.text.contains("testImplementation('junit:junit:4.13.2')")
 
         when:
         result = runner('fixGradleLint').build()
@@ -115,8 +120,8 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
         then:
         result.output.contains("""fixed          dependency-parentheses             parentheses are unnecessary for dependencies
 build.gradle:$numOfRepoBlockLines
-testImplementation('junit:junit:4.7')""")
-        buildFile.text.contains("testImplementation 'junit:junit:4.7'")
+testImplementation('junit:junit:4.13.2')""")
+        buildFile.text.contains("testImplementation 'junit:junit:4.13.2'")
     }
 
     @Issue('https://plugins.gradle.org/plugin/com.netflix.nebula.dependency-lock')
@@ -244,30 +249,6 @@ testImplementation('junit:junit:4.7')""")
             'com.netflix.nebula.dependency-lock': TestedVersions.nebulaDependencyLock,
             'com.netflix.nebula.resolution-rules': Versions.of(TestedVersions.nebulaResolutionRules)
         ]
-    }
-
-    @Override
-    String getSubprojectExtensionAccess(String testedPluginId, String version) {
-        switch (testedPluginId) {
-            case 'com.netflix.nebula.dependency-recommender':
-                return "dependencyRecommendations {}"
-            case 'com.netflix.nebula.lint':
-                return "gradleLint.rules = []"
-            default:
-                return null
-        }
-    }
-
-    @Override
-    List<String> getSubprojectExtensionDeprecations(String testedPluginId, String version) {
-        switch (testedPluginId) {
-            case 'com.netflix.nebula.dependency-recommender':
-                return [parentMethodInvocationDeprecation('dependencyRecommendations')]
-            case 'com.netflix.nebula.lint':
-                return [parentPropertyAccessDeprecation('gradleLint')]
-            default:
-                return []
-        }
     }
 }
 

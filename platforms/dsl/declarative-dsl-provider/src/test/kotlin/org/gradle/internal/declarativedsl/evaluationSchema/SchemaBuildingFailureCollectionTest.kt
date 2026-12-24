@@ -19,9 +19,9 @@ package org.gradle.internal.declarativedsl.evaluationSchema
 import org.gradle.declarative.dsl.evaluation.SchemaIssue.UnsupportedNullableReadOnlyProperty
 import org.gradle.internal.declarativedsl.analysis.analyzeEverything
 import org.gradle.internal.declarativedsl.common.gradleDslGeneralSchema
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.reflect.KClass
 
 

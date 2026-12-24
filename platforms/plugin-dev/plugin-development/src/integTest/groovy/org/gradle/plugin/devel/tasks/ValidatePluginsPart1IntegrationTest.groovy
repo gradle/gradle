@@ -57,7 +57,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTask\' property \'tree.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -170,6 +170,9 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
+        expectMissingNormalizationDeprecation("MyTask", "dirProp", "InputDirectory")
+        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
+        expectMissingNormalizationDeprecation("MyTask", "filesProp", "InputFiles")
         assertValidationSucceeds()
 
         when:
@@ -467,7 +470,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
                 'Add an input annotation',
-                'Mark it as @Internal',
             ]
             additionalData.asMap == [
                 'typeName' : 'MyTransformAction',
@@ -482,7 +484,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
                 'Add an input annotation',
-                'Mark it as @Internal',
             ]
             additionalData.asMap == [
                 'typeName' : 'MyTransformAction',
@@ -642,7 +643,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTransformParameters\' property \'badTime\' is missing an input annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -657,7 +658,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTransformParameters\' property \'oldThing\' is missing an input annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -718,6 +719,225 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
          }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing cacheability annotations without stricter validation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+
+            public abstract class MyTask extends DefaultTask {
+            }
+        """
+        file("src/main/java/MyTransformAction.java") << """
+            import org.gradle.api.artifacts.transform.*;
+
+            public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
+            }
+        """
+
+        expect:
+        expectStricterValidationDeprecation("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
+        expectStricterValidationDeprecation("Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+            contextualLabel == "Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable. This behavior has been deprecated."
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+            contextualLabel == "Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable. This behavior has been deprecated."
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization without stricter validation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+
+        expect:
+        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization on a transform without stricter validation"() {
+        javaFile("src/main/java/MyTransformAction.java", """
+            import org.gradle.api.artifacts.transform.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test transform")
+            public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
+                @InputArtifact
+                public abstract Provider<FileSystemLocation> getInput();
+            }
+        """)
+
+        expect:
+        expectMissingNormalizationDeprecation("MyTransformAction", "input", "InputArtifact")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTransformAction' property 'input' is annotated with @InputArtifact but missing a normalization strategy.")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization on nested properties and transform parameters without stricter validation"() {
+        javaFile("src/main/java/NestedBean.java", """
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            public interface NestedBean {
+                @InputFile
+                RegularFileProperty getFileProp();
+            }
+        """)
+        javaFile("src/main/java/MyTransformParameters.java", """
+            import org.gradle.api.artifacts.transform.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            public interface MyTransformParameters extends TransformParameters {
+                @InputFile
+                RegularFileProperty getFileProp();
+            }
+        """)
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @Nested
+                public abstract NestedBean getNested();
+            }
+        """
+
+        expect:
+        expectMissingNormalizationDeprecation("MyTask", "nested.fileProp", "InputFile")
+        expectMissingNormalizationDeprecation("MyTransformParameters", "fileProp", "InputFile")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTask' property 'nested.fileProp' is annotated with @InputFile but missing a normalization strategy.")
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTransformParameters' property 'fileProp' is annotated with @InputFile but missing a normalization strategy.")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "missing normalization on a cacheable task is an error and emits no deprecation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            @CacheableTask
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+
+        expect:
+        assertValidationFailsWith(1)
+
+        and:
+        verifyAll(receivedProblem) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy"
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "emits stricter validation deprecations when validation fails with other errors"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            @CacheableTask
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+        javaFile("src/main/java/OtherTask.java", """
+            import org.gradle.api.*;
+
+            public abstract class OtherTask extends DefaultTask {
+            }
+        """)
+
+        expect:
+        expectStricterValidationDeprecation("Type 'OtherTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
+        assertValidationFailsWith(1)
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "logs stricter validation problems without a deprecation when failures are ignored"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+
+            public abstract class MyTask extends DefaultTask {
+            }
+        """
+        buildFile """
+            validatePlugins.ignoreFailures = true
+        """
+
+        expect:
+        assertValidationSucceeds()
+
+        and:
+        outputContains("Plugin validation finished with errors.")
+        outputContains("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault")
+    }
+
     def "untracked tasks don't need a disable caching by default reason"() {
         javaTaskSource << """
             import org.gradle.api.*;
@@ -744,7 +964,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
             public interface NestedBean {
 
-                @$annotation
+                @$annotation $normalization
                 Property<ResolvedArtifactResult> getNestedInput();
             }
         """
@@ -760,22 +980,22 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
                 private final NestedBean nested = getProject().getObjects().newInstance(NestedBean.class);
 
-                @$annotation
+                @$annotation $normalization
                 public ResolvedArtifactResult getDirect() { return null; }
 
-                @$annotation
+                @$annotation $normalization
                 public Provider<ResolvedArtifactResult> getProviderInput() { return getPropertyInput(); }
 
-                @$annotation
+                @$annotation $normalization
                 public abstract Property<ResolvedArtifactResult> getPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract SetProperty<ResolvedArtifactResult> getSetPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract ListProperty<ResolvedArtifactResult> getListPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract MapProperty<String, ResolvedArtifactResult> getMapPropertyInput();
 
                 @Nested
@@ -784,11 +1004,21 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        executer.withArgument("-Dorg.gradle.internal.max.validation.errors=7")
-        assertValidationFailsWith(7)
+        executer.withArgument("-Dorg.gradle.internal.max.validation.errors=${7 + collectionProblems}")
+        assertValidationFailsWith(7 + collectionProblems)
 
         and:
-        verifyAll(receivedProblem(0)) {
+        if (collectionProblems > 0) {
+            ['ListProperty', 'MapProperty', 'SetProperty'].each { collectionType ->
+                verifyAll(findReceivedProblem { it.fqid == "Gradle:Plugin Validation:Incorrect use of @$annotation annotation" && it.contextualLabel.contains("type '$collectionType<") }) {
+                    severity == Severity.ERROR
+                    details.endsWith("represents a collection of files, but @$annotation expects a regular file")
+                }
+            }
+        }
+
+        and:
+        verifyAll(receivedProblem(0 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'direct' has @$annotation annotation used on property of type 'ResolvedArtifactResult'"
@@ -803,7 +1033,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(1)) {
+        verifyAll(receivedProblem(1 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'listPropertyInput' has @$annotation annotation used on property of type 'ListProperty<ResolvedArtifactResult>'"
@@ -818,7 +1048,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(2)) {
+        verifyAll(receivedProblem(2 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'mapPropertyInput' has @$annotation annotation used on property of type 'MapProperty<String, ResolvedArtifactResult>'"
@@ -833,7 +1063,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(3)) {
+        verifyAll(receivedProblem(3 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'nestedBean.nestedInput' has @$annotation annotation used on property of type 'Property<ResolvedArtifactResult>'"
@@ -849,7 +1079,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(4)) {
+        verifyAll(receivedProblem(4 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'propertyInput' has @$annotation annotation used on property of type 'Property<ResolvedArtifactResult>'"
@@ -864,7 +1094,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(5)) {
+        verifyAll(receivedProblem(5 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'providerInput' has @$annotation annotation used on property of type 'Provider<ResolvedArtifactResult>'"
@@ -879,7 +1109,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
-        verifyAll(receivedProblem(6)) {
+        verifyAll(receivedProblem(6 + collectionProblems)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Unsupported value type'
             contextualLabel == "Type 'MyTask' property 'setPropertyInput' has @$annotation annotation used on property of type 'SetProperty<ResolvedArtifactResult>'"
@@ -896,10 +1126,10 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         }
 
         where:
-        annotation   | _
-        "Input"      | _
-        "InputFile"  | _
-        "InputFiles" | _
+        annotation   | normalization                          | collectionProblems
+        "Input"      | ""                                     | 0
+        "InputFile"  | "@PathSensitive(PathSensitivity.NONE)" | 3
+        "InputFiles" | "@PathSensitive(PathSensitivity.NONE)" | 0
     }
 }
 

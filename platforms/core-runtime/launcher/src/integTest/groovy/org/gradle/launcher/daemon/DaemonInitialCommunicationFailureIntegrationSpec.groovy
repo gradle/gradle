@@ -18,6 +18,9 @@ package org.gradle.launcher.daemon
 
 import org.gradle.internal.remote.internal.inet.ConnectionHandshake
 import org.gradle.internal.remote.internal.inet.TcpOutgoingConnector
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.testdistribution.LocalOnly
@@ -27,8 +30,6 @@ import org.gradle.launcher.daemon.logging.DaemonMessages
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
-import org.junit.rules.ExternalResource
 import spock.lang.Issue
 
 import java.nio.ByteBuffer
@@ -196,7 +197,7 @@ class DaemonInitialCommunicationFailureIntegrationSpec extends DaemonIntegration
         socket?.close()
     }
 
-    private static class TestServer extends ExternalResource {
+    private static class TestServer implements JUnit4CompatibleFixture {
         ServerSocketChannel socket;
         Thread acceptor;
 
@@ -222,6 +223,17 @@ class DaemonInitialCommunicationFailureIntegrationSpec extends DaemonIntegration
         }
 
         @Override
+        void after(FixtureContext context, Throwable failure) {
+            try {
+                after()
+            } catch (RuntimeException | Error e) {
+                if (failure == null) {
+                    throw e
+                }
+                failure.addSuppressed(e)
+            }
+        }
+
         protected void after() {
             try {
                 socket?.close()

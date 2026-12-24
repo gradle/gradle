@@ -23,10 +23,10 @@ import org.gradle.integtests.fixtures.configurationcache.ConfigurationCacheFixtu
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 
 class TomlDependenciesExtensionIntegrationTest extends AbstractVersionCatalogIntegrationTest {
@@ -713,6 +713,32 @@ my-other-lib = {group = "org.gradle.test", name="lib2", version.ref="rich"}
             definition.documentationLink.url == docUrlFor('catalog_file_does_not_exist')
             solutions == ['Make sure that the catalog file \'missing.toml\' exists before importing it']
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "reasonable error message if an imported catalog has a plugin with non-required constraints"() {
+        file("gradle/other.versions.toml") << """
+            [plugins]
+            greeter = { id = "com.acme.greeter", version.strictly = "1.5" }
+        """
+        settingsFile """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    other {
+                        from(files("gradle/other.versions.toml"))
+                    }
+                }
+            }
+        """
+
+        when:
+        fails ':help'
+
+        then:
+        verifyUnsupportedPluginVersionProblem('{strictly 1.5}', "catalog other.versions.toml", "other")
     }
 
     def "can use nested versions, libraries and bundles"() {

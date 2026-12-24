@@ -20,10 +20,10 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Rule
 
 class SamplesCopyIntegrationTest extends AbstractSampleIntegrationTest {
 
@@ -354,7 +354,9 @@ class SamplesCopyIntegrationTest extends AbstractSampleIntegrationTest {
 
         then:
         def outputDir = dslDir.file("build/explodedWar")
-        outputDir.file("index-staging.html").text.contains(String.format("[Copyright 2009]%n[Version 2.3.1]"))
+        // expand() substitutes the tokens, RemoveBlankLines (joining with '\n') drops the blank line,
+        // and the closures bracket each line, so the whole output is fixed and OS-independent.
+        outputDir.file("index-staging.html").text == "[Copyright 2009]\n[Version 2.3.1]"
         where:
         dsl << ['groovy', 'kotlin']
     }

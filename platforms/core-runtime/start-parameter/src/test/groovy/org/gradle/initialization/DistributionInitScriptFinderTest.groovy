@@ -16,7 +16,7 @@
 package org.gradle.initialization
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DistributionInitScriptFinderTest extends Specification {

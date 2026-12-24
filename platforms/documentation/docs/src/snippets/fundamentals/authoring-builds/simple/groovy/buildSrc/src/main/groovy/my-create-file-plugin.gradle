@@ -1,3 +1,4 @@
+@DisableCachingByDefault(because = "Not worth caching")
 abstract class CreateFileTask extends DefaultTask {
     @Input
     abstract Property<String> getFileText()

@@ -20,8 +20,8 @@ import org.gradle.api.file.FileCollection
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.provider.DefaultProviderFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.ide.visualstudio.internal.DefaultVisualStudioProject.getUUID

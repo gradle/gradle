@@ -21,6 +21,7 @@ import org.gradle.integtests.tooling.fixture.ProgressEvents
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.integtests.tooling.fixture.WithOldConfigurationsSupport
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.BuildException
 import org.gradle.tooling.ListenerFailedException
@@ -31,7 +32,6 @@ import org.gradle.tooling.events.task.TaskProgressEvent
 import org.gradle.tooling.events.task.TaskSkippedResult
 import org.gradle.tooling.model.gradle.BuildInvocations
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 
 class TaskProgressCrossVersionSpec extends ToolingApiSpecification implements WithOldConfigurationsSupport {
     @Rule BlockingHttpServer server = new BlockingHttpServer()
@@ -148,7 +148,7 @@ class TaskProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
         """
 

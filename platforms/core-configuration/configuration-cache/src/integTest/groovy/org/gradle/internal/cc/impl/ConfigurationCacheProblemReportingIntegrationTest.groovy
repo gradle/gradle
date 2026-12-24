@@ -1082,7 +1082,7 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
                 thing
             }
             dependencies {
-                thing "junit:junit:4.12"
+                thing "junit:junit:4.13.2"
             }
             task ok {
                 inputs.files configurations.thing

@@ -32,7 +32,7 @@ class BuildProgressCrossVersionSpec extends ToolingApiSpecification implements W
             allprojects {
                 apply plugin: 'java'
                 ${mavenCentralRepository()}
-                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+                dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             }
 """
         file("src/main/java/Thing.java") << """class Thing { }"""

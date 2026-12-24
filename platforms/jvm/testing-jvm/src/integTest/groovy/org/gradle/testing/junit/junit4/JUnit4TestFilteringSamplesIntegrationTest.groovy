@@ -20,7 +20,7 @@ package org.gradle.testing.junit.junit4
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class JUnit4TestFilteringSamplesIntegrationTest extends AbstractIntegrationSpec {
 

@@ -17,10 +17,10 @@ package org.gradle.integtests.samples
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 
 @Requires(JdkVersionTestPreconditions.Jdk9OrLater)
 class SamplesJavaPatchModuleIntegrationTest extends AbstractIntegrationSpec {

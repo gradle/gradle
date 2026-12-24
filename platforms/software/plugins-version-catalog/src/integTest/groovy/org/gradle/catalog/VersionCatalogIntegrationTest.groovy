@@ -16,7 +16,10 @@
 
 package org.gradle.catalog
 
+import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
+import spock.lang.Issue
 
 class VersionCatalogIntegrationTest extends AbstractIntegrationSpec implements VersionCatalogSupport {
     def setup() {
@@ -315,14 +318,48 @@ class VersionCatalogIntegrationTest extends AbstractIntegrationSpec implements V
         expectPlatformContents 'expected8'
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    def "fails to generate a platform file with a plugin version that has constraints other than a required version"() {
+        enableProblemsApiCheck()
+        buildFile << """
+            plugins {
+                id("version-catalog")
+            }
+
+            catalog {
+                versionCatalog {
+                    plugin("greeter", "org.greeter").version {
+                        strictly "1.5"
+                    }
+                }
+            }
+        """
+
+        when:
+        fails ':generateCatalogAsToml'
+
+        then:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.ERROR
+            fqid == 'Dependencies:Declaration:Unsupported plugin version notation in version catalog'
+            contextualLabel == "In version catalog versionCatalog, plugin 'greeter' declares version '{strictly 1.5}', but plugins only support a required version"
+        }
+        if (GradleContextualExecuter.configCache) {
+            verifyAll(receivedProblem(1)) {
+                fqid == 'Gradle:Configuration Cache:Error writing value'
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.provider.DefaultProperty\''
+            }
+        }
+    }
+
     private void withSampleCatalog() {
         buildFile << """
             catalog {
                 versionCatalog {
                     library("my-lib", "org:foo:1.0")
                     library("junit4", "junit", "junit").version {
-                        require "[4.13.1, 5["
-                        prefer "4.13.1"
+                        require "[4.13.2, 5["
+                        prefer "4.13.2"
                     }
                     version("lib", "1.1")
                     library("other", "org", "bar").versionRef("lib")

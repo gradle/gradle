@@ -20,7 +20,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class SamplesManagingTransitiveDependenciesIntegrationTest extends AbstractIntegrationSpec {
 

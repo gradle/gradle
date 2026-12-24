@@ -21,7 +21,7 @@ class JavaModuleTestCompilationIntegrationTest extends AbstractJavaModuleTesting
     def "compiles blackbox tests as separate module using the module path"() {
         given:
         buildFile << """
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
         """
         consumingModuleInfo('exports consumer')
         consumingModuleClass()

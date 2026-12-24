@@ -57,7 +57,7 @@ class TestOutputCrossVersionSpec extends ToolingApiSpecification implements With
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies.${testImplementationConfiguration} 'junit:junit:4.13'
+            dependencies.${testImplementationConfiguration} 'junit:junit:4.13.2'
             test.ignoreFailures = true
         """
         file("src/test/java/example/MyTest.java") << """

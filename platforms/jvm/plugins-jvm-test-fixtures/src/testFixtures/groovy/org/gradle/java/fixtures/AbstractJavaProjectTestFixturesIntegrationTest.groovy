@@ -37,7 +37,7 @@ abstract class AbstractJavaProjectTestFixturesIntegrationTest extends AbstractTe
 
                 ${mavenCentralRepository()}
 
-                dependencies { testImplementation 'junit:junit:4.13' }
+                dependencies { testImplementation 'junit:junit:4.13.2' }
             }
         """
     }
@@ -79,7 +79,7 @@ abstract class AbstractJavaProjectTestFixturesIntegrationTest extends AbstractTe
 ---
 ${compileClasspathPackaging ? 'libs/root-1.0-test-fixtures.jar' : 'classes/java/testFixtures'}
 ${pluginName == 'java' || compileClasspathPackaging ? 'libs/root-1.0.jar' : 'classes/java/main'}
-junit-4.13.jar
+junit-4.13.2.jar
 hamcrest-core-1.3.jar
 ---
 """
@@ -96,7 +96,7 @@ classes/java/test
 resources/test
 libs/root-1.0-test-fixtures.jar
 libs/root-1.0.jar
-junit-4.13.jar
+junit-4.13.2.jar
 hamcrest-core-1.3.jar
 ---
 """
@@ -392,7 +392,7 @@ hamcrest-core-1.3.jar
         then:
         resolve.expectGraph {
             root(":", ":root:unspecified") {
-                module('junit:junit:4.13') {
+                module('junit:junit:4.13.2') {
                     variant('compile') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")
                 }
@@ -415,7 +415,7 @@ hamcrest-core-1.3.jar
         then:
         resolve.expectGraph {
             root(":", ":root:unspecified") {
-                module('junit:junit:4.13') {
+                module('junit:junit:4.13.2') {
                     variant('runtime') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")
                 }

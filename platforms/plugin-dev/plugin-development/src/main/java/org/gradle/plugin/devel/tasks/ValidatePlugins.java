@@ -41,6 +41,7 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.SkipWhenEmpty;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.execution.WorkValidationException;
 import org.gradle.internal.execution.WorkValidationUtils;
@@ -55,6 +56,7 @@ import org.gradle.workers.WorkerExecutor;
 import javax.inject.Inject;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -168,7 +170,13 @@ public abstract class ValidatePlugins extends DefaultTask {
             getServices().get(ProblemsInternal.class).getGroups()
         );
         List<? extends ProblemInternal> warnings = parsedProblems.getWarnings();
-        List<? extends ProblemInternal> errors = parsedProblems.getErrors();
+        List<ProblemInternal> errors = new ArrayList<>(parsedProblems.getErrors());
+        if (getIgnoreFailures().get()) {
+            // The task only logs errors, so log these with them, as Gradle 10 will
+            errors.addAll(WorkValidationUtils.deduplicate(parsedProblems.getFutureErrors()));
+        } else {
+            nagAboutFutureErrors(parsedProblems.getFutureErrors());
+        }
 
         if (errors.isEmpty() && warnings.isEmpty()) {
             getLogger().info("Plugin validation finished without warnings.");
@@ -188,6 +196,19 @@ public abstract class ValidatePlugins extends DefaultTask {
             getLogger().warn("Plugin validation finished with warnings:{}{}",
                 System.lineSeparator(),
                 renderProblems(warnings, errors));
+        }
+    }
+
+    /**
+     * Nags about the problems that only stricter validation fails on in Gradle 9. Gradle 10 fails on them in all plugin builds.
+     */
+    private static void nagAboutFutureErrors(List<? extends ProblemInternal> futureErrors) {
+        for (ProblemInternal problem : WorkValidationUtils.deduplicate(futureErrors)) {
+            DeprecationLogger.deprecateIndirectBehaviour(WorkValidationUtils.singleLineWarning(problem))
+                .withProblemName(problem.getDefinition().getId().getName())
+                .willBecomeAnErrorInGradle10()
+                .withUpgradeGuideSection(9, "deprecated_plugin_validation_without_stricter_checks")
+                .nagUser();
         }
     }
 

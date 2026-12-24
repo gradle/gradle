@@ -21,11 +21,11 @@ import org.gradle.internal.file.FileMetadata
 import org.gradle.internal.file.FileType
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files

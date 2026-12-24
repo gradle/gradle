@@ -128,10 +128,15 @@ Stricter validation is enabled automatically when the `java-gradle-plugin` is ap
 
 Turning on stricter validation has two effects:
 
-. Cacheability checks fire on _every_ task and artifact transform, not only on ones marked `@CacheableTask` or `@CacheableTransform`.
+. Cacheability checks fire on _every_ task, artifact transform and `TransformParameters` type, not only on work marked `@CacheableTask` or `@CacheableTransform`.
 For example, <<#missing_normalization_annotation,`missing_normalization_annotation`>> is reported for any file input whose normalization strategy is not declared, regardless of whether the work is cacheable.
 . Every task and transform must state its caching intent explicitly.
 See <<#disable_caching_by_default,`disable_caching_by_default`>>.
+
+When stricter validation is disabled, `validatePlugins` still detects these two problems and emits a deprecation warning for each one.
+If `ignoreFailures` is `true`, it logs them with the other problems and emits no deprecation warning.
+In Gradle 10, they will be errors in every plugin build.
+See the <<upgrading_version_9.adoc#deprecated_plugin_validation_without_stricter_checks,upgrade guide>>.
 
 If you plan to publish a plugin, enable stricter validation from day one.
 It is what your publish pipeline runs anyway.
@@ -165,6 +170,7 @@ Fix it by adding one of:
 * link:{javadocPath}/org/gradle/api/tasks/CompileClasspath.html[`@CompileClasspath`]
 
 Under <<#stricter_validation,stricter validation>>, this check runs on non-cacheable work too.
+Otherwise, `validatePlugins` emits a deprecation warning for such work.
 
 [[value_not_set]]
 === Required value isn't set
@@ -331,6 +337,10 @@ It does not know whether the property is an input, an output, or should be ignor
 As a result, up-to-date checking and caching cannot work for it.
 
 Annotate the property with the annotation matching its role (`@InputFile`, `@OutputDirectory`, `@Input`, ...), or mark it link:{javadocPath}/org/gradle/api/tasks/Internal.html[`@Internal`] if it is not part of the task's contract.
+If the property holds an object that declares annotated properties itself, annotate it with link:{javadocPath}/org/gradle/api/tasks/Nested.html[`@Nested`].
+If the property is a `Provider` of a build service, such as `Property<MyService>`, annotate it with link:{javadocPath}/org/gradle/api/services/ServiceReference.html[`@ServiceReference`].
+See <<build_services.adoc#sec:service_references,Using `@ServiceReference`>> for an example.
+If no annotation supports the property's type, change the type to one listed in the <<incremental_build.adoc#table:incremental_build_annotations,table of annotations and the property types they support>>.
 
 [NOTE]
 ====
@@ -362,6 +372,21 @@ Fix it by choosing the annotation that matches the intent:
 * link:{javadocPath}/org/gradle/api/tasks/InputDirectory.html[`@InputDirectory`] for a directory
 
 If you really do want to track the file's absolute path as a string (not its contents), return a `String` and keep `@Input`.
+
+[[incorrect_use_of_file_annotation]]
+=== Incorrect use of a file annotation
+
+A property's file annotation does not match the kind of location its type represents.
+For example, link:{javadocPath}/org/gradle/api/tasks/InputFile.html[`@InputFile`] on a link:{javadocPath}/org/gradle/api/file/DirectoryProperty.html[`DirectoryProperty`], or link:{javadocPath}/org/gradle/api/tasks/OutputDirectory.html[`@OutputDirectory`] on a link:{javadocPath}/org/gradle/api/file/ConfigurableFileCollection.html[`ConfigurableFileCollection`].
+Gradle also checks type arguments and array element types, for example the `Directory` in a `Provider<List<Directory>>`.
+
+Fix it by changing the annotation or the property type so that they match:
+
+* `@InputFile` or `@OutputFile` for a regular file, such as a `RegularFileProperty`.
+* `@InputDirectory` or `@OutputDirectory` for a directory, such as a `DirectoryProperty`.
+* `@InputFiles` or `@OutputFiles` for a collection of files, such as a `ConfigurableFileCollection`, and `@OutputDirectories` for a collection of directories.
+
+`@InputDirectory` also accepts a type that can hold a `ConfigurableFileTree`, such as `FileCollection` or `FileTree`, and uses the root directory of the tree.
 
 [[service_reference_must_be_a_build_service]]
 === Property annotated with `@ServiceReference` is not a `BuildService`
@@ -522,7 +547,7 @@ For example, add it to your plugin's `classpath` or `buildscript` classpath.
 === Missing reason for not caching
 
 A task or artifact transform has not been marked cacheable, and there is no explicit statement of _why_ it is not cacheable.
-Gradle reports this only under <<#stricter_validation,stricter validation>>.
+Gradle reports this as an error under <<#stricter_validation,stricter validation>>, and as a deprecation warning otherwise.
 
 The intent is to force plugin authors to be explicit about caching, so consumers know whether the omission was a deliberate design decision or an oversight.
 

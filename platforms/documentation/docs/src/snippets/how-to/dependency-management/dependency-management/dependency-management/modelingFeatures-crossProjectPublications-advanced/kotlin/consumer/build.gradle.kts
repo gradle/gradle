@@ -8,7 +8,7 @@ repositories {
 
 // tag::test_dependency[]
 dependencies {
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
     testImplementation(project(":producer"))
 }
 // end::test_dependency[]

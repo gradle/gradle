@@ -219,13 +219,14 @@ The mistakes most worth catching before you write:
 - The schema (`.xdls`) and the descriptor (`<plugin-id>.xdl`) are **separate files in different
   languages**. Type declarations go in the `.xdls`; `plugin { … }` goes in the `.xdl`.
 - A **new plugin project** gets a **wrapper pinned to the latest xdl-enabled distribution**,
-  generated before the first sync/build: read the current version `<V>` from the "Use the Gradle
-  distribution" section of `https://gradle.github.io/xdcl-starter-kit/downloads.html`, write the
-  comment-only `settings.gradle` marker stub (kept), then `gradle wrapper --gradle-version <V>
-  --gradle-distribution-sha256-sum <sha>` (any `gradle` on `PATH`; sha from the zip's `.sha256`
-  sidecar), run **twice** — the second time as `./gradlew wrapper …`, since the first run writes
-  the stock Gradle's scripts/jar and only records the version. Page-unreachable / no-gradle /
-  never-overwrite rules: `reference/plugin-project.md` ("Generate the wrapper").
+  generated before the first sync/build: read the current version `<V>` from the "Update the
+  Gradle wrapper" section of `https://declarative.gradle.org/get-started/existing-build/index.md`
+  (its `./gradlew wrapper --gradle-version <V>` command names the version), write an empty
+  `settings.gradle` stub so the wrapper task finds a build, then run the wrapper task **twice** —
+  `gradle wrapper --gradle-version <V>` (any `gradle` on `PATH`) then `./gradlew wrapper`, since the
+  first run only records the version and writes the stock Gradle's scripts/jar while the second lets
+  the pinned distribution write its own — and delete the stub afterward. Page-unreachable /
+  no-gradle / never-overwrite rules: `reference/plugin-project.md` ("Generate the wrapper").
 - The build setup is **declarative** for Java and Kotlin reactions alike: `settings.gradle.xdl`
   applies `declarative-plugins`, `build.gradle.xdl` declares `declarativePlugins { }` or
   `declarativePluginsKotlin { }` — no `build.gradle[.kts]`. A Kotlin plugin adds

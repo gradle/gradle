@@ -18,8 +18,8 @@ package org.gradle.plugins.ide.internal.generator
 import org.gradle.api.Action
 import org.gradle.api.internal.PropertiesTransformer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Matchers
-import org.junit.Rule
 import spock.lang.Specification
 
 class PropertiesPersistableConfigurationObjectTest extends Specification {

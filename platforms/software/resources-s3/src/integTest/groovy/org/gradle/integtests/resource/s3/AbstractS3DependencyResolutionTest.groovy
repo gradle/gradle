@@ -20,7 +20,7 @@ import org.gradle.integtests.resource.s3.fixtures.IvyS3Repository
 import org.gradle.integtests.resource.s3.fixtures.MavenS3Repository
 import org.gradle.integtests.resource.s3.fixtures.S3Resource
 import org.gradle.integtests.resource.s3.fixtures.S3Server
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 abstract class AbstractS3DependencyResolutionTest extends AbstractDependencyResolutionTest {
 

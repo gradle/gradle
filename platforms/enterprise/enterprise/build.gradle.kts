@@ -34,7 +34,6 @@ dependencies {
     implementation(projects.dependencyManagement)
     implementation(projects.files)
     implementation(projects.hashing)
-    implementation(projects.logging)
     implementation(projects.serialization)
     implementation(projects.testingBase)
 
@@ -43,6 +42,8 @@ dependencies {
     compileOnly(libs.groovy) {
         because("some used APIs (e.g. FileTree.visit) provide methods taking Groovy closures which causes compile errors")
     }
+
+    runtimeOnly(projects.logging)
 
     testImplementation(projects.resources)
     testImplementation(testFixtures(projects.core))

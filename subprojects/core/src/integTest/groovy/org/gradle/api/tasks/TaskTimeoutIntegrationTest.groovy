@@ -162,7 +162,7 @@ class TaskTimeoutIntegrationTest extends AbstractIntegrationSpec {
             apply plugin: 'java'
             ${mavenCentralRepository()}
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
             test {
                 timeout = Duration.ofMillis($TIMEOUT)

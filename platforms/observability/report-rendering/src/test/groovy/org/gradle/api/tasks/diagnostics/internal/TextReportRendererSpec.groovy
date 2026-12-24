@@ -19,7 +19,7 @@ import org.gradle.internal.logging.text.StreamingStyledTextOutput
 import org.gradle.internal.logging.text.TestStyledTextOutput
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.Matchers.containsLine

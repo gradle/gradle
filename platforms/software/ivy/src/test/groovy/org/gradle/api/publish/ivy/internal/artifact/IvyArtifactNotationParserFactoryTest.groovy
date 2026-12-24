@@ -50,7 +50,7 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         getFile() >> new File('foo')
         getBuildDependencies() >> taskDependency
     }
-    def dependencies = Collections.singleton(Mock(Task))
+    def dependencies = Collections.singleton(task)
 
     NotationParser<Object, IvyArtifact> parser
 

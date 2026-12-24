@@ -23,8 +23,8 @@ import org.gradle.nativeplatform.toolchain.internal.msvcpp.version.VisualStudioV
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 
 class DefaultVisualStudioLocatorConcurrencyTest extends ConcurrentSpec {
 
@@ -52,11 +52,7 @@ class DefaultVisualStudioLocatorConcurrencyTest extends ConcurrentSpec {
         windowsRegistryLocator.getVisualStudioInstalls() >> []
 
         when:
-        async {
-            start { results << visualStudioLocator.locateComponent(null) }
-            start { results << visualStudioLocator.locateComponent(null) }
-            gate.awaitContention()
-        }
+        contend(gate) { results << visualStudioLocator.locateComponent(null) }
 
         then:
         gate.entries == 1

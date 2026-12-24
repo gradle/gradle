@@ -22,6 +22,7 @@ import org.gradle.integtests.tooling.fixture.ProgressEvents
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.WithOldConfigurationsSupport
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.BuildException
 import org.gradle.tooling.CancellationToken
 import org.gradle.tooling.ProjectConnection
@@ -35,7 +36,6 @@ import org.gradle.tooling.events.test.JvmTestKind
 import org.gradle.tooling.events.test.JvmTestOperationDescriptor
 import org.gradle.tooling.events.test.TestOperationDescriptor
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 
 import static org.gradle.integtests.tooling.fixture.ContinuousBuildToolingApiSpecification.getWaitingMessage
 
@@ -308,7 +308,7 @@ abstract class TestLauncherSpec extends ToolingApiSpecification implements WithO
         allprojects{
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
         }
         """
     }

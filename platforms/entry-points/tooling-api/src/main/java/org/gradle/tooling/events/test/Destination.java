@@ -26,10 +26,14 @@ import java.io.Serializable;
 public enum Destination implements Serializable {
 
     /**
+     * The standard output stream.
+     *
      * @since 6.0
      */
     StdOut(0),
     /**
+     * The standard error stream.
+     *
      * @since 6.0
      */
     StdErr(1);

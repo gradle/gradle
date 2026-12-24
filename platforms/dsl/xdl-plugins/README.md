@@ -94,7 +94,8 @@ The task writes two subdirectories of `outputDir`:
 
 - `java/`, the generated Java. It holds a file for each type that the schemas declare, a
   transparent alias excepted, in the directory of its package (see "The generated Java"). It also
-  holds a carrier for each plugin descriptor, in `xdl/generated/plugins/`.
+  holds a carrier for each plugin descriptor, in a package derived from its plugin id (see "The
+  carrier").
 - `resources/META-INF/xdl/`, the schemas and the plugin descriptors of `schemasDir`, copied as they
   are. A build whose settings classpath holds the plugin's jar reads its schemas there. The
   `xdlCodegen` task of a project that depends on the jar reads its schemas and its plugin
@@ -242,7 +243,7 @@ does nothing. Its annotations hold what a consuming build reads of the plugin. T
 above, `com.example.greeting.xdl`, gives:
 
 ```java
-package xdl.generated.plugins;
+package com.example.greeting.xdl;
 
 @org.gradle.api.xdl.PluginDefaults(
     pluginId = "com.example.greeting",
@@ -251,7 +252,7 @@ package xdl.generated.plugins;
     dependsOn = {"com.example.base"}
 )
 @org.gradle.api.xdl.BindReaction(com.example.greeting.GreetingReaction.class)
-public class ComExampleGreetingPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+public class GreetingPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
     @Override
     public void apply(org.gradle.api.initialization.Settings settings) {}
 }
@@ -262,10 +263,14 @@ The `@PluginDefaults` holds the text of the `defaults` and `presets` fields, and
 consuming build reads them only from a carrier that it applies. The Javadoc of `PluginDefaults`
 and `BindReaction`, in `org.gradle.api.xdl`, states what it does with them.
 
-The name of a carrier comes from its plugin id. The generator splits the id at each `.`, `-` and
-`_`, uppercases the first letter of each segment, joins the segments and adds `Plugin`. So
-`com.example.greeting` gives `xdl.generated.plugins.ComExampleGreetingPlugin`, and several ids
-give one name, such as `a.b`, `a-b`, `a_b`, `a.B` and `aB`.
+The carrier's package comes from its plugin id, and its class is the id's last segment, PascalCased,
+plus `Plugin`. The generator takes the id's `.`-segments, escapes each to a legal Java identifier,
+and adds a trailing `xdl` segment. So `com.example.greeting` gives
+`com.example.greeting.xdl.GreetingPlugin`. The package escaping is injective — `-` becomes `$h$`, a
+Java-keyword segment is prefixed `$k$`, a leading-digit segment `$n$`, and `_` is left as is — so
+`a-b` and `a_b` give the distinct `a$h$b.xdl.ABPlugin` and `a_b.xdl.ABPlugin`, and no two ids share a
+carrier class, even where the simple names coincide. (A last segment that starts with a digit would
+start the class name with a digit, which Java forbids, so it is prefixed with `_`.)
 
 Without `implementationClass`, the carrier is the class of the plugin, and the registration names
 it. With `implementationClass`, the registration names that class, a top-level class that
@@ -276,19 +281,19 @@ reads the reactions, the defaults and the presets of the descriptor, and reports
 public class GreetingPlugin implements Plugin<Settings> {
     @Override
     public void apply(Settings settings) {
-        settings.getPluginManager().apply(xdl.generated.plugins.ComExampleGreetingPlugin.class);
+        settings.getPluginManager().apply(com.example.greeting.xdl.GreetingPlugin.class);
         // The plugin's own setup.
     }
 }
 ```
 
-Two descriptors of one project whose carriers have one name fail the task (see "Errors"). The task
-does not compare a carrier with those of the plugins on the classpath. Two plugins of different
-projects whose carriers have one name are one class in a build that applies both. That build then
-loses the reactions, the defaults and the presets of one of them.
+The carrier naming is injective, and two descriptors of one project have distinct ids (their file
+names differ), so distinct plugins never share a carrier class — within a project or across the
+plugins on the classpath.
 
-The package `xdl.generated.plugins` holds the carriers. A schema may declare a type in it, unless
-the type's file would have the path of a carrier (see "Errors").
+A carrier's package is derived from its plugin id, so each plugin's carriers sit under their own id.
+A schema may declare a type there, unless the type's file would have the path of a carrier (see
+"Errors").
 
 ### What the task checks in a descriptor
 
@@ -774,9 +779,8 @@ The task logs each warning as `<file>:<line>:<column>:<message>`, and never fail
 
 ## Errors
 
-The task reports one error and stops. The error is located as `<file>:<line>:<column>:<message>`,
-except a clash of carrier names (see "Errors of a plugin descriptor"). Gradle shows it under
-`Execution failed for task ':xdlCodegen'`. Fix it and run the task again.
+The task reports one error and stops. The error is located as `<file>:<line>:<column>:<message>`.
+Gradle shows it under `Execution failed for task ':xdlCodegen'`. Fix it and run the task again.
 
 ### Errors of the language
 
@@ -812,15 +816,7 @@ descriptor"):
 | `preset 'basePreset' is defined by plugin 'com.example.base', which this plugin does not declare; add it to plugins [ … ] to reference it` | Add the plugin to `plugins`. |
 | `class reference ':my-plugin.Foo' is not a valid Java class name: …` | Write the class's name as Java source writes it (see "Class references"). |
 | `ambiguous block name 'plugin': …; qualify it as 'dep.plugin' or 'xdl.gradle.bootstrap.plugin'` | Head the descriptor `xdl.gradle.bootstrap.plugin { … }`. |
-
-Two descriptors whose ids map to one carrier fail the task with no location:
-
-```
-two plugins generate the same carrier class 'xdl/generated/plugins/ABPlugin.java'; their ids collide under carrier naming — rename one so the ids differ by more than a separator
-```
-
-Rename one of the plugins, so that the two ids differ by more than their separators and the case
-of their segments' first letters.
+| `plugin id 'a/b' has a character outside 'A-Z a-z 0-9 . _ -', or an empty segment; the carrier class derived from it would not be a legal Java name` | Rename the descriptor so its id (its file name without `.xdl`) is in the plugin-id grammar. |
 
 ### Refusals of the generator
 
@@ -837,7 +833,7 @@ in the schema:
 | `union 'RecValue' carries its branch 'Rec' in a nested record named 'RecValue', which repeats the union's own Java name; …` | Rename the union, or the type of the branch. |
 | `'RecValue' is a branch of a union that generates a nested type of the same name, …` | A type in the default package that a nested record hides. Move it into a package, or rename it. |
 | `symbol ':a_b' maps to the Java enum constant 'a_b', which ':a.b' already maps to; …` | Rename one of the two members (see "Enum constants"). |
-| `the facade for 'MyPlugin' would be written to 'xdl/generated/plugins/MyPlugin.java', where a generated plugin carrier already is; …` | Declare the type in another package. |
+| `the facade for 'MyPlugin' would be written to 'my/xdl/MyPlugin.java', where codegen generates a plugin carrier from a '<plugin-id>.xdl' descriptor; …` | Declare the type in another package. |
 | `block name 'settings' is the Gradle bootstrap's ('xdl.gradle.bootstrap.Settings'); every consuming build writes it, so a plugin root must choose another block name` | Choose another block name for the root. A consuming build writes `settings { … }` and `plugin { … }` bare, where a second root of the block name would make the head ambiguous. |
 
 ### Generated Java that is wrong

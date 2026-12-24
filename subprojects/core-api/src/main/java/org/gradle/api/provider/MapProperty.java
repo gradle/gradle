@@ -139,6 +139,10 @@ public interface MapProperty<K, V> extends Provider<Map<K, V>>, HasConfigurableV
      * <p>The given provider will be queried when the value of this property is queried.
      * This property will have no value when the given provider has no value.
      *
+     * <p>The given provider is ignored when a later call to {@link #put(Object, Object)}, {@link #put(Object, Provider)} or {@link #putAll(Map)} replaces the entry.
+     * It is then not queried, this property can have a value even if the given provider has none, and this property does not carry the task dependencies of the given provider.
+     * The given provider is not ignored when only {@link #putAll(Provider)} replaces the entry.
+     *
      * @param key the key
      * @param providerOfValue the provider of the value
      * @since 5.1
@@ -158,6 +162,11 @@ public interface MapProperty<K, V> extends Provider<Map<K, V>>, HasConfigurableV
      *
      * <p>The given provider will be queried when the value of this property is queried.
      * This property will have no value when the given provider has no value.
+     * This applies even if later calls replace all entries of the given provider.
+     *
+     * <p>The keys of the entries are not known until the given provider is queried.
+     * Therefore, a provider added earlier using {@link #put(Object, Provider)} is not ignored when an entry of the given provider replaces its entry:
+     * it is still queried, this property will have no value when it has no value, and this property still carries its task dependencies.
      *
      * @param provider the provider of the entries
      * @since 5.1

@@ -26,26 +26,38 @@ import org.gradle.api.Incubating;
 @Incubating
 public enum OperatingSystem {
     /**
+     * The Linux operating system.
+     *
      * @since 7.6
      */
     LINUX,
     /**
+     * A Unix operating system not covered by another constant.
+     *
      * @since 7.6
      */
     UNIX,
     /**
+     * The Windows operating system.
+     *
      * @since 7.6
      */
     WINDOWS,
     /**
+     * The macOS operating system.
+     *
      * @since 7.6
      */
     MAC_OS,
     /**
+     * The Solaris operating system.
+     *
      * @since 7.6
      */
     SOLARIS,
     /**
+     * The FreeBSD operating system.
+     *
      * @since 7.6
      */
     FREE_BSD

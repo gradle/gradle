@@ -17,7 +17,7 @@ package org.gradle.compile.daemon
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class ParallelCompilerDaemonIntegrationTest extends AbstractIntegrationSpec {
     @Rule TestResources resources = new TestResources(temporaryFolder)

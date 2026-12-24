@@ -2,7 +2,7 @@ package org.gradle.internal.declarativedsl.parsing
 
 import org.gradle.internal.declarativedsl.language.LanguageTreeResult
 import org.gradle.internal.declarativedsl.prettyPrintLanguageResult
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class RejectedLanguageFeaturesParsingTest {

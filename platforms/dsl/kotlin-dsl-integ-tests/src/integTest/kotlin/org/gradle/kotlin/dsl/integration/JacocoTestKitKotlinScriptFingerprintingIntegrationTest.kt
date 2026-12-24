@@ -50,7 +50,7 @@ class JacocoTestKitKotlinScriptFingerprintingIntegrationTest : AbstractKotlinInt
             val jacocoRuntime = configurations.create("jacocoRuntime")
             
             dependencies {
-                testImplementation("junit:junit:4.13")
+                testImplementation("junit:junit:4.13.2")
                 testImplementation("org.hamcrest:hamcrest-library:1.3")
                 testImplementation(gradleTestKit())
             

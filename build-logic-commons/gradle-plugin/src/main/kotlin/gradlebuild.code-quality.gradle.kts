@@ -30,6 +30,7 @@ plugins {
     id("codenarc")
     id("net.ltgt.errorprone")
     id("net.ltgt.nullaway")
+    id("gradlebuild.collect-failed-tasks")
 }
 
 open class ErrorProneProjectExtension(
@@ -225,14 +226,6 @@ dependencies {
     buildLibs?.let {
         codenarc(buildLibs.findLibrary("codenarc").get())
         codenarc(buildLibs.findLibrary("kotlinCompilerEmbeddable").get())
-        constraints {
-            checkstyle(buildLibs.findLibrary("commonsLang3").get()) {
-                because("Bump version brought in transitively by Checkstyle, to resolve CVE-2025-48924")
-            }
-            checkstyle(buildLibs.findLibrary("plexusUtils").get()) {
-                because("Checkstyle transitively pulls plexus-utils 3.3.0 which is vulnerable to CVE-2025-67030")
-            }
-        }
     }
 }
 

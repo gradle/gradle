@@ -15,5 +15,5 @@ scala {
 dependencies {
     implementation 'commons-collections:commons-collections:3.2.2'
     testImplementation 'org.scalatest:scalatest_3:3.2.9'
-    testImplementation 'junit:junit:4.13'
+    testImplementation 'junit:junit:4.13.2'
 }

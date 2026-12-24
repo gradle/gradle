@@ -27,7 +27,7 @@ import org.gradle.performance.results.PerformanceTestResult
 import org.gradle.profiler.flamegraph.DifferentialStacksGenerator
 import org.gradle.profiler.flamegraph.FlameGraphGenerator
 import org.gradle.test.fixtures.file.CleanupTestDirectory
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory

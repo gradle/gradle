@@ -20,8 +20,8 @@ package org.gradle.internal.versionedcache
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 

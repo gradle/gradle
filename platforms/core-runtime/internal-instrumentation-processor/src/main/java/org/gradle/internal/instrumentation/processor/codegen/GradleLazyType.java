@@ -16,9 +16,9 @@
 
 package org.gradle.internal.instrumentation.processor.codegen;
 
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeName;
 
 import static java.util.Objects.requireNonNull;
 import org.jspecify.annotations.Nullable;
@@ -58,7 +58,7 @@ public enum GradleLazyType {
 
     public boolean isEqualToRawTypeOf(TypeName typeName) {
         if (typeName instanceof ParameterizedTypeName) {
-            typeName = ((ParameterizedTypeName) typeName).rawType;
+            typeName = ((ParameterizedTypeName) typeName).rawType();
         }
         return requireNonNull(className).equals(typeName);
     }
@@ -68,7 +68,7 @@ public enum GradleLazyType {
         if (typeName instanceof ClassName) {
             binaryName = ((ClassName) typeName).reflectionName();
         } else if (typeName instanceof ParameterizedTypeName) {
-            binaryName = ((ParameterizedTypeName) typeName).rawType.reflectionName();
+            binaryName = ((ParameterizedTypeName) typeName).rawType().reflectionName();
         } else {
             throw new UnsupportedOperationException("Cannot get binary name from TypeName: " + typeName.getClass());
         }

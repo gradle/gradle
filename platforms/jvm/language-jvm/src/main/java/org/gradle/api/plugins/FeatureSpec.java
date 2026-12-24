@@ -44,7 +44,7 @@ public interface FeatureSpec {
      * restore the default capability:
      *
      * <pre>
-     * registerFeature("myFeature") {
+     * registerFeature("my-feature") {
      *     capability("${project.group}", "${project.name}-my-feature", "${project.version}")
      *     capability("com.example", "some-other-capability", "2.0")
      * }

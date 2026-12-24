@@ -19,6 +19,7 @@ package org.gradle.internal.cc.impl
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
+import spock.lang.Issue
 
 
 class ConfigurationCacheKotlinLambdaIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
@@ -77,5 +78,30 @@ class ConfigurationCacheKotlinLambdaIntegrationTest extends AbstractConfiguratio
         "Function"         | "() -> Any"         | "{ my.State.barrier }"                  | "invoke()"
         "dynamic Function" | "BeanOf<() -> Any>" | "my.BeanOf({ my.State.barrier })"       | "value.invoke()"
         "static Function"  | "FunctionBean"      | "my.FunctionBean({ my.State.barrier })" | "value.invoke()"
+    }
+
+    @Issue('https://github.com/gradle/gradle/issues/26465')
+    def "can store KotlinClosure task action"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildKotlinFile """
+            tasks.register("ok") {
+                doLast(KotlinClosure1<Task, Unit>({ println("doLast:" + this.name) }))
+            }
+        """
+
+        when:
+        configurationCacheRun 'ok'
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains 'doLast:ok'
+
+        when:
+        configurationCacheRun 'ok'
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains 'doLast:ok'
     }
 }

@@ -18,7 +18,6 @@ package org.gradle.swiftpm
 
 import org.gradle.nativeplatform.fixtures.app.CppAppWithLibraries
 import org.gradle.nativeplatform.fixtures.app.CppLib
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SwiftPackageManagerCppBuildExportIntegrationTest extends AbstractSwiftPackageManagerExportIntegrationTest {
     def "produces manifest for single project C++ library that defines only the production targets"() {
@@ -67,32 +66,37 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "produces manifest for multi project C++ build"() {
         given:
-        createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'cpp-application'
-            }
-            subprojects {
-                apply plugin: 'cpp-library'
             }
             application {
                 dependencies {
                     implementation project(':lib1')
                 }
             }
-            project(':lib1') {
-                library {
-                    dependencies {
-                        implementation project(':lib2')
-                    }
+        """
+        buildFile "lib1/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+            library {
+                dependencies {
+                    implementation project(':lib2')
                 }
             }
-"""
+        """
+        buildFile "lib2/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+        """
         def app = new CppAppWithLibraries()
         app.main.writeToProject(testDirectory)
         app.greeterLib.sources.writeToProject(file("lib1"))
@@ -153,6 +157,86 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
+    def "produces manifest for the project that applies the plugin and its subprojects only"() {
+        given:
+        settingsFile """
+            include 'app', 'lib', 'lib:util'
+        """
+        buildFile "app/build.gradle", """
+            plugins {
+                id 'cpp-application'
+            }
+            application {
+                dependencies {
+                    implementation project(':lib')
+                }
+            }
+        """
+        buildFile "lib/build.gradle", """
+            plugins {
+                id 'swiftpm-export'
+                id 'cpp-library'
+            }
+            library {
+                dependencies {
+                    implementation project(':lib:util')
+                }
+            }
+        """
+        buildFile "lib/util/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+        """
+        def app = new CppAppWithLibraries()
+        app.main.writeToProject(file("app"))
+        app.greeterLib.sources.writeToProject(file("lib"))
+        app.greeterLib.publicHeaders.writeToProject(file("lib"))
+        app.greeterLib.privateHeaders.writeToSourceDir(file("lib/src/main/cpp"))
+        app.loggerLib.writeToProject(file("lib/util"))
+
+        when:
+        run(":lib:generateSwiftPmManifest")
+
+        then:
+        file("lib/Package.swift").text == """// swift-tools-version:4.0
+//
+// GENERATED FILE - do not edit
+//
+import PackageDescription
+
+let package = Package(
+    name: "lib",
+    products: [
+        .library(name: "lib", type: .dynamic, targets: ["lib"]),
+        .library(name: "util", type: .dynamic, targets: ["util"]),
+    ],
+    targets: [
+        .target(
+            name: "lib",
+            dependencies: [
+                .target(name: "util"),
+            ],
+            path: ".",
+            sources: [
+                "src/main/cpp/greeter.cpp",
+            ],
+            publicHeadersPath: "src/main/public"
+        ),
+        .target(
+            name: "util",
+            path: "util",
+            sources: [
+                "src/main/cpp/logger.cpp",
+            ],
+            publicHeadersPath: "src/main/public"
+        ),
+    ]
+)
+"""
+        swiftPmBuildSucceeds(file("lib"))
+    }
+
     def "produces manifest for C++ library with shared and static linkage"() {
         given:
         buildFile << """
@@ -199,38 +283,41 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "honors customization of component basename"() {
         given:
-        createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'cpp-application'
-            }
-            subprojects {
-                apply plugin: 'cpp-library'
             }
             application {
                 dependencies {
                     implementation project(':lib1')
                 }
             }
-            project(':lib1') {
-                library {
-                    baseName = 'hello'
-                    dependencies {
-                        implementation project(':lib2')
-                    }
+        """
+        buildFile "lib1/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+            library {
+                baseName = 'hello'
+                dependencies {
+                    implementation project(':lib2')
                 }
             }
-            project('lib2') {
-                library {
-                    baseName = 'log'
-                }
+        """
+        buildFile "lib2/build.gradle", """
+            plugins {
+                id 'cpp-library'
             }
-"""
+            library {
+                baseName = 'log'
+            }
+        """
         def app = new CppAppWithLibraries()
         app.main.writeToProject(testDirectory)
         app.greeterLib.sources.writeToProject(file("lib1"))

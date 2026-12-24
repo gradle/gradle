@@ -17,8 +17,8 @@
 package org.gradle.api.services
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class BuildServiceParallelExecutionIntegrationTest extends AbstractIntegrationSpec {
     @Rule

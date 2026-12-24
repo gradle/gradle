@@ -16,8 +16,10 @@
 
 package org.gradle.api.internal.tasks.testing.failure.mappers;
 
+import org.gradle.api.internal.tasks.testing.DefaultTestFailure;
 import org.gradle.api.internal.tasks.testing.failure.TestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.ThrowableToTestFailureMapper;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 
 import java.util.Arrays;
@@ -39,10 +41,10 @@ public class JUnitComparisonTestFailureMapper extends TestFailureMapper {
     }
 
     @Override
-    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper) throws Exception {
+    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper, TestRetrySelector retrySelector) throws Exception {
         String expectedValue = invokeMethod(throwable, "getExpected", String.class);
         String actualValue = invokeMethod(throwable, "getActual", String.class);
 
-        return TestFailure.fromTestAssertionFailure(throwable, expectedValue, actualValue);
+        return DefaultTestFailure.fromTestAssertionFailure(throwable, expectedValue, actualValue, null, retrySelector);
     }
 }

@@ -40,8 +40,8 @@ import org.gradle.internal.logging.text.TestStyledTextOutputFactory
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
-import org.junit.Rule
 
 /**
  * Tests {@link DefaultBuildWorkExecutor}.

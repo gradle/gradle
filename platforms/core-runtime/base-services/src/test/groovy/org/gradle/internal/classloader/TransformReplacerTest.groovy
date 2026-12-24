@@ -21,10 +21,10 @@ import org.gradle.api.JavaVersion
 import org.gradle.internal.classloader.TransformReplacer.MarkerResource
 import org.gradle.internal.classpath.TransformedClassPath
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.security.CodeSigner

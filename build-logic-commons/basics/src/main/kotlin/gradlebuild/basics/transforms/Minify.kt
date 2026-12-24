@@ -100,10 +100,12 @@ abstract class Minify : TransformAction<Minify.Parameters> {
 
     private
     fun minify(artifact: File, spec: MinifySpec, output: File) {
-        val rules = File.createTempFile("minify", ".pro")
-        rules.writeText(minifyRules(artifact, spec, output).joinToString("\n"))
-        val log = ByteArrayOutputStream()
+        val scratch = output.resolveSibling("tmp").apply { mkdirs() }
         try {
+            val input = if (spec.removeClassesShippedBy.isEmpty()) artifact else withoutClassesShippedBy(artifact, spec.removeClassesShippedBy, scratch.resolve("filtered.jar"))
+            val rules = scratch.resolve("minify.pro")
+            rules.writeText(minifyRules(artifact, input, spec, output).joinToString("\n"))
+            val log = ByteArrayOutputStream()
             val result = execOperations.javaexec {
                 classpath = parameters.minifierClasspath
                 mainClass.set("proguard.ProGuard")
@@ -117,7 +119,8 @@ abstract class Minify : TransformAction<Minify.Parameters> {
                 throw IllegalStateException("Could not minify $artifact:\n$log")
             }
         } finally {
-            rules.delete()
+            // Anything left next to the output would become part of the transform's outputs
+            scratch.deleteRecursively()
         }
         normalizeTimestamps(output)
     }
@@ -138,6 +141,24 @@ abstract class Minify : TransformAction<Minify.Parameters> {
         Files.move(normalized.toPath(), jar.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
+    // There are too many classes for an input filter of the minifier
+    private
+    fun withoutClassesShippedBy(artifact: File, libraries: Set<String>, filtered: File): File {
+        val shipped = libraries.flatMapTo(HashSet(), ::classesShippedBy)
+        ZipFile(artifact).use { zip ->
+            ZipOutputStream(filtered.outputStream().buffered()).use { out ->
+                for (entry in zip.entries()) {
+                    if (entry.name !in shipped) {
+                        out.putNextEntry(ZipEntry(entry.name).apply { time = entry.time })
+                        zip.getInputStream(entry).use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+        }
+        return filtered
+    }
+
     private
     fun generatedJdkJmods(): File {
         val library = parameters.platformLibrary.asFile.get()
@@ -147,31 +168,52 @@ abstract class Minify : TransformAction<Minify.Parameters> {
         val modules = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules")
         val written = mutableSetOf<String>()
         val partial = File.createTempFile("platform", ".jar", library.parentFile.apply { mkdirs() })
-        ZipOutputStream(partial.outputStream().buffered()).use { out ->
-            Files.walk(modules).use { paths ->
-                paths.filter { it.toString().endsWith(".class") }.forEach { path ->
-                    val name = modules.relativize(path).toString().substringAfter('/')
-                    if (name != "module-info.class" && written.add(name)) {
-                        out.putNextEntry(ZipEntry(name))
-                        Files.copy(path, out)
-                        out.closeEntry()
+        try {
+            ZipOutputStream(partial.outputStream().buffered()).use { out ->
+                Files.walk(modules).use { paths ->
+                    paths.filter { it.toString().endsWith(".class") }.forEach { path ->
+                        val name = modules.relativize(path).toString().substringAfter('/')
+                        if (name != "module-info.class" && written.add(name)) {
+                            out.putNextEntry(ZipEntry(name))
+                            Files.copy(path, out)
+                            out.closeEntry()
+                        }
                     }
                 }
             }
+        } catch (e: Throwable) {
+            partial.delete()
+            throw e
         }
+        // Parallel transforms can race to write the library, and on Windows a rename does not replace an existing file
         if (!partial.renameTo(library)) {
-            error("Minification: could not move the class library of the current JVM to $library")
+            partial.delete()
+            if (!library.isFile) {
+                error("Minification: could not move the class library of the current JVM to $library")
+            }
         }
         return library
     }
 
     private
-    fun minifyRules(artifact: File, spec: MinifySpec, output: File) = buildList {
+    fun classesShippedBy(coordinates: String): List<String> {
+        val name = coordinates.substringAfter(":")
+        val library = parameters.minifiedLibraries.files.singleOrNull { jarArtifactRegex.matchEntire(it.name)?.groupValues?.get(1) == name }
+            ?: error("Minification: $coordinates is not a minifier library")
+        // The classes that the minification of that library removes are not shipped either
+        val removed = specsByArtifacts[name]?.removePackages.orEmpty().map { it.replace('.', '/') + "/" }
+        return ZipFile(library).use { zip ->
+            zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") && removed.none(it::startsWith) }.toList()
+        }
+    }
+
+    private
+    fun minifyRules(artifact: File, input: File, spec: MinifySpec, output: File) = buildList {
         val removedPackages = spec.removePackages.map { "**${it.replace('.', '/')}/**" }
 
         val inputFilters = listOf("!META-INF/*.SF", "!META-INF/*.RSA", "!META-INF/*.DSA", "!META-INF/*.EC") +
             removedPackages.map { "!$it" }
-        add("-injars '${artifact.absolutePath}'(${inputFilters.joinToString(",")})")
+        add("-injars '${input.absolutePath}'(${inputFilters.joinToString(",")})")
         add("-outjars '${output.absolutePath}'")
         add("-libraryjars '${generatedJdkJmods().absolutePath}'")
         if (removedPackages.isNotEmpty()) {

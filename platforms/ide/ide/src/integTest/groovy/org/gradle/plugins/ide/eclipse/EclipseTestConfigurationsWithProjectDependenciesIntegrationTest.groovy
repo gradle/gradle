@@ -15,20 +15,19 @@
  */
 package org.gradle.plugins.ide.eclipse
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import spock.lang.Issue
 
 class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends AbstractEclipseTestSourcesIntegrationTest {
 
     def setup() {
-        settingsFile << "include 'a', 'b'"
-        file('a/build.gradle') << """
+        settingsFile "include 'a', 'b'"
+        buildFile "a/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
             }
         """
-        file('b/build.gradle') << """
+        buildFile "b/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
@@ -36,10 +35,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def "dependencies in main source set dependency configurations are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 implementation project(':b')
             }
@@ -53,10 +51,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyDoesNotHaveTestAttribute('a', 'b')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies in test source set dependency configurations are marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 testImplementation project(':b')
             }
@@ -70,9 +67,8 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyHasTestAttribute('a', 'b')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies in jvm test suites are marked with test classpath attribute"() {
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             plugins {
                 id 'jvm-test-suite'
             }
@@ -96,10 +92,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyHasTestAttribute('a', 'b')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies in custom source set dependency configurations are marked with test classpath attribute if the source set name contains the 'test' substring"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             sourceSets {
                 functionalTest
             }
@@ -117,10 +112,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyHasTestAttribute('a', 'b')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies in custom source set dependency configurations are not marked with test classpath attribute if the source set name does not contain the 'test' substring"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             sourceSets {
                 integration
             }
@@ -138,17 +132,16 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyDoesNotHaveTestAttribute('a', 'b')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def "can configure which source set dependency configurations contribute test dependencies to the classpath"() {
         given:
-        settingsFile << "\ninclude 'c'"
-        file('c/build.gradle') << """
+        settingsFile "\ninclude 'c'"
+        buildFile "c/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
             }
         """
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             configurations {
                 integration
             }
@@ -175,10 +168,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
         assertProjectDependencyDoesNotHaveTestAttribute('a', 'c')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies present in test and non-test configurations are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 implementation project(':b')
                 testImplementation project(':b')
@@ -194,10 +186,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "compile-only project dependencies are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 compileOnly project(':b')
             }
@@ -212,10 +203,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "test compile-only project dependencies are marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 testCompileOnly project(':b')
             }
@@ -230,10 +220,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/32284')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "dependencies present in compile-only and test configurations are not marked with test classpath attribute"() {
         given:
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             dependencies {
                 compileOnly project(':b')
                 testImplementation project(':b')
@@ -249,14 +238,13 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     @Issue('https://github.com/gradle/gradle/issues/21968')
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def 'dependencies for different features present in test and non-test configurations are not marked with test classpath attribute'() {
         given:
-        settingsFile << """
+        settingsFile """
             rootProject.name='test'
         """
 
-        file('a/build.gradle') << """
+        buildFile "a/build.gradle", """
             // introduce "atestImplementation" because configurations are visited in alphabetically order and "testImplementation" would be skipped without special handling
             sourceSets {
                 atest
@@ -272,7 +260,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
             }
         """
 
-        file('b/build.gradle') << """
+        buildFile "b/build.gradle", """
             sourceSets {
                 functionalTest
             }

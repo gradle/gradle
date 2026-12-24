@@ -27,10 +27,10 @@ import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.operations.execution.ExecuteWorkBuildOperationType
 import org.gradle.test.fixtures.HttpRepository
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
 import org.gradle.util.internal.GFileUtils
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.nio.file.Files

@@ -21,7 +21,7 @@ import net.rubygrapefruit.platform.WindowsRegistry
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 import static org.gradle.nativeplatform.toolchain.internal.msvcpp.AbstractWindowsKitComponentLocator.PLATFORMS
 
@@ -49,11 +49,7 @@ class WindowsKitWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
         }
 
         when:
-        async {
-            start { results << windowsSdkLocator.locateComponent(null) }
-            start { results << windowsSdkLocator.locateComponent(null) }
-            gate.awaitContention()
-        }
+        contend(gate) { results << windowsSdkLocator.locateComponent(null) }
 
         then:
         gate.entries == 1

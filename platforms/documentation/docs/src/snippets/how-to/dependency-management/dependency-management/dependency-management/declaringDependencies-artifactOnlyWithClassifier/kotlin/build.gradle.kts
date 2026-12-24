@@ -1,9 +1,9 @@
 // tag::artifact-only-dependency-declaration[]
 repositories {
     ivy {
-        url = uri("https://ajax.googleapis.com/ajax/libs")
+        url = uri("https://code.jquery.com")
         patternLayout {
-            artifact("[organization]/[revision]/[module](.[classifier]).[ext]")
+            artifact("[module]-[revision](.[classifier]).[ext]")
         }
         metadataSources {
             artifact()
@@ -16,7 +16,7 @@ configurations {
 }
 
 dependencies {
-    "js"("jquery:jquery:3.2.1:min@js")
+    "js"("jquery:jquery:4.1.0:min@js")
 }
 // end::artifact-only-dependency-declaration[]
 

@@ -18,17 +18,35 @@ package org.gradle.integtests.tooling.fixture
 
 import groovy.transform.stc.ClosureParams
 import groovy.transform.stc.SimpleType
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.tooling.CancellationToken
 import org.gradle.tooling.CancellationTokenSource
 import org.gradle.tooling.GradleConnector
 import org.gradle.tooling.ProjectConnection
-import org.junit.rules.ExternalResource
 
-class GradleBuildCancellation extends ExternalResource implements CancellationTokenSource {
+class GradleBuildCancellation implements JUnit4CompatibleFixture, CancellationTokenSource {
     CancellationTokenSource cancellationTokenSource
+
+    @Override
+    void before(FixtureContext context) throws Throwable {
+        before()
+    }
 
     protected void before() throws Throwable {
         cancellationTokenSource = GradleConnector.newCancellationTokenSource()
+    }
+
+    @Override
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            after()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
+            }
+            failure.addSuppressed(e)
+        }
     }
 
     protected void after() {

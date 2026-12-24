@@ -121,6 +121,11 @@ public interface ProblemSpec {
 
     /**
      * Declares solutions and advice that contain context-sensitive data, e.g. the message contains references to variables, locations, etc.
+     * <p>
+     * Write each solution as a full sentence that starts with an upper-case character, unless it starts with code, such as a command or a property name.
+     * Gradle shows the solution as it is given and adds a period at the end if it does not already end with one.
+     * To keep a command easy to copy, put it inside a sentence, such as {@code Run 'gradlew help --task greet' to see the task options}.
+     * See <a href="https://docs.gradle.org/current/userguide/reporting_problems.html#sec:writing_problem_solutions">Writing solutions</a> for details.
      *
      * @param solution the solution.
      * @return this

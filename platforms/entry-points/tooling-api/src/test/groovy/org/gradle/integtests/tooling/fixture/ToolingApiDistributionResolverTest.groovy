@@ -17,9 +17,9 @@
 package org.gradle.integtests.tooling.fixture
 
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import spock.lang.Specification
 
@@ -36,7 +36,7 @@ class ToolingApiDistributionResolverTest extends Specification {
     @Rule
     SetSystemProperties setSystemProperties = new SetSystemProperties()
 
-    @Rule
+    @org.junit.Rule
     TemporaryFolder tempFolder = new TemporaryFolder()
 
     ToolingApiDistributionResolver underTest = new ToolingApiDistributionResolver()

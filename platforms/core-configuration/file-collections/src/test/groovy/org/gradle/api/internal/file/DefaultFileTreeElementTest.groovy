@@ -19,7 +19,7 @@ import org.gradle.api.file.FileTreeElement
 import org.gradle.internal.file.Chmod
 import org.gradle.internal.file.Stat
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DefaultFileTreeElementTest extends Specification {

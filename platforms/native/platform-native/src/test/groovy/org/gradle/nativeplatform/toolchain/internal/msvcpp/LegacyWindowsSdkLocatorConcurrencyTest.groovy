@@ -21,7 +21,7 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class LegacyWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
 
@@ -48,11 +48,7 @@ class LegacyWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
         windowsRegistry.getStringValue(WindowsRegistry.Key.HKEY_LOCAL_MACHINE, /SOFTWARE\Microsoft\Microsoft SDKs\Windows\v1/, "ProductName") >> "sdk 1"
 
         when:
-        async {
-            start { results << windowsSdkLocator.locateComponent(null) }
-            start { results << windowsSdkLocator.locateComponent(null) }
-            gate.awaitContention()
-        }
+        contend(gate) { results << windowsSdkLocator.locateComponent(null) }
 
         then:
         gate.entries == 1

@@ -20,7 +20,7 @@ import org.gradle.ide.xcode.fixtures.SchemeFile
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class XcodeSchemeFileTest extends Specification {

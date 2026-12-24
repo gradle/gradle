@@ -52,7 +52,7 @@ class BuildDashboardPluginIntegrationTest extends WellBehavedPluginTest {
         buildFile << """
             allprojects {
                 dependencies{
-                    testImplementation "junit:junit:4.13"
+                    testImplementation "junit:junit:4.13.2"
                 }
             }
 """

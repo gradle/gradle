@@ -63,7 +63,6 @@ import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.component.local.model.OpaqueComponentIdentifier
 import org.gradle.internal.concurrent.CompositeStoppable.stoppable
-import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.exceptions.LocationAwareException
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.project.DefaultImmutableProjectDescriptor
@@ -297,7 +296,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
 
     private
     fun validatePluginRequestsOf(plugin: PrecompiledScriptPlugin, requests: PluginRequests) {
-        val validationErrors = requests.mapNotNull { validationErrorFor(plugin, it) }
+        val validationErrors = requests.flatMap { validationErrorsFor(it) }
         if (validationErrors.isNotEmpty()) {
             throw LocationAwareException(
                 IllegalArgumentException(validationErrors.joinToString("\n")),
@@ -308,36 +307,26 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
     }
 
     private
-    fun validationErrorFor(plugin: PrecompiledScriptPlugin, pluginRequest: PluginRequestInternal): String? {
+    fun validationErrorsFor(pluginRequest: PluginRequestInternal): List<String> = buildList {
         if (pluginRequest.version != null) {
-            if (plugin.scriptType == KotlinScriptType.PROJECT) {
-                return buildString {
-                    append("Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not include a version number. ")
-                    if (pluginRequest.id.id == "org.gradle.kotlin.kotlin-dsl") {
-                        append("If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
-                    } else {
-                        append("Please remove the version from the offending request. ")
-                    }
-                    append("Make sure the module containing the requested plugin '${pluginRequest.id}' is an implementation dependency of $projectDesc.")
+            add(buildString {
+                append("Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not include a version number. ")
+                if (pluginRequest.id.id == "org.gradle.kotlin.kotlin-dsl") {
+                    append("If you have been using the `kotlin-dsl` helper function, replace it with 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
+                } else {
+                    append("Remove the version from the request. ")
                 }
-            } else {
-                DeprecationLogger.deprecateIndirectUsage("Using 'version' in precompiled settings script plugins")
-                    .withAdvice("Remove 'version' from the plugin request for '${pluginRequest.id}' in '${projectRelativePathOf(plugin)}'.")
-                    .withContext("The version of the plugin is determined by the dependency in the precompiled script plugin's build file.")
-                    .willBecomeAnErrorInGradle10()
-                    .withUpgradeGuideSection(9, "deprecate_version_in_precompiled_settings_script_plugins")
-                    .nagUser()
-            }
+                append("If the plugin comes from another module, declare that module as an implementation dependency of $projectDesc.")
+            })
         }
         if (!pluginRequest.isApply) {
-            DeprecationLogger.deprecateIndirectUsage("'apply false' in precompiled script plugins")
-                .withAdvice("Remove 'apply false' from the plugin request for '${pluginRequest.id}' in '${projectRelativePathOf(plugin)}'.")
-                .withContext("'apply false' does not do anything as the plugin will already be added to the classpath when added as a dependency to the precompiled script plugin's build file.")
-                .willBecomeAnErrorInGradle10()
-                .withUpgradeGuideSection(9, "deprecate_apply_false_in_precompiled_script_plugins")
-                .nagUser()
+            add(
+                "Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not use 'apply false'. " +
+                    "To apply the plugin, remove 'apply false'. " +
+                    "To only put the plugin on the classpath, remove the request. " +
+                    "If the plugin comes from another module, declare that module as an implementation dependency of $projectDesc."
+            )
         }
-        return null
     }
 
     private
@@ -346,7 +335,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
 
             loadClass(plugin.compiledScriptTypeName)
                 .getConstructor(PluginDependenciesSpec::class.java)
-                .newInstance(createSpec(1))
+                .newInstance(createSpec(pluginsBlockOf(plugin)?.fragment?.lineNumber ?: 1))
 
             pluginRequests
         }

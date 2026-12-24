@@ -29,7 +29,7 @@ repositories {
 dependencies {
 // end::specify-groovy-version[]
     implementation(localGroovy())
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
 // tag::specify-groovy-version[]
     "codenarc"("org.codehaus.groovy:groovy-all:3.0.3")
     "codenarc"("org.codenarc:CodeNarc:1.6.1")

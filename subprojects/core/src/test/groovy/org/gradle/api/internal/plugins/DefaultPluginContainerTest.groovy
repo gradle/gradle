@@ -25,8 +25,8 @@ import org.gradle.configuration.ConfigurationTargetIdentifier
 import org.gradle.internal.code.TestUserCodeApplicationContext
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -283,7 +283,7 @@ class DefaultPluginContainerTest extends Specification {
         container.apply(plugin1Class)
 
         then:
-        1 * target.applyImperative(null, { plugin1Class.isInstance(it) })
+        1 * target.apply(null, { plugin1Class.isInstance(it) })
     }
 
     def "calls apply on target for id"() {
@@ -291,7 +291,7 @@ class DefaultPluginContainerTest extends Specification {
         container.apply("plugin")
 
         then:
-        1 * target.applyImperative("plugin", { plugin1Class.isInstance(it) })
+        1 * target.apply("plugin", { plugin1Class.isInstance(it) })
     }
 
     def "a useful error message is set when a plain rule source type is passed to withType"() {
