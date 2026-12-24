@@ -16,6 +16,7 @@
 package org.gradle.api;
 
 import groovy.lang.Closure;
+import kotlin.internal.LowPriorityInOverloadResolution;
 import org.gradle.api.model.ManagedType;
 import org.gradle.api.provider.Provider;
 import org.gradle.declarative.dsl.model.annotations.internal.DeclarativeWithHiddenMembers;
@@ -99,6 +100,26 @@ public interface NamedDomainObjectContainer<T> extends NamedDomainObjectSet<T>, 
      */
     @Override
     NamedDomainObjectContainer<T> configure(Closure configureClosure);
+
+    /**
+     * Configures this container with the given action.
+     *
+     * <p>The action receives this container.
+     * Unlike {@link #configure(Closure)}, the action does not create missing objects as they are referenced.
+     * Use methods such as {@link #register(String, Action)} instead.</p>
+     *
+     * @param configureAction The action to configure this container with
+     * @return This container.
+     * @since 10.0.0
+     */
+    @Incubating
+    @Override
+    // Kotlin prefers extension functions named configure, which builds declared before this method existed
+    @LowPriorityInOverloadResolution
+    default NamedDomainObjectContainer<T> configure(Action<? super NamedDomainObjectContainer<T>> configureAction) {
+        configureAction.execute(this);
+        return this;
+    }
 
     /**
      * Defines a new object, which will be created and configured when it is required. An object is 'required' when the object is located using query methods such as {@link NamedDomainObjectCollection#getByName(java.lang.String)} or when {@link Provider#get()} is called on the return value of this method.
