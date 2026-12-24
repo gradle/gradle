@@ -20,6 +20,7 @@ import org.bouncycastle.bcpg.ArmoredOutputStream
 import org.bouncycastle.bcpg.CompressionAlgorithmTags
 import org.bouncycastle.bcpg.HashAlgorithmTags
 import org.bouncycastle.bcpg.PublicKeyAlgorithmTags
+import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.attr.ImageAttribute
 import org.bouncycastle.bcpg.sig.KeyFlags
 import org.bouncycastle.crypto.generators.RSAKeyPairGenerator
@@ -188,8 +189,8 @@ class SigningFixtures {
         def date = new Date()
         def rSAKeyPairGenerator = new RSAKeyPairGenerator()
         rSAKeyPairGenerator.init(new RSAKeyGenerationParameters(0x10001G, new SecureRandom(), keySize, 12))
-        def signingKeyPair = new BcPGPKeyPair(PGPPublicKey.RSA_SIGN, rSAKeyPairGenerator.generateKeyPair(), date)
-        def encryptionKeyPair = new BcPGPKeyPair(PGPPublicKey.RSA_ENCRYPT, rSAKeyPairGenerator.generateKeyPair(), date)
+        def signingKeyPair = new BcPGPKeyPair(PublicKeyPacket.VERSION_4, PGPPublicKey.RSA_SIGN, rSAKeyPairGenerator.generateKeyPair(), date)
+        def encryptionKeyPair = new BcPGPKeyPair(PublicKeyPacket.VERSION_4, PGPPublicKey.RSA_ENCRYPT, rSAKeyPairGenerator.generateKeyPair(), date)
         def signatureSubpacketGenerator = new PGPSignatureSubpacketGenerator()
         signatureSubpacketGenerator.setKeyFlags(false, KeyFlags.SIGN_DATA | KeyFlags.CERTIFY_OTHER);
         signatureSubpacketGenerator.setPreferredSymmetricAlgorithms(false, PublicKeyAlgorithmTags.DSA)
@@ -201,7 +202,7 @@ class SigningFixtures {
         userAttributes.setImageAttribute(ImageAttribute.JPEG, new byte[100]);
         PGPUserAttributeSubpacketVector userAttributesVector = userAttributes.generate()
 
-        PGPSignatureGenerator sGen = new PGPSignatureGenerator(new BcPGPContentSignerBuilder(PublicKeyAlgorithmTags.RSA_GENERAL, HashAlgorithmTags.SHA1));
+        PGPSignatureGenerator sGen = new PGPSignatureGenerator(new BcPGPContentSignerBuilder(PublicKeyAlgorithmTags.RSA_GENERAL, HashAlgorithmTags.SHA1), signingKeyPair.publicKey);
 
         sGen.init(PGPSignature.POSITIVE_CERTIFICATION, signingKeyPair.privateKey)
 
