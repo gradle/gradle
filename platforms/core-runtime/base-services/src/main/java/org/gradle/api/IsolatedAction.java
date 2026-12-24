@@ -22,13 +22,20 @@ import java.io.Serializable;
  * Defines an action that is applied to objects of type {@link T}, with each target getting its own isolated action instance.
  *
  * Each isolated action is re-created through Configuration Cache serialization before it is applied to a target.
- * This approach ensures that sharing mutable state across targets via any means
- * (including {@link org.gradle.api.services.BuildService}, which are not supported) is prevented.
+ * This approach ensures that sharing mutable state across targets via any means is prevented.
  * The absence of shared mutable state allows these actions to be safely executed in parallel as needed.
  *
  * <p><b>IMPORTANT:</b> As isolated action instances are recreated using Configuration Cache serialization, they must
  * adhere to the <a href="https://docs.gradle.org/current/userguide/configuration_cache_requirements.html#config_cache:requirements">same requirements</a>
  * as any other object serialized into the Configuration Cache.</p>
+ *
+ * <p><b>Value sources:</b> an isolated action can capture a {@link org.gradle.api.provider.Provider} backed by a
+ * {@link org.gradle.api.provider.ValueSource}. The value is obtained at most once and used for all targets,
+ * but each target gets its own copy of it.</p>
+ *
+ * <p><b>Build services:</b> an isolated action can't capture a {@link org.gradle.api.services.BuildService}
+ * or a provider of one. A target that needs a shared service can obtain it from its own scope, for example with
+ * {@link org.gradle.api.services.BuildServiceRegistry#registerIfAbsent(String, Class)}.</p>
  *
  * @param <T> The type of object the action operates on.
  * @since 8.8

@@ -226,6 +226,7 @@ class IsolatedActionCodecsFactoryTest {
             propertyFactory = propertyFactory(),
             fileFactory = TestFiles.fileFactory(),
             filePropertyFactory = TestFiles.filePropertyFactory(),
-            objectOpener = ObjectOpener.agentless()
+            objectOpener = ObjectOpener.agentless(),
+            services = TestUtil.services()
         )
 }
