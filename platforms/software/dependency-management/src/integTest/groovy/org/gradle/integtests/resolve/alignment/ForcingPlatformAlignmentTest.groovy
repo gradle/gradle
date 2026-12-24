@@ -86,7 +86,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.7.9")
@@ -149,7 +149,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.7.9")
@@ -410,7 +410,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("bom:bom:1.0") {
                     variant('platform-runtime')
                     constraint("org:xml:2.0", "org:xml:1.0") {
@@ -461,7 +461,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.7.9")
@@ -519,7 +519,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.7.9")
@@ -577,7 +577,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         then:
         outputDoesNotContain("graph wasn't stable enough")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.7.9", "org:core:2.9.4") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.9.4")
@@ -631,7 +631,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     forced()
                     byConstraint("belongs to platform org:platform:2.7.9")
@@ -686,7 +686,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         run ':checkDeps'
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.7.9", "org:core:2.9.4.1") {
                     byConstraint("belongs to platform org:platform:2.9.4.1")
                     maybeByConflictResolution()
@@ -754,7 +754,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         String enforcedVariant = gradleMetadata ? 'enforcedRuntimeElements' : 'enforced-platform-runtime'
         String platformVariant = gradleMetadata ? 'runtimeElements' : 'platform-runtime'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     byConstraint()
                     forced()
@@ -888,7 +888,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("com.amazonaws:aws-java-sdk-core:1.11.438") {
                     edge("org:cbor:2.6.7", "org:cbor:2.8.10") {
                         byConstraint("belongs to platform org:platform:2.8.11.1")
@@ -954,7 +954,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("com.amazonaws:aws-java-sdk-core:1.11.438") {
                     module("org:cbor:2.6.7") {
                         byConstraint("belongs to platform org:platform:2.6.7.1")

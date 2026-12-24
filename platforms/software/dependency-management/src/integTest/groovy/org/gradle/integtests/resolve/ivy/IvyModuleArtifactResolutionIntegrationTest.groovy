@@ -87,8 +87,6 @@ repositories {
                .expectNoMetadataFiles()
                .createVerifyTaskForProjectComponentIdentifier()
 
-        module.ivy.expectGet()
-
         then:
         checkArtifactsResolvedAndCached()
     }

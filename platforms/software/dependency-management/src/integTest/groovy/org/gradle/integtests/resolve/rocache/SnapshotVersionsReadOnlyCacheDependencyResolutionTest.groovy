@@ -56,7 +56,7 @@ class SnapshotVersionsReadOnlyCacheDependencyResolutionTest extends AbstractRead
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 snapshot('org.module:core:1.0-SNAPSHOT', latest.uniqueSnapshotVersion, '1.0-SNAPSHOT')
             }
         }

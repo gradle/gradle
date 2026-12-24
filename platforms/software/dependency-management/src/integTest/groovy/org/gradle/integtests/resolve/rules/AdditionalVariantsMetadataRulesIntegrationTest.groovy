@@ -120,7 +120,7 @@ class AdditionalVariantsMetadataRulesIntegrationTest extends AbstractModuleDepen
         }
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1") {
                     variant("my-samples", [
                         "org.gradle.category": "documentation",

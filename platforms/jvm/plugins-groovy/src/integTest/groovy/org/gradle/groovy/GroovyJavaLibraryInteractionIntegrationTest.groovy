@@ -25,12 +25,6 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
 
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-    }
-
     @Issue("https://github.com/gradle/gradle/issues/7398")
     def "selects #expected output when #consumerPlugin plugin adds a project dependency to #consumerConf and producer has java-library=#groovyWithJavaLib (compileClasspath)"() {
         given:
@@ -76,7 +70,7 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
 
         then:
         resolve.expectGraph(":javaLib") {
-            root(":javaLib", "org.test:javaLib:1.0") {
+            root {
                 project(":groovyLib", "org.test:groovyLib:1.0") {
                     variant("apiElements", [
                         'org.gradle.category': 'library',
@@ -167,7 +161,7 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
 
         then:
         resolve.expectGraph(":javaLib") {
-            root(":javaLib", "org.test:javaLib:1.0") {
+            root {
                 project(":groovyLib", "org.test:groovyLib:1.0") {
                     variant("runtimeElements", [
                         'org.gradle.category': 'library',

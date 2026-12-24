@@ -169,9 +169,9 @@ public interface GraphStructure {
         ComponentSelectionReasonInternal selectionReason(int index);
 
         /**
-         * The module version identifier of the component with the given index.
+         * The module version identifier of the component with the given index, if it has one.
          */
-        ModuleVersionIdentifier moduleVersionId(int index);
+        @Nullable ModuleVersionIdentifier moduleVersionId(int index);
 
     }
 

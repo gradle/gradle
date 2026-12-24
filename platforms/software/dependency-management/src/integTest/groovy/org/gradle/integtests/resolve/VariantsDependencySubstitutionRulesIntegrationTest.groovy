@@ -72,7 +72,7 @@ class VariantsDependencySubstitutionRulesIntegrationTest extends AbstractIntegra
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', ':platform', 'depsub:platform:') {
                     variant(expectedVariant, [
                         'org.gradle.category': expectedCategory,
@@ -123,7 +123,7 @@ class VariantsDependencySubstitutionRulesIntegrationTest extends AbstractIntegra
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', 'org:lib:1.0') {
                     variant('runtime', [
                         'org.gradle.category': 'library',
@@ -252,7 +252,7 @@ class VariantsDependencySubstitutionRulesIntegrationTest extends AbstractIntegra
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', 'org:lib:1.0') {
                     variant('runtime', [
                         'org.gradle.category': 'library',
@@ -309,7 +309,7 @@ class VariantsDependencySubstitutionRulesIntegrationTest extends AbstractIntegra
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', ':other', 'org:other:') {
                     variant('runtimeElements')
                     selectedByRule()

@@ -53,7 +53,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:1.0', 'org:foo:1.1') {
                     byConsistentResolution('other')
                     byConflictResolution('between versions 1.1 and 1.0')
@@ -130,7 +130,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:{prefer 1.1}', 'org:foo:1.0') {
                     byConsistentResolution('other')
                 }
@@ -197,7 +197,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution('compileClasspath')
                     module('org:fooA:1.0') {
@@ -289,7 +289,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:1.1', 'org:foo:1.2') {
                     selectedByRule()
                     byConsistentResolution('other')
@@ -328,7 +328,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:1.0', 'org:foo:1.1') {
                     byConsistentResolution('other')
                     byConflictResolution('between versions 1.1 and 1.0')
@@ -385,7 +385,7 @@ class ProjectLocalDependencyResolutionConsistencyIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:test-ui:1.0", "org:test-ui:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     edge("org:futures-ktx:2.0", "org:futures-ktx:1.0") {
