@@ -201,11 +201,25 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
 
     @Override
     public Provider<Set<FileSystemLocation>> getElements() {
-        return new BuildableBackedProvider<>(
-            this,
-            Cast.uncheckedCast(Set.class),
-            new FileCollectionElementsFactory(this)
-        );
+        return new FileCollectionElementsProvider(this);
+    }
+
+    private static class FileCollectionElementsProvider extends BuildableBackedProvider<Set<FileSystemLocation>> {
+
+        private final FileCollectionInternal fileCollection;
+
+        private FileCollectionElementsProvider(FileCollectionInternal fileCollection) {
+            super(fileCollection, Cast.uncheckedCast(Set.class), new FileCollectionElementsFactory(fileCollection));
+            this.fileCollection = fileCollection;
+        }
+
+        @Override
+        protected Value<? extends Set<FileSystemLocation>> calculateOwnValue(ValueConsumer consumer) {
+            if (consumer == ValueConsumer.DisallowUnsafeRead) {
+                fileCollection.finalizeUpstream();
+            }
+            return super.calculateOwnValue(consumer);
+        }
     }
 
     private static class FileCollectionElementsFactory implements Factory<Set<FileSystemLocation>> {

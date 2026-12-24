@@ -20,6 +20,7 @@ import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.FileTreeInternal;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.util.PatternFilterable;
 import org.gradle.api.tasks.util.PatternSet;
@@ -62,8 +63,18 @@ public class FilteredMinimalFileTree implements MinimalFileTree, FileSystemMirro
     }
 
     @Override
+    public void finalizeUpstream() {
+        tree.finalizeUpstream();
+    }
+
+    @Override
     public void visitStructure(MinimalFileTreeStructureVisitor visitor, FileTreeInternal owner) {
         tree.visitStructure(new MinimalFileTreeStructureVisitor() {
+            @Override
+            public ValueSupplier.ValueConsumer getValueConsumer() {
+                return visitor.getValueConsumer();
+            }
+
             @Override
             public void visitFileTree(File root, PatternSet patterns, FileTreeInternal fileTree) {
                 PatternSet intersect = patterns.intersect();

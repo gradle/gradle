@@ -20,6 +20,7 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.internal.file.FileTreeInternal
 import org.gradle.api.internal.file.collections.DirectoryFileTree
 import org.gradle.api.internal.file.collections.MinimalFileTree
+import org.gradle.api.internal.provider.ValueSupplier
 import org.gradle.api.provider.Provider
 import org.gradle.cache.internal.TestDecompressionCoordinators
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
@@ -45,6 +46,7 @@ class AbstractArchiveFileTreeSpec extends Specification {
         fileTree.visitStructure(visitor, owner)
 
         then:
+        1 * visitor.getValueConsumer() >> ValueSupplier.ValueConsumer.IgnoreUnsafeRead
         1 * visitor.visitFileTreeBackedByFile(backingFile, owner, fileTree)
         0 * _
     }

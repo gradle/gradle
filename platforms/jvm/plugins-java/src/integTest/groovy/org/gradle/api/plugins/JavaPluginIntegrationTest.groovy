@@ -738,4 +738,43 @@ Artifacts
         succeeds("help")
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes resources directory property when strict file collection derived from source set output is read"() {
+        given:
+        buildFile("""
+            plugins {
+                id("java")
+            }
+
+            interface UpstreamModel {
+                DirectoryProperty getDir()
+            }
+
+            interface StrictModel {
+                ConfigurableFileCollection getFiles()
+            }
+
+            project.extensions.create('upstream', UpstreamModel.class)
+            upstream.dir = layout.projectDirectory.dir("a")
+            sourceSets.main.output.resourcesDir = upstream.dir
+
+            project.extensions.create('strict', StrictModel.class)
+            strict.files.disallowUnsafeRead()
+            strict.files.from(sourceSets.main.output)
+
+            gradle.taskGraph.whenReady {
+                strict.files.files
+                upstream.dir = layout.projectDirectory.dir("b")
+            }
+
+            task show
+        """)
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'upstream' property 'dir' is final and cannot be changed any further.")
+    }
+
 }
