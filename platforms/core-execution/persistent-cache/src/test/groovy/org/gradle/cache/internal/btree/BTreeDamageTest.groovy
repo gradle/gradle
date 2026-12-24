@@ -16,463 +16,265 @@
 
 package org.gradle.cache.internal.btree
 
-import groovy.transform.CompileStatic
-import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Decoder
-import org.gradle.internal.serialize.Encoder
-import org.gradle.internal.serialize.Serializer
+import org.gradle.cache.internal.btree.TestBTreeResiliencyHelper.FileLayout
+import org.gradle.cache.internal.btree.TestBTreeResiliencyHelper.HangGuard
+import org.gradle.cache.internal.btree.TestBTreeResiliencyHelper.Workload
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.jspecify.annotations.Nullable
 import org.gradle.test.fixtures.lifecycle.Rule
+import spock.lang.Shared
 import spock.lang.Specification
 
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.concurrent.Callable
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
-
-import static org.gradle.cache.internal.btree.BTreeCrashTest.rootCause
 import static org.gradle.cache.internal.btree.BTreePersistentIndexedCache.NODE_CACHE_BYTES
 
 /**
- * Damages valid cache files at random and runs operations on them. Every operation must end in time, with a value,
- * null or a rebuilt cache. An exception is accepted only if its root cause is of a type that the code before the rewrite threw on such damage.
+ * Damages a valid cache file and uses it. Every operation must end, with a value, null or an exception caused by an I/O problem,
+ * and the cache must work at the end. A small node cache evicts nodes while the damaged file is used.
  */
 class BTreeDamageTest extends Specification {
-    private static final int SCALE = Integer.getInteger("btree.damage.scale", 1)
-    private static final long OP_TIMEOUT_SECONDS = 20
+    private static final long TWO_SMALL_NODES = 1000
+    private static final long TWO_LARGE_NODES = 30_000
+    private static final List<Workload> CACHES = [
+        smallNodes(0), smallNodes(TWO_SMALL_NODES), smallNodes(NODE_CACHE_BYTES),
+        largeNodes(TWO_LARGE_NODES), largeNodes(NODE_CACHE_BYTES)
+    ]
+
+    @Shared
+    private final Map<Integer, byte[]> validFiles = [:]
 
     @Rule
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
-    private final ExecutorService executor = Executors.newCachedThreadPool { Runnable runnable ->
-        def thread = new Thread(runnable)
-        thread.setDaemon(true)
-        thread
-    }
-
-    def cleanup() {
-        executor.shutdownNow()
-    }
-
-    def "#nodes nodes survive damage"() {
+    def "cache works after the #pointer is set to #target (#cache)"() {
         given:
-        def base = tmpDir.file("base.bin")
-        build(base, maxChildren, maxFree, entries, buildSeed)
+        def file = validFile(cache)
+        def layout = new FileLayout(file, cache.maxFreeListEntries)
+        write(file, pointerPosition(layout)) { it.writeLong(newValue(layout)) }
 
-        when:
-        def campaign = new Campaign(tmpDir, executor, base, maxChildren, maxFree, entries).run(cases * SCALE, firstSeed)
-
-        then:
-        campaign.problems.isEmpty()
+        expect:
+        assertWorks(file, cache)
 
         where:
-        nodes        | maxChildren | maxFree | entries | buildSeed | cases | firstSeed
-        "small"      | (short) 4   | 3       | 400     | 1         | 400   | 1000
-        "production" | (short) 512 | 512     | 3000    | 2         | 150   | 2000
+        pointer                                   | pointerPosition
+        "root position in the header"             | { it.rootPosition() }
+        "first child of the root"                 | { it.firstChild(it.root) }
+        "last child of the root"                  | { it.tail(it.root) }
+        "first child of a leaf"                   | { it.firstChild(it.leaf) }
+        "last child of a leaf"                    | { it.tail(it.leaf) }
+        "data position in the root"               | { it.firstData(it.root) }
+        "data position in a leaf"                 | { it.firstData(it.leaf) }
+        "next block of the first free list block" | { it.nextFreeListBlock(it.firstFreeListBlock) }
+        "next block of the last free list block"  | { it.nextFreeListBlock(it.lastFreeListBlock) }
+        "position of a free block"                | { it.firstFreePosition(it.firstFreeListBlock) }
+        combined:
+        target                       | newValue
+        "the root"                   | { it.root }
+        "a leaf"                     | { it.leaf }
+        "a data block"               | { it.dataBlock(it.leaf) }
+        "the header"                 | { it.header }
+        "the first free list block"  | { it.firstFreeListBlock }
+        "the last free list block"   | { it.lastFreeListBlock }
+        "no block"                   | { -1L }
+        "a negative position"        | { -7L }
+        "the last bytes of the file" | { it.fileLength - 3 }
+        "past the end of the file"   | { it.fileLength + 100 }
+        "a huge position"            | { Long.MAX_VALUE }
+        combined:
+        cache << CACHES
     }
 
-    /**
-     * Rejects a damaged length instead of allocating it, so a damaged value cannot exhaust the heap of the test.
-     */
-    private static final Serializer<byte[]> BOUNDED_BYTES = new Serializer<byte[]>() {
-        @Override
-        byte[] read(Decoder decoder) throws Exception {
-            int length = decoder.readSmallInt()
-            if (length < 0 || length > 100_000) {
-                throw new IOException("Bad value length " + length)
-            }
-            byte[] bytes = new byte[length]
-            decoder.readBytes(bytes)
-            return bytes
-        }
+    def "cache works after the #field is set to #value (#cache)"() {
+        given:
+        def file = validFile(cache)
+        def layout = new FileLayout(file, cache.maxFreeListEntries)
+        write(file, fieldPosition(layout)) { it.writeInt(value) }
 
-        @Override
-        void write(Encoder encoder, byte[] value) throws Exception {
-            encoder.writeSmallInt(value.length)
-            encoder.writeBytes(value)
-        }
+        expect:
+        assertWorks(file, cache)
+
+        where:
+        field                                       | fieldPosition
+        "entry count of the root"                   | { it.indexCount(it.root) }
+        "entry count of a leaf"                     | { it.indexCount(it.leaf) }
+        "payload size of the root"                  | { it.payloadSize(it.root) }
+        "maximum entries in the header"             | { it.maxIndexEntries() }
+        "payload size of the header"                | { it.payloadSize(it.header) }
+        "payload size of a data block"              | { it.payloadSize(it.dataBlock(it.root)) }
+        "capacity of a data block"                  | { it.dataCapacity(it.dataBlock(it.root)) }
+        "value length in a data block"              | { it.dataLength(it.dataBlock(it.root)) }
+        "payload size of the free list"             | { it.payloadSize(it.firstFreeListBlock) }
+        "entry count of the free list"              | { it.freeListCount(it.firstFreeListBlock) }
+        "largest size in the next free list blocks" | { it.largestInNext(it.firstFreeListBlock) }
+        "size of a free block"                      | { it.firstFreeSize(it.firstFreeListBlock) }
+        combined:
+        value << [-1, 0, 1, 3, 5, 513, 514, 1 << 20, Integer.MAX_VALUE]
+        combined:
+        cache << CACHES
     }
 
-    // The root causes the code before the rewrite threw on such damage
-    private static final Set<String> EXPECTED = ["IOException", "EOFException"] as Set
+    def "cache works after the type of #block is overwritten (#cache)"() {
+        given:
+        def file = validFile(cache)
+        def layout = new FileLayout(file, cache.maxFreeListEntries)
+        write(file, blockPosition(layout)) { it.write(0x11) }
 
-    private static void build(File file, short maxChildren, int maxFree, int entries, long seed) {
-        def random = new Random(seed)
-        def engine = open(file, maxChildren, maxFree, NODE_CACHE_BYTES)
-        for (int i = 0; i < entries; i++) {
-            engine.put("key" + i, new byte[random.nextInt(random.nextInt(10) == 0 ? 5000 : 200)])
-        }
-        for (int i = 0; i < entries; i += 3) {
-            engine.remove("key" + i)
-        }
-        for (int i = 1; i < entries; i += 7) {
-            engine.put("key" + i, new byte[random.nextInt(400)])
-        }
-        engine.close()
+        expect:
+        assertWorks(file, cache)
+
+        where:
+        block                       | blockPosition
+        "the header"                | { it.header }
+        "the root"                  | { it.root }
+        "a leaf"                    | { it.leaf }
+        "a data block"              | { it.dataBlock(it.root) }
+        "the first free list block" | { it.firstFreeListBlock }
+        "the last free list block"  | { it.lastFreeListBlock }
+        combined:
+        cache << CACHES
     }
 
-    private static BTreePersistentIndexedCache<String, byte[]> open(File file, short maxChildren, int maxFree, long nodeCacheBytes) {
-        return new BTreePersistentIndexedCache<String, byte[]>(file, BaseSerializerFactory.STRING_SERIALIZER, BOUNDED_BYTES, maxChildren, maxFree, nodeCacheBytes)
+    def "cache works after the file is cut #place (#cache)"() {
+        given:
+        def file = validFile(cache)
+        def layout = new FileLayout(file, cache.maxFreeListEntries)
+        new RandomAccessFile(file, "rw").withCloseable { it.setLength(newLength(layout)) }
+
+        expect:
+        assertWorks(file, cache)
+
+        where:
+        place                     | newLength
+        "to nothing"              | { 0 }
+        "inside the first block"  | { 3 }
+        "inside the header"       | { it.header + 7 }
+        "inside the root"         | { it.root + 7 }
+        "in the middle"           | { it.fileLength.intdiv(2) }
+        "one byte before the end" | { it.fileLength - 1 }
+        combined:
+        cache << CACHES
     }
 
-    /**
-     * Budget 0 evicts every clean node after each operation; the others keep about 2 nodes or about a quarter of the tree.
-     */
-    private static long evictingBudget(int kind, short maxChildren, int keys) {
-        long nodeBytes = BTreeIndexNode.imageSizeForLoad(maxChildren) + 96
-        long nodesInTree = Math.max(1, keys.intdiv(Math.max(1, (maxChildren * 2).intdiv(3))))
-        switch (kind) {
-            case 0:
-                return 0
-            case 1:
-                return 2 * nodeBytes
-            default:
-                return Math.max(1, nodesInTree.intdiv(4)) * nodeBytes
-        }
-    }
+    def "cache works after random damage (#cache)"() {
+        given:
+        def valid = validFile(cache).bytes
 
-    /**
-     * Damages copies of the base file and runs the same operations on each, collecting a problem for every case that hangs,
-     * overflows the stack or the heap, or throws an unexpected type.
-     */
-    @CompileStatic
-    private static final class Campaign {
-        private final TestNameTestDirectoryProvider tmpDir
-        private final ExecutorService executor
-        private final File base
-        private final short maxChildren
-        private final int maxFree
-        private final int entries
-        final Map<String, Integer> outcomes = new TreeMap<>()
-        final List<String> problems = new ArrayList<>()
-
-        Campaign(TestNameTestDirectoryProvider tmpDir, ExecutorService executor, File base, short maxChildren, int maxFree, int entries) {
-            this.tmpDir = tmpDir
-            this.executor = executor
-            this.base = base
-            this.maxChildren = maxChildren
-            this.maxFree = maxFree
-            this.entries = entries
-        }
-
-        Campaign run(int cases, long firstSeed) {
-            for (long seed = firstSeed; seed < firstSeed + cases; seed++) {
-                runCase(seed)
-            }
-            println(base.name + " damage outcomes: " + outcomes)
-            return this
-        }
-
-        private void runCase(long seed) {
-            File damaged = tmpDir.file("damaged-" + seed + ".bin")
-            Files.copy(base.toPath(), damaged.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            Random random = new Random(seed)
-            String damage = damage(damaged, random)
-            List<Op> ops = ops(random)
-
-            int budgetKind = (int) (seed % 4)
-            long nodeCacheBytes = budgetKind == 3 ? NODE_CACHE_BYTES : evictingBudget(budgetKind, maxChildren, entries)
-            Run candidate = runOps(ops) {
-                open(damaged, maxChildren, maxFree, nodeCacheBytes)
-            }
-            String context = "seed=" + seed + " nodeCacheBytes=" + nodeCacheBytes + " damage=" + damage
-            String problem = null
-            for (Throwable failure : candidate.failures) {
-                Throwable root = rootCause(failure)
-                if (root instanceof StackOverflowError || root instanceof OutOfMemoryError || root instanceof TimeoutException) {
-                    problem = context + ": " + root
-                }
-            }
-            // verify() exists to report damage, and it checks more fields than the code before the rewrite did
-            candidate.failures.removeIf { Throwable failure -> candidate.verifyFailures.contains(failure) && rootCause(failure) instanceof CorruptedCacheException }
-            if (problem == null) {
-                for (Throwable failure : candidate.failures) {
-                    Throwable root = rootCause(failure)
-                    if (!EXPECTED.contains(root.class.simpleName)) {
-                        problem = context + ": unexpected " + root
-                    }
-                }
-            }
-            if (problem != null) {
-                problems.add(problem)
-                count("problem")
-            }
-            count(candidate.failures.isEmpty() ? "no exception" : "exception of an expected type")
-            for (Throwable failure : candidate.failures) {
-                Throwable root = rootCause(failure)
-                String message = String.valueOf(root.message)
-                count("thrown: " + root.class.simpleName + " " + message.substring(0, Math.min(16, message.length())))
-            }
-            if (!candidate.isUsableAtEnd) {
-                println(context + " closed at end, root causes " + candidate.failures.collect { Throwable f -> String.valueOf(rootCause(f)) }.unique())
-            }
-            count(candidate.isUsableAtEnd ? "usable at end" : "closed at end")
-            Files.delete(damaged.toPath())
-        }
-
-        private void count(String outcome) {
-            outcomes.merge(outcome, 1, Integer::sum)
-        }
-
-        private Run runOps(List<Op> ops, Closure<BTreePersistentIndexedCache<String, byte[]>> open) {
-            Run run = new Run()
-            BTreePersistentIndexedCache<String, byte[]>[] engine = new BTreePersistentIndexedCache[1]
-            Throwable openFailure = callWithTimeout(run) {
-                engine[0] = open.call()
-            }
-            if (openFailure != null) {
-                return run
-            }
-            for (Op op : ops) {
-                Throwable failure = callWithTimeout(run) {
-                    switch (op.kind) {
-                        case 0:
-                        case 1:
-                        case 2:
-                        case 3:
-                            return engine[0].get(op.key)
-                        case 4:
-                        case 5:
-                            engine[0].put(op.key, new byte[op.length])
-                            return null
-                        case 6:
-                        case 7:
-                            engine[0].remove(op.key)
-                            return null
-                        case 8:
-                            engine[0].close()
-                            engine[0] = open.call()
-                            return null
-                        case 9:
-                            engine[0].reset()
-                            return null
-                        default:
-                            engine[0].verify()
-                            return null
-                    }
-                }
-                if (failure != null && op.kind == 10) {
-                    run.verifyFailures.add(failure)
-                }
-            }
-            Throwable end = callWithTimeout(run) {
-                engine[0].put("fresh", [1, 2, 3] as byte[])
-                byte[] value = (byte[]) engine[0].get("fresh")
-                if (value == null || value.length != 3) {
-                    throw new IllegalStateException("cache does not work after damage")
-                }
-            }
-            run.isUsableAtEnd = end == null
-            callWithTimeout(run) { engine[0].close() }
-            return run
-        }
-
-        private @Nullable Throwable callWithTimeout(Run run, Closure<?> call) {
-            Future<?> future = executor.submit({ call.call() } as Callable<Object>)
+        expect:
+        for (int seed = 0; seed < 80; seed++) {
+            def file = tmpDir.file("cache.bin")
+            file.bytes = valid
+            def random = new Random(seed)
+            def damage = damageAtRandom(file, random)
             try {
-                future.get(OP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                return null
-            } catch (ExecutionException e) {
-                run.failures.add(e.cause)
-                return e.cause
-            } catch (TimeoutException e) {
-                future.cancel(true)
-                run.failures.add(e)
-                return e
+                assertWorks(file, cache)
+            } catch (Throwable e) {
+                throw new AssertionError("Seed $seed, $damage: $e", e)
             }
         }
 
-        @Override
-        String toString() {
-            return outcomes.toString() + "\n" + problems.subList(0, Math.min(10, problems.size())).join("\n")
-        }
+        where:
+        cache << CACHES
     }
 
-    @CompileStatic
-    private static final class Run {
-        final List<Throwable> failures = new ArrayList<>()
-        final List<Throwable> verifyFailures = new ArrayList<>()
-        boolean isUsableAtEnd
-    }
-
-    @CompileStatic
-    private static final class Op {
-        final int kind
-        final String key
-        final int length
-
-        Op(int kind, String key, int length) {
-            this.kind = kind
-            this.key = key
-            this.length = length
-        }
-    }
-
-    @CompileStatic
-    private static List<Op> ops(Random random) {
-        List<Op> ops = new ArrayList<>()
-        ops.add(new Op(10, "", 0))
-        for (int i = 0; i < 120; i++) {
-            ops.add(new Op(random.nextInt(10), "key" + random.nextInt(4000), random.nextInt(3000)))
-        }
-        return ops
-    }
-
-    @CompileStatic
-    private static String damage(File file, Random random) {
-        def raf = new RandomAccessFile(file, "rw")
-        try {
-            long length = raf.length()
-            int kind = random.nextInt(10)
-            if (kind >= 6) {
-                return structuralDamage(raf, kind, random)
+    private static String damageAtRandom(File file, Random random) {
+        new RandomAccessFile(file, "rw").withCloseable { raf ->
+            int length = (int) raf.length()
+            // Most fields that hold a count, a size or a position are near the start
+            int position = random.nextInt(random.nextBoolean() ? length : Math.min(length, 20_000))
+            raf.seek(position)
+            switch (random.nextInt(5)) {
+                case 0:
+                    int old = raf.read()
+                    raf.seek(position)
+                    raf.write(old ^ (1 << random.nextInt(8)))
+                    return "flipped bit at $position"
+                case 1:
+                    byte[] bytes = new byte[1 + random.nextInt(64)]
+                    random.nextBytes(bytes)
+                    raf.write(bytes)
+                    return "random bytes at $position"
+                case 2:
+                    raf.write([0xff] * (1 + random.nextInt(16)) as byte[])
+                    return "0xff bytes at $position"
+                case 3:
+                    raf.write(new byte[1 + random.nextInt(64)])
+                    return "zeros at $position"
+                default:
+                    raf.setLength(position)
+                    return "truncated to $position"
             }
-            if (kind == 0) {
-                int count = 1 + random.nextInt(8)
-                for (int i = 0; i < count; i++) {
-                    long pos = (long) (random.nextDouble() * length)
-                    raf.seek(pos)
-                    int b = raf.read()
-                    raf.seek(pos)
-                    raf.write(b ^ (1 << random.nextInt(8)))
-                }
-                return "flip " + count + " bits"
-            } else if (kind == 1) {
-                long pos = (long) (random.nextDouble() * length)
-                byte[] bytes = new byte[1 + random.nextInt(64)]
-                random.nextBytes(bytes)
-                raf.seek(pos)
-                raf.write(bytes)
-                return "random bytes at " + pos + " length " + bytes.length
-            } else if (kind == 2) {
-                long pos = (long) (random.nextDouble() * length)
-                byte[] bytes = new byte[1 + random.nextInt(16)]
-                Arrays.fill(bytes, random.nextBoolean() ? (byte) 0xff : (byte) 0x7f)
-                raf.seek(pos)
-                raf.write(bytes)
-                return "large values at " + pos + " length " + bytes.length
-            } else if (kind == 3) {
-                long newLength = (long) (random.nextDouble() * length)
-                raf.setLength(newLength)
-                return "truncate to " + newLength
-            } else if (kind == 4) {
-                // Overwrite a field of the first blocks: counts, sizes and pointers sit near the block starts
-                long pos = random.nextInt((int) Math.min(length, 20_000))
-                raf.seek(pos)
-                raf.writeLong(random.nextBoolean() ? random.nextLong() : (long) random.nextInt((int) length))
-                return "long at " + pos
-            } else {
-                long pos = (long) (random.nextDouble() * length)
-                raf.seek(pos)
-                raf.writeInt(random.nextBoolean() ? -2 : Integer.MAX_VALUE)
-                return "int at " + pos
-            }
-        } finally {
-            raf.close()
         }
     }
 
     /**
-     * Positions of the blocks in a valid file, found by walking the free list and the tree.
+     * Uses every key once, so one operation meets the damage. Which one it is differs from case to case.
      */
-    @CompileStatic
-    private static final class Layout {
-        final List<Long> freeListBlocks = new ArrayList<>()
-        final List<Long> indexBlocks = new ArrayList<>()
-        final List<Long> dataBlocks = new ArrayList<>()
-        long header
-        long root
-
-        static Layout of(RandomAccessFile raf) {
-            Layout layout = new Layout()
-            for (long pos = 0; pos != -1;) {
-                layout.freeListBlocks.add(pos)
-                raf.seek(pos + 5)
-                pos = raf.readLong()
-            }
-            raf.seek(1)
-            layout.header = 9 + raf.readInt()
-            raf.seek(layout.header + 5)
-            layout.root = raf.readLong()
-            List<Long> pending = new ArrayList<>()
-            pending.add(layout.root)
-            while (!pending.isEmpty()) {
-                long block = pending.remove(pending.size() - 1)
-                layout.indexBlocks.add(block)
-                raf.seek(block + 5)
-                int count = raf.readInt()
-                for (int i = 0; i < count; i++) {
-                    raf.readLong()
-                    layout.dataBlocks.add(raf.readLong())
-                    long child = raf.readLong()
-                    if (child != -1) {
-                        pending.add(child)
+    private static void assertWorks(File file, Workload workload) {
+        def random = new Random(Arrays.hashCode(file.bytes))
+        HangGuard.failIfHanging {
+            def cache = workload.open(file)
+            allowing([IOException, EOFException, CorruptedCacheException]) { cache.verify() }
+            for (int i = 0; i < workload.entries; i++) {
+                allowing([IOException, EOFException]) {
+                    switch (random.nextInt(20)) {
+                        case 0..5:
+                            cache.get("key" + i)
+                            break
+                        case 6..11:
+                            cache.put("key" + i, new byte[random.nextInt(3000)])
+                            break
+                        case 12..17:
+                            cache.remove("key" + i)
+                            break
+                        case 18:
+                            cache.close()
+                            cache = workload.open(file)
+                            break
+                        default:
+                            cache.reset()
                     }
                 }
-                long tail = raf.readLong()
-                if (tail != -1) {
-                    pending.add(tail)
-                }
             }
-            return layout
+            cache.put("fresh", [1, 2, 3] as byte[])
+            assert cache.get("fresh") == [1, 2, 3] as byte[]
+            cache.close()
         }
     }
 
-    @CompileStatic
-    private static long pick(List<Long> positions, Random random) {
-        return positions.get(random.nextInt(positions.size()))
+    private static void allowing(List<Class<?>> rootCauses, Closure<?> operation) {
+        try {
+            operation.call()
+        } catch (Throwable e) {
+            def rootCause = e
+            // The decoder reports the end of its input as an EOFException with a cause of its own
+            while (rootCause.cause != null && !(rootCause instanceof EOFException)) {
+                rootCause = rootCause.cause
+            }
+            if (!(rootCause.class in rootCauses)) {
+                throw e
+            }
+        }
     }
 
-    @CompileStatic
-    private static String structuralDamage(RandomAccessFile raf, int kind, Random random) {
-        Layout layout = Layout.of(raf)
-        long[] targets = [layout.root, pick(layout.indexBlocks, random), pick(layout.dataBlocks, random), pick(layout.freeListBlocks, random),
-                          layout.header, 0L, -1L, -7L, Long.MAX_VALUE, raf.length() - 3, raf.length() + 100] as long[]
-        long target = targets[random.nextInt(targets.length)]
-        if (kind == 6) {
-            long block = pick(layout.indexBlocks, random)
-            raf.seek(block + 5)
-            int count = raf.readInt()
-            int slot = random.nextInt(count + 1)
-            // An entry is hash, data pointer, child pointer; the tail pointer follows the last entry
-            long field = slot == count ? block + 9 + 24L * count : block + 9 + 24L * slot + 8 + 8L * random.nextInt(2)
-            raf.seek(field)
-            raf.writeLong(target)
-            return "index pointer at " + field + " (block " + block + ") set to " + target
-        } else if (kind == 7) {
-            long block = pick(layout.indexBlocks, random)
-            raf.seek(block + 5)
-            int count = raf.readInt()
-            int[] counts = [count + 1, count - 1, 0, -1, 513, 514, 5, Integer.MAX_VALUE] as int[]
-            int newCount = counts[random.nextInt(counts.length)]
-            raf.seek(block + 5)
-            raf.writeInt(newCount)
-            return "index count of " + block + " set to " + newCount
-        } else if (kind == 8) {
-            long block = pick(layout.freeListBlocks, random)
-            int field = random.nextInt(4)
-            raf.seek(block + 5 + ([0, 8, 12, 16] as int[])[field])
-            if (field == 0) {
-                raf.writeLong(target)
-            } else if (field == 3) {
-                raf.writeLong(target)
-            } else {
-                raf.writeInt(random.nextBoolean() ? Integer.MAX_VALUE : -5)
-            }
-            return "free list field " + field + " of " + block + " set (target " + target + ")"
-        } else {
-            long block = pick(layout.dataBlocks, random)
-            int field = random.nextInt(3)
-            raf.seek(block + 1 + 4L * field)
-            int value = ([-1, 0, 3, Integer.MAX_VALUE, 1 << 20] as int[])[random.nextInt(5)]
-            raf.writeInt(value)
-            return "data block field " + field + " of " + block + " set to " + value
+    private static void write(File file, long position, Closure<?> write) {
+        new RandomAccessFile(file, "rw").withCloseable {
+            it.seek(position)
+            write(it)
         }
+    }
+
+    private File validFile(Workload workload) {
+        def file = tmpDir.file("cache.bin")
+        file.bytes = validFiles.computeIfAbsent(workload.maxIndexEntries) {
+            workload.createFile(file)
+            file.bytes
+        }
+        return file
+    }
+
+    private static Workload smallNodes(long nodeCacheBytes) {
+        return new Workload(seed: 1, maxIndexEntries: 4, maxFreeListEntries: 3, entries: 150, maxValueSize: 3000, nodeCacheBytes: nodeCacheBytes)
+    }
+
+    private static Workload largeNodes(long nodeCacheBytes) {
+        return new Workload(seed: 2, maxIndexEntries: 512, maxFreeListEntries: 100, entries: 1100, nodeCacheBytes: nodeCacheBytes)
     }
 }

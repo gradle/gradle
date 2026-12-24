@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Reads a btree block file byte by byte, independent of the production block classes.
@@ -34,7 +35,7 @@ import java.util.Set;
  * The slot extent is 9 + payloadSize. FreeListBlock payload: long nextBlock, int largestInNextBlock,
  * int count, count * (long pos, int size).
  */
-final class FreeListFileChecker {
+final class TestFreeListFileChecker {
     static final byte FREE_LIST_TYPE = 0x44;
     static final byte HEADER_TYPE = 0x55;
     static final byte INDEX_TYPE = 0x77;
@@ -61,12 +62,20 @@ final class FreeListFileChecker {
     static final class Result {
         final List<String> problems = new ArrayList<>();
         final List<Long> chain = new ArrayList<>();
+        final List<Long> indexBlocks = new ArrayList<>();
+        long header;
         int freeEntries;
         long leakedBytes;
         long fileLength;
 
         boolean ok() {
             return problems.isEmpty();
+        }
+
+        List<String> freeListProblems() {
+            return problems.stream()
+                .filter(problem -> !problem.startsWith("BAD_TREE") && !problem.startsWith("OVERLAP_OTHER"))
+                .collect(Collectors.toList());
         }
 
         String category() {
@@ -85,7 +94,7 @@ final class FreeListFileChecker {
         }
     }
 
-    private FreeListFileChecker() {
+    private TestFreeListFileChecker() {
     }
 
     static Result check(File file, int maxBlockEntries, List<Interval> live) {
@@ -175,6 +184,7 @@ final class FreeListFileChecker {
         if (headerSize == null) {
             return;
         }
+        result.header = headerPos;
         intervals.add(new Interval(headerPos, headerPos + headerSize, "header@" + headerPos));
         walkIndex(buf, buf.getLong((int) headerPos + 5), new HashSet<>(), result, intervals);
     }
@@ -188,6 +198,7 @@ final class FreeListFileChecker {
         if (size == null) {
             return;
         }
+        result.indexBlocks.add(pos);
         intervals.add(new Interval(pos, pos + size, "index@" + pos));
         int count = buf.getInt((int) pos + 5);
         for (int i = 0; i < count; i++) {

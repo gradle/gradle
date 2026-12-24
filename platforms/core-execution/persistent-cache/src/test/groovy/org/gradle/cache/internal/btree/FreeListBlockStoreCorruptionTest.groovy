@@ -16,8 +16,8 @@
 
 package org.gradle.cache.internal.btree
 
-import org.gradle.cache.internal.btree.FreeListStoreHarness.Kind
-import org.gradle.cache.internal.btree.FreeListStoreHarness.Op
+import org.gradle.cache.internal.btree.TestFreeListStoreHarness.Kind
+import org.gradle.cache.internal.btree.TestFreeListStoreHarness.Op
 import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Rule
@@ -40,7 +40,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
      */
     def "free list stays acyclic when #scenario"() {
         when:
-        def outcome = FreeListStoreHarness.run(tmpDir.file("store.bin"), 3, ops, null)
+        def outcome = TestFreeListStoreHarness.run(tmpDir.file("store.bin"), 3, ops, null)
 
         then:
         outcome.category == "OK"
@@ -67,7 +67,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         patchFreeListBlock(file, 0, 0)
 
         expect:
-        FreeListFileChecker.checkBTree(file, 512).category() == "CYCLE"
+        TestFreeListFileChecker.checkBTree(file, 512).category() == "CYCLE"
 
         when:
         def cache = failOnOutOfMemory {
@@ -93,7 +93,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
             }
         }
         cache.close()
-        def chain = FreeListFileChecker.checkBTree(file, SMALL_FREE_LIST).chain
+        def chain = TestFreeListFileChecker.checkBTree(file, SMALL_FREE_LIST).chain
 
         expect:
         chain.size() >= 3
@@ -103,7 +103,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         patchFreeListBlock(file, chain.last(), chain[1], Integer.MAX_VALUE)
 
         then:
-        FreeListFileChecker.checkBTree(file, SMALL_FREE_LIST).category() == "CYCLE"
+        TestFreeListFileChecker.checkBTree(file, SMALL_FREE_LIST).category() == "CYCLE"
 
         when:
         cache = failOnOutOfMemory {
@@ -124,7 +124,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         patchFreeListBlock(file, 0, 0, Integer.MAX_VALUE)
 
         expect:
-        FreeListFileChecker.checkBTree(file, 512).category() == "CYCLE"
+        TestFreeListFileChecker.checkBTree(file, 512).category() == "CYCLE"
 
         when:
         def cache = failOnOutOfMemory {
@@ -145,7 +145,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         patchFreeListBlock(file, 0, firstDataBlock(file))
 
         expect:
-        FreeListFileChecker.checkBTree(file, 512).category() == "BAD_NEXT"
+        TestFreeListFileChecker.checkBTree(file, 512).category() == "BAD_NEXT"
 
         when:
         def cache = newCache(file)
@@ -166,7 +166,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         patchFreeListBlock(file, 0, length + 100)
 
         expect:
-        FreeListFileChecker.checkBTree(file, 512).category() == "BAD_NEXT"
+        TestFreeListFileChecker.checkBTree(file, 512).category() == "BAD_NEXT"
 
         when:
         def cache = newCache(file)
@@ -192,7 +192,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
             }
         }
         cache.close()
-        def before = FreeListFileChecker.checkBTree(file, SMALL_FREE_LIST)
+        def before = TestFreeListFileChecker.checkBTree(file, SMALL_FREE_LIST)
 
         expect:
         before.ok()
@@ -222,7 +222,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
 
         when:
         cache.close()
-        def after = FreeListFileChecker.checkBTree(file, SMALL_FREE_LIST)
+        def after = TestFreeListFileChecker.checkBTree(file, SMALL_FREE_LIST)
 
         then:
         after.ok()
@@ -252,7 +252,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
             cache.put("key" + i, (long) i)
         }
         cache.close()
-        assert FreeListFileChecker.checkBTree(file, 512).ok()
+        assert TestFreeListFileChecker.checkBTree(file, 512).ok()
     }
 
     private static boolean cacheWorks(File file, BTreePersistentIndexedCache<String, Long> cache) {
@@ -274,7 +274,7 @@ class FreeListBlockStoreCorruptionTest extends Specification {
         assert reopened.get("another") == 43L
         reopened.verify()
         reopened.close()
-        def result = FreeListFileChecker.checkBTree(file, maxFreeList)
+        def result = TestFreeListFileChecker.checkBTree(file, maxFreeList)
         assert result.ok()
         return true
     }

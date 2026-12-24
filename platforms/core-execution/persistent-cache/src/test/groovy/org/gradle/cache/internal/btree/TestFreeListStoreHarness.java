@@ -27,7 +27,7 @@ import java.util.function.Predicate;
 /**
  * Drives a BTreeFreeList with explicit operations and checks the raw file after every close.
  */
-final class FreeListStoreHarness {
+final class TestFreeListStoreHarness {
 
     enum Kind { WRITE, REMOVE, REOPEN }
 
@@ -98,7 +98,7 @@ final class FreeListStoreHarness {
     private BTreeFile btreeFile;
     private BTreeFreeList freeList;
 
-    private FreeListStoreHarness(File file, int maxBlockEntries) {
+    private TestFreeListStoreHarness(File file, int maxBlockEntries) {
         this.file = file;
         this.maxBlockEntries = maxBlockEntries;
     }
@@ -122,7 +122,7 @@ final class FreeListStoreHarness {
 
     static Outcome run(File file, int maxBlockEntries, List<Op> ops, PrintStream trace) {
         file.delete();
-        FreeListStoreHarness harness = new FreeListStoreHarness(file, maxBlockEntries);
+        TestFreeListStoreHarness harness = new TestFreeListStoreHarness(file, maxBlockEntries);
         harness.trace = trace;
         return harness.execute(ops);
     }
@@ -223,16 +223,16 @@ final class FreeListStoreHarness {
     }
 
     private String checkAfterClose() {
-        List<FreeListFileChecker.Interval> intervals = new ArrayList<>();
+        List<TestFreeListFileChecker.Interval> intervals = new ArrayList<>();
         for (Live block : live) {
-            intervals.add(new FreeListFileChecker.Interval(block.pos, block.pos + block.slotSize, "live#" + block.id + "@" + block.pos));
+            intervals.add(new TestFreeListFileChecker.Interval(block.pos, block.pos + block.slotSize, "live#" + block.id + "@" + block.pos));
         }
-        FreeListFileChecker.Result result = FreeListFileChecker.check(file, maxBlockEntries, intervals);
+        TestFreeListFileChecker.Result result = TestFreeListFileChecker.check(file, maxBlockEntries, intervals);
         trace("[check] " + result);
         if (!result.ok()) {
             return String.join("; ", result.problems);
         }
-        ByteBuffer buf = FreeListFileChecker.read(file);
+        ByteBuffer buf = TestFreeListFileChecker.read(file);
         for (Live block : live) {
             if (buf.get((int) block.pos) != 0x11 || buf.getInt((int) block.pos + 5) != block.data.length) {
                 return "LIVE_CLOBBERED: block#" + block.id + " at " + block.pos + " was overwritten";

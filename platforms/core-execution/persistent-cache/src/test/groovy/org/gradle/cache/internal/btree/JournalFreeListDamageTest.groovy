@@ -34,12 +34,12 @@ class JournalFreeListDamageTest extends Specification {
     def "puts heal a free list #damage"() {
         given:
         def file = journalWithLongFreeList()
-        def chain = FreeListFileChecker.checkBTree(file, 512).chain
+        def chain = TestFreeListFileChecker.checkBTree(file, 512).chain
         // A large largestInNextBlock makes every allocation walk on from the last block
         patchFreeListBlock(file, chain.last(), nextBlock(file, chain), Integer.MAX_VALUE)
 
         expect:
-        FreeListFileChecker.checkBTree(file, 512).category() == category
+        TestFreeListFileChecker.checkBTree(file, 512).category() == category
 
         when:
         def journal = journal(file)
@@ -64,7 +64,7 @@ class JournalFreeListDamageTest extends Specification {
         when:
         journal.verify()
         journal.close()
-        def result = FreeListFileChecker.checkBTree(file, 512)
+        def result = TestFreeListFileChecker.checkBTree(file, 512)
 
         then:
         result.ok()
@@ -101,7 +101,7 @@ class JournalFreeListDamageTest extends Specification {
             }
         }
         journal.close()
-        def result = FreeListFileChecker.checkBTree(file, 512)
+        def result = TestFreeListFileChecker.checkBTree(file, 512)
         assert result.ok() && result.chain.size() >= 4
         return file
     }

@@ -41,11 +41,24 @@ final class BTreeFile {
     @VisibleForTesting
     int writesPastEnd;
     @VisibleForTesting
+    long growthChunkSize = FILE_GROWTH_CHUNK_SIZE;
+    @VisibleForTesting
     @Nullable WriteObserver beforeWrite;
+    @VisibleForTesting
+    @Nullable GrowthObserver beforeGrowth;
 
     @VisibleForTesting
     interface WriteObserver {
-        void beforeWrite(long pos, int length) throws IOException;
+        /**
+         * @param blockType the type byte of the block; can be 0 for a value that is overwritten in place
+         * @param isWholeBlock whether the block is written from its start, as new blocks and the header are, or only its changed part
+         */
+        void beforeWrite(long pos, int length, byte blockType, boolean isWholeBlock) throws IOException;
+    }
+
+    @VisibleForTesting
+    interface GrowthObserver {
+        void beforeGrowth(long newFileSize) throws IOException;
     }
 
     BTreeFile(File cacheFile) {
@@ -183,6 +196,10 @@ final class BTreeFile {
     }
 
     void write(long pos, byte[] buffer, int offset, int length) throws IOException {
+        write(pos, buffer, offset, length, false);
+    }
+
+    private void write(long pos, byte[] buffer, int offset, int length, boolean isWholeBlock) throws IOException {
         RandomAccessFile file = file();
         if (pos + length > currentFileSize) {
             writesPastEnd++;
@@ -192,7 +209,7 @@ final class BTreeFile {
         for (int done = 0; done < length; done += IO_CHUNK_SIZE) {
             int slice = Math.min(length - done, IO_CHUNK_SIZE);
             if (beforeWrite != null) {
-                beforeWrite.beforeWrite(pos + done, slice);
+                beforeWrite.beforeWrite(pos + done, slice, buffer[0], isWholeBlock);
             }
             file.write(buffer, offset + done, slice);
         }
@@ -203,14 +220,18 @@ final class BTreeFile {
      * The file covers the reserve of every block placed by {@link #allocate} already; only a damaged file can be shorter.
      */
     void writeBlock(long pos, byte[] buffer, int offset, int length, int blockSize) throws IOException {
-        write(pos, buffer, offset, length);
+        write(pos, buffer, offset, length, true);
         growTo(pos + blockSize);
     }
 
     private void growTo(long end) throws IOException {
         if (end > currentFileSize) {
             // Growing in chunks saves ftruncate calls, which are expensive metadata commits on cloud block storage such as EBS
-            long nextFileSize = (end + FILE_GROWTH_CHUNK_SIZE - 1) / FILE_GROWTH_CHUNK_SIZE * FILE_GROWTH_CHUNK_SIZE;
+            long nextFileSize = (end + growthChunkSize - 1) / growthChunkSize * growthChunkSize;
+            GrowthObserver beforeGrowth = this.beforeGrowth;
+            if (beforeGrowth != null) {
+                beforeGrowth.beforeGrowth(nextFileSize);
+            }
             setLengthCalls++;
             file().setLength(nextFileSize);
             currentFileSize = nextFileSize;

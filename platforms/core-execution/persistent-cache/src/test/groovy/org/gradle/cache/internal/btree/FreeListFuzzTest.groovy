@@ -17,8 +17,8 @@
 package org.gradle.cache.internal.btree
 
 import groovy.transform.CompileStatic
-import org.gradle.cache.internal.btree.FreeListStoreHarness.Op
-import org.gradle.cache.internal.btree.FreeListStoreHarness.Outcome
+import org.gradle.cache.internal.btree.TestFreeListStoreHarness.Op
+import org.gradle.cache.internal.btree.TestFreeListStoreHarness.Outcome
 import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.jspecify.annotations.Nullable
@@ -44,8 +44,8 @@ class FreeListFuzzTest extends Specification {
         when:
         for (long seed = 0; seed < 100 * SCALE; seed++) {
             int maxEntries = 3 + (int) (seed % 6)
-            List<Op> ops = FreeListStoreHarness.generate(seed, 400, maxEntries)
-            Outcome outcome = FreeListStoreHarness.run(file, maxEntries, ops, null)
+            List<Op> ops = TestFreeListStoreHarness.generate(seed, 400, maxEntries)
+            Outcome outcome = TestFreeListStoreHarness.run(file, maxEntries, ops, null)
             counts.merge(outcome.category, 1, Integer::sum)
             if (outcome.failed() && !firstFailures.containsKey(outcome.category)) {
                 firstFailures.put(outcome.category, describeShrunk(file, seed, maxEntries, ops, outcome))
@@ -80,11 +80,11 @@ class FreeListFuzzTest extends Specification {
     }
 
     private static String describeShrunk(File file, long seed, int maxEntries, List<Op> ops, Outcome outcome) {
-        List<Op> shrunk = FreeListStoreHarness.shrink(ops) { List<Op> candidate ->
-            FreeListStoreHarness.run(file, maxEntries, candidate, null).category == outcome.category
+        List<Op> shrunk = TestFreeListStoreHarness.shrink(ops) { List<Op> candidate ->
+            TestFreeListStoreHarness.run(file, maxEntries, candidate, null).category == outcome.category
         }
         def bytes = new ByteArrayOutputStream()
-        Outcome replay = FreeListStoreHarness.run(file, maxEntries, shrunk, new PrintStream(bytes, true))
+        Outcome replay = TestFreeListStoreHarness.run(file, maxEntries, shrunk, new PrintStream(bytes, true))
         return "seed=" + seed + " maxBlockEntries=" + maxEntries + " first: " + outcome +
             "\n shrunk to " + shrunk.size() + " ops: " + shrunk + "\n replay: " + replay + "\n" + bytes
     }
@@ -151,7 +151,7 @@ class FreeListFuzzTest extends Specification {
 
     @CompileStatic
     private static @Nullable String checkCacheFile(File file, int maxFreeList) {
-        def result = FreeListFileChecker.checkBTree(file, maxFreeList)
+        def result = TestFreeListFileChecker.checkBTree(file, maxFreeList)
         return result.ok() ? null : result.category() + ": " + result
     }
 }
