@@ -736,6 +736,48 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
         }
     }
 
+    def "contributor receives key-value metadata and file attachments"() {
+        given:
+        buildFile << contributorTask("""
+            abstract class MetadataContributor implements TestReportEntryContributor<TestReportEntryContributorParameters.None> {
+                TestReportEntryContribution contributionFor(TestReportEntryContext context) {
+                    TestReportEntryContribution.html { htmlOut ->
+                        context.metadataEvents.each { event ->
+                            if (event instanceof TestKeyValueDataEvent) {
+                                htmlOut.append("<p class='event'>values: \${event.values}</p>")
+                            } else if (event instanceof TestFileAttachmentDataEvent) {
+                                htmlOut.append("<p class='event'>file: \${event.path.fileName}, \${event.mediaType}, \${event.path.toFile().text}</p>")
+                            }
+                        }
+                    }
+                }
+            }
+        """, 'entries.register("Metadata", MetadataContributor)', """
+            def screenshot = new File(temporaryDir, "screenshot.png")
+            screenshot.text = "screenshot content"
+            def log = new File(temporaryDir, "test.log")
+            log.text = "log content"
+            myTest.metadata(Instant.now(), "browser", "firefox")
+            myTest.attachFile(Instant.now(), screenshot.toPath(), "image/png")
+            myTest.metadata(Instant.now(), [width: "800", height: "600"])
+            myTest.attachFile(Instant.now(), log.toPath())
+        """)
+
+        when:
+        fails("custom")
+
+        then:
+        def results = resultsFor("tests/custom")
+        results.assertHtml("suite/withOutput.html", ".custom-entry > template > p.event") {
+            assert it*.text() == [
+                "values: [browser:firefox]",
+                "file: screenshot.png, image/png, screenshot content",
+                "values: [width:800, height:600]",
+                "file: test.log, null, log content",
+            ]
+        }
+    }
+
     def "HTML report contains an entry when its contributor writes blank HTML"() {
         given:
         buildFile << contributorTask("""
@@ -1376,8 +1418,9 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
 
     /**
      * A task named "custom" that reports a suite with a passing test with output and a failing test, using the given contributor registrations.
+     * The passing test with output also runs {@code extraEvents}, which can report more events to {@code myTest}.
      */
-    def contributorTask(@GroovyBuildScriptLanguage String contributorClasses, @GroovyBuildScriptLanguage String contributorRegistrations) {
+    def contributorTask(@GroovyBuildScriptLanguage String contributorClasses, @GroovyBuildScriptLanguage String contributorRegistrations, @GroovyBuildScriptLanguage String extraEvents = "") {
         """
             // Nested types of default imports don't resolve in class declarations without an explicit import
             import org.gradle.api.tasks.testing.TestReportEntryContributorParameters
@@ -1411,6 +1454,7 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
                                  myTest.output(Instant.now(), org.gradle.api.tasks.testing.TestOutputEvent.Destination.StdOut, "out 1")
                                  myTest.output(Instant.now(), org.gradle.api.tasks.testing.TestOutputEvent.Destination.StdErr, "err 1")
                                  myTest.output(Instant.now(), org.gradle.api.tasks.testing.TestOutputEvent.Destination.StdOut, "out 2")
+                                 ${extraEvents}
                                  myTest.succeeded(Instant.now())
                             }
                             try (def myTest = mySuite.reportTest("withoutOutput", "withoutOutput")) {

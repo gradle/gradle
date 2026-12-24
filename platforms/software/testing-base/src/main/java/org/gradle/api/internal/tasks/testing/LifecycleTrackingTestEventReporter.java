@@ -22,6 +22,7 @@ import org.gradle.api.tasks.testing.TestOutputEvent;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,18 @@ class LifecycleTrackingTestEventReporter<T extends TestEventReporterInternal> im
     public void metadata(TestMetadataEvent metadataEvent) {
         requireRunning();
         delegate.metadata(metadataEvent);
+    }
+
+    @Override
+    public void attachFile(Instant logTime, Path file) {
+        requireRunning();
+        delegate.attachFile(logTime, file);
+    }
+
+    @Override
+    public void attachFile(Instant logTime, Path file, String mediaType) {
+        requireRunning();
+        delegate.attachFile(logTime, file, mediaType);
     }
 
     @Override

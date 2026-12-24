@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.testing;
 
 import com.google.common.base.Preconditions;
+import com.google.common.net.MediaType;
 import org.gradle.api.internal.tasks.testing.results.DefaultTestResult;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
 import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
@@ -28,6 +29,7 @@ import org.gradle.api.tasks.testing.TestResult;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -107,6 +109,25 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
     @Override
     public void metadata(TestMetadataEvent metadataEvent) {
         listener.metadata(testDescriptor, metadataEvent);
+    }
+
+    @Override
+    public void attachFile(Instant logTime, Path file) {
+        recordAttachment(logTime, file, null);
+    }
+
+    @Override
+    public void attachFile(Instant logTime, Path file, String mediaType) {
+        Preconditions.checkNotNull(mediaType, "Attached file media type can not be null!");
+        // The HTML report parses the media type, so reject a malformed one before it is stored in the results
+        recordAttachment(logTime, file, MediaType.parse(mediaType).toString());
+    }
+
+    private void recordAttachment(Instant logTime, Path file, @Nullable String mediaType) {
+        Preconditions.checkNotNull(logTime, "logTime can not be null!");
+        Preconditions.checkNotNull(file, "Attached file can not be null!");
+        Preconditions.checkArgument(file.isAbsolute(), "Attached file path must be absolute, got '%s'", file);
+        listener.metadata(testDescriptor, new DefaultTestFileAttachmentDataEvent(logTime, file, mediaType));
     }
 
     @Override
