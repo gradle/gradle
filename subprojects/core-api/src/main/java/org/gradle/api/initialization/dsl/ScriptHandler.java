@@ -18,6 +18,7 @@ package org.gradle.api.initialization.dsl;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.artifacts.dsl.DependencyLockingHandler;
@@ -114,6 +115,17 @@ public interface ScriptHandler {
      * @since 0.7
      */
     void dependencies(@DelegatesTo(value=DependencyHandler.class, strategy=Closure.DELEGATE_FIRST) Closure configureClosure);
+
+    /**
+     * Configures the dependencies for the script. Executes the given action against the {@link DependencyHandler} for
+     * this handler.
+     *
+     * @param configureAction the action to use to configure the dependencies.
+     * @since 10.0.0
+     */
+    @Incubating
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `dependencies {}` to the `DependencyHandlerScope` of `ScriptHandlerScope`
+    void dependencies(Action<? super DependencyHandler> configureAction);
 
     /**
      * Returns the configurations of this handler. This usually contains a single configuration, called {@value

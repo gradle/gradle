@@ -28,6 +28,7 @@ import org.gradle.api.Project;
 import org.gradle.api.ProjectEvaluationListener;
 import org.gradle.api.Task;
 import org.gradle.api.UnknownProjectException;
+import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.artifacts.dsl.ArtifactHandler;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -41,6 +42,7 @@ import org.gradle.api.file.DeleteSpec;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.SyncSpec;
+import org.gradle.api.initialization.dsl.ScriptHandler;
 import org.gradle.api.internal.DynamicObjectAware;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.ProcessOperations;
@@ -737,6 +739,12 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
+    public void repositories(Action<? super RepositoryHandler> configureAction) {
+        onMutableStateAccess("repositories");
+        delegate.repositories(configureAction);
+    }
+
+    @Override
     public DependencyHandler getDependencies() {
         onMutableStateAccess("dependencies");
         return delegate.getDependencies();
@@ -746,6 +754,12 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     public void dependencies(Closure configureClosure) {
         onMutableStateAccess("dependencies");
         delegate.dependencies(configureClosure);
+    }
+
+    @Override
+    public void dependencies(Action<? super DependencyHandler> configureAction) {
+        onMutableStateAccess("dependencies");
+        delegate.dependencies(configureAction);
     }
 
     @Override
@@ -902,6 +916,12 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
+    public void buildscript(Action<? super ScriptHandler> configureAction) {
+        onMutableStateAccess("buildscript");
+        delegate.buildscript(configureAction);
+    }
+
+    @Override
     public WorkResult copy(Closure closure) {
         return delegate.copy(closure);
     }
@@ -952,6 +972,12 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     public void configurations(Closure configureClosure) {
         onMutableStateAccess("configurations");
         delegate.configurations(configureClosure);
+    }
+
+    @Override
+    public void configurations(Action<? super ConfigurationContainer> configureAction) {
+        onMutableStateAccess("configurations");
+        delegate.configurations(configureAction);
     }
 
     @Override

@@ -1266,6 +1266,22 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     void configurations(Closure configureClosure);
 
     /**
+     * <p>Configures the dependency configurations for this project.
+     *
+     * <p>This method executes the given action against the {@link ConfigurationContainer}
+     * for this project.
+     * <p>
+     * Examples: See docs for {@link ConfigurationContainer}
+     *
+     * @param configureAction the action to use to configure the dependency configurations.
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `configurations {}` to the `NamedDomainObjectContainerScope` invoke operator
+    void configurations(Action<? super ConfigurationContainer> configureAction);
+
+    /**
      * Returns a handler for assigning artifacts produced by the project to configurations.
      * <p>
      * Examples: See docs for {@link ArtifactHandler}
@@ -1639,6 +1655,19 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     void repositories(Closure configureClosure);
 
     /**
+     * <p>Configures the repositories for this project.
+     *
+     * <p>This method executes the given action against the {@link RepositoryHandler} for this project.
+     *
+     * @param configureAction the action to use to configure the repositories.
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `repositories {}` to the `RepositoryHandler.() -> Unit` extension
+    void repositories(Action<? super RepositoryHandler> configureAction);
+
+    /**
      * Returns the dependency handler of this project. The returned dependency handler instance can be used for adding
      * new dependencies. For accessing already declared dependencies, the configurations can be used.
      * <p>
@@ -1664,6 +1693,21 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      */
     @HiddenInDefinition
     void dependencies(Closure configureClosure);
+
+    /**
+     * <p>Configures the dependencies for this project.
+     *
+     * <p>This method executes the given action against the {@link DependencyHandler} for this project.
+     * <p>
+     * Examples: See docs for {@link DependencyHandler}
+     *
+     * @param configureAction the action to use to configure the dependencies.
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `dependencies {}` to the `DependencyHandlerScope` extension
+    void dependencies(Action<? super DependencyHandler> configureAction);
 
     /**
      * Provides access to methods to create various kinds of {@link org.gradle.api.artifacts.Dependency Dependency} instances.
@@ -1695,6 +1739,19 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      */
     @HiddenInDefinition
     void buildscript(Closure configureClosure);
+
+    /**
+     * <p>Configures the build script classpath for this project.
+     *
+     * <p>The given action is executed against this project's {@link ScriptHandler}.
+     *
+     * @param configureAction the action to use to configure the build script classpath.
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `buildscript {}` to the `ScriptHandlerScope` extension
+    void buildscript(Action<? super ScriptHandler> configureAction);
 
     /**
      * Copies the specified files.  The given closure is used to configure a {@link CopySpec}, which is then used to
