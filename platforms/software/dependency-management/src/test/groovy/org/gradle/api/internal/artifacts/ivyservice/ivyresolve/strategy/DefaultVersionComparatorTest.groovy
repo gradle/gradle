@@ -50,6 +50,25 @@ class DefaultVersionComparatorTest extends Specification {
         "2.11.4" | "2.11.4+4"
     }
 
+    def "numeric parts larger than Long.MAX_VALUE are compared as numbers"() {
+        expect:
+        compare(smaller, larger) < 0
+        compare(larger, smaller) > 0
+        compare(smaller, smaller) == 0
+        compare(larger, larger) == 0
+
+        where:
+        smaller                    | larger
+        "2"                        | "9223372036854775808"
+        "9223372036854775807"      | "9223372036854775808"
+        "9223372036854775808"      | "9223372036854775809"
+        "1.2"                      | "1.20261224081500123456"
+        "1.99999999999999999999"   | "1.100000000000000000000"
+        "1.0-alpha"                | "1.0.9223372036854775808"
+        "1"                        | "1.9223372036854775808"
+        "01.09223372036854775808"  | "1.9223372036854775809"
+    }
+
     def "non-numeric parts are compared alphabetically and are case sensitive"() {
         expect:
         compare(smaller, larger) < 0

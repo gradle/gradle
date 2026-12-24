@@ -57,8 +57,8 @@ class StaticVersionComparator implements Comparator<Version> {
             Long numericPart1 = numericParts1[i];
             Long numericPart2 = numericParts2[i];
 
-            boolean is1Number = numericPart1 != null;
-            boolean is2Number = numericPart2 != null;
+            boolean is1Number = isNumeric(part1, numericPart1);
+            boolean is2Number = isNumeric(part2, numericPart2);
 
             if (part1.equals(part2)) {
                 continue;
@@ -70,7 +70,7 @@ class StaticVersionComparator implements Comparator<Version> {
                 return -1;
             }
             if (is1Number && is2Number) {
-                int result = numericPart1.compareTo(numericPart2);
+                int result = compareNumeric(part1, numericPart1, part2, numericPart2);
                 if (result == 0) {
                     continue;
                 }
@@ -92,12 +92,57 @@ class StaticVersionComparator implements Comparator<Version> {
             return part1.compareTo(part2);
         }
         if (i < parts1.length) {
-            return numericParts1[i] == null ? -1 : 1;
+            return isNumeric(parts1[i], numericParts1[i]) ? 1 : -1;
         }
         if (i < parts2.length) {
-            return numericParts2[i] == null ? 1 : -1;
+            return isNumeric(parts2[i], numericParts2[i]) ? -1 : 1;
         }
 
         return 0;
+    }
+
+    /**
+     * A part consisting only of digits is numeric even when its value does not
+     * fit in a {@code long}, in which case {@link Version#getNumericParts()}
+     * reports {@code null} for it. Such parts must still be ordered as numbers,
+     * not as qualifiers below every numeric part.
+     */
+    private static boolean isNumeric(String part, Long numericPart) {
+        if (numericPart != null) {
+            return true;
+        }
+        if (part.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < part.length(); i++) {
+            char ch = part.charAt(i);
+            if (ch < '0' || ch > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int compareNumeric(String part1, Long numericPart1, String part2, Long numericPart2) {
+        if (numericPart1 != null && numericPart2 != null) {
+            return numericPart1.compareTo(numericPart2);
+        }
+        // At least one part overflowed long parsing; compare the digit strings
+        // by value: ignoring leading zeros, a longer digit string is larger,
+        // and equal-length digit strings order lexicographically.
+        String digits1 = stripLeadingZeros(part1);
+        String digits2 = stripLeadingZeros(part2);
+        if (digits1.length() != digits2.length()) {
+            return digits1.length() < digits2.length() ? -1 : 1;
+        }
+        return digits1.compareTo(digits2);
+    }
+
+    private static String stripLeadingZeros(String part) {
+        int i = 0;
+        while (i < part.length() - 1 && part.charAt(i) == '0') {
+            i++;
+        }
+        return part.substring(i);
     }
 }
