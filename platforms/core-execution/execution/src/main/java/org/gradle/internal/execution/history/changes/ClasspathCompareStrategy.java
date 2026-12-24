@@ -106,8 +106,18 @@ public class ClasspathCompareStrategy extends AbstractFingerprintCompareStrategy
                 String currentNormalizedPath = currentFingerprint.getNormalizedPath();
                 String previousNormalizedPath = previousFingerprint.getNormalizedPath();
                 if (!currentNormalizedPath.equals(previousNormalizedPath)) {
-                    removed();
-                    added();
+                    // Keep the matching entry for the next comparison when only one side changed.
+                    boolean previousRemoved = !currentSnapshots.containsKey(previous.getKey());
+                    boolean currentAdded = !previousSnapshots.containsKey(current.getKey());
+                    if (previousRemoved && !currentAdded) {
+                        removed();
+                    } else if (currentAdded && !previousRemoved) {
+                        added();
+                    } else {
+                        // A replacement or a change in classpath order consumes both entries.
+                        removed();
+                        added();
+                    }
                 } else if (currentFingerprint.getNormalizedContentHash().equals(previousFingerprint.getNormalizedContentHash())) {
                     current = nextEntry(currentEntries);
                     previous = nextEntry(previousEntries);
