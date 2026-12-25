@@ -20,6 +20,8 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.util.internal.ToBeImplemented
 
+import static org.hamcrest.CoreMatchers.containsString
+
 /**
  * Tests edge cases of buildscript configuration resolution.
  *
@@ -32,41 +34,18 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
-    def "buildscript classpath dependency on root project fails to resolve"() {
-        file("foo.txt") << "foo"
+    def "buildscript classpath dependency using a Project object fails"() {
         buildFile << """
             buildscript {
-                configurations {
-                    classpath {
-                        outgoing {
-                            artifact file('foo.txt')
-                        }
-                    }
-                }
-
                 dependencies {
                     classpath project.project(":")
                 }
             }
-
-            configurations {
-                consumable("default")
-            }
-
-            assert buildscript.configurations.classpath.incoming.files*.name == ["foo.txt"]
         """
 
-        when:
-        executer.expectDocumentedDeprecationWarning(
-            "Using a Project object as a dependency notation has been deprecated. This will fail with an error in Gradle 10. " +
-            "Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead. " +
-            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#dependency_project_notation"
-        )
+        expect:
         fails("help")
-
-        then:
-        failure.assertHasCause("Could not resolve all dependencies for configuration 'classpath'.")
-        failure.assertHasErrorOutput("No variants exist")
+        failure.assertThatCause(containsString("Using a Project instance as a dependency notation is not supported."))
     }
 
     def "cannot declare project dependencies using path notation in buildscript block"() {
@@ -85,8 +64,8 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasCause("Project dependencies cannot be declared here.")
     }
 
-    // This is not desired behavior.
-    def "project buildscript classpath configuration can select another project"() {
+    // Selecting another project here is not desired behavior; using a Project object as the notation is now an error.
+    def "buildscript classpath cannot select another project using a Project object"() {
         settingsFile << """
             include "first"
             include "other"
@@ -98,66 +77,11 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
                 }
             }
         """
-        file("other/bar.txt") << "bar"
-        file("other/build.gradle") << """
-            configurations {
-                other {
-                    outgoing {
-                        artifact file('bar.txt')
-                    }
-                    attributes {
-                        attribute(Category.CATEGORY_ATTRIBUTE, named(Category, "library"))
-                    }
-                }
-            }
-        """
+        file("other/build.gradle") << ""
 
         expect:
-        executer.expectDocumentedDeprecationWarning(
-            "Using a Project object as a dependency notation has been deprecated. This will fail with an error in Gradle 10. " +
-            "Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead. " +
-            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#dependency_project_notation"
-        )
-        succeeds("help")
-    }
-
-    def "project buildscript classpath configuration cannot select another project when the selected artifact is built by a task"() {
-        settingsFile << """
-            include "first"
-            include "other"
-        """
-        file("first/build.gradle") << """
-            buildscript {
-                dependencies {
-                    classpath project.project(":other")
-                }
-            }
-        """
-        file("bar.txt") << "bar"
-        file("other/build.gradle") << """
-            task myTask { }
-            configurations {
-                other {
-                    outgoing {
-                        artifact(file('bar.txt')) {
-                            builtBy tasks.myTask
-                        }
-                    }
-                    attributes {
-                        attribute(Category.CATEGORY_ATTRIBUTE, named(Category, "library"))
-                    }
-                }
-            }
-        """
-
-        expect:
-        executer.expectDocumentedDeprecationWarning(
-            "Using a Project object as a dependency notation has been deprecated. This will fail with an error in Gradle 10. " +
-            "Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead. " +
-            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#dependency_project_notation"
-        )
         fails("help")
-        failure.assertHasCause("Script classpath dependencies must reside in a separate build from the script itself.")
+        failure.assertThatCause(containsString("Using a Project instance as a dependency notation is not supported."))
     }
 
     def "project buildscript classpath configuration has unspecified identity"() {

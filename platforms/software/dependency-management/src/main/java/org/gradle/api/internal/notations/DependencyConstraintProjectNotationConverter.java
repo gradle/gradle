@@ -18,24 +18,18 @@ package org.gradle.api.internal.notations;
 
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.DependencyConstraint;
-import org.gradle.api.internal.artifacts.DefaultProjectDependencyFactory;
-import org.gradle.api.internal.artifacts.dependencies.DefaultProjectDependencyConstraint;
-import org.gradle.api.internal.project.ProjectInternal;
-import org.gradle.internal.deprecation.DeprecationLogger;
+import org.gradle.api.problems.Problems;
 import org.gradle.internal.exceptions.DiagnosticsVisitor;
-import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.typeconversion.NotationConvertResult;
 import org.gradle.internal.typeconversion.NotationConverter;
 import org.gradle.internal.typeconversion.TypeConversionException;
 
 public class DependencyConstraintProjectNotationConverter implements NotationConverter<Project, DependencyConstraint> {
 
-    private final Instantiator instantiator;
-    private final DefaultProjectDependencyFactory factory;
+    private final Problems problems;
 
-    public DependencyConstraintProjectNotationConverter(Instantiator instantiator, DefaultProjectDependencyFactory factory) {
-        this.instantiator = instantiator;
-        this.factory = factory;
+    public DependencyConstraintProjectNotationConverter(Problems problems) {
+        this.problems = problems;
     }
 
     @Override
@@ -45,11 +39,6 @@ public class DependencyConstraintProjectNotationConverter implements NotationCon
 
     @Override
     public void convert(Project notation, NotationConvertResult<? super DependencyConstraint> result) throws TypeConversionException {
-        DeprecationLogger.deprecateAction("Using a Project object as a dependency constraint notation")
-            .withAdvice("Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead.")
-            .willBecomeAnErrorInGradle10()
-            .withUpgradeGuideSection(9, "dependency_project_notation")
-            .nagUser();
-        result.converted(instantiator.newInstance(DefaultProjectDependencyConstraint.class, factory.create(((ProjectInternal) notation).getOwner())));
+        throw ProjectDependencyNotationErrors.projectUsedAsNotation(problems, "dependency constraint notation");
     }
 }
