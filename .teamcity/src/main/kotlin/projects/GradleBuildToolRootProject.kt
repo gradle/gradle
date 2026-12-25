@@ -31,7 +31,7 @@ class GradleBuildToolRootProject(
         }
 
         params {
-            param("enableIsolatedProjects", "false") // TODO: remove as soon as CI is compatible with enabling IP
+            // Isolated Projects is off by default. The Check project turns it on for some branches.
             param("env.GRADLE_OPTS", "-Dorg.gradle.isolated-projects=false")
         }
     })
