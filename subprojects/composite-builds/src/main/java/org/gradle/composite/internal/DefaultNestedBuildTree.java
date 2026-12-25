@@ -40,6 +40,7 @@ import org.gradle.internal.session.CrossBuildSessionState;
 import org.gradle.internal.time.Time;
 import org.gradle.util.Path;
 
+import java.util.Collections;
 import java.util.function.Function;
 
 public class DefaultNestedBuildTree implements NestedBuildTree {
@@ -77,7 +78,7 @@ public class DefaultNestedBuildTree implements NestedBuildTree {
     public <T> T run(Function<? super BuildTreeLifecycleController, T> buildAction) {
         StartParameterInternal startParameter = buildDefinition.getStartParameter();
         BuildRequestMetaData buildRequestMetaData = new DefaultBuildRequestMetaData(Time.currentTimeMillis());
-        BuildSessionState session = new BuildSessionState(userHomeDirServiceRegistry, crossBuildSessionState, startParameter, buildRequestMetaData, injectedPluginClassPath, buildCancellationToken, buildRequestMetaData.getClient(), new NoOpBuildEventConsumer());
+        BuildSessionState session = new BuildSessionState(userHomeDirServiceRegistry, crossBuildSessionState, startParameter, buildRequestMetaData, injectedPluginClassPath, buildCancellationToken, buildRequestMetaData.getClient(), new NoOpBuildEventConsumer(), Collections.emptyList());
         try {
             ServiceRegistry buildSessionServices = session.getServices();
             buildSessionServices.get(BuildLayoutValidator.class).validate(startParameter);

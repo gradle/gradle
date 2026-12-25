@@ -19,6 +19,7 @@ import org.gradle.internal.SystemProperties;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.DefaultClassPath;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.launcher.daemon.configuration.DaemonParameters;
 import org.gradle.launcher.exec.BuildActionExecutor;
@@ -29,9 +30,11 @@ import org.gradle.tooling.internal.provider.connection.ProviderOperationParamete
 
 public class DaemonBuildActionExecuter implements BuildActionExecutor<ConnectionOperationParameters, ClientBuildRequestContext> {
     private final BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> delegate;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
-    public DaemonBuildActionExecuter(BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> delegate) {
+    public DaemonBuildActionExecuter(BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> delegate, ClientDeprecationLogger clientDeprecationLogger) {
         this.delegate = delegate;
+        this.clientDeprecationLogger = clientDeprecationLogger;
     }
 
     @Override
@@ -40,7 +43,7 @@ public class DaemonBuildActionExecuter implements BuildActionExecutor<Connection
         ClassPath classPath = DefaultClassPath.of(operationParameters.getInjectedPluginClasspath());
 
         DaemonParameters daemonParameters = parameters.getDaemonParameters();
-        BuildActionParameters actionParameters = new DefaultBuildActionParameters(parameters.getTapiSystemProperties(), daemonParameters.getEnvironmentVariables(), SystemProperties.getInstance().getCurrentDir(), action.getStartParameter().getLogLevel(), daemonParameters.isEnabled(), classPath);
+        BuildActionParameters actionParameters = new DefaultBuildActionParameters(parameters.getTapiSystemProperties(), daemonParameters.getEnvironmentVariables(), SystemProperties.getInstance().getCurrentDir(), action.getStartParameter().getLogLevel(), daemonParameters.isEnabled(), classPath, clientDeprecationLogger.getDeprecations());
         return delegate.execute(action, actionParameters, buildRequestContext);
     }
 }

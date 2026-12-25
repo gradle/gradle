@@ -40,6 +40,7 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
     private String advice;
     private DocLink documentation = null;
     private DeprecatedFeatureUsage.Type usageType = DeprecatedFeatureUsage.Type.USER_CODE_DIRECT;
+    private Sink sink = DeprecationLogger::nagUserWith;
 
     @Nullable
     protected String problemName;
@@ -171,6 +172,13 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
         this.problemName = problemName;
     }
 
+    /**
+     * Sends the deprecation to {@code sink} instead of {@link DeprecationLogger} when the user is nagged.
+     */
+    void setSink(Sink sink) {
+        this.sink = sink;
+    }
+
     void setDeprecationTimeline(DeprecationTimeline deprecationTimeline) {
         this.deprecationTimeline = deprecationTimeline;
     }
@@ -180,6 +188,13 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
             setProblemName(createDefaultProblemName());
         }
         return new DeprecationMessage(summary, deprecationTimeline.toString(), advice, context, documentation, usageType, problemName);
+    }
+
+    /**
+     * Where a deprecation goes when the user is nagged.
+     */
+    interface Sink {
+        void nagUserWith(DeprecationMessageBuilder<?> builder, Class<?> calledFrom);
     }
 
     public static class WithDeprecationTimeline extends Documentation.AbstractBuilder<WithDocumentation> {
@@ -207,7 +222,7 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
          * Terminal operation. Emits the deprecation message.
          */
         public void nagUser() {
-            DeprecationLogger.nagUserWith(builder, WithDocumentation.class);
+            builder.sink.nagUserWith(builder, WithDocumentation.class);
         }
     }
 

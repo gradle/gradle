@@ -17,8 +17,10 @@ package org.gradle.launcher.exec;
 
 import org.gradle.api.logging.LogLevel;
 import org.gradle.internal.classpath.ClassPath;
+import org.gradle.internal.deprecation.ClientDeprecation;
 
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 
 public interface BuildActionParameters {
@@ -33,4 +35,9 @@ public interface BuildActionParameters {
     boolean isUseDaemon();
 
     ClassPath getInjectedPluginClasspath();
+
+    /**
+     * The deprecations that the client reported for this build, which the build emits once deprecation logging is initialized.
+     */
+    List<ClientDeprecation> getClientDeprecations();
 }

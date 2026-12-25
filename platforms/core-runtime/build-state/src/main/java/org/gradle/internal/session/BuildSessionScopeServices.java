@@ -22,6 +22,8 @@ import org.gradle.initialization.BuildClientMetaData;
 import org.gradle.initialization.BuildEventConsumer;
 import org.gradle.initialization.BuildRequestMetaData;
 import org.gradle.internal.classpath.ClassPath;
+import org.gradle.internal.deprecation.ClientDeprecation;
+import org.gradle.internal.deprecation.ClientDeprecations;
 import org.gradle.internal.event.ScopedListenerManager;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
@@ -44,14 +46,16 @@ public class BuildSessionScopeServices extends WorkerSharedBuildSessionScopeServ
     private final BuildCancellationToken buildCancellationToken;
     private final BuildClientMetaData buildClientMetaData;
     private final BuildEventConsumer buildEventConsumer;
+    private final List<ClientDeprecation> clientDeprecations;
 
-    public BuildSessionScopeServices(StartParameterInternal startParameter, BuildRequestMetaData buildRequestMetaData, ClassPath injectedPluginClassPath, BuildCancellationToken buildCancellationToken, BuildClientMetaData buildClientMetaData, BuildEventConsumer buildEventConsumer) {
+    public BuildSessionScopeServices(StartParameterInternal startParameter, BuildRequestMetaData buildRequestMetaData, ClassPath injectedPluginClassPath, BuildCancellationToken buildCancellationToken, BuildClientMetaData buildClientMetaData, BuildEventConsumer buildEventConsumer, List<ClientDeprecation> clientDeprecations) {
         this.startParameter = startParameter;
         this.buildRequestMetaData = buildRequestMetaData;
         this.injectedPluginClassPath = injectedPluginClassPath;
         this.buildCancellationToken = buildCancellationToken;
         this.buildClientMetaData = buildClientMetaData;
         this.buildEventConsumer = buildEventConsumer;
+        this.clientDeprecations = clientDeprecations;
     }
 
     void configure(ServiceRegistration registration, List<GradleModuleServices> servicesProviders) {
@@ -64,6 +68,7 @@ public class BuildSessionScopeServices extends WorkerSharedBuildSessionScopeServ
         registration.add(BuildRequestMetaData.class, buildRequestMetaData);
         registration.add(BuildClientMetaData.class, buildClientMetaData);
         registration.add(BuildEventConsumer.class, buildEventConsumer);
+        registration.add(ClientDeprecations.class, new ClientDeprecations(clientDeprecations));
     }
 
     @Provides

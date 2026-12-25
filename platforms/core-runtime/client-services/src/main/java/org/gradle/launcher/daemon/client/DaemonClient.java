@@ -26,6 +26,7 @@ import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.daemon.client.clientinput.DaemonClientInputForwarder;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.internal.logging.ConsoleRenderer;
@@ -103,6 +104,7 @@ public class DaemonClient implements BuildActionExecutor<BuildActionParameters, 
     private final GlobalUserInputReceiver userInput;
     private final IdGenerator<UUID> idGenerator;
     private final ProcessEnvironment processEnvironment;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
     //TODO - outputEventListener and buildStandardInput are per-build settings
     //so down the road we should refactor the code accordingly and potentially attach them to BuildActionParameters
@@ -113,7 +115,8 @@ public class DaemonClient implements BuildActionExecutor<BuildActionParameters, 
         InputStream buildStandardInput,
         GlobalUserInputReceiver userInput,
         IdGenerator<UUID> idGenerator,
-        ProcessEnvironment processEnvironment
+        ProcessEnvironment processEnvironment,
+        ClientDeprecationLogger clientDeprecationLogger
     ) {
         this.connector = connector;
         this.outputEventListener = outputEventListener;
@@ -122,6 +125,7 @@ public class DaemonClient implements BuildActionExecutor<BuildActionParameters, 
         this.userInput = userInput;
         this.idGenerator = idGenerator;
         this.processEnvironment = processEnvironment;
+        this.clientDeprecationLogger = clientDeprecationLogger;
     }
 
     protected IdGenerator<UUID> getIdGenerator() {
@@ -205,6 +209,8 @@ public class DaemonClient implements BuildActionExecutor<BuildActionParameters, 
 
         DaemonDiagnostics diagnostics = null;
         if (result instanceof BuildStarted) {
+            // The daemon has the client deprecations sent with the request. Until now, the client could still retry with another daemon.
+            clientDeprecationLogger.buildStarted();
             diagnostics = ((BuildStarted) result).getDiagnostics();
             result = monitorBuild(build, diagnostics, connection, cancellationToken, buildEventConsumer);
         }
