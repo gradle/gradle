@@ -16,6 +16,7 @@
 
 package org.gradle.api.tasks.compile;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import org.gradle.api.InvalidUserDataException;
@@ -218,17 +219,14 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
         }
     }
 
-    private static void validateIncrementalCompilationOptions(List<File> sourceRoots, boolean annotationProcessingConfigured) {
+    private static void validateIncrementalCompilationOptions(List<File> sourceRoots) {
         if (sourceRoots.isEmpty()) {
             throw new InvalidUserDataException("Unable to infer source roots. Incremental Groovy compilation requires the source roots. Change the configuration of your sources or disable incremental Groovy compilation.");
         }
-
-        if (annotationProcessingConfigured) {
-            throw new InvalidUserDataException("Enabling incremental compilation and configuring Java annotation processors for Groovy compilation is not allowed. Disable incremental Groovy compilation or remove the Java annotation processor configuration.");
-        }
     }
 
-    private GroovyJavaJointCompileSpec createSpec() {
+    @VisibleForTesting
+    GroovyJavaJointCompileSpec createSpec() {
         DefaultGroovyJavaJointCompileSpec spec = new DefaultGroovyJavaJointCompileSpecFactory(getOptions(), getToolchain()).create();
         assert spec != null;
 
@@ -248,7 +246,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
         spec.setGroovyCompileOptions(new MinimalGroovyCompileOptions(getGroovyOptions()));
         spec.getCompileOptions().setSupportsCompilerApi(true);
         if (getOptions().isIncremental()) {
-            validateIncrementalCompilationOptions(sourceRoots, spec.annotationProcessingConfigured());
+            validateIncrementalCompilationOptions(sourceRoots);
             spec.getCompileOptions().setPreviousCompilationDataFile(getPreviousCompilationData());
         }
         if (spec.getGroovyCompileOptions().getStubDir() == null) {

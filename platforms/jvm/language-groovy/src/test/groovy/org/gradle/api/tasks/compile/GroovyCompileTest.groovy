@@ -27,4 +27,24 @@ class GroovyCompileTest extends AbstractProjectBuilderSpec {
         !groovyCompile.options.incremental
         groovyCompile.options.incrementalAfterFailure.get() == true
     }
+
+    def "allows incremental compilation when annotation processors are configured"() {
+        def groovyCompile = project.tasks.create("compileGroovy", GroovyCompile)
+        def srcDir = temporaryFolder.createDir("src/main/groovy")
+        def processorJar = temporaryFolder.createFile("processor.jar")
+        groovyCompile.source(srcDir)
+        groovyCompile.destinationDirectory.set(temporaryFolder.createDir("build/classes"))
+        groovyCompile.classpath = project.files()
+        groovyCompile.groovyClasspath = project.files()
+        groovyCompile.options.incremental = true
+        groovyCompile.options.annotationProcessorPath = project.files(processorJar)
+
+        when:
+        def spec = groovyCompile.createSpec()
+
+        then:
+        spec.incrementalCompilationEnabled()
+        spec.annotationProcessingConfigured()
+        spec.annotationProcessorPath == [processorJar]
+    }
 }
