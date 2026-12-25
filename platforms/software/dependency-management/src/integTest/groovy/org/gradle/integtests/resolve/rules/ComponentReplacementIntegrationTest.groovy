@@ -282,6 +282,38 @@ class ComponentReplacementIntegrationTest extends AbstractIntegrationSpec {
 
     // 'b' joins the conflict through x:1, then leaves the graph when 'x' is upgraded, before the conflict is resolved.
     // Declaring 'y' before 'x' selects x:2 before x:1 is traversed, so 'b' never joins. Those orders are left out.
+    @Issue("https://github.com/gradle/gradle/issues/40303")
+    def "replaces transitive module that also has a constraint (#order)"() {
+        declaredDependencies(*order)
+        publishedMavenModules 'x->a'
+        declaredReplacements 'a->b'
+        buildFile << """
+            dependencies.constraints.conf 'org:a:1'
+        """
+
+        expect:
+        resolvedModules 'x', 'b'
+
+        where:
+        order << ['x', 'b'].permutations()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40303")
+    def "replaces module with transitive module that also has a constraint (#order)"() {
+        declaredDependencies(*order)
+        publishedMavenModules 'x->b'
+        declaredReplacements 'a->b'
+        buildFile << """
+            dependencies.constraints.conf 'org:b:1'
+        """
+
+        expect:
+        resolvedModules 'x', 'b'
+
+        where:
+        order << ['a', 'x'].permutations()
+    }
+
     @ToBeImplemented("Should resolve 'a', 'x:2', 'y': 'b' is no longer in the graph, but is still a conflict participant")
     def "replacement target that leaves the graph before the conflict is resolved does not replace (#order)"() {
         declaredDependencies(*order)

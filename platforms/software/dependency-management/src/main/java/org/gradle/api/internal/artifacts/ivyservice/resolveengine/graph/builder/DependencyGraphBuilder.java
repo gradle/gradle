@@ -260,8 +260,8 @@ public class DependencyGraphBuilder {
             return;
         }
 
-        // If no current selection for module, just use the candidate.
-        if (currentSelection == null) {
+        // The selection may have been deferred, in which case the module is registered once it has a selection.
+        if (currentSelection == null && module.getSelected() != null) {
             // This is the first time we've seen the module, so register with conflict resolver.
             resolveState.getModuleConflictHandler().registerCandidate(module);
         }
