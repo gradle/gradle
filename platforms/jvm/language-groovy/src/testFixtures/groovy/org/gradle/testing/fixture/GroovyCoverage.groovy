@@ -24,8 +24,8 @@ import org.gradle.util.internal.VersionNumber
 
 class GroovyCoverage {
     // NOTE: Update compatibility.adoc when adding new versions of Groovy
-    private static final String[] PREVIOUS = ['1.5.8', '1.6.9', '1.7.11', '1.8.8', '2.0.5', '2.1.9', '2.2.2', '2.3.10', '2.4.15', '2.5.8', '3.0.25', '4.0.29']
-    private static final String[] FUTURE = ["5.0.8", "6.0.0"]
+    private static final String[] PREVIOUS = ['1.5.8', '1.6.9', '1.7.11', '1.8.9', '2.0.8', '2.1.9', '2.2.2', '2.3.11', '2.4.21', '2.5.23', '3.0.25', '4.0.29']
+    private static final String[] FUTURE = ["5.1.5", "6.0.2"]
 
     static final Set<String> SUPPORTED_BY_JDK
     static final Map<String, Jvm> ALL_VERSIONS_JVMS
@@ -123,7 +123,7 @@ class GroovyCoverage {
             // Latest 3.0.x patches support Java 15+
             supported = VersionCoverage.versionsAtLeast(allVersions, '3.0.0')
         } else if (javaVersion.isCompatibleWith(JavaVersion.VERSION_14)) {
-            supported = VersionCoverage.versionsBetweenInclusive(allVersions, '2.2.2', '2.5.10')
+            supported = VersionCoverage.versionsBetweenInclusive(allVersions, '2.2.2', '2.5.23')
         } else if (javaVersion < JavaVersion.VERSION_11) {
             // 5.0.0 requires Java 11+
             supported = VersionCoverage.versionsBelow(allVersions, "5.0.0")
