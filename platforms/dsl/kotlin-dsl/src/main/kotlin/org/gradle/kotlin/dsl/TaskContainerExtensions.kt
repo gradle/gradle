@@ -20,8 +20,6 @@ import org.gradle.api.tasks.TaskCollection
 import org.gradle.api.tasks.TaskContainer
 import org.gradle.api.tasks.TaskProvider
 
-import org.gradle.internal.Factory
-import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.kotlin.dsl.support.delegates.TaskContainerDelegate
 
 import kotlin.reflect.KClass
@@ -62,16 +60,12 @@ inline operator fun TaskContainer.invoke(
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.named(name)' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun ExistingDomainObjectDelegateProvider<out TaskContainer>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.named(property.name)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.named(property.name)
+)
 
 
 /**
@@ -79,16 +73,12 @@ operator fun ExistingDomainObjectDelegateProvider<out TaskContainer>.provideDele
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.named(name) { }' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun ExistingDomainObjectDelegateProviderWithAction<out TaskContainer, Task>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.named(property.name).apply { configure(action) }
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.named(property.name).apply { configure(action) }
+)
 
 
 /**
@@ -96,16 +86,12 @@ operator fun ExistingDomainObjectDelegateProviderWithAction<out TaskContainer, T
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.named<Type>(name)' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun <U : Task> ExistingDomainObjectDelegateProviderWithType<out TaskContainer, U>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.named(property.name, type)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.named(property.name, type)
+)
 
 
 /**
@@ -113,16 +99,12 @@ operator fun <U : Task> ExistingDomainObjectDelegateProviderWithType<out TaskCon
  *
  * @since 5.0
  */
-@Deprecated("Use 'val task = tasks.named<Type>(name) { }' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun <U : Task> ExistingDomainObjectDelegateProviderWithTypeAndAction<out TaskContainer, U>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.named(property.name, type).apply { configure(action) }
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.named(property.name, type).apply { configure(action) }
+)
 
 
 /**
@@ -130,16 +112,12 @@ operator fun <U : Task> ExistingDomainObjectDelegateProviderWithTypeAndAction<ou
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.register(name)' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun RegisteringDomainObjectDelegateProvider<out TaskContainer>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.register(property.name)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.register(property.name)
+)
 
 
 /**
@@ -147,16 +125,12 @@ operator fun RegisteringDomainObjectDelegateProvider<out TaskContainer>.provideD
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.register(name) { }' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun RegisteringDomainObjectDelegateProviderWithAction<out TaskContainer, Task>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.register(property.name, action)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.register(property.name, action)
+)
 
 
 /**
@@ -164,16 +138,12 @@ operator fun RegisteringDomainObjectDelegateProviderWithAction<out TaskContainer
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.register<Type>(name)' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun <U : Task> RegisteringDomainObjectDelegateProviderWithType<out TaskContainer, U>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.register(property.name, type.java)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.register(property.name, type.java)
+)
 
 
 /**
@@ -181,16 +151,12 @@ operator fun <U : Task> RegisteringDomainObjectDelegateProviderWithType<out Task
  *
  * @since 4.10
  */
-@Deprecated("Use 'val task = tasks.register<Type>(name) { }' instead. See the Gradle 9.6 upgrading guide.")
-@Suppress("DEPRECATION")
 operator fun <U : Task> RegisteringDomainObjectDelegateProviderWithTypeAndAction<out TaskContainer, U>.provideDelegate(
     receiver: Any?,
     property: KProperty<*>
-) = DeprecationLogger.whileDisabled(Factory {
-    ExistingDomainObjectDelegate.of(
-        delegateProvider.register(property.name, type.java, action)
-    )
-})!!
+) = ExistingDomainObjectDelegate.of(
+    delegateProvider.register(property.name, type.java, action)
+)
 
 
 /**
@@ -365,18 +331,9 @@ inline fun <reified T : Task> TaskContainer.create(name: String, noinline config
  *
  * @since 8.12
  */
-@Suppress("DEPRECATION")
-@Deprecated("Use registering instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("registering"))
+@Deprecated("Use 'tasks.register(name)' instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.")
 val TaskContainer.creating
-    get() = DeprecationLogger.whileDisabled(Factory {
-        NamedDomainObjectContainerCreatingDelegateProvider.of(this)
-    })!!.also {
-        DeprecationLogger.deprecate("The 'val name by creating' property delegate syntax")
-            .withAdvice("Use 'val element = create(name)' instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "kotlin_dsl_delegated_properties")
-            .nagUser()
-    }
+    get() = NamedDomainObjectContainerCreatingDelegateProvider.of(this)
 
 /**
  * Provides a property delegate that creates tasks of the default type with the given [configuration].
@@ -385,36 +342,18 @@ val TaskContainer.creating
  *
  * @since 8.12
  */
-@Suppress("DEPRECATION")
-@Deprecated("Use registering instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("registering(configuration)"))
+@Deprecated("Use 'tasks.register(name) { }' instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.")
 fun TaskContainer.creating(configuration: Task.() -> Unit) =
-    DeprecationLogger.whileDisabled(Factory {
-        NamedDomainObjectContainerCreatingDelegateProvider.of(this, configuration)
-    })!!.also {
-        DeprecationLogger.deprecate("The 'val name by creating { }' property delegate syntax")
-            .withAdvice("Use 'val element = create(name) { }' instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "kotlin_dsl_delegated_properties")
-            .nagUser()
-    }
+    NamedDomainObjectContainerCreatingDelegateProvider.of(this, configuration)
 
 /**
  * Provides a property delegate that creates tasks of the given [type].
  *
  * @since 8.12
  */
-@Suppress("DEPRECATION")
-@Deprecated("Use registering instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("registering(type)"))
+@Deprecated("Use 'tasks.register<Type>(name)' instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.")
 fun <U : Task> TaskContainer.creating(type: KClass<U>) =
-    DeprecationLogger.whileDisabled(Factory {
-        PolymorphicDomainObjectContainerCreatingDelegateProvider.of(this, type.java)
-    })!!.also {
-        DeprecationLogger.deprecate("The 'val name by creating(Type::class)' property delegate syntax")
-            .withAdvice("Use 'val element = create<Type>(name)' instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "kotlin_dsl_delegated_properties")
-            .nagUser()
-    }
+    PolymorphicDomainObjectContainerCreatingDelegateProvider.of(this, type.java)
 
 
 /**
@@ -422,7 +361,7 @@ fun <U : Task> TaskContainer.creating(type: KClass<U>) =
  *
  * @since 8.12
  */
-@Deprecated("Use registering instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("registering(type, configuration)"))
+@Deprecated("Use 'tasks.register<Type>(name) { }' instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.")
 @Suppress("DEPRECATION")
 fun <U : Task> TaskContainer.creating(type: KClass<U>, configuration: U.() -> Unit) =
     creating(type.java, configuration)
@@ -434,16 +373,7 @@ fun <U : Task> TaskContainer.creating(type: KClass<U>, configuration: U.() -> Un
  *
  * @since 8.12
  */
-@Suppress("DEPRECATION")
-@Deprecated("Use registering instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("registering(type, configuration)"))
+@Deprecated("Use 'tasks.register<Type>(name) { }' instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.")
 fun <U : Task> TaskContainer.creating(type: Class<U>, configuration: U.() -> Unit) =
-    DeprecationLogger.whileDisabled(Factory {
-        PolymorphicDomainObjectContainerCreatingDelegateProvider.of(this, type, configuration)
-    }).also {
-        DeprecationLogger.deprecate("The 'val name by creating(Type::class) { }' property delegate syntax")
-            .withAdvice("Use 'val element = create<Type>(name) { }' instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "kotlin_dsl_delegated_properties")
-            .nagUser()
-    }
+    PolymorphicDomainObjectContainerCreatingDelegateProvider.of(this, type, configuration)
 

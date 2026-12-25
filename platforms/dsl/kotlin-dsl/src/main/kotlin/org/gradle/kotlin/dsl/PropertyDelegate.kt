@@ -32,7 +32,6 @@ import kotlin.reflect.KProperty
  *
  * @since 4.7
  */
-@Deprecated("Use 'project.property(name)', 'project.findProperty(name)', or 'extra[name]' instead. See the Gradle 9.6 upgrading guide.")
 interface PropertyDelegate {
     /**
      * @since 4.7
@@ -46,8 +45,6 @@ interface PropertyDelegate {
  *
  * @since 4.7
  */
-@Suppress("DEPRECATION")
-@Deprecated("Use 'extra[name]' or 'extra.set(name, value)' instead. See the Gradle 9.6 upgrading guide.")
 interface MutablePropertyDelegate : PropertyDelegate {
     /**
      * @since 4.7
@@ -56,7 +53,6 @@ interface MutablePropertyDelegate : PropertyDelegate {
 }
 
 
-@Suppress("DEPRECATION")
 internal
 fun propertyDelegateFor(target: Any, property: KProperty<*>): PropertyDelegate =
     dynamicObjectFor(target).let { owner ->
@@ -70,7 +66,6 @@ fun dynamicObjectFor(target: Any): DynamicObject =
     (target as? DynamicObjectAware ?: DslObject(target)).asDynamicObject
 
 
-@Suppress("DEPRECATION")
 private
 inline fun <T> withKotlinDelegationContext(owner: DynamicObject, action: () -> T): T {
     if (owner !is ExtensibleDynamicObject) {
@@ -86,7 +81,6 @@ inline fun <T> withKotlinDelegationContext(owner: DynamicObject, action: () -> T
 }
 
 
-@Suppress("DEPRECATION")
 private
 class NullableDynamicPropertyDelegate(
     private val owner: DynamicObject,
@@ -101,7 +95,6 @@ class NullableDynamicPropertyDelegate(
 }
 
 
-@Suppress("DEPRECATION")
 private
 class NonNullDynamicPropertyDelegate(
     private val owner: DynamicObject,
