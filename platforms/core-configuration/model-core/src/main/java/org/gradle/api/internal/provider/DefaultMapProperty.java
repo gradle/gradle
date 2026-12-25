@@ -120,6 +120,11 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     }
 
     @Override
+    public Class<?>[] typeArguments() {
+        return new Class<?>[]{keyType, valueType};
+    }
+
+    @Override
     public Class<K> getKeyType() {
         return keyType;
     }

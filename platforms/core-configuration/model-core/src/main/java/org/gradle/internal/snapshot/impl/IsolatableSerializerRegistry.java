@@ -44,6 +44,8 @@ import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @NullMarked
 @ServiceScope({Scope.UserHome.class, Scope.Global.class})  //Global scope is needed for the usage in process isolated worker actions
@@ -71,6 +73,8 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
     private static final byte ARRAY_TYPE = (byte) 1;
     private static final byte OTHER_TYPE = (byte) 2;
     private static final byte NULL_TYPE = (byte) 3;
+
+    private static final Map<String, Class<?>> BOOTSTRAP_CLASSES = new ConcurrentHashMap<>();
 
     private final IsolatableSerializer<?>[] isolatableSerializers = {
         new StringValueSnapshotSerializer(),
@@ -246,8 +250,29 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
         }
     }
 
+    private static Class<?>[] readTypeArguments(Decoder decoder) throws Exception {
+        int size = decoder.readSmallInt();
+        if (size == 0) {
+            return Managed.NO_TYPE_ARGUMENTS;
+        }
+        Class<?>[] typeArguments = new Class<?>[size];
+        for (int i = 0; i < size; i++) {
+            typeArguments[i] = fromClassName(decoder.readString());
+        }
+        return typeArguments;
+    }
+
     private static Class<?> fromClassName(String className) {
-        return ClassLoaderUtils.classFromContextLoader(className);
+        Class<?> bootstrapClass = BOOTSTRAP_CLASSES.get(className);
+        if (bootstrapClass != null) {
+            return bootstrapClass;
+        }
+        Class<?> type = ClassLoaderUtils.classFromContextLoader(className);
+        if (type.getClassLoader() == null) {
+            // Every context classloader resolves this name to the same class, and looking it up again is costly
+            BOOTSTRAP_CLASSES.put(className, type);
+        }
+        return type;
     }
 
     private static class StringValueSnapshotSerializer extends IsolatableSerializer<StringValueSnapshot> {
@@ -404,7 +429,7 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
             Class<?> publicClass = fromClassName(publicClassName);
 
             ManagedFactory factory = managedFactoryRegistry.lookup(factoryId);
-            Managed managed = Cast.uncheckedCast(factory.fromState(publicClass, readState(decoder)));
+            Managed managed = Cast.uncheckedCast(factory.fromState(publicClass, Managed.NO_TYPE_ARGUMENTS, readState(decoder)));
             assert managed != null;
             return new IsolatedImmutableManagedValue(managed, managedFactoryRegistry);
         }
@@ -425,6 +450,11 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
         protected void serialize(Encoder encoder, IsolatedManagedValue value) throws Exception {
             encoder.writeInt(value.getFactoryId());
             encoder.writeString(value.getTargetType().getName());
+            Class<?>[] typeArguments = value.getTypeArguments();
+            encoder.writeSmallInt(typeArguments.length);
+            for (Class<?> typeArgument : typeArguments) {
+                encoder.writeString(typeArgument.getName());
+            }
             Isolatable<?> state = value.getState();
             writeIsolatable(encoder, state);
         }
@@ -434,10 +464,11 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
             int factoryId = decoder.readInt();
             String publicClassName = decoder.readString();
             Class<?> publicClass = fromClassName(publicClassName);
+            Class<?>[] typeArguments = readTypeArguments(decoder);
             Isolatable<?> state = readIsolatable(decoder);
 
             ManagedFactory factory = managedFactoryRegistry.lookup(factoryId);
-            return new IsolatedManagedValue(publicClass, factory, state);
+            return new IsolatedManagedValue(publicClass, typeArguments, factory, state);
         }
 
         @Override

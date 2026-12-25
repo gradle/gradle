@@ -171,6 +171,20 @@ class ValueSnapshotHashingTest extends Specification {
         hashOf(first) != hashOf(second)
     }
 
+    def "managed values with different type arguments have different hashes"() {
+        def strings = TestUtil.propertyFactory().property(String).value("a")
+        def sameAsStrings = TestUtil.propertyFactory().property(String).value("a")
+        def charSequences = TestUtil.propertyFactory().property(CharSequence).value("a")
+
+        expect:
+        snapshotter.snapshot(strings) == snapshotter.snapshot(sameAsStrings)
+        hashOf(strings) == hashOf(sameAsStrings)
+        hashOf(isolatableFactory.isolate(strings)) == hashOf(strings)
+        snapshotter.snapshot(strings) != snapshotter.snapshot(charSequences)
+        hashOf(strings) != hashOf(charSequences)
+        hashOf(isolatableFactory.isolate(strings)) != hashOf(isolatableFactory.isolate(charSequences))
+    }
+
     static class SerializableBean implements Serializable {
         String prop
     }

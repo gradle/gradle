@@ -45,6 +45,21 @@ class DefaultTestResultTest extends Specification {
         result.successfulTestCount == state.successfulCount
         result.failedTestCount == state.failedCount
         result.assumptionFailure == state.assumptionFailure
+        !result.retried
+    }
+
+    def "is retried when the complete event is marked as retried"() {
+        given:
+        def state = new TestState(new DefaultTestDescriptor("12", "FooTest", "shouldWork"), new TestStartEvent(100L), new HashMap())
+        state.completed(new TestCompleteEvent(200L, ResultType.SUCCESS).asRetried())
+
+        when:
+        def result = new DefaultTestResult(state)
+
+        then:
+        result.retried
+        result.resultType == ResultType.SUCCESS
+        result.endTime == 200L
     }
 
     def "return null for unset assumption failure"() {

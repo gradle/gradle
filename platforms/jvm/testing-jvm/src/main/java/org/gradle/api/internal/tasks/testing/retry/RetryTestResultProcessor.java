@@ -34,7 +34,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Collects the retry selectors of the tests that fail in one round of test execution. All events are passed on as they are.
+ * Collects the retry selectors of the tests that fail in one round of test execution.
+ * All events are passed on as they are, except that in a retry round the completion of every atomic test is marked as retried, see {@link TestCompleteEvent#asRetried()}.
+ * Every atomic test that runs in a retry round is marked, as tests that did not fail can run again with a failed test, for example when the whole class is retried.
  *
  * <p>The test workers decide whether and how a failed test is selected when it is retried, and say so in the {@link TestRetrySelector} of the failure.
  * This processor does not interpret the tests or their failures.</p>
@@ -47,6 +49,7 @@ public final class RetryTestResultProcessor implements TestResultProcessor {
     private final TestResultProcessor delegate;
     private final Map<FailedTest, TestRetrySelector> previousRoundFailedTests;
     private final boolean failOnSkippedAfterRetry;
+    private final boolean retryRound;
 
     private final Map<Object, TestDescriptorInternal> runningTests = new HashMap<>();
     private final Map<FailedTest, TestRetrySelector> failedTests = new LinkedHashMap<>();
@@ -55,11 +58,13 @@ public final class RetryTestResultProcessor implements TestResultProcessor {
     /**
      * @param previousRoundFailedTests the tests that failed in the previous round, as collected by the processor of that round. Empty for the first round.
      * @param failOnSkippedAfterRetry whether a test that failed in the previous round and is skipped in this round counts as failed
+     * @param retryRound whether this round retries the tests of a previous round, so the atomic tests that complete in it are marked as retried
      */
-    public RetryTestResultProcessor(TestResultProcessor delegate, Map<FailedTest, TestRetrySelector> previousRoundFailedTests, boolean failOnSkippedAfterRetry) {
+    public RetryTestResultProcessor(TestResultProcessor delegate, Map<FailedTest, TestRetrySelector> previousRoundFailedTests, boolean failOnSkippedAfterRetry, boolean retryRound) {
         this.delegate = delegate;
         this.previousRoundFailedTests = previousRoundFailedTests;
         this.failOnSkippedAfterRetry = failOnSkippedAfterRetry;
+        this.retryRound = retryRound;
     }
 
     /**
@@ -93,6 +98,9 @@ public final class RetryTestResultProcessor implements TestResultProcessor {
             if (previousSelector != null) {
                 failedTests.put(test, previousSelector);
             }
+        }
+        if (retryRound && descriptor != null && !descriptor.isComposite()) {
+            testCompleteEvent = testCompleteEvent.asRetried();
         }
         delegate.completed(testId, testCompleteEvent);
     }

@@ -36,7 +36,7 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
@@ -61,33 +61,17 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
 
-            ProviderInternal<S> provider = Cast.uncheckedNonnullCast(state);
-            Class<S> providerType = provider.getType();
-            // We should properly serialize the type for the source property instead
-            // of trying to infer it from the backing provider.
-            if (providerType == null) {
-                // TODO: This violates the assumption that all Property instances have a type.
-                return type.cast(propertyWithNoType(provider));
-            } else {
-                return type.cast(propertyOf(providerType, provider));
-            }
-        }
-
-        @SuppressWarnings("deprecation")
-        <V> Property<V> propertyOf(Class<V> type, Provider<V> value) {
-            // As we're inferring the type from the value, it may not exactly match the type of property and may actually be forbidden.
-            // Imagine Property<Object> holding a List - if we didn't use `propertyOfAnyType` we would throw an exception asking the user to use ListProperty.
-            return propertyFactory.propertyOfAnyType(type).value(value);
-        }
-
-        @SuppressWarnings("deprecation")
-        <V> Property<V> propertyWithNoType(ProviderInternal<V> provider) {
-            return Cast.<Property<V>>uncheckedCast(propertyFactory.propertyWithNoType()).value(provider);
+            DefaultProperty<S> property = propertyFactory.property(Cast.uncheckedNonnullCast(typeArguments[0]));
+            // TODO: The restored value is always explicit, even if the original had no value or only a convention,
+            //  so conventions set on the restored property are ignored. This applies to all property factories here
+            //  and matches how the configuration cache restores properties, see PropertyCodec in ProviderCodecs.kt.
+            property.set(Cast.<ProviderInternal<S>>uncheckedNonnullCast(state));
+            return type.cast(property);
         }
 
         @Override
@@ -108,13 +92,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            // TODO - should preserve the element type
-            DefaultListProperty<Object> property = propertyFactory.listProperty(Object.class);
-            property.set(Cast.<Iterable<Object>>uncheckedNonnullCast(state));
+            DefaultListProperty<Object> property = propertyFactory.listProperty(Cast.uncheckedNonnullCast(typeArguments[0]));
+            property.set(Cast.<Iterable<Object>>uncheckedCast(state));
             return type.cast(property);
         }
 
@@ -137,13 +120,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            // TODO - should preserve the element type
-            DefaultSetProperty<Object> property = propertyFactory.setProperty(Object.class);
-            property.set(Cast.<Iterable<Object>>uncheckedNonnullCast(state));
+            DefaultSetProperty<Object> property = propertyFactory.setProperty(Cast.uncheckedNonnullCast(typeArguments[0]));
+            property.set(Cast.<Iterable<Object>>uncheckedCast(state));
             return type.cast(property);
         }
 
@@ -166,13 +148,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            // TODO - should preserve the key and value types
-            DefaultMapProperty<Object, Object> property = propertyFactory.mapProperty(Object.class, Object.class);
-            property.set(Cast.<Map<Object, Object>>uncheckedNonnullCast(state));
+            DefaultMapProperty<Object, Object> property = propertyFactory.mapProperty(Cast.uncheckedNonnullCast(typeArguments[0]), Cast.uncheckedNonnullCast(typeArguments[1]));
+            property.set(Cast.<Map<Object, Object>>uncheckedCast(state));
             return type.cast(property);
         }
 

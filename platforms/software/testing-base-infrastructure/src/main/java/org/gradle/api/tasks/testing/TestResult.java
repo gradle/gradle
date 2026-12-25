@@ -147,4 +147,21 @@ public interface TestResult {
      * @since 0.9
      */
     long getSkippedTestCount();
+
+    /**
+     * Returns whether this test execution happened when Gradle's built-in test retry ran tests again after failures.
+     *
+     * <p>Every test that is executed by a retry is reported as retried, including tests that did not fail before but are run again because they are retried together with a failed test, for example the other tests of the same class.
+     * The first execution of a test is never reported as retried.</p>
+     *
+     * <p>This is only {@code true} for atomic tests, never for composite tests such as test classes or suites.
+     * Tests that are run again by other means, such as by a test retry plugin, are not reported as retried.</p>
+     *
+     * @return whether this test execution is a retry
+     * @since 9.10.0
+     */
+    @Incubating
+    default boolean isRetried() {
+        return false;
+    }
 }

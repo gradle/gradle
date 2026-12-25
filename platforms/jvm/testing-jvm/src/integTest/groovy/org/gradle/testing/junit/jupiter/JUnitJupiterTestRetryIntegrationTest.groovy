@@ -15,20 +15,75 @@
  */
 package org.gradle.testing.junit.jupiter
 
+import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportResults
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.testing.AbstractTestRetryIntegrationTest
 import org.gradle.util.internal.VersionNumber
 import org.junit.Assume
 
+import static org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE
+import static org.gradle.api.tasks.testing.TestResult.ResultType.SUCCESS
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
 import static org.gradle.testing.fixture.JUnitCoverage.LATEST_PLATFORM_VERSION
 
 @TargetCoverage({ JUNIT_JUPITER })
-class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationTest implements JUnitJupiterMultiVersionTest {
+class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationTest implements JUnitJupiterMultiVersionTest, VerifiesGenericTestReportResults {
 
     @Override
     String getSkipTestStatement() {
         return "org.junit.jupiter.api.Assumptions.assumeTrue(false);"
+    }
+
+    def "marks tests executed by a retry in the console output and the HTML report"() {
+        given:
+        buildFile << """
+            test {
+                retry {
+                    maxRetries = 1
+                    classRetry {
+                        includeClasses.add("*WholeClass*")
+                    }
+                }
+                testLogging.events "passed", "failed"
+            }
+        """
+        testClass("FlakyTests", ["successTest": 1, "flaky": 2])
+        testClass("WholeClassTests", ["successTest": 1, "flaky": 2])
+
+        when:
+        succeeds("test")
+
+        then: "only the executions in the retry are marked"
+        testEventLines("FlakyTests").sort() == [
+            "FlakyTests > successTest() PASSED",
+            "FlakyTests > flaky() FAILED",
+            "FlakyTests > flaky() PASSED (retried)",
+        ].sort()
+
+        and: "tests that run again because their class is retried are marked, too"
+        testEventLines("WholeClassTests").sort() == [
+            "WholeClassTests > successTest() PASSED",
+            "WholeClassTests > flaky() FAILED",
+            "WholeClassTests > successTest() PASSED (retried)",
+            "WholeClassTests > flaky() PASSED (retried)",
+        ].sort()
+
+        and:
+        def results = resultsFor()
+        results.testPath("acme.FlakyTests").onlyRoot()
+            .assertChildrenRetried("flaky()")
+        results.testPath("acme.WholeClassTests").onlyRoot()
+            .assertChildrenRetried("successTest()", "flaky()")
+        results.testPath("acme.FlakyTests", "flaky()").singleRootWithRun(1)
+            .assertHasResult(FAILURE)
+            .assertRetried(false)
+        results.testPath("acme.FlakyTests", "flaky()").singleRootWithRun(2)
+            .assertHasResult(SUCCESS)
+            .assertRetried(true)
+    }
+
+    private List<String> testEventLines(String className) {
+        return output.readLines().findAll { it.startsWith("${className} > ") }
     }
 
     def "retries parameterized tests"() {
