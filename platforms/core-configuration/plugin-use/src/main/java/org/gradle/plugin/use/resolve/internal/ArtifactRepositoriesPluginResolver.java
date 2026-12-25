@@ -165,8 +165,9 @@ public class ArtifactRepositoriesPluginResolver implements PluginResolver {
     /**
      * Returns the first failure that is something else than the plugin missing from the repositories, or null if there is none.
      *
-     * <p>When the plugin is missing, the list of searched repositories already says everything that the failure does.
-     * Any other failure, such as an invalid version or a repository that cannot be reached, has details that the list does not show.</p>
+     * <p>
+     * "Not found" failures are already displayed to the user as the list of searched repositories.
+     * We only want to surface failures that aren't displayed.
      */
     @Nullable
     private static Throwable findFailureOtherThanNotFound(Collection<Throwable> failures) {
