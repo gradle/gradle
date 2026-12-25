@@ -48,6 +48,8 @@ class CurrentGradleInstallationLocatorTest extends Specification {
         given:
         def jar = distDir.file("$jarDirectory/mydep-1.2.jar")
         createJarFile(jar)
+        def nested = distDir.createDir('lib/plugins/nested')
+        nested.createFile('module.properties')
 
         when:
         def clazz = loadClassFromJar(jar)
@@ -55,7 +57,7 @@ class CurrentGradleInstallationLocatorTest extends Specification {
 
         then:
         installation.gradleHome == distDir
-        installation.libDirs == [new File(distDir, 'lib'), new File(distDir, 'lib/plugins')]
+        installation.libDirs == [new File(distDir, 'lib'), new File(distDir, 'lib/plugins'), nested]
 
         where:
         jarDirectory << ['lib', 'lib/plugins']
