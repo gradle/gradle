@@ -7,6 +7,7 @@ description = "Base tools to work with files"
 
 dependencies {
     api(projects.stdlibJavaExtensions)
+    api(projects.time)
 
     api(libs.jsr305)
 
