@@ -79,6 +79,13 @@ Gradle provides a [set of features and abstractions](userguide/java_testing.html
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 
+#### Agent mode for builds driven by AI agents
+
+The new incubating `--agent` option is the first step of Agentic Gradle, the effort to make Gradle a first-class tool for AI coding agents.
+Agent mode is where that work accumulates: its output contract will grow release by release, with structured JSON on standard output coming next, so an agent that adopts it now picks up every improvement without changing how it invokes Gradle.
+
+Agent mode can also be enabled with the `ORG_GRADLE_AGENT` environment variable or the `org.gradle.agent` Gradle property, so that an agent does not need to pass the option on every invocation.
+
 ### Build authoring improvements
 Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engineers and plugin authors, enabling the creation of custom, reusable build logic and better maintainability.
 
