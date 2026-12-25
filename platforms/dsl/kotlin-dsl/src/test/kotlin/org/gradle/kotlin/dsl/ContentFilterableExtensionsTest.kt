@@ -3,7 +3,7 @@ package org.gradle.kotlin.dsl
 import org.gradle.api.file.ContentFilterable
 import org.gradle.test.fixtures.file.HeadTestFilterReader
 import org.gradle.test.fixtures.file.UpperCaseTestFilterReader
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.inOrder

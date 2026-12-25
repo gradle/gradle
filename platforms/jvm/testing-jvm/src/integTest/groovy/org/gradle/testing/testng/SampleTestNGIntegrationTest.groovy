@@ -21,16 +21,16 @@ import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.TestNGExecutionResult
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 
 class SampleTestNGIntegrationTest extends AbstractIntegrationTest {
 
     @Rule
     public final Sample sample = new Sample(testDirectoryProvider)
 
-    @Before
+    @BeforeEach
     void setUp() {
         executer.withRepositoryMirrors()
     }

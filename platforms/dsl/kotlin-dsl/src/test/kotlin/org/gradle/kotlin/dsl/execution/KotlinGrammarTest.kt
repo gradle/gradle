@@ -19,7 +19,7 @@ package org.gradle.kotlin.dsl.execution
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.jetbrains.kotlin.lexer.KotlinLexer
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class KotlinGrammarTest {

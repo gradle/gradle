@@ -18,8 +18,8 @@ package org.gradle.kotlin.dsl.accessors
 
 import org.hamcrest.CoreMatchers.hasItems
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class ClassNamesFromTypeStringsTest {
 

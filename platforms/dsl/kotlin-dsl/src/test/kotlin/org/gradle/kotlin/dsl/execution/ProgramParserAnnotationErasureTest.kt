@@ -16,7 +16,7 @@
 
 package org.gradle.kotlin.dsl.execution
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class ProgramParserAnnotationErasureTest {

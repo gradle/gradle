@@ -20,10 +20,10 @@ import org.gradle.kotlin.dsl.fixtures.TestWithTempFiles
 import org.gradle.kotlin.dsl.fixtures.unzipTo
 
 import org.hamcrest.CoreMatchers.equalTo
-import org.junit.Assert.assertFalse
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assert.fail
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.Test
 
 import java.io.File
 import java.util.zip.ZipEntry

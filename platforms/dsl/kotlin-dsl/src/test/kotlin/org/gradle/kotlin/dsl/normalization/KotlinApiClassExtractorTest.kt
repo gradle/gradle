@@ -23,7 +23,8 @@ import org.gradle.kotlin.dsl.fixtures.compileToDirectory
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.net.URLClassLoader
 
 
@@ -49,43 +50,47 @@ class KotlinApiClassExtractorTest : TestWithTempFiles() {
     }
 
     // test throws until we can detect lambdas in inline functions and treat them as ABI
-    @Test(expected = ApiClassExtractionException::class)
+    @Test
     fun `changes to inline method bodies change generated API class`() {
-        givenChangingClass(
-            "Foo",
-            """
-                inline fun foo(): String {
-                    return "foo"
-                }
-            """,
-            { assertThat(it.instantiateAndCall("foo"), equalTo("foo")) },
-            """
-                inline fun foo(): String {
-                    return "bar"
-                }
-            """,
-            { assertThat(it.instantiateAndCall("foo"), equalTo("bar")) }
-        ).assertApiChanged()
+        assertThrows<ApiClassExtractionException> {
+            givenChangingClass(
+                "Foo",
+                """
+                    inline fun foo(): String {
+                        return "foo"
+                    }
+                """,
+                { assertThat(it.instantiateAndCall("foo"), equalTo("foo")) },
+                """
+                    inline fun foo(): String {
+                        return "bar"
+                    }
+                """,
+                { assertThat(it.instantiateAndCall("foo"), equalTo("bar")) }
+            ).assertApiChanged()
+        }
     }
 
     // test throws until we can detect lambdas in inline functions and treat them as ABI
-    @Test(expected = ApiClassExtractionException::class)
+    @Test
     fun `changes to standalone inline method bodies change generated API class`() {
-        givenChangingScript(
-            "Foo",
-            """
-                inline fun foo(): String {
-                    return "foo"
-                }
-            """,
-            { assertThat(it.callStatic("foo"), equalTo("foo")) },
-            """
-                inline fun foo(): String {
-                    return "bar"
-                }
-            """,
-            { assertThat(it.callStatic("foo"), equalTo("bar")) }
-        ).assertApiChanged()
+        assertThrows<ApiClassExtractionException> {
+            givenChangingScript(
+                "Foo",
+                """
+                    inline fun foo(): String {
+                        return "foo"
+                    }
+                """,
+                { assertThat(it.callStatic("foo"), equalTo("foo")) },
+                """
+                    inline fun foo(): String {
+                        return "bar"
+                    }
+                """,
+                { assertThat(it.callStatic("foo"), equalTo("bar")) }
+            ).assertApiChanged()
+        }
     }
 
     @Test

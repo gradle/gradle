@@ -19,7 +19,7 @@ package org.gradle.kotlin.dsl.integration
 import org.gradle.cache.internal.GeneratedGradleJarCache
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.testdistribution.LocalOnly
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 @LocalOnly
 class KotlinDslScriptCompilationIntegrationTest : AbstractKotlinIntegrationTest() {

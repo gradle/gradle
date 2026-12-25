@@ -25,8 +25,8 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.matchers.UserAgentMatcher
 import org.gradle.util.GradleVersion
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 
 @SuppressWarnings("IntegrationTestFixtures")
 class ExternalScriptExecutionIntegrationTest extends AbstractIntegrationTest {

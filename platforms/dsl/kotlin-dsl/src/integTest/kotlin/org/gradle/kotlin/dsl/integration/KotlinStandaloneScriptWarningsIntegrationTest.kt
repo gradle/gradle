@@ -20,14 +20,14 @@ import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.kotlin.dsl.fixtures.clickableUrlFor
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
 
 class KotlinStandaloneScriptWarningsIntegrationTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun setup() {
         executer.beforeExecute { noDeprecationChecks() }
     }

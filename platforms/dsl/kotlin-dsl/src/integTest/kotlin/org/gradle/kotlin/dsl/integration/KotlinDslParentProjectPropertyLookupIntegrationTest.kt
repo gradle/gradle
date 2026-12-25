@@ -20,8 +20,8 @@ import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.util.GradleVersion
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 
 /**
@@ -32,7 +32,7 @@ import org.junit.Test
  */
 class KotlinDslParentProjectPropertyLookupIntegrationTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun setUpProjects() {
         withSettings(
             """
