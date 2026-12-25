@@ -1016,6 +1016,28 @@ class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implem
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40447")
+    def "validates task with Boolean is-getter property"() {
+        given:
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+
+                @Input
+                public Boolean isFoo() {
+                    return true;
+                }
+            }
+        """
+
+        expect:
+        assertValidationSucceeds()
+    }
+
     private static String getterOf(String propertyType) {
         if (propertyType.contains("Property") || propertyType == "ConfigurableFileCollection") {
             return "public abstract ${propertyType} getProp();"
