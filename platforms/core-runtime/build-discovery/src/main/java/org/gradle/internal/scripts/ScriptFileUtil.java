@@ -28,19 +28,13 @@ public class ScriptFileUtil {
     public static File resolveBuildFile(File projectDir, ScriptFileResolver scriptFileResolver, Consumer<ScriptResolutionResult> reporter) {
         ScriptResolutionResult buildScriptFileResolution = scriptFileResolver.resolveScriptFile(projectDir, BuildLogicFiles.BUILD_FILE_BASENAME);
         reporter.accept(buildScriptFileResolution);
-        return buildFileOf(buildScriptFileResolution);
-    }
 
-    /**
-     * Returns the build file that the given resolution selected.
-     * If the resolution found no build file, returns the default build file, which is assumed to have empty content.
-     */
-    public static File buildFileOf(ScriptResolutionResult buildScriptFileResolution) {
         File selectedCandidate = buildScriptFileResolution.getSelectedCandidate();
         if (selectedCandidate != null) {
             return selectedCandidate;
         } else {
-            return new File(buildScriptFileResolution.getDirectory(), BuildLogicFiles.DEFAULT_BUILD_FILE);
+            // If the build script file is not found, we assume it is the default file with empty content
+            return new File(projectDir, BuildLogicFiles.DEFAULT_BUILD_FILE);
         }
     }
 

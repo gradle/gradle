@@ -16,15 +16,15 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
+import org.gradle.integtests.fixtures.problems.MultipleScriptFilesProblemFixture
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
 @IntegrationTestTimeout(300)
-class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
+class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements MultipleScriptFilesProblemFixture {
     def "executes init.gradle from user home dir"() {
         given:
         executer.requireOwnGradleUserHomeDir()
@@ -189,8 +189,9 @@ try {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34110")
-    def "runs init.gradle and emits a deprecation warning when user home dir also contains init.gradle.kts"() {
+    def "runs init.gradle.kts when user home dir also contains init.gradle"() {
         given:
+        enableProblemsApiCheck()
         executer.requireOwnGradleUserHomeDir()
         executer.gradleUserHomeDir.file("init.gradle") << """
             println("init from Groovy")
@@ -200,12 +201,47 @@ try {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(executer.gradleUserHomeDir, "init")
         run()
 
         then:
-        outputContains("init from Groovy")
-        outputDoesNotContain("init from Kotlin")
+        outputContains("init from Kotlin")
+        outputDoesNotContain("init from Groovy")
+
+        and:
+        assertMultipleScriptFilesProblem(receivedProblem, 'init', executer.gradleUserHomeDir, '.gradle.kts', '.gradle')
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "reports multiple init scripts in the user home once for a build with buildSrc and an included build"() {
+        given:
+        enableProblemsApiCheck()
+        executer.requireOwnGradleUserHomeDir()
+        executer.gradleUserHomeDir.file("init.gradle") << """
+            println("init from Groovy")
+        """
+        executer.gradleUserHomeDir.file("init.gradle.kts") << """
+            println("init from Kotlin for " + (if (gradle.parent == null) "the root build" else "a nested build"))
+        """
+        settingsFile """
+            includeBuild 'included'
+        """
+        settingsFile "included/settings.gradle", """
+            rootProject.name = 'included'
+        """
+        javaFile "buildSrc/src/main/java/Lib.java", """
+            class Lib { }
+        """
+
+        when:
+        run()
+
+        then:
+        outputContains("init from Kotlin for the root build")
+        outputContains("init from Kotlin for a nested build")
+        outputDoesNotContain("init from Groovy")
+
+        and:
+        assertMultipleScriptFilesProblem(receivedProblem, 'init', executer.gradleUserHomeDir, '.gradle.kts', '.gradle')
     }
 
     def "init script can inject configuration into the root project and all projects"() {
