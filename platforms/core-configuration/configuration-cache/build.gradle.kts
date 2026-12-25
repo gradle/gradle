@@ -77,6 +77,7 @@ dependencies {
     implementation(projects.persistentCache)
     implementation(projects.pluginUse)
     implementation(projects.problemsApi)
+    implementation(projects.problemsReportHtml)
     implementation(projects.scopedPersistentCache)
     implementation(projects.serialization)
     implementation(projects.stdlibKotlinExtensions)

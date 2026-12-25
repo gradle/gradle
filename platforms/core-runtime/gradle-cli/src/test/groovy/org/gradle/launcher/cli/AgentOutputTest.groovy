@@ -246,6 +246,98 @@ class AgentOutputTest extends Specification {
         fileSummary().aggregates == stdoutSummary().aggregates
     }
 
+    def "writes every report with every format to the file, and only the reports to display with their best format to standard output"() {
+        given:
+        def appTests = report("Test", ":app:test", true, true, [html: tmpDir.file("app/build/reports/tests/test"), junitXml: tmpDir.file("app/build/test-results/test")])
+        def libTests = report("Test", ":lib:test", false, false, [html: tmpDir.file("lib/build/reports/tests/test")])
+        def problems = report("Problems", null, false, true, [html: tmpDir.file("build/reports/problems/problems-report.html")])
+
+        when:
+        finishFailedBuild(details([appTests, libTests, problems], failure(null, "Something broke.")))
+
+        then:
+        fileSummary().reports == [
+            [name: "Test", task: ":app:test", failed: true, formats: [html: "app/build/reports/tests/test", junitXml: "app/build/test-results/test"]],
+            [name: "Test", task: ":lib:test", failed: false, formats: [html: "lib/build/reports/tests/test"]],
+            [name: "Problems", failed: false, formats: [html: "build/reports/problems/problems-report.html"]],
+        ]
+        stdoutSummary().reports == [
+            [name: "Test", task: ":app:test", failed: true, formats: [junitXml: "app/build/test-results/test"]],
+            [name: "Problems", failed: false, formats: [html: "build/reports/problems/problems-report.html"]],
+        ]
+    }
+
+    def "writes the keys of a report in order"() {
+        when:
+        finishFailedBuild(details([report("Test", ":app:test", true, true, [html: tmpDir.file("index.html")])], failure(null, "Something broke.")))
+
+        then:
+        (stdoutSummary().reports[0] as Map).keySet().toList() == ["name", "task", "failed", "formats"]
+        (fileSummary().reports[0] as Map).keySet().toList() == ["name", "task", "failed", "formats"]
+    }
+
+    def "writes the reports after the failures"() {
+        when:
+        finishFailedBuild(details([report("Test", ":app:test", true, true, [html: tmpDir.file("index.html")])], failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().keySet().toList().takeRight(3) == ["aggregates", "failures", "reports"]
+        fileSummary().keySet().toList().takeRight(3) == ["aggregates", "failures", "reports"]
+    }
+
+    def "picks #expected from #formats for standard output"() {
+        when:
+        finishFailedBuild(details([report("Report", ":check", true, true, formats.collectEntries { [it, tmpDir.file(it)] })], failure(null, "Something broke.")))
+
+        then:
+        (stdoutSummary().reports[0].formats as Map).keySet().toList() == [expected]
+
+        where:
+        formats                                  | expected
+        ["html", "junitXml"]                     | "junitXml"
+        ["html", "sarif", "xml"]                 | "sarif"
+        ["csv", "html", "xml"]                   | "xml"
+        ["html", "json", "xml"]                  | "json"
+        ["html", "url"]                          | "url"
+        ["html", "txt"]                          | "txt"
+        ["csv", "html"]                          | "csv"
+        ["custom", "html"]                       | "custom"
+        ["custom", "txt"]                        | "txt"
+        ["html"]                                 | "html"
+        ["first", "second"]                      | "first"
+    }
+
+    def "writes the path of a report outside the base path as an absolute path"() {
+        given:
+        def outside = tmpDir.testDirectory.parentFile.file("other/build/reports/tests/test")
+
+        when:
+        finishFailedBuild(details([report("Test", ":other:test", true, true, [html: outside])], failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().reports[0].formats == [html: outside.absolutePath]
+    }
+
+    def "writes no reports when there are none"() {
+        when:
+        finishFailedBuild(details(failure(null, "Something broke.")))
+
+        then:
+        !stdoutSummary().containsKey("reports")
+        !fileSummary().containsKey("reports")
+    }
+
+    def "writes no reports to standard output when none is to be displayed"() {
+        when:
+        def output = AgentOutput.start(files, stdout, stderr)
+        output.recordingFailures(Mock(ExecutionListener)).onBuildEvent(details([report("Test", ":app:test", false, false, [html: tmpDir.file("index.html")])]))
+        output.finish()
+
+        then:
+        !stdoutSummary().containsKey("reports")
+        fileSummary().reports*.task == [":app:test"]
+    }
+
     def "writes no aggregates without build details"() {
         when:
         finishWithFailure(new RuntimeException("Unknown command-line option '--foo'."))
@@ -358,15 +450,23 @@ class AgentOutputTest extends Specification {
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.TaskCounts tasks, AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(tasks, new AgentBuildDetails.TestCounts(0, 0, 0), new AgentBuildDetails.ProblemCounts(0, 0), failures.toList())
+        new AgentBuildDetails(tasks, new AgentBuildDetails.TestCounts(0, 0, 0), new AgentBuildDetails.ProblemCounts(0, 0), failures.toList(), [])
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.TestCounts tests, AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), tests, new AgentBuildDetails.ProblemCounts(0, 0), failures.toList())
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), tests, new AgentBuildDetails.ProblemCounts(0, 0), failures.toList(), [])
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.ProblemCounts problems, AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), new AgentBuildDetails.TestCounts(0, 0, 0), problems, failures.toList())
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), new AgentBuildDetails.TestCounts(0, 0, 0), problems, failures.toList(), [])
+    }
+
+    private static AgentBuildDetails details(List<AgentBuildDetails.ReportEntry> reports, AgentBuildDetails.FailureEntry... failures) {
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), new AgentBuildDetails.TestCounts(0, 0, 0), new AgentBuildDetails.ProblemCounts(0, 0), failures.toList(), reports)
+    }
+
+    private static AgentBuildDetails.ReportEntry report(String name, String task, boolean failed, boolean displayAtEndOfBuild, Map<String, File> formats) {
+        new AgentBuildDetails.ReportEntry(name, task, failed, displayAtEndOfBuild, formats)
     }
 
     private static AgentBuildDetails.FailureEntry failure(String where, String what) {

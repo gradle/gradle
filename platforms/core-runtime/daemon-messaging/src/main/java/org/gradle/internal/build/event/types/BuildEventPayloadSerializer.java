@@ -1049,12 +1049,14 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                     out.writeObject(v.getTests());
                     out.writeObject(v.getProblems());
                     out.writeList(v.getFailures());
+                    out.writeList(v.getReports());
                 },
                 in -> new AgentBuildDetails(
                     in.readObject(AgentBuildDetails.TaskCounts.class),
                     in.readObject(AgentBuildDetails.TestCounts.class),
                     in.readObject(AgentBuildDetails.ProblemCounts.class),
-                    in.readList(AgentBuildDetails.FailureEntry.class)
+                    in.readList(AgentBuildDetails.FailureEntry.class),
+                    in.readList(AgentBuildDetails.ReportEntry.class)
                 )
             ),
             new Codec<>(AgentBuildDetails.TaskCounts.class,
@@ -1099,6 +1101,22 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 in -> new AgentBuildDetails.FailureEntry(
                     in.readNullableString(),
                     in.readString()
+                )
+            ),
+            new Codec<>(AgentBuildDetails.ReportEntry.class,
+                (out, v) -> {
+                    out.writeString(v.getName());
+                    out.writeNullableString(v.getTask());
+                    out.writeBoolean(v.isFailed());
+                    out.writeBoolean(v.isDisplayAtEndOfBuild());
+                    out.writeFileMap(v.getFormats());
+                },
+                in -> new AgentBuildDetails.ReportEntry(
+                    in.readString(),
+                    in.readNullableString(),
+                    in.readBoolean(),
+                    in.readBoolean(),
+                    in.readFileMap()
                 )
             )
         );
@@ -1191,6 +1209,14 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 }
                 encoder.writeString(entry.getKey());
                 encoder.writeNullableString((String) value);
+            }
+        }
+
+        void writeFileMap(Map<String, File> files) throws Exception {
+            encoder.writeSmallInt(files.size());
+            for (Map.Entry<String, File> entry : files.entrySet()) {
+                encoder.writeString(entry.getKey());
+                encoder.writeString(entry.getValue().getPath());
             }
         }
 
@@ -1334,6 +1360,15 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 values.put(decoder.readString(), decoder.readNullableString());
             }
             return values;
+        }
+
+        Map<String, File> readFileMap() throws Exception {
+            int size = decoder.readSmallInt();
+            Map<String, File> files = new LinkedHashMap<>();
+            for (int i = 0; i < size; i++) {
+                files.put(readString(), new File(readString()));
+            }
+            return files;
         }
 
         @Nullable OperationIdentifier readOperationId() throws Exception {

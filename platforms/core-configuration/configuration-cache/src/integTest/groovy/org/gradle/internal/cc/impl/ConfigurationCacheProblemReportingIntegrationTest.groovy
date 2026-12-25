@@ -16,10 +16,12 @@
 
 package org.gradle.internal.cc.impl
 
+import groovy.json.JsonSlurper
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.internal.project.DefaultProject
 import org.gradle.api.invocation.Gradle
+import org.gradle.integtests.fixtures.configurationcache.ConfigurationCacheReportFixture
 import org.gradle.invocation.DefaultGradle
 import spock.lang.Ignore
 import spock.lang.Issue
@@ -178,6 +180,31 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
 
         def reportLocationShown = resolveConfigurationCacheReport(testDirectory.file('out'), output)
         reportDir.isDescendant(reportLocationShown)
+    }
+
+    def "writes the report data as JSON next to the HTML report"() {
+        file("build.gradle") << """
+            buildDir = 'out'
+            tasks.register('doIt') {
+                System.getenv('JAVA_HOME')
+                doLast {
+                    println(project.name)
+                }
+            }
+        """
+
+        when:
+        configurationCacheRunLenient '--info', 'doIt'
+
+        then:
+        def htmlReportFile = resolveConfigurationCacheReport(testDirectory.file('out'), output)
+        def htmlReport = ConfigurationCacheReportFixture.forReportFile(htmlReportFile)
+        def jsonReport = new JsonSlurper().parse(new File(htmlReportFile.parentFile, "configuration-cache-report.json")) as Map<String, Object>
+
+        jsonReport.keySet() == ["diagnostics", "summary"] as Set
+        jsonReport.diagnostics == htmlReport.diagnostics
+        jsonReport.summary == htmlReport.summary
+        !htmlReport.diagnostics.isEmpty()
     }
 
     def "link to report is logged as warning when there are no-CC problems if internal option is used"() {

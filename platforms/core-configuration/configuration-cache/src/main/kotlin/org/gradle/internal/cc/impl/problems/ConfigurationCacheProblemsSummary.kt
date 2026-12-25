@@ -68,6 +68,12 @@ class ConfigurationCacheProblemsSummary(
     var totalProblemCount: Int = 0
 
     /**
+     * Problems that fail the build right away.
+     */
+    private
+    var interruptingProblemCount: Int = 0
+
+    /**
      * Non-fatal problems.
      */
     private
@@ -126,6 +132,7 @@ class ConfigurationCacheProblemsSummary(
         Summary(
             totalProblemCount = totalProblemCount,
             reportUniqueProblemCount = problemCauses.size,
+            interruptingProblemCount = interruptingProblemCount,
             deferredProblemCount = deferredProblemCount,
             deferredIsolatedProjectsProblemCount = deferredIsolatedProjectsProblemCount,
             consoleProblemCount = totalProblemCount - suppressedSilentlyProblemCount,
@@ -168,7 +175,7 @@ class ConfigurationCacheProblemsSummary(
                 }
                 ProblemSeverity.Suppressed -> suppressedProblemCount += 1
                 ProblemSeverity.SuppressedSilently -> suppressedSilentlyProblemCount += 1
-                ProblemSeverity.Interrupting -> {}
+                ProblemSeverity.Interrupting -> interruptingProblemCount += 1
             }
             if (problemCauses.size == maxCollectedProblems) {
                 // we are no longer collecting problems due to overflow
@@ -233,6 +240,11 @@ class Summary(
     val totalProblemCount: Int,
 
     val consoleProblemCount: Int,
+
+    /**
+     * Number of [interrupting][ProblemSeverity.Interrupting] problems, each of which failed the build.
+     */
+    val interruptingProblemCount: Int,
 
     /**
      * Number of [deferred][ProblemSeverity.Deferred] failures.

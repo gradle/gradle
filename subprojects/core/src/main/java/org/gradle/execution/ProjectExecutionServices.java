@@ -34,6 +34,7 @@ import org.gradle.execution.plan.ExecutionNodeAccessHierarchies;
 import org.gradle.execution.plan.MissingTaskDependencyDetector;
 import org.gradle.execution.plan.TaskNodeExecutor;
 import org.gradle.execution.taskgraph.TaskExecutionGraphInternal;
+import org.gradle.execution.taskgraph.TaskFinishedListener;
 import org.gradle.execution.taskgraph.TaskListenerInternal;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.execution.ExecutionEngine;
@@ -136,6 +137,7 @@ public class ProjectExecutionServices implements ServiceRegistrationProvider {
             buildOperationRunner,
             taskGraph.getLegacyTaskListenerBroadcast(),
             listenerManager.getBroadcaster(TaskListenerInternal.class),
+            listenerManager.getBroadcaster(TaskFinishedListener.class),
             repository,
             executionHistoryStore,
             asyncWorkTracker,
