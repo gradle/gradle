@@ -46,19 +46,4 @@ class ProblemSummaryInfoTest extends Specification {
         !info.addHash(1)
         info.addHash(2)
     }
-
-    def "determines whether a problem should be emitted correctly"() {
-        when:
-        def info = new ProblemSummaryInfo()
-
-        then:
-        def threshold = 4
-        info.shouldEmit(1, threshold) // allowed because it's the first occurrence and within the threshold
-        !info.shouldEmit(1, threshold) // not allowed because it's the second occurrence
-        !info.shouldEmit(1, threshold) // not allowed because it's the third occurrence
-        info.shouldEmit(2, threshold) // allowed because it's the first occurrence of "2" and within the threshold
-        info.shouldEmit(3, threshold) // allowed because it's the first occurrence of "3" and within the threshold
-        info.shouldEmit(threshold, threshold) // allowed because it's the first occurrence of "4" and within the threshold
-        !info.shouldEmit(5, threshold) // not allowed because it's the first occurrence of "5" and outside the threshold
-    }
 }

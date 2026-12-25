@@ -72,7 +72,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
         def repeatitions = 100
         def parallelExecutions = 5
-        def strategy = new SummarizerStrategy(4)
+        def strategy = strategy(4)
 
         repeatitions.times {
             def problem = createTestProblem("$it")
@@ -90,7 +90,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "identical problems reported from different tasks are both emitted"() {
         given:
-        def strategy = new SummarizerStrategy(4)
+        def strategy = strategy(4)
         def problem = createProblemWithoutException()
 
         expect:
@@ -100,7 +100,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "identical problems reported from the same task are deduplicated"() {
         given:
-        def strategy = new SummarizerStrategy(4)
+        def strategy = strategy(4)
 
         expect:
         strategy.shouldEmit(createProblemWithoutException(), ":compileDebugKotlin")
@@ -109,7 +109,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "identical problems reached through different stack traces are deduplicated"() {
         given:
-        def strategy = new SummarizerStrategy(4)
+        def strategy = strategy(4)
         def first = createProblemWithoutException('description', [new DefaultStackTraceLocation(null, [new StackTraceElement("Outer", "report", "Outer.java", 1)])])
         def second = createProblemWithoutException('description', [new DefaultStackTraceLocation(null, [new StackTraceElement("Included", "report", "Included.java", 2)])])
 
@@ -120,7 +120,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "the threshold applies per task"() {
         given:
-        def strategy = new SummarizerStrategy(1)
+        def strategy = strategy(1)
         def problem = createProblemWithoutException()
         def otherProblem = createProblemWithoutException('other')
 
@@ -139,7 +139,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "problems reported outside a task share one threshold"() {
         given:
-        def strategy = new SummarizerStrategy(1)
+        def strategy = strategy(1)
 
         expect:
         strategy.shouldEmit(createProblemWithoutException(), null)
@@ -148,7 +148,7 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
 
     def "the summary adds up what was cut off across tasks"() {
         given:
-        def strategy = new SummarizerStrategy(1)
+        def strategy = strategy(1)
         def problem = createProblemWithoutException()
 
         when:
@@ -163,5 +163,45 @@ class SummarizerStrategyTest extends ConcurrentSpecification {
         cutOff.size() == 1
         cutOff.first().problemId == problem.definition.id
         cutOff.first().count == 4
+    }
+
+    def "counts each distinct problem once in each task"() {
+        given:
+        def counter = startedCounter()
+        def strategy = new SummarizerStrategy(4, counter)
+        def problem = createProblemWithoutException()
+
+        when:
+        strategy.shouldEmit(problem, ":a")
+        strategy.shouldEmit(problem, ":a")
+        strategy.shouldEmit(problem, ":b")
+        strategy.shouldEmit(createProblemWithoutException('other'), ":a")
+
+        then:
+        counter.failures == 3
+    }
+
+    def "counts the problems past the threshold"() {
+        given:
+        def counter = startedCounter()
+        def strategy = new SummarizerStrategy(1, counter)
+
+        when:
+        strategy.shouldEmit(createProblemWithoutException(), ":a")
+        strategy.shouldEmit(createProblemWithoutException('other'), ":a")
+        strategy.shouldEmit(createProblemWithoutException('another'), ":a")
+
+        then:
+        counter.failures == 3
+    }
+
+    private static SummarizerStrategy strategy(int threshold) {
+        new SummarizerStrategy(threshold, new ProblemCounter(false))
+    }
+
+    private static ProblemCounter startedCounter() {
+        def counter = new ProblemCounter(false)
+        counter.start()
+        counter
     }
 }
