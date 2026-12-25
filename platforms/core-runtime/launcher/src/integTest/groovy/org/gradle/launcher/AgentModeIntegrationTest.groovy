@@ -16,6 +16,7 @@
 
 package org.gradle.launcher
 
+import groovy.json.JsonSlurper
 import org.gradle.api.internal.tasks.userinput.UserInputHandler
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.ConcurrentTestUtil
@@ -53,12 +54,12 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
-    def "writes all output to a file and only prints its path"() {
+    def "writes all output to a file and only prints a start line and a summary line"() {
         when:
         succeeds("hello", "--agent")
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         errorOutput.trim().empty
 
         and:
@@ -68,12 +69,12 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         agentOutput.text.contains("BUILD SUCCESSFUL")
     }
 
-    def "prints only the file path at log level #logLevel"() {
+    def "prints only the start line and the summary line at log level #logLevel"() {
         when:
         succeeds("hello", "--agent", logLevel)
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         errorOutput.trim().empty
         agentOutput.text.contains("Hello from the task")
 
@@ -81,12 +82,52 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         logLevel << ["--quiet", "--warn", "--info", "--debug"]
     }
 
+    def "prints the outcome and paths of a successful build in the summary"() {
+        when:
+        succeeds("hello", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        def summary = parseJson(output.readLines()[1])
+        summary.keySet() as List == ["type", "gradle_version", "outcome", "duration_ms", "base_path", "summary_file", "log_file"]
+        summary.type == "summary"
+        summary.gradle_version == GradleVersion.current().version
+        summary.outcome == "SUCCESS"
+        summary.duration_ms instanceof Number
+        summary.duration_ms >= 0
+        new File(summary.base_path) == testDirectory
+        summary.summary_file ==~ /\.gradle\/agent\/builds\/[a-z2-7]{26}\/build-summary\.json/
+        summary.log_file ==~ /\.gradle\/agent\/builds\/[a-z2-7]{26}\/build-output\.log/
+    }
+
+    def "prints the outcome of a failed build in the summary"() {
+        when:
+        fails("broken", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        parseJson(output.readLines()[1]).outcome == "FAILED"
+    }
+
+    def "writes the summary to a file over multiple lines"() {
+        when:
+        succeeds("hello", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        def summaryLine = output.readLines()[1]
+        def summaryFile = file(parseJson(summaryLine).summary_file)
+        summaryFile.parentFile == logFile.parentFile
+        summaryFile.readLines().size() > 1
+        parseJson(summaryFile.text) == parseJson(summaryLine)
+    }
+
     def "writes build failure to the file"() {
         when:
         fails("broken", "--agent")
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         errorOutput.trim().empty
 
         and:
@@ -109,7 +150,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         settings.waitForAllPendingCalls()
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted(build.standardOutput)
+        def agentOutput = assertOnlyStartLinePrinted(build.standardOutput)
         ConcurrentTestUtil.poll {
             assert agentOutput.text.contains("Message from settings continued")
         }
@@ -138,7 +179,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         settings.waitForAllPendingCalls()
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted(build.standardOutput)
+        def agentOutput = assertOnlyStartLinePrinted(build.standardOutput)
         ConcurrentTestUtil.poll {
             assert agentOutput.text.contains("Complete line from settings\n")
         }
@@ -160,7 +201,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         fails("hello", "--agent", "--warning-mode=bogus")
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         errorOutput.trim().empty
         agentOutput.text.contains("Argument value 'bogus' given for --warning-mode option is invalid")
     }
@@ -185,7 +226,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         fails("hello", "--agent")
 
         then:
-        assertOnlyLogFilePathPrinted().text.contains("Unable to start the daemon process")
+        assertOnlyAgentJsonPrinted().text.contains("Unable to start the daemon process")
     }
 
     def "writes the file to the root directory when run from a subproject"() {
@@ -198,7 +239,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("inSub", "--agent")
 
         then:
-        assertOnlyLogFilePathPrinted()
+        assertOnlyAgentJsonPrinted()
         !file("sub/.gradle/agent").exists()
     }
 
@@ -218,7 +259,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello", ":included:fromIncluded", "--agent")
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         agentOutput.text.contains("Hello from the task")
         agentOutput.text.contains("Hello from the included build")
         !file("included/.gradle/agent").exists()
@@ -232,7 +273,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello")
 
         then:
-        assertOnlyLogFilePathPrinted()
+        assertOnlyAgentJsonPrinted()
 
         when:
         succeeds("hello", "--no-agent")
@@ -251,7 +292,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello")
 
         then:
-        assertOnlyLogFilePathPrinted()
+        assertOnlyAgentJsonPrinted()
 
         when:
         executer.withEnvironmentVars(ORG_GRADLE_AGENT: "false")
@@ -279,7 +320,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         file(BUILDS_DIR).exists() == expected
-        expected ? assertOnlyLogFilePathPrinted() : output.contains("Hello from the task")
+        expected ? assertOnlyAgentJsonPrinted() : output.contains("Hello from the task")
 
         where:
         gradleProperty | gradleOpts | envVar  | args           | expected
@@ -304,7 +345,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds(["hello", "--console=rich"] + args)
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         errorOutput.trim().empty
         agentOutput.text.contains("The --console option has been ignored because agent mode is enabled.")
         agentOutput.text.contains("Hello from the task")
@@ -330,7 +371,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello", "--agent", "--console=plain")
 
         then:
-        !assertOnlyLogFilePathPrinted().text.contains("--console")
+        !assertOnlyAgentJsonPrinted().text.contains("--console")
     }
 
     def "does not warn about a console Gradle property in agent mode"() {
@@ -341,7 +382,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello", "--agent")
 
         then:
-        !assertOnlyLogFilePathPrinted().text.contains("--console")
+        !assertOnlyAgentJsonPrinted().text.contains("--console")
     }
 
     def "does not prompt for user input"() {
@@ -363,7 +404,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         build.waitForFinish()
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted(build.standardOutput)
+        def agentOutput = assertOnlyAgentJsonPrinted(build.standardOutput)
         !agentOutput.text.contains("thing? [yes, no]")
         agentOutput.text.contains("result = <default>")
     }
@@ -383,14 +424,14 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("deprecated", "--agent")
 
         then:
-        !assertOnlyLogFilePathPrinted().text.contains("Something has been deprecated")
+        !assertOnlyAgentJsonPrinted().text.contains("Something has been deprecated")
 
         when:
         executer.noDeprecationChecks().withWarningMode(null)
         succeeds("deprecated", "--agent", "--warning-mode=all")
 
         then:
-        assertOnlyLogFilePathPrinted().text.contains("Something has been deprecated")
+        assertOnlyAgentJsonPrinted().text.contains("Something has been deprecated")
     }
 
     def "writes the stack trace of a failure to the file"() {
@@ -398,7 +439,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         fails("broken", "--agent")
 
         then:
-        def agentOutput = assertOnlyLogFilePathPrinted()
+        def agentOutput = assertOnlyAgentJsonPrinted()
         agentOutput.text.contains("task is broken")
         agentOutput.text.contains("java.lang.RuntimeException: task is broken")
         agentOutput.text.contains("at ")
@@ -426,7 +467,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("slow", "--agent")
 
         then:
-        assertOnlyLogFilePathPrinted()
+        assertOnlyAgentJsonPrinted()
         result.error ==~ /\n{5,}/
     }
 
@@ -453,7 +494,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds(option, "--agent")
 
         then:
-        assertOnlyLogFilePathPrinted().text.contains(expectedOutput)
+        assertOnlyAgentJsonPrinted().text.contains(expectedOutput)
 
         where:
         option      | expectedOutput
@@ -483,16 +524,16 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         succeeds("hello", "--agent", "--project-cache-dir", "custom-cache")
 
         then:
-        assertOnlyLogFilePathPrinted(output, "custom-cache/agent/builds").text.contains("Hello from the task")
+        assertOnlyAgentJsonPrinted(output, "custom-cache/agent/builds").text.contains("Hello from the task")
         !file(BUILDS_DIR).exists()
     }
 
     def "writes the output of each build to a separate file"() {
         when:
         succeeds("hello", "--agent")
-        def first = assertOnlyLogFilePathPrinted()
+        def first = assertOnlyAgentJsonPrinted()
         fails("broken", "--agent")
-        def second = assertOnlyLogFilePathPrinted()
+        def second = assertOnlyAgentJsonPrinted()
 
         then:
         first != second
@@ -531,15 +572,40 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
     }
 
     /**
-     * Asserts that the given standard output is nothing but the location of the output file, and returns that file.
+     * Asserts that the given standard output of a finished build is nothing but the start line and the summary line, and returns the log file.
      */
-    private TestFile assertOnlyLogFilePathPrinted(String standardOutput = output, String buildsDir = BUILDS_DIR) {
+    private TestFile assertOnlyAgentJsonPrinted(String standardOutput = output, String buildsDir = BUILDS_DIR) {
+        def lines = standardOutput.readLines()
+        assert lines.size() == 2
+        def logFile = assertStartLine(lines[0], buildsDir)
+        def summary = parseJson(lines[1])
+        assert summary.type == "summary"
+        assert summary.log_file == parseJson(lines[0]).log_file
+        return logFile
+    }
+
+    /**
+     * Asserts that the given standard output of a running build is nothing but the start line, and returns the log file.
+     */
+    private TestFile assertOnlyStartLinePrinted(String standardOutput) {
         def lines = standardOutput.readLines()
         assert lines.size() == 1
-        def outputFile = new TestFile(lines[0])
-        assert outputFile.name == "build-output.log"
-        assert outputFile.parentFile.name ==~ /[a-z2-7]{26}/
-        assert outputFile.parentFile.parentFile == file(buildsDir)
-        return outputFile
+        return assertStartLine(lines[0], BUILDS_DIR)
+    }
+
+    private TestFile assertStartLine(String line, String buildsDir) {
+        def start = parseJson(line)
+        assert start.keySet() as List == ["type", "base_path", "log_file"]
+        assert start.type == "start"
+        assert new File(start.base_path) == testDirectory
+        def logFile = file(start.log_file)
+        assert logFile.name == "build-output.log"
+        assert logFile.parentFile.name ==~ /[a-z2-7]{26}/
+        assert logFile.parentFile.parentFile == file(buildsDir)
+        return logFile
+    }
+
+    private static Map<String, Object> parseJson(String json) {
+        return new JsonSlurper().parseText(json) as Map<String, Object>
     }
 }
