@@ -22,6 +22,7 @@ import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.internal.component.model.DefaultIvyArtifactName;
 import org.gradle.internal.component.model.IvyArtifactName;
+import org.gradle.internal.lazy.Lazy;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -30,15 +31,15 @@ import java.io.File;
 public class PublishArtifactLocalArtifactMetadata implements LocalComponentArtifactMetadata, ComponentArtifactIdentifier {
     private final ComponentIdentifier componentIdentifier;
     private final PublishArtifact publishArtifact;
-    private final DefaultIvyArtifactName ivyArtifactName;
+    private final Lazy<DefaultIvyArtifactName> ivyArtifactName;
 
     public PublishArtifactLocalArtifactMetadata(ComponentIdentifier componentIdentifier, PublishArtifact publishArtifact) {
         this.componentIdentifier = componentIdentifier;
         this.publishArtifact = publishArtifact;
-        // In case the publish artifact is backed by an ArchiveTask, this causes the task to be realized.
-        // However, if we are at this point, we need the realized task to determine the archive extension/type later
-        // to set the 'artifactType' attribute required in matching (even if the variant with the artifact is not selected in the end).
-        ivyArtifactName = DefaultIvyArtifactName.forPublishArtifact(publishArtifact);
+        // Computed on first use. For a lazily configured artifact, the name and classifier may only be known from the
+        // artifact's file, so reading them realizes the producing task. Artifact selection only needs the type and
+        // extension (see getType() and getExtension()), so variants that are never selected leave their producers alone.
+        this.ivyArtifactName = Lazy.locking().of(() -> DefaultIvyArtifactName.forPublishArtifact(publishArtifact));
     }
 
     @Override
@@ -82,7 +83,17 @@ public class PublishArtifactLocalArtifactMetadata implements LocalComponentArtif
 
     @Override
     public IvyArtifactName getName() {
-        return ivyArtifactName;
+        return ivyArtifactName.get();
+    }
+
+    @Override
+    public String getType() {
+        return publishArtifact.getType();
+    }
+
+    @Override
+    public @Nullable String getExtension() {
+        return publishArtifact.getExtension();
     }
 
     @Override

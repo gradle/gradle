@@ -125,16 +125,30 @@ public class ImmutableArtifactTypeRegistry {
     }
 
     public ImmutableAttributes mapAttributesFor(ImmutableAttributes attributes, Iterable<? extends ComponentArtifactMetadata> artifacts) {
-        ImmutableAttributes withoutDefaultAttributes = mapWithoutDefaultAttributesFor(attributes, artifacts);
+        ImmutableAttributes withoutDefaultAttributes = mapWithoutDefaultAttributesFor(attributes, artifacts, true);
         return attributesFactory.concat(defaultArtifactAttributes.asImmutable(), withoutDefaultAttributes);
     }
 
-    private ImmutableAttributes mapWithoutDefaultAttributesFor(ImmutableAttributes attributes, Iterable<? extends ComponentArtifactMetadata> artifacts) {
+    /**
+     * The subset of {@link #mapAttributesFor(ImmutableAttributes, Iterable)} that does not depend on artifact extensions.
+     */
+    public ImmutableAttributes mapAttributesWithoutExtensionFor(ImmutableAttributes attributes, Iterable<? extends ComponentArtifactMetadata> artifacts) {
+        if (mappings.isEmpty()) {
+            return mapAttributesFor(attributes, artifacts);
+        }
+        // Extension mappings may override the default attributes, and the artifact type if they define one
+        if (mappings.values().stream().anyMatch(mapping -> mapping.contains(ARTIFACT_TYPE_ATTRIBUTE))) {
+            return attributes;
+        }
+        return mapWithoutDefaultAttributesFor(attributes, artifacts, false);
+    }
+
+    private ImmutableAttributes mapWithoutDefaultAttributesFor(ImmutableAttributes attributes, Iterable<? extends ComponentArtifactMetadata> artifacts, boolean applyExtensionMappings) {
         // Add attributes to be applied given the extension
-        if (!mappings.isEmpty()) {
+        if (applyExtensionMappings && !mappings.isEmpty()) {
             String extension = null;
             for (ComponentArtifactMetadata artifact : artifacts) {
-                String candidateExtension = artifact.getName().getExtension();
+                String candidateExtension = artifact.getExtension();
                 if (extension == null) {
                     extension = candidateExtension;
                 } else if (!extension.equals(candidateExtension)) {
@@ -151,7 +165,7 @@ public class ImmutableArtifactTypeRegistry {
         if (!attributes.contains(ARTIFACT_TYPE_ATTRIBUTE)) {
             String format = null;
             for (ComponentArtifactMetadata artifact : artifacts) {
-                String candidateFormat = artifact.getName().getType();
+                String candidateFormat = artifact.getType();
                 if (format == null) {
                     format = candidateFormat;
                 } else if (!format.equals(candidateFormat)) {

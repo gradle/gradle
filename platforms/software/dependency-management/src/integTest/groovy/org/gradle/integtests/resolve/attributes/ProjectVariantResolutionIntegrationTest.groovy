@@ -101,6 +101,397 @@ class ProjectVariantResolutionIntegrationTest extends AbstractIntegrationSpec im
         noExceptionThrown()
     }
 
+    def "does not realize tasks that produce artifacts of secondary variants that are not selected when #description"() {
+        settingsFile << """
+            include 'a', 'b'
+        """
+
+        file("b/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+
+            ${fileProducerTask()}
+
+            def p = tasks.register("producer", FileProducer) {
+                output = file(project.name + ".txt")
+            }
+            def report = tasks.register("report", FileProducer) {
+                throw new RuntimeException("report task should not be realized")
+            }
+
+            configurations {
+                consumable("outgoing") {
+                    attributes.attribute(color, 'blue')
+                    outgoing {
+                        artifact(p.flatMap { it.output })
+                        variants {
+                            create("report") {
+                                attributes.attribute(kind, 'report')
+                                artifact(report.flatMap { it.output }) {
+                                    ${artifactConfig}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        """
+
+        file("a/build.gradle") << """
+            def color = Attribute.of('color', String)
+            configurations {
+                dependencyScope("implementation")
+                resolvable("resolver") {
+                    attributes.attribute(color, 'blue')
+                    extendsFrom(implementation)
+                }
+            }
+
+            dependencies {
+                implementation project(':b')
+                ${artifactTypes}
+            }
+
+            ${showFileCollectionTask()}
+
+            tasks.register("resolve", ShowFileCollection) {
+                files.from(configurations.resolver)
+            }
+        """
+
+        when:
+        run(":a:resolve")
+
+        then:
+        outputContains("result = [b.txt]")
+
+        where:
+        description                                          | artifactConfig                       | artifactTypes
+        "only the artifact type is known"                    | "type = 'report'"                    | ""
+        "type and extension are known and types are mapped"  | "type = 'report'; extension = 'txt'" | "artifactTypes { create('txt') }"
+    }
+
+    def "realizes and runs the task that produces a lazy secondary variant artifact when that variant is selected"() {
+        settingsFile << """
+            include 'a', 'b'
+        """
+
+        file("b/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+
+            ${fileProducerTask()}
+
+            def p = tasks.register("producer", FileProducer) {
+                output = file(project.name + ".txt")
+            }
+            def report = tasks.register("report", FileProducer) {
+                output = layout.buildDirectory.file("report.txt")
+            }
+
+            configurations {
+                consumable("outgoing") {
+                    attributes.attribute(color, 'blue')
+                    outgoing {
+                        artifact(p.flatMap { it.output })
+                        variants {
+                            create("report") {
+                                attributes.attribute(kind, 'report')
+                                artifact(report.flatMap { it.output }) {
+                                    type = 'report'
+                                    extension = 'txt'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        """
+
+        file("a/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+            configurations {
+                dependencyScope("implementation")
+                resolvable("resolver") {
+                    attributes.attribute(color, 'blue')
+                    extendsFrom(implementation)
+                }
+            }
+
+            dependencies {
+                implementation project(':b')
+            }
+
+            ${showFileCollectionTask()}
+
+            tasks.register("resolve", ShowFileCollection) {
+                files.from(configurations.resolver.incoming.artifactView {
+                    attributes.attribute(kind, 'report')
+                }.files)
+            }
+        """
+
+        when:
+        run(":a:resolve")
+
+        then:
+        executedAndNotSkipped(":b:report")
+        notExecuted(":b:producer")
+        outputContains("result = [report.txt]")
+    }
+
+    def "does not realize tasks that produce artifacts of secondary variants whose artifact type does not match when artifact types are mapped and #description"() {
+        settingsFile << """
+            include 'a', 'b'
+        """
+
+        file("b/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+
+            ${fileProducerTask()}
+
+            def p = tasks.register("producer", FileProducer) {
+                output = file(project.name + ".txt")
+            }
+            def report = tasks.register("report", FileProducer) {
+                throw new RuntimeException("report task should not be realized")
+            }
+
+            configurations {
+                consumable("outgoing") {
+                    attributes.attribute(color, 'blue')
+                    outgoing {
+                        artifact(p.flatMap { it.output })
+                        variants {
+                            create("report") {
+                                attributes.attribute(kind, 'report')
+                                artifact(report.flatMap { it.output }) {
+                                    type = 'report'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        """
+
+        file("a/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def artifactType = Attribute.of('artifactType', String)
+            configurations {
+                dependencyScope("implementation")
+                resolvable("resolver") {
+                    attributes.attribute(color, 'blue')
+                    extendsFrom(implementation)
+                }
+            }
+
+            abstract class AppendSuffix implements TransformAction<org.gradle.api.artifacts.transform.TransformParameters.None> {
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInputArtifact()
+
+                void transform(TransformOutputs outputs) {
+                    def input = inputArtifact.get().asFile
+                    outputs.file(input.name + ".out").text = input.text
+                }
+            }
+
+            dependencies {
+                implementation project(':b')
+                artifactTypes { create('txt') }
+                registerTransform(AppendSuffix) {
+                    from.attribute(artifactType, 'report')
+                    to.attribute(artifactType, 'summary')
+                }
+                registerTransform(AppendSuffix) {
+                    from.attribute(artifactType, 'txt')
+                    to.attribute(artifactType, 'processed')
+                }
+            }
+
+            ${showFileCollectionTask()}
+
+            tasks.register("resolve", ShowFileCollection) {
+                files.from(configurations.resolver.incoming.artifactView {
+                    attributes.attribute(artifactType, '${requested}')
+                }.files)
+            }
+        """
+
+        when:
+        run(":a:resolve")
+
+        then:
+        outputContains("result = [${result}]")
+
+        where:
+        description                                  | requested   | result
+        "the requested type is produced directly"    | "txt"       | "b.txt"
+        "the requested type is produced by transform" | "processed" | "b.txt.out"
+    }
+
+    def "realizes the task that produces a lazy secondary variant artifact when a transform from its artifact type is selected"() {
+        settingsFile << """
+            include 'a', 'b'
+        """
+
+        file("b/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+
+            ${fileProducerTask()}
+
+            def p = tasks.register("producer", FileProducer) {
+                output = file(project.name + ".txt")
+            }
+            def report = tasks.register("report", FileProducer) {
+                output = layout.buildDirectory.file("report.txt")
+            }
+
+            configurations {
+                consumable("outgoing") {
+                    attributes.attribute(color, 'blue')
+                    outgoing {
+                        artifact(p.flatMap { it.output })
+                        variants {
+                            create("report") {
+                                attributes.attribute(kind, 'report')
+                                artifact(report.flatMap { it.output }) {
+                                    type = 'report'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        """
+
+        file("a/build.gradle") << """
+            def color = Attribute.of('color', String)
+            def artifactType = Attribute.of('artifactType', String)
+            configurations {
+                dependencyScope("implementation")
+                resolvable("resolver") {
+                    attributes.attribute(color, 'blue')
+                    extendsFrom(implementation)
+                }
+            }
+
+            abstract class AppendSuffix implements TransformAction<org.gradle.api.artifacts.transform.TransformParameters.None> {
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInputArtifact()
+
+                void transform(TransformOutputs outputs) {
+                    def input = inputArtifact.get().asFile
+                    outputs.file(input.name + ".out").text = input.text
+                }
+            }
+
+            dependencies {
+                implementation project(':b')
+                artifactTypes { create('txt') }
+                registerTransform(AppendSuffix) {
+                    from.attribute(artifactType, 'report')
+                    to.attribute(artifactType, 'summary')
+                }
+                registerTransform(AppendSuffix) {
+                    from.attribute(artifactType, 'txt')
+                    to.attribute(artifactType, 'processed')
+                }
+            }
+
+            ${showFileCollectionTask()}
+
+            tasks.register("resolve", ShowFileCollection) {
+                files.from(configurations.resolver.incoming.artifactView {
+                    attributes.attribute(artifactType, 'summary')
+                }.files)
+            }
+        """
+
+        when:
+        run(":a:resolve")
+
+        then:
+        executedAndNotSkipped(":b:report")
+        notExecuted(":b:producer")
+        outputContains("result = [report.txt.out]")
+    }
+
+    def "does not realize tasks that produce artifacts of secondary variants that are not selected in an included build"() {
+        settingsFile << """
+            includeBuild 'producer'
+        """
+
+        file("producer/settings.gradle") << """
+            rootProject.name = 'producer'
+        """
+        file("producer/build.gradle") << """
+            group = 'org.test'
+            version = '1.0'
+
+            def color = Attribute.of('color', String)
+            def kind = Attribute.of('kind', String)
+
+            ${fileProducerTask()}
+
+            def p = tasks.register("producer", FileProducer) {
+                output = file(project.name + ".txt")
+            }
+            def report = tasks.register("report", FileProducer) {
+                throw new RuntimeException("report task should not be realized")
+            }
+
+            configurations {
+                consumable("outgoing") {
+                    attributes.attribute(color, 'blue')
+                    outgoing {
+                        artifact(p.flatMap { it.output })
+                        variants {
+                            create("report") {
+                                attributes.attribute(kind, 'report')
+                                artifact(report.flatMap { it.output }) {
+                                    type = 'report'
+                                    extension = 'txt'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        """
+
+        buildFile << """
+            def color = Attribute.of('color', String)
+            configurations {
+                dependencyScope("implementation")
+                resolvable("resolver") {
+                    attributes.attribute(color, 'blue')
+                    extendsFrom(implementation)
+                }
+            }
+
+            dependencies {
+                implementation 'org.test:producer:1.0'
+                artifactTypes { create('txt') }
+            }
+
+            ${showFileCollectionTask()}
+
+            tasks.register("resolve", ShowFileCollection) {
+                files.from(configurations.resolver)
+            }
+        """
+
+        when:
+        run(":resolve")
+
+        then:
+        outputContains("result = [producer.txt]")
+    }
+
     def "reports failure to realize tasks that produce outgoing artifacts"() {
         settingsFile << """
             include 'a', 'b'
