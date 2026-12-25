@@ -22,6 +22,7 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Streams;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Transformer;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.jvm.application.scripts.JavaAppStartScriptGenerationDetails;
 import org.gradle.util.internal.CollectionUtils;
 
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class StartScriptTemplateBindingFactory implements Transformer<Map<String, String>, JavaAppStartScriptGenerationDetails> {
+public class StartScriptTemplateBindingFactory implements Transformer<Map<String, Object>, JavaAppStartScriptGenerationDetails> {
 
     private final boolean windows;
 
@@ -50,13 +51,13 @@ public class StartScriptTemplateBindingFactory implements Transformer<Map<String
     }
 
     @Override
-    public Map<String, String> transform(JavaAppStartScriptGenerationDetails details) {
-        Map<String, String> binding = new HashMap<>();
+    public Map<String, Object> transform(JavaAppStartScriptGenerationDetails details) {
+        Map<String, Object> binding = new TemplateBinding();
         // Before changing, see the note in ScriptBindingParameter's Javadoc
         binding.put(ScriptBindingParameter.APP_NAME.getKey(), details.getApplicationName());
         binding.put(ScriptBindingParameter.GIT_REF.getKey(), details.getGitRef());
         binding.put(ScriptBindingParameter.OPTS_ENV_VAR.getKey(), details.getOptsEnvironmentVar());
-        binding.put(ScriptBindingParameter.EXIT_ENV_VAR.getKey(), details.getExitEnvironmentVar());
+        binding.put(ScriptBindingParameter.EXIT_ENV_VAR.getKey(), getExitEnvironmentVar(details));
 
         AppEntryPoint entryPoint = getEntryPoint(details);
         String entryPointArgs = encodeEntryPoint(entryPoint);
@@ -71,6 +72,12 @@ public class StartScriptTemplateBindingFactory implements Transformer<Map<String
         binding.put(ScriptBindingParameter.MODULE_PATH.getKey(), createJoinedPath(details.getModulePath()));
         return binding;
 
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String getExitEnvironmentVar(JavaAppStartScriptGenerationDetails details) {
+        // Only templates that read the variable should warn
+        return DeprecationLogger.whileDisabled(details::getExitEnvironmentVar);
     }
 
     private static String getMainClassName(AppEntryPoint entryPoint, String entryPointArgs) {
@@ -222,6 +229,24 @@ public class StartScriptTemplateBindingFactory implements Transformer<Map<String
 
         public String getKey() {
             return key;
+        }
+    }
+
+    /**
+     * Warns when a template reads {@code exitEnvironmentVar}.
+     * Groovy's {@code Binding} looks up template variables with {@link Map#get(Object)}.
+     */
+    private static class TemplateBinding extends HashMap<String, Object> {
+        @Override
+        public Object get(Object key) {
+            if (ScriptBindingParameter.EXIT_ENV_VAR.getKey().equals(key)) {
+                DeprecationLogger.deprecate("The 'exitEnvironmentVar' start script template variable")
+                    .withAdvice("Write the environment variable name directly in the template.")
+                    .willBeRemovedInGradle11()
+                    .withUpgradeGuideSection(10, "deprecate_exit_environment_var_template_variable")
+                    .nagUser();
+            }
+            return super.get(key);
         }
     }
 
