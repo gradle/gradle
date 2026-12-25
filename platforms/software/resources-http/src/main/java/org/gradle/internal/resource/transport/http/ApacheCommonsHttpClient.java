@@ -21,17 +21,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterables;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpHead;
-import org.apache.http.client.methods.HttpPut;
-import org.apache.http.client.methods.HttpRequestBase;
-import org.apache.http.entity.ContentType;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.protocol.BasicHttpContext;
-import org.apache.http.protocol.HttpContext;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpHead;
+import org.apache.hc.client5.http.classic.methods.HttpPut;
+import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.client5.http.protocol.RedirectLocations;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.protocol.HttpContext;
 import org.gradle.api.internal.DocumentationRegistry;
+import org.gradle.internal.UncheckedException;
 import org.gradle.internal.resource.HttpErrorStatusCodeException;
 import org.gradle.internal.resource.ReadableContent;
 import org.gradle.internal.uri.UriDisplay;
@@ -46,6 +48,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.SocketException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -56,12 +59,13 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Supplier;
 
 import static java.lang.String.join;
-import static org.apache.http.client.protocol.HttpClientContext.REDIRECT_LOCATIONS;
+import static org.apache.hc.client5.http.protocol.HttpClientContext.REDIRECT_LOCATIONS;
 
 /**
  * Implementation of {@link HttpClient} backed by Apache Commons HttpClient.
  */
 @NullMarked
+@SuppressWarnings("deprecation")
 public class ApacheCommonsHttpClient implements HttpClient {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ApacheCommonsHttpClient.class);
@@ -121,14 +125,14 @@ public class ApacheCommonsHttpClient implements HttpClient {
 
     @Override
     public HttpClient.Response performHead(URI uri, ImmutableMap<String, String> headers) {
-        HttpRequestBase request = new HttpHead(uri);
+        HttpUriRequestBase request = new HttpHead(uri);
         addHeaders(request, headers);
         return processResponse(performRequest(request));
     }
 
     @Override
     public HttpClient.Response performGet(URI uri, ImmutableMap<String, String> headers) {
-        HttpRequestBase request = new HttpGet(uri);
+        HttpUriRequestBase request = new HttpGet(uri);
         addHeaders(request, headers);
         return processResponse(performRequest(request));
     }
@@ -149,17 +153,17 @@ public class ApacheCommonsHttpClient implements HttpClient {
         return performRawRequest(method);
     }
 
-    private Response performRequest(HttpRequestBase request) {
+    private Response performRequest(HttpUriRequestBase request) {
         try {
             return performRawRequest(request);
         } catch (FailureFromRedirectLocation e) {
             throw createHttpRequestException(request.getMethod(), e.getCause(), e.getLastRedirectLocation());
         } catch (IOException e) {
-            throw createHttpRequestException(request.getMethod(), wrapWithExplanation(e), request.getURI());
+            throw createHttpRequestException(request.getMethod(), wrapWithExplanation(e), getRequestUri(request));
         }
     }
 
-    private static void addHeaders(HttpRequestBase request, ImmutableMap<String, String> headers) {
+    private static void addHeaders(HttpUriRequestBase request, ImmutableMap<String, String> headers) {
         for (Map.Entry<String, String> entry : headers.entrySet()) {
             request.addHeader(entry.getKey(), entry.getValue());
         }
@@ -206,10 +210,10 @@ public class ApacheCommonsHttpClient implements HttpClient {
         return "may";
     }
 
-    private HttpClient.Response performRawRequest(HttpRequestBase request) throws IOException {
+    private HttpClient.Response performRawRequest(HttpUriRequestBase request) throws IOException {
         if (sharedContext == null) {
             // There's no authentication involved, requests can be done concurrently
-            return performHttpRequest(request, new BasicHttpContext());
+            return performHttpRequest(request, new org.apache.hc.core5.http.protocol.BasicHttpContext());
         }
         HttpContext httpContext = nextAvailableSharedContext();
         try {
@@ -222,15 +226,15 @@ public class ApacheCommonsHttpClient implements HttpClient {
     private HttpContext nextAvailableSharedContext() {
         HttpContext context = sharedContext.poll();
         if (context == null) {
-            return new BasicHttpContext();
+            return new org.apache.hc.core5.http.protocol.BasicHttpContext();
         }
         return context;
     }
 
-    private HttpClient.Response performHttpRequest(HttpRequestBase request, HttpContext httpContext) throws IOException {
+    private HttpClient.Response performHttpRequest(HttpUriRequestBase request, HttpContext httpContext) throws IOException {
         // Without this, HTTP Client prohibits multiple redirects to the same location within the same context
         httpContext.removeAttribute(REDIRECT_LOCATIONS);
-        LOGGER.debug("Performing HTTP {}: {}", request.getMethod(), UriDisplay.maskUserInfo(request.getURI()));
+        LOGGER.debug("Performing HTTP {}: {}", request.getMethod(), UriDisplay.maskUserInfo(getRequestUri(request)));
 
         try {
             CloseableHttpResponse response = getClient().execute(request, httpContext);
@@ -245,10 +249,10 @@ public class ApacheCommonsHttpClient implements HttpClient {
         }
     }
 
-    private HttpClient.Response toHttpClientResponse(HttpRequestBase request, HttpContext httpContext, CloseableHttpResponse response) {
+    private HttpClient.Response toHttpClientResponse(HttpUriRequestBase request, HttpContext httpContext, CloseableHttpResponse response) {
         validateRedirectChain(httpContext);
         URI lastRedirectLocation = getLastRedirectLocation(httpContext);
-        URI effectiveUri = lastRedirectLocation == null ? request.getURI() : lastRedirectLocation;
+        URI effectiveUri = lastRedirectLocation == null ? getRequestUri(request) : lastRedirectLocation;
         return new ApacheHttpResponse(request.getMethod(), effectiveUri, response);
     }
 
@@ -261,9 +265,12 @@ public class ApacheCommonsHttpClient implements HttpClient {
     }
 
     private static List<URI> getRedirectLocations(HttpContext httpContext) {
-        @SuppressWarnings("unchecked")
-        List<URI> redirects = (List<URI>) httpContext.getAttribute(REDIRECT_LOCATIONS);
-        return redirects == null ? Collections.emptyList() : redirects;
+        HttpClientContext clientContext = HttpClientContext.cast(httpContext);
+        RedirectLocations redirectLocations = clientContext.getRedirectLocations();
+        if (redirectLocations == null) {
+            return Collections.emptyList();
+        }
+        return redirectLocations.getAll();
     }
 
     private static @Nullable URI getLastRedirectLocation(HttpContext httpContext) {
@@ -378,6 +385,14 @@ public class ApacheCommonsHttpClient implements HttpClient {
             if (sharedContext != null) {
                 sharedContext.clear();
             }
+        }
+    }
+
+    private static URI getRequestUri(HttpUriRequestBase request) {
+        try {
+            return request.getUri();
+        } catch (URISyntaxException e) {
+            throw UncheckedException.throwAsUncheckedException(e, true);
         }
     }
 

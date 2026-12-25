@@ -111,7 +111,7 @@ class HttpProxyScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
         and:
         failure.assertHasDescription("A problem occurred evaluating root project 'project'.")
                 .assertHasCause("Could not get resource '${server.uri}/external.gradle'.")
-                .assertHasCause("Connect to localhost:${testProxyServer.port}")
+                .assertHasCause("Connect to http://localhost:${testProxyServer.port}")
     }
 
     def "reports proxy authentication failure for script plugin"() {
