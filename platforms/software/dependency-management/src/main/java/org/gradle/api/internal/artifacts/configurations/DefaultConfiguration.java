@@ -165,7 +165,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
     private final boolean isDetached;
     private final DefaultConfigurationPublications outgoing;
 
-    private boolean visible = true;
     private boolean transitive = true;
     private ExtendedConfigurations extendsFrom;
     private final Consumer<Configuration> validateExtendedConfiguration;
@@ -353,28 +352,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
         } else {
             return State.UNRESOLVED;
         }
-    }
-
-    @Override
-    @Deprecated
-    public boolean isVisible() {
-        DeprecationLogger.deprecateMethod(Configuration.class, "isVisible")
-            .willBeRemovedInGradle11()
-            .withUpgradeGuideSection(9, "deprecate-visible-property")
-            .nagUser();
-        return visible;
-    }
-
-    @Override
-    @Deprecated
-    public Configuration setVisible(boolean visible) {
-        DeprecationLogger.deprecateMethod(Configuration.class, "setVisible(boolean)")
-            .willBeRemovedInGradle11()
-            .withUpgradeGuideSection(9, "deprecate-visible-property")
-            .nagUser();
-        validateMutation(MutationType.BASIC_STATE);
-        this.visible = visible;
-        return this;
     }
 
     @Override
@@ -728,7 +705,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
                         getDescription(),
                         domainObjectContext.getBuildPath().asString(),
                         projectPathString,
-                        visible,
                         isTransitive(),
                         resolver.getAllRepositories()
                     ));
@@ -1121,7 +1097,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
     private DefaultConfiguration createCopy(Set<Dependency> dependencies, Set<DependencyConstraint> dependencyConstraints) {
         DefaultConfiguration copiedConfiguration = copyAsDetached();
 
-        copiedConfiguration.visible = visible;
         copiedConfiguration.transitive = transitive;
         copiedConfiguration.description = description;
 
