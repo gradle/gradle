@@ -34,6 +34,7 @@ fun fileHeaderFor(packageName: String, isIncubating: Boolean = false) =
     "RemoveRedundantBackticks",
     "ObjectPropertyName",
     "deprecation",
+    "DEPRECATION_ERROR",
     "detekt:all"
 )
 @file:org.gradle.api.Generated${if (isIncubating) "\n@file:org.gradle.api.Incubating" else ""}
