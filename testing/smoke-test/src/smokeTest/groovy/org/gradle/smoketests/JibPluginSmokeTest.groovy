@@ -28,4 +28,26 @@ class JibPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     Map<String, String> getExtraPluginsRequiredForValidation() {
         ['java': '']
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('com.google.cloud.tools.jib') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'com.google.cloud.tools.jib.gradle.BuildDockerTask',
+                        'com.google.cloud.tools.jib.gradle.BuildImageTask',
+                        'com.google.cloud.tools.jib.gradle.BuildTarTask',
+                        'com.google.cloud.tools.jib.gradle.skaffold.CheckJibVersionTask',
+                        'com.google.cloud.tools.jib.gradle.skaffold.FilesTaskV2',
+                        'com.google.cloud.tools.jib.gradle.skaffold.InitTask',
+                        'com.google.cloud.tools.jib.gradle.skaffold.SyncMapTask'
+                    ) +
+                    missingNormalization(
+                        ['com.google.cloud.tools.jib.gradle.BuildTarTask', 'inputFiles', 'InputFiles']
+                    )
+                )
+            }
+        }
+    }
 }

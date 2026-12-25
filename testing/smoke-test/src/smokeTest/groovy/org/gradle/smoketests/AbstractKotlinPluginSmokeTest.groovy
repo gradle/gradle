@@ -51,15 +51,10 @@ abstract class AbstractKotlinPluginSmokeTest extends AbstractPluginValidatingSmo
                 """
             }
 
-            alwaysPasses()
             def kotlinGradlePluginWarnings = kotlinGradlePluginValidationWarnings(VersionNumber.parse(version).baseVersion)
             if (kotlinGradlePluginWarnings) {
-                // Every plugin registered by the Kotlin Gradle plugin reports the problems of its whole jar, so checking one is enough
-                def validatedPluginId = [
-                    'org.jetbrains.kotlin.multiplatform'   : 'kotlin-multiplatform',
-                    'org.jetbrains.kotlin.native.cocoapods': 'org.jetbrains.kotlin.native.cocoapods',
-                ].getOrDefault(testedPluginId, 'org.jetbrains.kotlin.jvm')
-                onPlugin(validatedPluginId) {
+                // Every plugin in these builds comes from the Kotlin Gradle plugin jar, and each reports the problems of the whole jar
+                onOtherPlugins {
                     failsWith(kotlinGradlePluginWarnings.collectEntries { [(it): 'warning'] })
                 }
             }
