@@ -88,7 +88,7 @@ class JavaLibraryConsumptionIntegrationTest extends AbstractIntegrationSpec {
         fails 'resolve'
 
         then:
-        failure.assertHasCause """The consumer was configured to find a component for use during runtime, compatible with Java 7, and its dependencies declared externally. There are several available matching variants of org.junit.jupiter:junit-jupiter-api:5.6.0
+        failure.assertHasCause """The consumer was configured to find org.gradle.dependency.bundling=external, org.gradle.jvm.version=7, org.gradle.usage=java-runtime. There are several available matching variants of org.junit.jupiter:junit-jupiter-api:5.6.0
 The only attribute distinguishing these variants is 'org.gradle.docstype'. Add this attribute to the consumer's configuration to resolve the ambiguity:
   - Value: 'javadoc' selects variant: 'javadocElements'
   - Value: 'sources' selects variant: 'sourcesElements'"""

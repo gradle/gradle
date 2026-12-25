@@ -409,12 +409,12 @@ class StronglyTypedConfigurationAttributesResolveIntegrationTest extends Abstrac
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'. However we cannot choose between the following variants of project ':b':
+        failure.assertHasCause """The consumer was configured to find buildType=debug, flavor=free. However we cannot choose between the following variants of project ':b':
   - foo2
   - foo3
 All of them match the consumer attributes:
-  - Variant 'foo2' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug', attribute 'flavor' with value 'ONE'
-  - Variant 'foo3' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug', attribute 'flavor' with value 'ONE'"""
+  - Variant 'foo2' capability 'test:b:unspecified' declares buildType=debug, flavor=ONE
+  - Variant 'foo3' capability 'test:b:unspecified' declares buildType=debug, flavor=ONE"""
     }
 
     def "can select best compatible match when single best matches are found on individual attributes"() {

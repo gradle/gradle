@@ -17,17 +17,12 @@
 package org.gradle.internal.component.resolution.failure.describer;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
-import org.gradle.api.internal.attributes.AttributeDescriber;
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
-import org.gradle.internal.component.model.AttributeDescriberSelector;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor;
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByAttributesException;
-import org.gradle.internal.component.resolution.failure.formatting.StyledAttributeDescriber;
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure;
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.TreeFormatter;
 
-import javax.inject.Inject;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -44,25 +39,15 @@ public abstract class NoCompatibleVariantsFailureDescriber extends AbstractResol
     private static final String NO_VARIANTS_EXIST_PREFIX = "Creating consumable variants is explained in more detail at ";
     private static final String NO_VARIANTS_EXIST_SECTION = "sec:resolvable-consumable-configs";
 
-    private final AttributeDescriberRegistry attributeDescribers;
-
-    @Inject
-    public NoCompatibleVariantsFailureDescriber(
-        AttributeDescriberRegistry attributeDescribers
-    ) {
-        this.attributeDescribers = attributeDescribers;
-    }
-
     @Override
     public VariantSelectionByAttributesException describeFailure(NoCompatibleVariantsFailure failure) {
-        AttributeDescriber describer = AttributeDescriberSelector.selectDescriber(failure.getRequestedAttributes(), attributeDescribers.getDescribers());
         FailureSubType failureSubType = FailureSubType.determineFailureSubType(failure);
-        String message = buildFailureMsg(new StyledAttributeDescriber(describer), failure, failureSubType);
+        String message = buildFailureMsg(failure, failureSubType);
         List<String> resolutions = buildResolutions(failureSubType);
         return new VariantSelectionByAttributesException(message, failure, resolutions);
     }
 
-    private String buildFailureMsg(StyledAttributeDescriber describer, NoCompatibleVariantsFailure failure, FailureSubType failureSubType) {
+    private String buildFailureMsg(NoCompatibleVariantsFailure failure, FailureSubType failureSubType) {
         TreeFormatter formatter = new TreeFormatter();
         String styedComponentName = style(StyledTextOutput.Style.Info, failure.describeRequestTarget());
         if (failure.getRequestedAttributes().isEmpty()) {
@@ -80,7 +65,7 @@ public abstract class NoCompatibleVariantsFailureDescriber extends AbstractResol
                     .collect(Collectors.joining(", "));
                 requestTarget += " with capabilities [" + styledSelectors + "]";
             }
-            formatter.node("No matching variant of " + requestTarget + " was found. The consumer was configured to find " + describer.describeAttributeSet(failure.getRequestedAttributes().asMap()) + " but:");
+            formatter.node("No matching variant of " + requestTarget + " was found. The consumer was configured to find " + style(StyledTextOutput.Style.Header, formatAttributes(failure.getRequestedAttributes().asMap())) + " but:");
         }
 
         // TODO: We should split the candidate variants into those that match the requested capabilities and those that do not.
@@ -98,7 +83,7 @@ public abstract class NoCompatibleVariantsFailureDescriber extends AbstractResol
                 // We're sorting the names of the configurations and later attributes
                 // to make sure the output is consistently the same between invocations
                 for (ResolutionCandidateAssessor.AssessedCandidate candidate : failure.getCandidates()) {
-                    formatUnselectableVariant(candidate, formatter, describer);
+                    formatUnselectableVariant(candidate, formatter);
                 }
                 break;
             default:
@@ -120,13 +105,12 @@ public abstract class NoCompatibleVariantsFailureDescriber extends AbstractResol
 
     private void formatUnselectableVariant(
         ResolutionCandidateAssessor.AssessedCandidate assessedCandidate,
-        TreeFormatter formatter,
-        AttributeDescriber describer
+        TreeFormatter formatter
     ) {
         formatter.node("Variant '");
         formatter.append(assessedCandidate.getDisplayName());
         formatter.append("'");
-        formatAttributeMatchesForIncompatibility(assessedCandidate, formatter, describer);
+        formatAttributeMatchesForIncompatibility(assessedCandidate, formatter);
     }
 
     private enum FailureSubType {

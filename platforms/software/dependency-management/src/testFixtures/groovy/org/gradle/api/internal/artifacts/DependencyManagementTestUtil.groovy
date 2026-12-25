@@ -20,7 +20,6 @@ import org.gradle.api.internal.artifacts.dsl.dependencies.PlatformSupport
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory
 import org.gradle.api.internal.artifacts.repositories.metadata.IvyMutableModuleMetadataFactory
 import org.gradle.api.internal.artifacts.repositories.metadata.MavenMutableModuleMetadataFactory
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry
 import org.gradle.internal.component.external.model.ModuleComponentGraphResolveStateFactory
 import org.gradle.internal.component.external.model.PreferJavaRuntimeVariant
 import org.gradle.internal.component.model.ComponentIdGenerator
@@ -57,12 +56,8 @@ class DependencyManagementTestUtil {
     }
 
     static ResolutionFailureHandler newFailureHandler() {
-        def services = TestUtil.createTestServices {
-            it.add(AttributeDescriberRegistry)
-        }
-
         return new ResolutionFailureHandler(
-            TestUtil.instantiatorFactory().inject(services),
+            TestUtil.instantiatorFactory().inject(TestUtil.services()),
             TestUtil.problemsService(),
             new TransformedVariantConverter()
         )
