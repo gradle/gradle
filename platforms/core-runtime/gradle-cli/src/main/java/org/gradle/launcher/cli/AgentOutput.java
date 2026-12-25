@@ -136,6 +136,10 @@ final class AgentOutput {
             .put("base_path", files.getBasePath().getAbsolutePath())
             .put("summary_file", files.relativize(files.getSummaryFile()))
             .put("log_file", files.relativize(files.getLogFile()));
+        AgentBuildDetails details = buildDetails;
+        if (details != null) {
+            summary.put("aggregates", aggregates(details));
+        }
         JsonObject stdoutSummary = summary.copy();
 
         List<AgentBuildDetails.FailureEntry> failures = failures();
@@ -163,6 +167,20 @@ final class AgentOutput {
         }
         stdout.println(SimpleJsonWriter.compact(stdoutSummary));
         stdout.flush();
+    }
+
+    private static JsonObject aggregates(AgentBuildDetails details) {
+        AgentBuildDetails.TaskCounts tasks = details.getTasks();
+        AgentBuildDetails.TestCounts tests = details.getTests();
+        return new JsonObject()
+            .put("tasks", new JsonObject()
+                .put("executed", tasks.getExecuted())
+                .put("avoided", tasks.getAvoided())
+                .put("failed", tasks.getFailed()))
+            .put("tests", new JsonObject()
+                .put("passed", tests.getPassed())
+                .put("failed", tests.getFailed())
+                .put("skipped", tests.getSkipped()));
     }
 
     /**

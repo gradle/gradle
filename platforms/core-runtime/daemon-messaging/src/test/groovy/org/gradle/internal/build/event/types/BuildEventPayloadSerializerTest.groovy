@@ -122,7 +122,11 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
                 null, null, [], [], [], new DefaultInternalPayloadSerializedAdditionalData("isolatable".bytes, payload), null)),
             new PhasedBuildActionResult(payload, PhasedActionResult.Phase.PROJECTS_LOADED),
             new StreamedValue(payload),
-            new AgentBuildDetails([new AgentBuildDetails.FailureEntry("where", "what"), new AgentBuildDetails.FailureEntry(null, "what")])
+            new AgentBuildDetails(
+                new AgentBuildDetails.TaskCounts(3, 2, 1),
+                new AgentBuildDetails.TestCounts(6, 5, 4),
+                [new AgentBuildDetails.FailureEntry("where", "what"), new AgentBuildDetails.FailureEntry(null, "what")]
+            )
         ]
     }
 

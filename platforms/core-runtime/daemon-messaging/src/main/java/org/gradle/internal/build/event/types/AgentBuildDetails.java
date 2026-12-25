@@ -27,14 +27,80 @@ import java.util.List;
 @NullMarked
 public final class AgentBuildDetails {
 
+    private final TaskCounts tasks;
+    private final TestCounts tests;
     private final List<FailureEntry> failures;
 
-    public AgentBuildDetails(List<FailureEntry> failures) {
+    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, List<FailureEntry> failures) {
+        this.tasks = tasks;
+        this.tests = tests;
         this.failures = failures;
+    }
+
+    public TaskCounts getTasks() {
+        return tasks;
+    }
+
+    public TestCounts getTests() {
+        return tests;
     }
 
     public List<FailureEntry> getFailures() {
         return failures;
+    }
+
+    /**
+     * The number of tasks that ran, that were avoided and that failed. A failed task also counts as one that ran.
+     */
+    public static final class TaskCounts {
+        private final int executed;
+        private final int avoided;
+        private final int failed;
+
+        public TaskCounts(int executed, int avoided, int failed) {
+            this.executed = executed;
+            this.avoided = avoided;
+            this.failed = failed;
+        }
+
+        public int getExecuted() {
+            return executed;
+        }
+
+        public int getAvoided() {
+            return avoided;
+        }
+
+        public int getFailed() {
+            return failed;
+        }
+    }
+
+    /**
+     * The number of tests that passed, that failed and that were skipped.
+     */
+    public static final class TestCounts {
+        private final long passed;
+        private final long failed;
+        private final long skipped;
+
+        public TestCounts(long passed, long failed, long skipped) {
+            this.passed = passed;
+            this.failed = failed;
+            this.skipped = skipped;
+        }
+
+        public long getPassed() {
+            return passed;
+        }
+
+        public long getFailed() {
+            return failed;
+        }
+
+        public long getSkipped() {
+            return skipped;
+        }
     }
 
     public static final class FailureEntry {
