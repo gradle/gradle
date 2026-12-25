@@ -91,7 +91,6 @@ dependencies {
     testFixturesImplementation(libs.asm)
 
     integTestImplementation(projects.dependencyManagement)
-    integTestImplementation(testFixtures(projects.launcher))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("BuildScriptClasspathIntegrationSpec uses the 'java' and 'me.champeau.mrjar' plugins")

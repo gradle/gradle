@@ -249,7 +249,7 @@ dependencies {
     integTestImplementation(testFixtures(projects.domainObjectCollections))
     integTestImplementation(testFixtures(projects.native))
     integTestImplementation(testFixtures(projects.fileTemp))
-    integTestImplementation(testFixtures(projects.launcher))
+    integTestImplementation(testFixtures(projects.gradleCliOptions))
     integTestImplementation(testFixtures(projects.testingBase))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
