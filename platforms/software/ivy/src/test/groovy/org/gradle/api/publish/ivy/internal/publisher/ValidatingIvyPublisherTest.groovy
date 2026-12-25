@@ -109,6 +109,13 @@ class ValidatingIvyPublisherTest extends Specification {
         "org\t"        | "module"   | "version"       | "organisation cannot contain ISO control character '\\u0009'"
         "organisation" | "module\n" | "version"       | "module name cannot contain ISO control character '\\u000a'"
         "organisation" | "module"   | "version\u0085" | "revision cannot contain ISO control character '\\u0085'"
+        "or/g"         | "module"   | "version"       | "organisation cannot contain '/'"
+        "organisation" | "mod/ule"  | "version"       | "module name cannot contain '/'"
+        "organisation" | "module"   | "ver/sion"      | "revision cannot contain '/'"
+        ".."           | "module"   | "version"       | "organisation cannot consist only of '.' characters"
+        "organisation" | ".."       | "version"       | "module name cannot consist only of '.' characters"
+        "organisation" | "module"   | ".."            | "revision cannot consist only of '.' characters"
+        "organisation" | "module"   | "..;x"          | "revision cannot consist only of '.' characters before ';'"
     }
 
     def "validates ivy metadata"() {
@@ -255,6 +262,10 @@ class ValidatingIvyPublisherTest extends Specification {
         "name"  | "type"  | "ex/t"    | null         | "extension cannot contain '/'"
         "name"  | "type"  | "ext"     | ""           | "classifier cannot be an empty string. Use null instead"
         "name"  | "type"  | "ext"     | "class\\y"   | "classifier cannot contain '\\'"
+        ".."    | "type"  | "ext"     | null         | "name cannot consist only of '.' characters"
+        "name"  | ".."    | "ext"     | null         | "type cannot consist only of '.' characters"
+        "name"  | "type"  | ".."      | null         | "extension cannot consist only of '.' characters"
+        "name"  | "type"  | "ext"     | ".."         | "classifier cannot consist only of '.' characters"
     }
 
     def "cannot publish with file that is a directory"() {

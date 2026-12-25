@@ -53,7 +53,7 @@ public class PluginResolutionResult {
      * @param notFoundMessage message on why the plugin couldn't be found (e.g. it might be available by a different version)
      */
     public static PluginResolutionResult notFound(String sourceDescription, String notFoundMessage) {
-        return new PluginResolutionResult(null, ImmutableList.of(new NotFound(sourceDescription, notFoundMessage, null)));
+        return new PluginResolutionResult(null, ImmutableList.of(new NotFound(sourceDescription, notFoundMessage, null, null)));
     }
 
     /**
@@ -64,8 +64,16 @@ public class PluginResolutionResult {
      * @param notFoundDetail detail on how the plugin couldn't be found (e.g. searched locations)
      */
     public static PluginResolutionResult notFound(String sourceDescription, String notFoundMessage, String notFoundDetail) {
-        return new PluginResolutionResult(null, ImmutableList.of(new NotFound(sourceDescription, notFoundMessage, notFoundDetail)));
+        return notFound(sourceDescription, notFoundMessage, notFoundDetail, null);
     }
+
+    /**
+     * Same as {@link #notFound(String, String, String)}, with the failure that prevented the source from finding the plugin.
+     */
+    public static PluginResolutionResult notFound(String sourceDescription, String notFoundMessage, String notFoundDetail, @Nullable Throwable cause) {
+        return new PluginResolutionResult(null, ImmutableList.of(new NotFound(sourceDescription, notFoundMessage, notFoundDetail, cause)));
+    }
+
     /**
      * Record that the plugin was not found in multiple sources of plugins
      */
@@ -110,6 +118,12 @@ public class PluginResolutionResult {
 
         String message = sb.toString();
         Exception exception = new UnknownPluginException(message, request.getId().getId());
+        for (NotFound notFound : notFoundList) {
+            if (notFound.cause != null) {
+                exception.initCause(notFound.cause);
+                break;
+            }
+        }
         throw new LocationAwareException(exception, request.getScriptDisplayName(), request.getLineNumber());
     }
 
@@ -122,11 +136,13 @@ public class PluginResolutionResult {
         private final String source;
         private final String message;
         private final String detail;
+        private final Throwable cause;
 
-        private NotFound(String source, String message, @Nullable String detail) {
+        private NotFound(String source, String message, @Nullable String detail, @Nullable Throwable cause) {
             this.source = source;
             this.message = message;
             this.detail = detail;
+            this.cause = cause;
         }
     }
 }

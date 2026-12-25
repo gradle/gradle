@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.artifacts.repositories.resolver
 
+import org.gradle.api.InvalidUserDataException
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactIdentifier
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactMetadata
@@ -23,6 +24,8 @@ import org.gradle.internal.component.external.model.DefaultModuleComponentIdenti
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata
 import org.gradle.internal.component.model.DefaultIvyArtifactName
 import spock.lang.Specification
+
+import static org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier.newId
 
 class IvyResourcePatternTest extends Specification {
     def "description does not include the user info of the URI"() {
@@ -140,8 +143,123 @@ class IvyResourcePatternTest extends Specification {
         'org.gradle' | 'test' | '1.0'   | 'prefix/[organisation]/[module]/[artifact]/[revision]'
     }
 
+    def "rejects #coordinate '#value' in the location of an artifact"() {
+        def pattern = new IvyResourcePattern("prefix/[organisation]/[module]/[revision]/[type]s/[artifact]-[revision](-[classifier])(.[ext])")
+
+        when:
+        pattern.getLocation(artifactWith((coordinate): value))
+
+        then:
+        def e = thrown(InvalidUserDataException)
+        e.message == "${description} '${displayedValue}' ${problem}."
+
+        where:
+        [coordinate, description, value, displayedValue, problem] << [
+            [
+                ["group", "Group"],
+                ["module", "Module name"],
+                ["version", "Version"],
+                ["name", "Artifact name"],
+                ["type", "Artifact type"],
+                ["extension", "Artifact extension"],
+                ["classifier", "Artifact classifier"]
+            ],
+            [
+                ["..", "..", "cannot consist only of '.' characters"],
+                [".", ".", "cannot consist only of '.' characters"],
+                ["...", "...", "cannot consist only of '.' characters"],
+                ["..;", "..;", "cannot consist only of '.' characters before ';'"],
+                ["..;x", "..;x", "cannot consist only of '.' characters before ';'"],
+                ["a/../b", "a/../b", "cannot contain '/'"],
+                ["/a", "/a", "cannot contain '/'"],
+                ["a\\b", "a\\b", "cannot contain '\\'"],
+                ["..\\b", "..\\b", "cannot contain '\\'"],
+                ["a\nb", "a\\u000ab", "cannot contain ISO control character '\\u000a'"],
+                ["a\u0000b", "a\\u0000b", "cannot contain ISO control character '\\u0000'"]
+            ]
+        ].combinations().collect { it.flatten() }
+    }
+
+    def "accepts #value as a coordinate"() {
+        def pattern = new IvyResourcePattern("prefix/[organisation]/[module]/[revision]/[type]s/[artifact]-[revision](-[classifier])(.[ext])")
+
+        expect:
+        pattern.getLocation(artifactWith(module: value, version: value, name: value, type: value, extension: value, classifier: value)).path.startsWith("prefix/")
+
+        where:
+        value << ["a..b", "..a", "a..", ".a", "a.", "1.0+build", "a b", 'a$1', "a(b)", "[1.0,2.0)", "\u00e9", "a;b", "a..;b", ";a"]
+    }
+
+    def "rejects a path in the coordinates of a module"() {
+        def pattern = new IvyResourcePattern("prefix/[organisation]/[module]/[revision]/[type]s/[artifact]-[revision](-[classifier])(.[ext])")
+
+        when:
+        locate(pattern)
+
+        then:
+        def e = thrown(InvalidUserDataException)
+        e.message == message
+
+        where:
+        [locate, message] << [
+            [{ it.toVersionListPattern(DefaultModuleIdentifier.newId("a/b", "projectA"), new DefaultIvyArtifactName("a", "b", "c")) }, "Group 'a/b' cannot contain '/'."],
+            [{ it.toVersionListPattern(DefaultModuleIdentifier.newId("group", ".."), new DefaultIvyArtifactName("a", "b", "c")) }, "Module name '..' cannot consist only of '.' characters."],
+            [{ it.toVersionListPattern(DefaultModuleIdentifier.newId("group", "projectA"), new DefaultIvyArtifactName("a/b", "b", "c")) }, "Artifact name 'a/b' cannot contain '/'."],
+            [{ it.toModuleVersionPath(newId(DefaultModuleIdentifier.newId("group", "a\\b"), "1.2")) }, "Module name 'a\\b' cannot contain '\\'."],
+            [{ it.toModuleVersionPath(newId(DefaultModuleIdentifier.newId("group", "projectA"), "../1.2")) }, "Version '../1.2' cannot contain '/'."]
+        ]
+    }
+
+    def "rejects a location outside the root path of the pattern"() {
+        def pattern = new IvyResourcePattern("prefix/[organisation]/[module]/[revision]/[type]s/[artifact]-[revision](-[classifier])(.[ext])")
+
+        when:
+        pattern.locate("other/[module]", [module: "projectA"])
+
+        then:
+        def e = thrown(InvalidUserDataException)
+        e.message == "Cannot use location 'other/projectA' as it is outside the root 'prefix/' of ${pattern}."
+    }
+
+    def "accepts group '#group' when the pattern does not split it into a path"() {
+        def pattern = new IvyResourcePattern("prefix/[organisation]/[module]/[revision]/[artifact]-[revision].[ext]")
+
+        expect:
+        pattern.getLocation(artifactWith(group: group)).path == "prefix/${group}/projectA/1.2/projectA-1.2.jar"
+
+        where:
+        group << ["a..b", ".a", "a."]
+    }
+
+    def "rejects group '#group' that has an empty path element when the pattern splits it into a path"() {
+        def pattern = new IvyResourcePattern("prefix/[orgPath]/[module]/[revision]/[artifact]-[revision].[ext]")
+
+        when:
+        pattern.getLocation(artifactWith(group: group))
+
+        then:
+        def e = thrown(InvalidUserDataException)
+        e.message == "Group '${group}' cannot start or end with '.', nor contain '..'."
+
+        where:
+        group << ["a..b", ".a", "a."]
+    }
+
+    private static ModuleComponentArtifactMetadata artifactWith(Map<String, String> values) {
+        def coordinates = [group: "group", module: "projectA", version: "1.2", name: "projectA", type: "jar", extension: "jar", classifier: "sources"] + values
+        def componentIdentifier = newId(DefaultModuleIdentifier.newId(coordinates.group, coordinates.module), coordinates.version)
+        return new DefaultModuleComponentArtifactMetadata(new DefaultModuleComponentArtifactIdentifier(componentIdentifier, coordinates.name, coordinates.type, coordinates.extension, coordinates.classifier))
+    }
+
     private static ModuleComponentArtifactMetadata artifact(String group, String name, String version) {
         final componentIdentifier = DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId(group, name), version)
         return new DefaultModuleComponentArtifactMetadata(new DefaultModuleComponentArtifactIdentifier(componentIdentifier, "ivy", "ivy", "xml"))
+    }
+
+    def "locates an artifact in a repository whose URL has path parameters"() {
+        def pattern = new IvyResourcePattern(new URI("http://host/repos/libs;build=12/"), "[organisation]/[module]/[revision]/[artifact]-[revision].[ext]")
+
+        expect:
+        pattern.getLocation(artifact("group", "projectA", "1.2")).uri == new URI("http://host/repos/libs;build=12/group/projectA/1.2/ivy-1.2.xml")
     }
 }

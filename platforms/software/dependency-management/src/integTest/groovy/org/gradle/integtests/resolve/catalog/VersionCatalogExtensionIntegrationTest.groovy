@@ -2402,4 +2402,48 @@ Second: 1.1"""
         'version' | 'lib'     | 'Invalid version notation in version catalog' | "library('lib', 'g:n:1.0 <payload>')"
         'branch'  | 'lib'     | 'Invalid version notation in version catalog' | "library('lib', 'g', 'n').version { branch = 'b <payload>' }"
     }
+
+    def "#entry of #alias declared in the settings DSL cannot be a path"() {
+        settingsFile << """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    libs {
+                        ${declaration}
+                    }
+                }
+            }
+        """
+
+        when:
+        fails 'help'
+
+        then:
+        verifyAll(receivedProblem) {
+            fqid == "Dependencies:Declaration:$problem"
+            contextualLabel == "In version catalog libs, on alias '$alias' $entry '1.0/../lib' cannot contain '/'"
+        }
+
+        where:
+        entry     | alias     | problem                                       | declaration
+        'version' | 'example' | 'Invalid version notation in version catalog' | "version('example', '1.0/../lib'); library('lib', 'g', 'n').versionRef('example')"
+        'group'   | 'lib'     | 'Invalid version catalog dependency notation' | "library('lib', '1.0/../lib', 'n').version('1.0')"
+        'name'    | 'lib'     | 'Invalid version catalog dependency notation' | "library('lib', 'g', '1.0/../lib').version('1.0')"
+        'version' | 'lib'     | 'Invalid version notation in version catalog' | "library('lib', 'g', 'n').version('1.0/../lib')"
+        'version' | 'plug'    | 'Invalid version notation in version catalog' | "plugin('plug', 'p').version('1.0/../lib')"
+    }
+
+    def "branch of a version can be a path"() {
+        settingsFile << """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    libs {
+                        library('lib', 'g', 'n').version { branch = 'feature/thing' }
+                    }
+                }
+            }
+        """
+
+        expect:
+        succeeds 'help'
+    }
 }
