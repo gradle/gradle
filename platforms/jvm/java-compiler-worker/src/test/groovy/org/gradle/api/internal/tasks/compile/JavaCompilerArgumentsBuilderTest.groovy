@@ -32,8 +32,10 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
     @Rule
     TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
 
-    def defaultOptionsWithoutClasspath = ["-g", "-sourcepath", "", "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION]
-    def defaultOptions = ["-g", "-sourcepath", "", "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", ""]
+    // The unshared name table option is only passed to javac before JDK 22
+    def unsharedTableOption = JavaVersion.current().compareTo(JavaVersion.VERSION_22) < 0 ? [USE_UNSHARED_COMPILER_TABLE_OPTION] : []
+    def defaultOptionsWithoutClasspath = ["-g", "-sourcepath", "", "-proc:none"] + unsharedTableOption
+    def defaultOptions = ["-g", "-sourcepath", "", "-proc:none"] + unsharedTableOption + ["-classpath", ""]
 
     def spec = new DefaultJavaCompileSpec()
     def builder = new JavaCompilerArgumentsBuilder(spec)
@@ -211,7 +213,7 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
         spec.annotationProcessorPath = [file1, file2]
 
         expect:
-        builder.build() == ["-g", "-sourcepath", "", "-processorpath", "$file1$File.pathSeparator$file2", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", ""]
+        builder.build() == ["-g", "-sourcepath", "", "-processorpath", "$file1$File.pathSeparator$file2"] + unsharedTableOption + ["-classpath", ""]
     }
 
     def "generates -s option"() {
@@ -219,7 +221,7 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
         spec.compileOptions.annotationProcessorGeneratedSourcesDirectory = outputDir
 
         expect:
-        builder.build() == ["-g", "-sourcepath", "", "-proc:none", "-s", outputDir.path, USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", ""]
+        builder.build() == ["-g", "-sourcepath", "", "-proc:none", "-s", outputDir.path] + unsharedTableOption + ["-classpath", ""]
     }
 
     def "adds custom compiler args last"() {
@@ -340,7 +342,7 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
         def file2 = new File("/lib/lib2.jar")
         def fc = [file1, file2]
         spec.compileOptions.sourcepath = fc
-        def expected = ["-g", "-sourcepath", GUtil.asPath(fc), "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", ""]
+        def expected = ["-g", "-sourcepath", GUtil.asPath(fc), "-proc:none"] + unsharedTableOption + ["-classpath", ""]
 
         expect:
         builder.build() == expected
@@ -373,7 +375,7 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
         given:
         spec.compileOptions.sourcepath = [new File("/ignored")]
         spec.compileOptions.compilerArgs = ['--module-source-path', '/src/other']
-        def expected = ["-g", "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", "", "--module-source-path", "/src/other"]
+        def expected = ["-g", "-proc:none"] + unsharedTableOption + ["-classpath", "", "--module-source-path", "/src/other"]
 
         expect:
         builder.build() == expected
@@ -389,13 +391,19 @@ class JavaCompilerArgumentsBuilderTest extends Specification {
         spec.modulePath = fc
 
         then:
-        builder.build() == ["-g", "-sourcepath", "", "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", "", "--module-version", "1.0.0",  "--module-path", GUtil.asPath(fc)]
+        builder.build() == ["-g", "-sourcepath", "", "-proc:none"] + unsharedTableOption + ["-classpath", "", "--module-version", "1.0.0",  "--module-path", GUtil.asPath(fc)]
 
         when:
         spec.modulePath = []
 
         then:
-        builder.build() == ["-g", "-sourcepath", "", "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", "", "--module-version", "1.0.0"]
+        builder.build() == ["-g", "-sourcepath", "", "-proc:none"] + unsharedTableOption + ["-classpath", "", "--module-version", "1.0.0"]
+    }
+
+    def "unshared name table option is only passed before JDK 22"() {
+        expect:
+        builder.build().contains(USE_UNSHARED_COMPILER_TABLE_OPTION) ==
+            (JavaVersion.current().compareTo(JavaVersion.VERSION_22) < 0)
     }
 
     String defaultEmptySourcePathRefFolder() {
