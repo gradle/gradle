@@ -331,6 +331,11 @@ class CrossBuildConfigurationReportingGradle(
         return delegate.includedBuild(name)
     }
 
+    override fun getBuildLogicIncludedBuilds(): Collection<IncludedBuild> {
+        onBuildMutableStateAccess("getBuildLogicIncludedBuilds")
+        return delegate.buildLogicIncludedBuilds
+    }
+
     override fun getProviders(): ProviderFactory {
         onBuildMutableStateAccess("getProviders")
         return delegate.getProviders()
