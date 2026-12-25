@@ -79,6 +79,16 @@ class SimpleJsonWriterTest extends Specification {
         SimpleJsonWriter.compact(new JsonObject().put("b", 1).put("a", 2).put("b", 3)) == '{"b":3,"a":2}'
     }
 
+    def "writes a copy without the fields put after it was made"() {
+        given:
+        def original = new JsonObject().put("a", 1)
+        def copy = original.copy().put("b", 2)
+
+        expect:
+        SimpleJsonWriter.compact(original) == '{"a":1}'
+        SimpleJsonWriter.compact(copy) == '{"a":1,"b":2}'
+    }
+
     def "rejects maps"() {
         when:
         SimpleJsonWriter.compact(new JsonObject().put("value", [a: 1]))

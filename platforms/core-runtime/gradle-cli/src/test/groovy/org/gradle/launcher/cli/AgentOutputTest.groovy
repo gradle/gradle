@@ -17,6 +17,8 @@
 package org.gradle.launcher.cli
 
 import groovy.json.JsonSlurper
+import org.gradle.initialization.ReportedException
+import org.gradle.internal.build.event.types.AgentBuildDetails
 import org.gradle.launcher.bootstrap.ExecutionListener
 import org.gradle.launcher.cli.converter.AgentOutputFiles
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
@@ -87,6 +89,210 @@ class AgentOutputTest extends Specification {
         lines.size() == 2
         json(lines[1]).summary_file == ".gradle/agent/builds/abc/build-summary.json"
         stderrBytes.toString().startsWith("Could not write agent build summary ${files.summaryFile}")
+    }
+
+    def "writes the failures of the build to both forms of the summary"() {
+        when:
+        finishFailedBuild(details(failure("Build file 'build.gradle' line: 3", "A problem occurred.\n> Something broke.")))
+
+        then:
+        stdoutSummary().failures == [[where: "Build file 'build.gradle' line: 3", what: "A problem occurred.\n> Something broke."]]
+        fileSummary().failures == stdoutSummary().failures
+    }
+
+    def "leaves out where when the failure has no location"() {
+        when:
+        finishFailedBuild(details(failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().failures == [[what: "Something broke."]]
+        fileSummary().failures == [[what: "Something broke."]]
+    }
+
+    def "keeps only the first and last lines of a long what on standard output"() {
+        def lines = (1..AgentOutput.MAX_WHAT_LINES_ON_STDOUT + leftOut).collect { "line $it" }
+
+        when:
+        finishFailedBuild(details(failure(null, lines.join("\n"))))
+
+        then:
+        stdoutSummary().failures == [[what: firstAndLastLines(lines, marker), what_truncated: true]]
+        fileSummary().failures == [[what: lines.join("\n")]]
+
+        where:
+        leftOut | marker
+        1       | "... (1 line not shown)"
+        5       | "... (5 lines not shown)"
+    }
+
+    def "does not cut a what that has exactly the maximum number of lines"() {
+        def what = (1..AgentOutput.MAX_WHAT_LINES_ON_STDOUT).collect { "line $it" }.join("\n")
+
+        when:
+        finishFailedBuild(details(failure(null, what)))
+
+        then:
+        stdoutSummary().failures == [[what: what]]
+    }
+
+    def "cuts each failure on its own"() {
+        def lines = (1..AgentOutput.MAX_WHAT_LINES_ON_STDOUT + 1).collect { "line $it" }
+
+        when:
+        finishFailedBuild(details(failure(null, lines.join("\n")), failure(null, "Short.")))
+
+        then:
+        stdoutSummary().failures == [[what: firstAndLastLines(lines, "... (1 line not shown)"), what_truncated: true], [what: "Short."]]
+    }
+
+    def "writes no failures for a successful build"() {
+        when:
+        def output = AgentOutput.start(files, stdout, stderr)
+        output.recordingFailures(Mock(ExecutionListener)).onBuildEvent(details())
+        output.finish()
+
+        then:
+        stdoutSummary().outcome == "SUCCESS"
+        !stdoutSummary().containsKey("failures")
+        !fileSummary().containsKey("failures")
+    }
+
+    def "writes no failures for a failed build without details"() {
+        when:
+        finishFailedBuild()
+
+        then:
+        stdoutSummary().outcome == "FAILED"
+        !stdoutSummary().containsKey("failures")
+        !fileSummary().containsKey("failures")
+    }
+
+    def "writes the failures after the log file"() {
+        when:
+        finishFailedBuild(details(failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().keySet().toList().takeRight(2) == ["log_file", "failures"]
+        fileSummary().keySet().toList().takeRight(2) == ["log_file", "failures"]
+    }
+
+    def "passes build events on and ignores those that are not build details"() {
+        given:
+        def delegate = Mock(ExecutionListener)
+        def event = new Object()
+        def buildDetails = details(failure(null, "Something broke."))
+
+        when:
+        def output = AgentOutput.start(files, stdout, stderr)
+        def listener = output.recordingFailures(delegate)
+        listener.onBuildEvent(event)
+        listener.onBuildEvent(buildDetails)
+        listener.onFailure(new ReportedException())
+        output.finish()
+
+        then:
+        1 * delegate.onBuildEvent(event)
+        1 * delegate.onBuildEvent(buildDetails)
+        stdoutSummary().failures == [[what: "Something broke."]]
+    }
+
+    def "writes a failure without build details as one entry"() {
+        when:
+        finishWithFailure(new RuntimeException("Could not start the daemon."))
+
+        then:
+        stdoutSummary().failures == [[what: "Could not start the daemon."]]
+        fileSummary().failures == [[what: "Could not start the daemon."]]
+    }
+
+    def "writes the causes of a failure without build details as lines"() {
+        when:
+        finishWithFailure(new RuntimeException("Outer.", new IllegalStateException("Middle.", new IOException("Inner."))))
+
+        then:
+        stdoutSummary().failures == [[what: "Outer.\n> Middle.\n> Inner."]]
+    }
+
+    def "for a failure without build details, writes #description"() {
+        when:
+        finishWithFailure(failure)
+
+        then:
+        stdoutSummary().failures == [[what: what]]
+
+        where:
+        description                                    | failure                                                                           | what
+        "the class name when there is no message"      | new IllegalStateException()                                                       | "java.lang.IllegalStateException"
+        "a message once when its cause repeats it"     | new RuntimeException("Could not connect.", new IOException("Could not connect.")) | "Could not connect."
+        "only the cause of an exception that wraps it" | new RuntimeException(new IOException("Disk full."))                               | "Disk full."
+    }
+
+    def "writes the cause of a reported failure without build details"() {
+        when:
+        finishWithFailure(new ReportedException(new IllegalArgumentException("The specified initialization script does not exist.")))
+
+        then:
+        stdoutSummary().failures == [[what: "The specified initialization script does not exist."]]
+    }
+
+    def "writes the failures from the build details instead of the failure passed to the listener"() {
+        when:
+        def output = AgentOutput.start(files, stdout, stderr)
+        def listener = output.recordingFailures(Mock(ExecutionListener))
+        listener.onBuildEvent(details(failure(null, "Something broke.")))
+        listener.onFailure(new RuntimeException("Something else broke."))
+        output.finish()
+
+        then:
+        stdoutSummary().failures == [[what: "Something broke."]]
+        fileSummary().failures == [[what: "Something broke."]]
+    }
+
+    def "keeps only the first and last lines of a long failure without build details on standard output"() {
+        def lines = (1..AgentOutput.MAX_WHAT_LINES_ON_STDOUT + 1).collect { "line $it" }
+
+        when:
+        finishWithFailure(new RuntimeException(lines.join("\n")))
+
+        then:
+        stdoutSummary().failures == [[what: firstAndLastLines(lines, "... (1 line not shown)"), what_truncated: true]]
+        fileSummary().failures == [[what: lines.join("\n")]]
+    }
+
+    private void finishWithFailure(Throwable failure) {
+        def output = AgentOutput.start(files, stdout, stderr)
+        output.recordingFailures(Mock(ExecutionListener)).onFailure(failure)
+        output.finish()
+    }
+
+    private void finishFailedBuild(AgentBuildDetails... events) {
+        def output = AgentOutput.start(files, stdout, stderr)
+        def listener = output.recordingFailures(Mock(ExecutionListener))
+        events.each { listener.onBuildEvent(it) }
+        listener.onFailure(new ReportedException())
+        output.finish()
+    }
+
+    private static AgentBuildDetails details(AgentBuildDetails.FailureEntry... failures) {
+        new AgentBuildDetails(failures.toList())
+    }
+
+    private static AgentBuildDetails.FailureEntry failure(String where, String what) {
+        new AgentBuildDetails.FailureEntry(where, what)
+    }
+
+    private static String firstAndLastLines(List<String> lines, String marker) {
+        int first = AgentOutput.MAX_WHAT_LINES_ON_STDOUT.intdiv(2)
+        int last = AgentOutput.MAX_WHAT_LINES_ON_STDOUT - first
+        return (lines.take(first) + marker + lines.takeRight(last)).join("\n")
+    }
+
+    private Map<String, Object> stdoutSummary() {
+        json(stdoutBytes.toString().readLines()[1])
+    }
+
+    private Map<String, Object> fileSummary() {
+        json(files.summaryFile.text)
     }
 
     private static Map<String, Object> json(String text) {
