@@ -2,12 +2,12 @@
 [versions]
 antlr = "2.7.7!!"
 bsh = "2.0b6!!" # transitive dependency of testng, upgraded to avoid having vulnerabile version
-eclipseSisuPlexus = "0.3.5!!"
+eclipseSisuPlexus = "1.0.0!!"
 jcommander = "1.78!!" # transitive dependency of testng, upgraded to avoid having vulnerabile version
 junit = "4.13.2!!"
 junit5 = "5.12.2!!"
 junitPlatform = "1.12.2!!"
-plexusClassworlds = "2.7.0!!"
+plexusClassworlds = "2.11.0!!"
 testng = "6.3.1!!" # later versions break test cross-version test filtering
 zinc = "1.12.0!!"
 
