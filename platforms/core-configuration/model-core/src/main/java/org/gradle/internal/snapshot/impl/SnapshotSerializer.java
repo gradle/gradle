@@ -27,6 +27,9 @@ import org.gradle.internal.serialize.HashCodeSerializer;
 import org.gradle.internal.serialize.Serializer;
 import org.gradle.internal.snapshot.ValueSnapshot;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.gradle.internal.classloader.ClassLoaderUtils.classFromContextLoader;
 
 public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
@@ -118,8 +121,9 @@ public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
                 return new MapValueSnapshot(mapBuilder.build());
             case MANAGED_SNAPSHOT:
                 className = decoder.readString();
+                List<String> typeArgumentNames = readTypeArgumentNames(decoder);
                 ValueSnapshot state = read(decoder);
-                return new ManagedValueSnapshot(className, state);
+                return new ManagedValueSnapshot(className, typeArgumentNames, state);
             case IMMUTABLE_MANAGED_SNAPSHOT:
                 className = decoder.readString();
                 String value = decoder.readNullableString();
@@ -138,6 +142,15 @@ public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
             default:
                 throw new IllegalArgumentException("Don't know how to deserialize a snapshot with type tag " + type);
         }
+    }
+
+    private static List<String> readTypeArgumentNames(Decoder decoder) throws Exception {
+        int size = decoder.readSmallInt();
+        List<String> names = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            names.add(decoder.readString());
+        }
+        return names;
     }
 
     private ImmutableList<ValueSnapshot> readList(Decoder decoder, int size) throws Exception {
@@ -260,6 +273,11 @@ public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
             encoder.writeSmallInt(MANAGED_SNAPSHOT);
             ManagedValueSnapshot managedTypeSnapshot = (ManagedValueSnapshot) snapshot;
             encoder.writeString(managedTypeSnapshot.getClassName());
+            List<String> typeArgumentNames = managedTypeSnapshot.getTypeArgumentNames();
+            encoder.writeSmallInt(typeArgumentNames.size());
+            for (String typeArgumentName : typeArgumentNames) {
+                encoder.writeString(typeArgumentName);
+            }
             write(encoder, managedTypeSnapshot.getState());
         } else if (snapshot instanceof ArrayOfPrimitiveValueSnapshot) {
             encoder.writeSmallInt(ARRAY_OF_PRIMITIVE_SNAPSHOT);

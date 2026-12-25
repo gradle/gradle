@@ -16,7 +16,10 @@
 
 package org.gradle.api.internal.tasks.testing.results.serializable
 
+import org.gradle.api.internal.tasks.testing.source.DefaultNoSource
+import org.gradle.internal.serialize.kryo.KryoBackedDecoder
 import org.gradle.internal.serialize.kryo.KryoBackedEncoder
+import org.gradle.api.tasks.testing.TestResult
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -44,7 +47,41 @@ class SerializableTestResultStoreTest extends Specification {
 
         then:
         def e = thrown(UncheckedIOException)
-        e.cause.message == "Unsupported version 1 of test results in '${tempDir.resolve("results-generic.bin")}', expected version 2. The results were probably written by a different Gradle version."
+        e.cause.message == "Unsupported version 1 of test results in '${tempDir.resolve("results-generic.bin")}', expected version 3. The results were probably written by a different Gradle version."
+    }
+
+    def "codec keeps whether a result is retried"() {
+        given:
+        def codec = new SerializableTestResult.Codec(tempDir.toAbsolutePath())
+        def result = SerializableTestResult.builder()
+            .name("flaky")
+            .displayName("flaky()")
+            .className("acme.FlakyTests")
+            .source(DefaultNoSource.getInstance())
+            .resultType(TestResult.ResultType.SUCCESS)
+            .startTime(100)
+            .endTime(200)
+            .retried(retried)
+            .build()
+        def file = tempDir.resolve("result.bin")
+
+        when:
+        def encoder = new KryoBackedEncoder(Files.newOutputStream(file))
+        codec.serialize(result, encoder)
+        encoder.close()
+        def decoder = new KryoBackedDecoder(Files.newInputStream(file))
+        def read = codec.deserialize(decoder)
+        decoder.close()
+
+        then:
+        read.retried == retried
+        read.name == "flaky"
+        read.displayName == "flaky()"
+        read.resultType == TestResult.ResultType.SUCCESS
+        read.endTime == 200
+
+        where:
+        retried << [true, false]
     }
 
     private SerializableTestResultStore newStore() {

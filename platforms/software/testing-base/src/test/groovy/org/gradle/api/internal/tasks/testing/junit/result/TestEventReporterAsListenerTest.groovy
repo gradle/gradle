@@ -17,16 +17,53 @@
 package org.gradle.api.internal.tasks.testing.junit.result
 
 import org.gradle.api.internal.tasks.testing.GroupTestEventReporterInternal
+import org.gradle.api.internal.tasks.testing.SimpleTestResult
+import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestDescriptorInternal
+import org.gradle.api.internal.tasks.testing.TestEventReporterInternal
 import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.tasks.testing.TestEventReporter
+import org.gradle.api.tasks.testing.TestResult
 import spock.lang.Issue
 import spock.lang.Specification
 
 import java.util.function.Function
 
-@Issue("https://github.com/gradle/gradle/issues/38193")
 class TestEventReporterAsListenerTest extends Specification {
+
+    def "marks the reporter of a retried test as retried before it completes"() {
+        given:
+        def rootGroupReporter = Mock(GroupTestEventReporterInternal)
+        def testReporter = Mock(TestEventReporterInternal)
+        def listener = new TestEventReporterAsListener({ desc -> rootGroupReporter })
+        def root = Mock(TestDescriptorInternal) {
+            getId() >> "root"
+            getParent() >> null
+            isComposite() >> true
+        }
+        def test = Mock(TestDescriptorInternal) {
+            getId() >> "test"
+            getParent() >> root
+            isComposite() >> false
+        }
+        rootGroupReporter.reportTestDirectly(test) >> testReporter
+        listener.started(root, new TestStartEvent(0L))
+        listener.started(test, new TestStartEvent(0L))
+
+        when:
+        listener.completed(test, new SimpleTestResult(resultType: TestResult.ResultType.SUCCESS, retried: retried), new TestCompleteEvent(100L))
+
+        then:
+        (retried ? 1 : 0) * testReporter.markRetried()
+
+        then:
+        1 * testReporter.succeeded(_)
+        1 * testReporter.close()
+
+        where:
+        retried << [true, false]
+    }
+
     /*
      * Negative regression test: pins the consumer-side invariant that any descriptor which will acquire children
      * is registered as composite from the start, so the parent-slot reporter is always
@@ -34,6 +71,7 @@ class TestEventReporterAsListenerTest extends Specification {
      * (a future change emits a non-composite parent slot) the cast will throw
      * IllegalStateException — and this test goes red as the canary.
      */
+    @Issue("https://github.com/gradle/gradle/issues/38193")
     def "throws IllegalStateException when fed a non-composite parent"() {
         given:
         def rootGroupReporter = Mock(GroupTestEventReporterInternal)

@@ -64,6 +64,47 @@ class TestEventLoggerTest extends Specification {
         textOutputFactory.output.count("FAILED") == 0
     }
 
+    def "marks #resultType event of retried test"() {
+        testLogging.events(TestLogEvent.PASSED, TestLogEvent.FAILED, TestLogEvent.SKIPPED)
+        testLogging.showExceptions = false
+        result.resultType = resultType
+        result.retried = true
+
+        when:
+        eventLogger.afterTest(methodDescriptor, result)
+
+        then:
+        textOutputFactory.output.contains("${event}{normal} (retried)\n")
+
+        where:
+        resultType                     | event
+        TestResult.ResultType.SUCCESS  | TestLogEvent.PASSED
+        TestResult.ResultType.FAILURE  | TestLogEvent.FAILED
+        TestResult.ResultType.SKIPPED  | TestLogEvent.SKIPPED
+    }
+
+    def "does not mark event of test that is not retried"() {
+        testLogging.events(TestLogEvent.PASSED)
+
+        when:
+        eventLogger.afterTest(methodDescriptor, result)
+
+        then:
+        textOutputFactory.output.contains("PASSED{normal}\n")
+        !textOutputFactory.output.contains("retried")
+    }
+
+    def "does not log event of retried test if event type does not match"() {
+        testLogging.events(TestLogEvent.FAILED)
+        result.retried = true
+
+        when:
+        eventLogger.afterTest(methodDescriptor, result)
+
+        then:
+        textOutputFactory.output == ""
+    }
+
     def "logs event if granularity matches"() {
         testLogging.events(TestLogEvent.PASSED)
         testLogging.minGranularity = 2
