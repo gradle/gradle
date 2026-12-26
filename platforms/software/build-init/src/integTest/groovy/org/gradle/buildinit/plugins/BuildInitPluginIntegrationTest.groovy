@@ -377,6 +377,18 @@ dependencies {
         failure.assertHasCause("Package name is not supported for 'basic' build type.")
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gives decent error message when Java version option is not supported by #type"() {
+        when:
+        fails('init', '--type', type, '--java-version', '17')
+
+        then:
+        failure.assertHasCause("Java version is not supported for '$type' build type.")
+
+        where:
+        type << ['basic', 'cpp-application', 'swift-library']
+    }
+
     def "displays all build types and modifiers in help command output"() {
         when:
         targetDir.file("settings.gradle").touch()

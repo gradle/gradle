@@ -496,11 +496,14 @@ public abstract class InitBuild extends DefaultTask {
     @VisibleForTesting
     @Nullable
     JavaLanguageVersion getJavaLanguageVersion(UserQuestions userQuestions, BuildInitializer initializer) {
+        String version = getJavaVersion().getOrNull();
         if (!initializer.supportsJavaTargets()) {
+            if (!isNullOrEmpty(version)) {
+                throw new GradleException("Java version is not supported for '" + initializer.getId() + "' build type.");
+            }
             return null;
         }
 
-        String version = getJavaVersion().getOrNull();
         if (isNullOrEmpty(version)) {
             return JavaLanguageVersion.of(userQuestions.askIntQuestion("Enter target Java version", MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API, DEFAULT_JAVA_VERSION));
         }
