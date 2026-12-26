@@ -203,6 +203,18 @@ To fix both, upgrade to the link:https://plugins.gradle.org/plugin/com.gradle.de
 The `com.gradle.enterprise` plugin ends at version 3.19.2.
 If your build applies it, replace it with `com.gradle.develocity` and follow the link:https://gradle.com/help/gradle-plugin-develocity-migration[migration guide].
 
+[[task_changes_10]]
+== Task changes
+
+[[init_java_version_option]]
+=== `gradle init` no longer ignores `--java-version`
+
+Previously, `gradle init` ignored `--java-version` for some builds without a warning.
+
+* Gradle plugin builds now use this option and always have a Java toolchain.
+* Builds that do not support a Java version, such as `basic` or builds that use the XDL DSL, now fail with an error.
+To fix this, remove the option.
+
 [[api_changes_10]]
 == API changes
 
