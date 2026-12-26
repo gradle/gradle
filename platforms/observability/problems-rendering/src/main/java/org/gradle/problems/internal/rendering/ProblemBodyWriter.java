@@ -36,10 +36,6 @@ import java.util.stream.Collectors;
  */
 class ProblemBodyWriter implements PartialProblemWriter {
 
-    private static final int LEVEL_1_INDENT = 2;
-    private static final int LEVEL_2_INDENT = 4;
-    private static final int LEVEL_3_INDENT = 6;
-
     @Override
     @SuppressWarnings("FormatStringShouldUsePlaceholders")
     public void write(ProblemInternal problem, RenderOptions options, PrintWriter output) {
@@ -47,13 +43,13 @@ class ProblemBodyWriter implements PartialProblemWriter {
         String problemSubMessage = getContextualMessage(problem);
         if (problemSubMessage != null) {
             output.printf("%n");
-            indent(output, problemSubMessage, LEVEL_1_INDENT);
+            indent(output, problemSubMessage, options.indentForLevel(1));
         }
 
         // indent details further if there was a contextual message
         if (problem.getDetails() != null) {
             output.printf("%n");
-            indent(output, problem.getDetails(), problemSubMessage == null ? LEVEL_1_INDENT : LEVEL_2_INDENT);
+            indent(output, problem.getDetails(), options.indentForLevel(problemSubMessage == null ? 1 : 2));
         }
 
         // link to documentation
@@ -63,7 +59,7 @@ class ProblemBodyWriter implements PartialProblemWriter {
             String message = documentationLink instanceof DocLinkInternal
                 ? ((DocLinkInternal) documentationLink).getConsultDocumentationMessage()
                 : String.format("For more information, please refer to %s.", documentationLink.getUrl());
-            indent(output, message, LEVEL_2_INDENT);
+            indent(output, message, options.indentForLevel(2));
         }
 
         // locations
@@ -74,7 +70,7 @@ class ProblemBodyWriter implements PartialProblemWriter {
             .collect(Collectors.toList());
         for (FileLocation location : fileLocations) {
             output.printf("%n");
-            indent(output, "Location: " + location.getPath(), LEVEL_2_INDENT);
+            indent(output, "Location: " + location.getPath(), options.indentForLevel(2));
             if (location instanceof LineInFileLocation) {
                 LineInFileLocation lineLocation = (LineInFileLocation) location;
                 output.printf(":%s", lineLocation.getLine());
@@ -86,12 +82,12 @@ class ProblemBodyWriter implements PartialProblemWriter {
         if (!solutions.isEmpty()) {
             output.printf("%n");
             if (solutions.size() == 1) {
-                writePrefixedMultiline(output, "Possible solution: ", LEVEL_2_INDENT, normalize(solutions.get(0)));
+                writePrefixedMultiline(output, "Possible solution: ", options.indentForLevel(2), normalize(solutions.get(0)));
             } else {
-                indent(output, "Possible solutions:", LEVEL_2_INDENT);
+                indent(output, "Possible solutions:", options.indentForLevel(2));
                 for (int i = 0; i < solutions.size(); i++) {
                     output.printf("%n");
-                    writePrefixedMultiline(output, (i + 1) + ". ", LEVEL_3_INDENT, normalize(solutions.get(i)));
+                    writePrefixedMultiline(output, (i + 1) + ". ", options.indentForLevel(3), normalize(solutions.get(i)));
                 }
             }
         }
