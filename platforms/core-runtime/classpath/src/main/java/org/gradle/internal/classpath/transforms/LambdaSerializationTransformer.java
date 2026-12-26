@@ -47,6 +47,7 @@ import static org.objectweb.asm.Opcodes.ACC_PRIVATE;
 import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
 import static org.objectweb.asm.Opcodes.H_INVOKESTATIC;
+import static org.objectweb.asm.Opcodes.IF_ICMPNE;
 import static org.objectweb.asm.Type.getMethodDescriptor;
 import static org.objectweb.asm.Type.getType;
 
@@ -63,6 +64,7 @@ class LambdaSerializationTransformer extends ClassVisitor {
     private static final Type SERIALIZED_LAMBDA_TYPE = getType(SerializedLambda.class);
 
     private static final String RETURN_OBJECT_FROM_SERIALIZED_LAMBDA = getMethodDescriptor(OBJECT_TYPE, SERIALIZED_LAMBDA_TYPE);
+    private static final String RETURN_INT = getMethodDescriptor(Type.INT_TYPE);
     private static final String RETURN_STRING = getMethodDescriptor(STRING_TYPE);
     private static final String RETURN_BOOLEAN_FROM_OBJECT = getMethodDescriptor(Type.BOOLEAN_TYPE, OBJECT_TYPE);
     private static final String RETURN_OBJECT_FROM_INT = getMethodDescriptor(OBJECT_TYPE, Type.INT_TYPE);
@@ -160,6 +162,7 @@ class LambdaSerializationTransformer extends ClassVisitor {
                     _F_SAME();
                 }
                 next = new Label();
+                Type interfaceMethodType = (Type) factory.bootstrapMethodArguments.get(0);
                 Handle implHandle = (Handle) factory.bootstrapMethodArguments.get(1);
 
                 // Handling of a single lambda.
@@ -170,7 +173,7 @@ class LambdaSerializationTransformer extends ClassVisitor {
                 // * INVOKEDYNAMIC is 5.
                 // * LDC can be 2 or 3 bytes (in which case it is actually LDC_W, but ASM hides this from us).
                 //   It depends on how big is the argument, and we have no control over this, so let's be pessimistic.
-                // * IFEQ itself is 3 bytes. However, ASM's CodeSizeEvaluator gives an upper bound of 8, because offsets
+                // * IFEQ and IF_ICMPNE are 3 bytes. However, ASM's CodeSizeEvaluator gives an upper bound of 8, because offsets
                 //   that don't fit in SHORT type have to be encoded differently. We're unlikely to encounter such offsets in this
                 //   code, but it is better to be consistent with the CodeSizeEvaluator.
                 // * _UNBOX takes 3 bytes if the target type is a reference and 6 if it is a primitive.
@@ -178,18 +181,19 @@ class LambdaSerializationTransformer extends ClassVisitor {
                 // * ACONST_NULL is one byte
                 // Labels aren't represented in the code.
 
-                _ALOAD(0);
-                _INVOKEVIRTUAL(SERIALIZED_LAMBDA_TYPE, "getImplMethodName", RETURN_STRING);
-                _LDC(implHandle.getName());
-                _INVOKEVIRTUAL(OBJECT_TYPE, "equals", RETURN_BOOLEAN_FROM_OBJECT);
-                _IFEQ(next);
+                // Match the same SerializedLambda properties as javac's LambdaToMethod.
+                generateStringCheck(this, "getImplMethodName", implHandle.getName(), next);
 
                 _ALOAD(0);
-                _INVOKEVIRTUAL(SERIALIZED_LAMBDA_TYPE, "getImplMethodSignature", RETURN_STRING);
-                _LDC(implHandle.getDesc());
-                _INVOKEVIRTUAL(OBJECT_TYPE, "equals", RETURN_BOOLEAN_FROM_OBJECT);
-                _IFEQ(next);
-                // SerializedLambda check takes at most 36 bytes.
+                _INVOKEVIRTUAL(SERIALIZED_LAMBDA_TYPE, "getImplMethodKind", RETURN_INT);
+                _LDC(implHandle.getTag());
+                visitJumpInsn(IF_ICMPNE, next);
+
+                generateStringCheck(this, "getFunctionalInterfaceClass", Type.getReturnType(factory.descriptor).getInternalName(), next);
+                generateStringCheck(this, "getFunctionalInterfaceMethodName", factory.name, next);
+                generateStringCheck(this, "getFunctionalInterfaceMethodSignature", interfaceMethodType.getDescriptor(), next);
+                generateStringCheck(this, "getImplClass", implHandle.getOwner(), next);
+                generateStringCheck(this, "getImplMethodSignature", implHandle.getDesc(), next);
 
                 // Primitive argument handling takes 13 bytes per argument, reference takes 10 bytes.
                 // When changing this, update getEstimatedArgumentHandlingCodeLength.
@@ -202,7 +206,7 @@ class LambdaSerializationTransformer extends ClassVisitor {
 
                 _INVOKEDYNAMIC(factory.name, factory.descriptor, factory.bootstrapMethodHandle, factory.bootstrapMethodArguments);
                 _ARETURN();
-                // Creating the lambda and returning it take 6 bytes more, so 42 bytes + argument handling cost in total for this lambda.
+                // Creating the lambda and returning it take 6 bytes more.
             }
             if (next != null) {
                 visitLabel(next);
@@ -227,6 +231,17 @@ class LambdaSerializationTransformer extends ClassVisitor {
         }};
     }
 
+    /**
+     * Emits a jump to the next lambda factory if the serialized property differs from the expected value.
+     */
+    private static void generateStringCheck(MethodVisitorScope method, String getter, String expected, Label next) {
+        method._ALOAD(0);
+        method._INVOKEVIRTUAL(SERIALIZED_LAMBDA_TYPE, getter, RETURN_STRING);
+        method._LDC(expected);
+        method._INVOKEVIRTUAL(OBJECT_TYPE, "equals", RETURN_BOOLEAN_FROM_OBJECT);
+        method._IFEQ(next);
+    }
+
     int getEstimatedDeserializationPrologueLength() {
         return 0;
     }
@@ -238,7 +253,8 @@ class LambdaSerializationTransformer extends ClassVisitor {
 
     int getEstimatedSingleLambdaHandlingCodeLength(Type[] arguments) {
         // See the generateSplitLambdaDeserializeMethod to find where this number comes from.
-        int nonArgumentCodeSize = 42;
+        // Six string comparisons, one integer comparison, then INVOKEDYNAMIC and ARETURN.
+        int nonArgumentCodeSize = 6 * 18 + 15 + 6;
         int argumentHandlingLength = 0;
         for (Type arg : arguments) {
             argumentHandlingLength += getEstimatedArgumentHandlingCodeLength(arg);
