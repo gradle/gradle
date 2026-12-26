@@ -16,13 +16,13 @@
 
 package org.gradle.api.problems;
 
-import com.google.common.base.Objects;
 import org.gradle.api.problems.internal.ProblemGroupInternal;
 import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 /**
  * The only implementation of {@link ProblemId}.
@@ -101,6 +101,6 @@ final class DefaultProblemId extends ProblemId implements ProblemIdInternal, Ser
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(name, group);
+        return Objects.hash(name, group);
     }
 }

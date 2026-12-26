@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.repositories.resolver;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Action;
 import org.gradle.api.artifacts.repositories.RepositoryResourceAccessor;
 import org.gradle.internal.resolve.caching.ImplicitInputRecord;
@@ -29,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.InputStream;
 import java.net.URI;
+import java.util.Objects;
 
 public class ExternalRepositoryResourceAccessor implements RepositoryResourceAccessor, ImplicitInputsProvidingService<String, Long, RepositoryResourceAccessor> {
     private static final String SERVICE_TYPE = RepositoryResourceAccessor.class.getName();
@@ -78,7 +78,7 @@ public class ExternalRepositoryResourceAccessor implements RepositoryResourceAcc
         }
         ExternalResourceName externalResourceName = new ExternalResourceName(rootUri, parts[1]);
         LocallyAvailableExternalResource locallyAvailableExternalResource = resourceResolver.resolveResource(externalResourceName);
-        return Objects.equal(oldValue, hashFor(locallyAvailableExternalResource));
+        return Objects.equals(oldValue, hashFor(locallyAvailableExternalResource));
     }
 
     private static class ServiceCall implements ImplicitInputRecord<String, Long> {

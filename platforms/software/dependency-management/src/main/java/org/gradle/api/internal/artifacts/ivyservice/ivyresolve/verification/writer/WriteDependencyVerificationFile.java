@@ -83,6 +83,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -384,7 +385,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
         } else {
             PgpEntry pgp = (PgpEntry) entry;
             previousEntry.set(pgp);
-            Set<String> failedKeys = Sets.newTreeSet(pgp.getFailed());
+            Set<String> failedKeys = new TreeSet<>(pgp.getFailed());
             for (String failedKey : failedKeys) {
                 verificationsBuilder.addIgnoredKey(pgp.id, new IgnoredKey(failedKey, PGP_VERIFICATION_FAILED));
             }

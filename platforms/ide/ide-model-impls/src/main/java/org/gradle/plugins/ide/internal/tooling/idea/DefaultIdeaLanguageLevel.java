@@ -16,11 +16,11 @@
 
 package org.gradle.plugins.ide.internal.tooling.idea;
 
-import com.google.common.base.Objects;
 import org.gradle.tooling.model.idea.IdeaLanguageLevel;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class DefaultIdeaLanguageLevel implements IdeaLanguageLevel, Serializable {
 
@@ -70,7 +70,7 @@ public class DefaultIdeaLanguageLevel implements IdeaLanguageLevel, Serializable
         }
 
         DefaultIdeaLanguageLevel that = (DefaultIdeaLanguageLevel) o;
-        return Objects.equal(level, that.level);
+        return Objects.equals(level, that.level);
     }
 
     @Override

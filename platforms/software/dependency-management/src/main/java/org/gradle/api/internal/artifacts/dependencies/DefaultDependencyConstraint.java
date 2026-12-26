@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.artifacts.dependencies;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Strings;
 import org.gradle.api.Action;
 import org.gradle.api.artifacts.DependencyConstraint;
@@ -33,6 +32,8 @@ import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultDependencyConstraint extends AbstractDependencyConstraint {
 
@@ -112,15 +113,15 @@ public class DefaultDependencyConstraint extends AbstractDependencyConstraint {
             return false;
         }
         DefaultDependencyConstraint that = (DefaultDependencyConstraint) o;
-        return Objects.equal(moduleIdentifier, that.moduleIdentifier) &&
-            Objects.equal(versionConstraint, that.versionConstraint) &&
-            Objects.equal(attributes, that.attributes) &&
+        return Objects.equals(moduleIdentifier, that.moduleIdentifier) &&
+            Objects.equals(versionConstraint, that.versionConstraint) &&
+            Objects.equals(attributes, that.attributes) &&
             force == that.force;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(moduleIdentifier, versionConstraint, attributes);
+        return Objects.hash(moduleIdentifier, versionConstraint, attributes);
     }
 
     @Override

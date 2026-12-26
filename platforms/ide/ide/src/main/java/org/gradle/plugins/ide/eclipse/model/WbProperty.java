@@ -16,13 +16,13 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A wtp descriptor property entry.
@@ -104,12 +104,12 @@ public class WbProperty implements WbModuleEntry {
             return false;
         }
         WbProperty that = (WbProperty) o;
-        return Objects.equal(name, that.name) && Objects.equal(value, that.value);
+        return Objects.equals(name, that.name) && Objects.equals(value, that.value);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(name, value);
+        return Objects.hash(name, value);
     }
 
     @Override

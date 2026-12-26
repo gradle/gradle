@@ -15,12 +15,13 @@
  */
 package org.gradle.plugins.ear.descriptor.internal;
 
-import com.google.common.base.Objects;
 import groovy.namespace.QName;
 import groovy.util.Node;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.plugins.ear.descriptor.EarModule;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultEarModule implements EarModule {
 
@@ -87,6 +88,6 @@ public class DefaultEarModule implements EarModule {
             return false;
         }
         DefaultEarModule that = (DefaultEarModule) o;
-        return Objects.equal(path, that.path) && Objects.equal(altDeployDescriptor, that.altDeployDescriptor);
+        return Objects.equals(path, that.path) && Objects.equals(altDeployDescriptor, that.altDeployDescriptor);
     }
 }

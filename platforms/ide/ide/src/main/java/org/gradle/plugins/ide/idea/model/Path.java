@@ -15,8 +15,9 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Represents a path in a format as used often in ipr and iml files.
@@ -87,7 +88,7 @@ public class Path {
             return false;
         }
         Path path = (Path) o;
-        return Objects.equal(canonicalUrl, path.canonicalUrl);
+        return Objects.equals(canonicalUrl, path.canonicalUrl);
     }
 
     @Override

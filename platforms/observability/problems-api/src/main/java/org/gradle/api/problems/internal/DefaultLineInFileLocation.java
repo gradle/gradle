@@ -16,10 +16,11 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.api.problems.FileLocation;
 import org.gradle.api.problems.LineInFileLocation;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultLineInFileLocation extends DefaultFileLocation implements LineInFileLocation {
 
@@ -67,11 +68,11 @@ public class DefaultLineInFileLocation extends DefaultFileLocation implements Li
             return false;
         }
         DefaultLineInFileLocation that = (DefaultLineInFileLocation) o;
-        return line == that.line && column == that.column && length == that.length && Objects.equal(getPath(), that.getPath());
+        return line == that.line && column == that.column && length == that.length && Objects.equals(getPath(), that.getPath());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(line, column, length, getPath());
+        return Objects.hash(line, column, length, getPath());
     }
 }

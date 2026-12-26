@@ -16,11 +16,11 @@
 
 package org.gradle.internal.logging.text;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class Style {
@@ -62,13 +62,13 @@ public class Style {
         }
 
         Style rhs = (Style) obj;
-        return Objects.equal(getEmphasises(), rhs.getEmphasises())
-            && Objects.equal(getColor(), rhs.getColor());
+        return Objects.equals(getEmphasises(), rhs.getEmphasises())
+            && Objects.equals(getColor(), rhs.getColor());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getEmphasises(), getColor());
+        return Objects.hash(getEmphasises(), getColor());
     }
 
     public static Style of(Emphasis emphasis) {

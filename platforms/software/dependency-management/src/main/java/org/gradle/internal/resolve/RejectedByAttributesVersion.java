@@ -15,7 +15,6 @@
  */
 package org.gradle.internal.resolve;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.attributes.ImmutableAttributesEntry;
 import org.gradle.api.internal.attributes.matching.AttributeMatcher;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public class RejectedByAttributesVersion extends RejectedVersion {
     private static final Comparator<AttributeMatcher.MatchingDescription<?>> DESCRIPTION_COMPARATOR = Comparator.comparing(o -> o.getRequested().getKey().getName());
@@ -63,7 +63,7 @@ public class RejectedByAttributesVersion extends RejectedVersion {
             return false;
         }
         RejectedByAttributesVersion that = (RejectedByAttributesVersion) o;
-        return Objects.equal(getId(), that.getId());
+        return Objects.equals(getId(), that.getId());
     }
 
     @Override

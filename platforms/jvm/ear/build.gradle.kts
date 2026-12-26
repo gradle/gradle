@@ -28,7 +28,6 @@ dependencies {
     implementation(projects.pluginsJavaBase)
 
     implementation(libs.groovyXml)
-    implementation(libs.guava)
     implementation(libs.commonsLang)
 
     testImplementation(projects.baseServicesGroovy)

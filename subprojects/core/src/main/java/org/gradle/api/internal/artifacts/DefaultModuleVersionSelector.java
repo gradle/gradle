@@ -16,13 +16,14 @@
 
 package org.gradle.api.internal.artifacts;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ModuleVersionSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultModuleVersionSelector implements ModuleVersionSelector {
 
@@ -74,13 +75,13 @@ public class DefaultModuleVersionSelector implements ModuleVersionSelector {
         }
 
         DefaultModuleVersionSelector that = (DefaultModuleVersionSelector) o;
-        return Objects.equal(module, that.module)
-            && Objects.equal(version, that.version);
+        return Objects.equals(module, that.module)
+            && Objects.equals(version, that.version);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(module, version);
+        return Objects.hash(module, version);
     }
 
     /**

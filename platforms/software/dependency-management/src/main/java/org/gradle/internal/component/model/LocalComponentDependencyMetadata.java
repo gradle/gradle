@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -25,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Information about a locally resolved dependency.
@@ -178,7 +178,7 @@ public class LocalComponentDependencyMetadata implements LocalOriginDependencyMe
 
     @Override
     public DependencyMetadata withReason(String reason) {
-        if (Objects.equal(reason, this.reason)) {
+        if (Objects.equals(reason, this.reason)) {
             return this;
         }
         return copyWithReason(reason);

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
@@ -47,6 +46,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.gradle.internal.component.external.model.ExternalComponentResolveMetadata.DEFAULT_STATUS_SCHEME;
@@ -414,13 +414,13 @@ public abstract class AbstractMutableModuleComponentResolveMetadata implements M
             }
 
             FileImpl file = (FileImpl) o;
-            return Objects.equal(name, file.name)
-                && Objects.equal(uri, file.uri);
+            return Objects.equals(name, file.name)
+                && Objects.equals(uri, file.uri);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(name, uri);
+            return Objects.hash(name, uri);
         }
     }
 
@@ -513,20 +513,20 @@ public abstract class AbstractMutableModuleComponentResolveMetadata implements M
             }
 
             DependencyImpl that = (DependencyImpl) o;
-            return Objects.equal(group, that.group)
-                && Objects.equal(module, that.module)
-                && Objects.equal(versionConstraint, that.versionConstraint)
-                && Objects.equal(excludes, that.excludes)
-                && Objects.equal(reason, that.reason)
-                && Objects.equal(attributes, that.attributes)
-                && Objects.equal(requestedCapabilities, that.requestedCapabilities)
+            return Objects.equals(group, that.group)
+                && Objects.equals(module, that.module)
+                && Objects.equals(versionConstraint, that.versionConstraint)
+                && Objects.equals(excludes, that.excludes)
+                && Objects.equals(reason, that.reason)
+                && Objects.equals(attributes, that.attributes)
+                && Objects.equals(requestedCapabilities, that.requestedCapabilities)
                 && endorsing == that.endorsing
-                && Objects.equal(dependencyArtifact, that.dependencyArtifact);
+                && Objects.equals(dependencyArtifact, that.dependencyArtifact);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(group, module, versionConstraint, excludes, reason, attributes, endorsing, dependencyArtifact);
+            return Objects.hash(group, module, versionConstraint, excludes, reason, attributes, endorsing, dependencyArtifact);
         }
     }
 
@@ -580,16 +580,16 @@ public abstract class AbstractMutableModuleComponentResolveMetadata implements M
             }
 
             DependencyConstraintImpl that = (DependencyConstraintImpl) o;
-            return Objects.equal(group, that.group)
-                && Objects.equal(module, that.module)
-                && Objects.equal(versionConstraint, that.versionConstraint)
-                && Objects.equal(reason, that.reason)
-                && Objects.equal(attributes, that.attributes);
+            return Objects.equals(group, that.group)
+                && Objects.equals(module, that.module)
+                && Objects.equals(versionConstraint, that.versionConstraint)
+                && Objects.equals(reason, that.reason)
+                && Objects.equals(attributes, that.attributes);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(group, module, versionConstraint, reason, attributes);
+            return Objects.hash(group, module, versionConstraint, reason, attributes);
         }
     }
 
@@ -685,18 +685,18 @@ public abstract class AbstractMutableModuleComponentResolveMetadata implements M
             }
 
             ImmutableVariantImpl that = (ImmutableVariantImpl) o;
-            return Objects.equal(componentId, that.componentId)
-                && Objects.equal(name, that.name)
-                && Objects.equal(attributes, that.attributes)
-                && Objects.equal(dependencies, that.dependencies)
-                && Objects.equal(dependencyConstraints, that.dependencyConstraints)
-                && Objects.equal(files, that.files)
+            return Objects.equals(componentId, that.componentId)
+                && Objects.equals(name, that.name)
+                && Objects.equals(attributes, that.attributes)
+                && Objects.equals(dependencies, that.dependencies)
+                && Objects.equals(dependencyConstraints, that.dependencyConstraints)
+                && Objects.equals(files, that.files)
                 && externalVariant == that.externalVariant;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(componentId,
+            return Objects.hash(componentId,
                 name,
                 attributes,
                 dependencies,

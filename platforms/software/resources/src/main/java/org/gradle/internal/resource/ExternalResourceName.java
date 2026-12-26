@@ -16,7 +16,6 @@
 
 package org.gradle.internal.resource;
 
-import com.google.common.base.Objects;
 import org.gradle.api.Describable;
 import org.gradle.internal.UncheckedException;
 import org.jspecify.annotations.NullMarked;
@@ -26,6 +25,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import static java.lang.String.format;
 import org.gradle.internal.uri.UriDisplay;
@@ -153,7 +153,7 @@ public class ExternalResourceName implements Describable {
      * @throws IllegalArgumentException when a {@code ..} element designates a location above the root of either name.
      */
     public boolean isSameOrDescendantOf(ExternalResourceName ancestor) {
-        if (!Objects.equal(encodedRoot, ancestor.encodedRoot) || path.startsWith("/") != ancestor.path.startsWith("/")) {
+        if (!Objects.equals(encodedRoot, ancestor.encodedRoot) || path.startsWith("/") != ancestor.path.startsWith("/")) {
             return false;
         }
         List<String> parts = new ArrayList<>();
@@ -180,7 +180,7 @@ public class ExternalResourceName implements Describable {
             return false;
         }
         ExternalResourceName other = (ExternalResourceName) obj;
-        return Objects.equal(encodedRoot, other.encodedRoot) && path.equals(other.path);
+        return Objects.equals(encodedRoot, other.encodedRoot) && path.equals(other.path);
     }
 
     @Override

@@ -17,7 +17,6 @@
 package org.gradle.plugins.ide.eclipse.model;
 
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import groovy.util.Node;
@@ -28,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Creates the .settings/org.eclipse.wst.common.project.facet.core.xml file for WTP projects.
@@ -126,7 +126,7 @@ public class WtpFacet extends XmlPersistableConfigurationObject {
             return false;
         }
         WtpFacet wtpFacet = (WtpFacet) o;
-        return Objects.equal(facets, wtpFacet.facets);
+        return Objects.equals(facets, wtpFacet.facets);
     }
 
     @Override

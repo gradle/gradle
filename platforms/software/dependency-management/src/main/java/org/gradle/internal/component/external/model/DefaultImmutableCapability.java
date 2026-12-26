@@ -15,11 +15,12 @@
  */
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.capabilities.ImmutableCapability;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultImmutableCapability implements ImmutableCapability {
 
@@ -97,9 +98,9 @@ public class DefaultImmutableCapability implements ImmutableCapability {
             return false;
         }
         Capability that = (Capability) o;
-        return Objects.equal(group, that.getGroup())
-            && Objects.equal(name, that.getName())
-            && Objects.equal(version, that.getVersion());
+        return Objects.equals(group, that.getGroup())
+            && Objects.equals(name, that.getName())
+            && Objects.equals(version, that.getVersion());
     }
 
     @Override

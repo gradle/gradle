@@ -22,8 +22,7 @@ import org.gradle.util.internal.GUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
-
-import static com.google.common.base.Objects.equal;
+import java.util.Objects;
 
 public class DefaultIvyArtifactName implements IvyArtifactName {
     private final String name;
@@ -101,10 +100,10 @@ public class DefaultIvyArtifactName implements IvyArtifactName {
             return false;
         }
         DefaultIvyArtifactName other = (DefaultIvyArtifactName) obj;
-        return equal(name, other.name)
-            && equal(type, other.type)
-            && equal(extension, other.extension)
-            && equal(classifier, other.classifier);
+        return Objects.equals(name, other.name)
+            && Objects.equals(type, other.type)
+            && Objects.equals(extension, other.extension)
+            && Objects.equals(classifier, other.classifier);
     }
 
     @Override

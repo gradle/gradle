@@ -15,10 +15,11 @@
  */
 package org.gradle.internal.resolve;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public abstract class RejectedVersion {
     private final ModuleComponentIdentifier id;
@@ -44,7 +45,7 @@ public abstract class RejectedVersion {
             return false;
         }
         RejectedVersion that = (RejectedVersion) o;
-        return Objects.equal(id, that.id);
+        return Objects.equals(id, that.id);
     }
 
     @Override

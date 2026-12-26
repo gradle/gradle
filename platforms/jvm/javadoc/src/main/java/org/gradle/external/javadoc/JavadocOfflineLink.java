@@ -16,10 +16,10 @@
 
 package org.gradle.external.javadoc;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 /**
  * This class is used to hold the information that can be provided to the javadoc executable via the -linkoffline
@@ -67,12 +67,12 @@ public class JavadocOfflineLink implements Serializable {
             return false;
         }
         JavadocOfflineLink that = (JavadocOfflineLink) o;
-        return Objects.equal(extDocUrl, that.extDocUrl)
-            && Objects.equal(packagelistLoc, that.packagelistLoc);
+        return Objects.equals(extDocUrl, that.extDocUrl)
+            && Objects.equals(packagelistLoc, that.packagelistLoc);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(extDocUrl, packagelistLoc);
+        return Objects.hash(extDocUrl, packagelistLoc);
     }
 }

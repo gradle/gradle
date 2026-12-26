@@ -16,7 +16,6 @@
 
 package org.gradle.internal.deprecation;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.problems.DocLink;
@@ -24,6 +23,7 @@ import org.gradle.api.problems.internal.DocLinkInternal;
 import org.jspecify.annotations.Nullable;
 
 import javax.annotation.CheckReturnValue;
+import java.util.Objects;
 
 public abstract class Documentation implements DocLinkInternal {
     public static final String RECOMMENDATION = "For more %s, please refer to %s in the Gradle documentation.";
@@ -127,12 +127,12 @@ public abstract class Documentation implements DocLinkInternal {
                 return false;
             }
             UserGuide userGuide = (UserGuide) o;
-            return Objects.equal(page, userGuide.page) && Objects.equal(section, userGuide.section) && Objects.equal(topic, userGuide.topic);
+            return Objects.equals(page, userGuide.page) && Objects.equals(section, userGuide.section) && Objects.equals(topic, userGuide.topic);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(page, section, topic);
+            return Objects.hash(page, section, topic);
         }
     }
 
@@ -176,12 +176,12 @@ public abstract class Documentation implements DocLinkInternal {
                 return false;
             }
             DslReference that = (DslReference) o;
-            return Objects.equal(targetClass, that.targetClass) && Objects.equal(property, that.property);
+            return Objects.equals(targetClass, that.targetClass) && Objects.equals(property, that.property);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(targetClass, property);
+            return Objects.hash(targetClass, property);
         }
     }
 
@@ -203,7 +203,7 @@ public abstract class Documentation implements DocLinkInternal {
                 return false;
             }
             KotlinDslExtensionReference that = (KotlinDslExtensionReference) o;
-            return Objects.equal(extensionName, that.extensionName);
+            return Objects.equals(extensionName, that.extensionName);
         }
 
         @Override

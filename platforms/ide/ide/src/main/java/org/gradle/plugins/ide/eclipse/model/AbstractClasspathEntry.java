@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import groovy.util.Node;
@@ -28,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static java.util.stream.Collectors.toMap;
@@ -337,14 +337,14 @@ public abstract class AbstractClasspathEntry implements ClasspathEntry {
         }
         AbstractClasspathEntry that = (AbstractClasspathEntry) o;
         return exported == that.exported
-            && Objects.equal(path, that.path)
-            && Objects.equal(accessRules, that.accessRules)
-            && Objects.equal(getNativeLibraryLocation(), that.getNativeLibraryLocation());
+            && Objects.equals(path, that.path)
+            && Objects.equals(accessRules, that.accessRules)
+            && Objects.equals(getNativeLibraryLocation(), that.getNativeLibraryLocation());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(path, exported, accessRules, getNativeLibraryLocation());
+        return Objects.hash(path, exported, accessRules, getNativeLibraryLocation());
     }
 
     @Override

@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse.model.internal;
 
-import com.google.common.base.Objects;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
@@ -26,6 +25,8 @@ import org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher;
 import org.gradle.plugins.ide.eclipse.model.ResourceFilterType;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public final class DefaultResourceFilter implements ResourceFilter {
     private ResourceFilterAppliesTo appliesTo = ResourceFilterAppliesTo.FILES_AND_FOLDERS;
@@ -114,10 +115,10 @@ public final class DefaultResourceFilter implements ResourceFilter {
             return false;
         }
         DefaultResourceFilter resourceFilter = (DefaultResourceFilter) o;
-        return Objects.equal(appliesTo, resourceFilter.appliesTo)
-            && Objects.equal(type, resourceFilter.type)
+        return Objects.equals(appliesTo, resourceFilter.appliesTo)
+            && Objects.equals(type, resourceFilter.type)
             && recursive == resourceFilter.recursive
-            && Objects.equal(matcher, resourceFilter.matcher);
+            && Objects.equals(matcher, resourceFilter.matcher);
     }
 
     @Override

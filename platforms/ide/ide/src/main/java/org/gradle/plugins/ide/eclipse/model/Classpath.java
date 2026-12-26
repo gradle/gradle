@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Lists;
 import groovy.util.Node;
 import groovy.util.NodeList;
@@ -31,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static java.util.stream.Collectors.toCollection;
@@ -149,10 +149,10 @@ public class Classpath extends XmlPersistableConfigurationObject {
 
         SourceFolder sourceFolder = (SourceFolder) existingEntry;
         return newSourceFolders.stream().anyMatch(newSourceFolder -> {
-            return Objects.equal(sourceFolder.getKind(), newSourceFolder.getKind())
-                && Objects.equal(sourceFolder.getPath(), newSourceFolder.getPath())
-                && Objects.equal(sourceFolder.getExcludes(), newSourceFolder.getExcludes())
-                && Objects.equal(sourceFolder.getIncludes(), newSourceFolder.getIncludes());
+            return Objects.equals(sourceFolder.getKind(), newSourceFolder.getKind())
+                && Objects.equals(sourceFolder.getPath(), newSourceFolder.getPath())
+                && Objects.equals(sourceFolder.getExcludes(), newSourceFolder.getExcludes())
+                && Objects.equals(sourceFolder.getIncludes(), newSourceFolder.getIncludes());
         });
     }
 
@@ -222,7 +222,7 @@ public class Classpath extends XmlPersistableConfigurationObject {
             return false;
         }
         Classpath classpath = (Classpath) o;
-        return Objects.equal(entries, classpath.entries);
+        return Objects.equals(entries, classpath.entries);
     }
 
     @Override

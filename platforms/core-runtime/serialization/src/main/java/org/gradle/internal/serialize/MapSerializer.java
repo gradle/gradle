@@ -15,11 +15,11 @@
  */
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class MapSerializer<U, V> extends AbstractSerializer<Map<U, V>> {
     private final Serializer<U> keySerializer;
@@ -58,12 +58,12 @@ public class MapSerializer<U, V> extends AbstractSerializer<Map<U, V>> {
         }
 
         MapSerializer<?, ?> rhs = (MapSerializer<?, ?>) obj;
-        return Objects.equal(keySerializer, rhs.keySerializer)
-            && Objects.equal(valueSerializer, rhs.valueSerializer);
+        return Objects.equals(keySerializer, rhs.keySerializer)
+            && Objects.equals(valueSerializer, rhs.valueSerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), keySerializer, valueSerializer);
+        return Objects.hash(super.hashCode(), keySerializer, valueSerializer);
     }
 }

@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.collections;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterators;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
@@ -30,6 +29,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class IterationOrderRetainingSetElementSource<T> extends AbstractIterationOrderRetainingElementSource<T> {
@@ -139,7 +139,7 @@ public class IterationOrderRetainingSetElementSource<T> extends AbstractIteratio
             if (element.isRealized()) {
                 List<T> collected = element.getValues();
                 for (int index = 0; index < collected.size(); index++) {
-                    if (Objects.equal(collected.get(index), value)) {
+                    if (Objects.equals(collected.get(index), value)) {
                         if (seen) {
                             element.setDuplicate(index);
                         } else {

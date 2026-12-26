@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse.model.internal;
 
-import com.google.common.base.Objects;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
@@ -25,6 +24,7 @@ import org.gradle.util.internal.ClosureBackedAction;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
 
 public final class DefaultResourceFilterMatcher implements ResourceFilterMatcher {
@@ -99,9 +99,9 @@ public final class DefaultResourceFilterMatcher implements ResourceFilterMatcher
             return false;
         }
         DefaultResourceFilterMatcher resourceFilterMatcher = (DefaultResourceFilterMatcher) o;
-        return Objects.equal(id, resourceFilterMatcher.id)
-            && Objects.equal(arguments, resourceFilterMatcher.arguments)
-            && Objects.equal(children, resourceFilterMatcher.children);
+        return Objects.equals(id, resourceFilterMatcher.id)
+            && Objects.equals(arguments, resourceFilterMatcher.arguments)
+            && Objects.equals(children, resourceFilterMatcher.children);
     }
 
     @Override

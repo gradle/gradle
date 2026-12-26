@@ -16,7 +16,6 @@
 
 package org.gradle.internal.snapshot.impl;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.serialize.ClassLoaderObjectInputStream;
@@ -27,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * An immutable snapshot of the state of some value.
@@ -78,7 +78,7 @@ public class JavaSerializedValueSnapshot implements ValueSnapshot {
             return false;
         }
         JavaSerializedValueSnapshot other = (JavaSerializedValueSnapshot) obj;
-        return Objects.equal(implementationHash, other.implementationHash) && Arrays.equals(serializedValue, other.serializedValue);
+        return Objects.equals(implementationHash, other.implementationHash) && Arrays.equals(serializedValue, other.serializedValue);
     }
 
     protected Object populateClass(Class<?> originalClass) {

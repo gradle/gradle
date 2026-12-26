@@ -16,7 +16,6 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import groovy.util.Node;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.plugins.ide.eclipse.model.internal.FileReferenceFactory;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Common superclass for the library elements.
@@ -159,16 +159,16 @@ public abstract class AbstractLibrary extends AbstractClasspathEntry {
         }
         AbstractLibrary that = (AbstractLibrary) o;
         return isExported() == that.isExported()
-            && Objects.equal(getAccessRules(), that.getAccessRules())
-            && Objects.equal(getJavadocPath(), that.getJavadocPath())
-            && Objects.equal(getNativeLibraryLocation(), that.getNativeLibraryLocation())
-            && Objects.equal(getPath(), that.getPath())
-            && Objects.equal(getSourcePath(), that.getSourcePath());
+            && Objects.equals(getAccessRules(), that.getAccessRules())
+            && Objects.equals(getJavadocPath(), that.getJavadocPath())
+            && Objects.equals(getNativeLibraryLocation(), that.getNativeLibraryLocation())
+            && Objects.equals(getPath(), that.getPath())
+            && Objects.equals(getSourcePath(), that.getSourcePath());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getPath(), getNativeLibraryLocation(), isExported(), getAccessRules(), getSourcePath(), getJavadocPath());
+        return Objects.hash(getPath(), getNativeLibraryLocation(), isExported(), getAccessRules(), getSourcePath(), getJavadocPath());
     }
 
     @Override

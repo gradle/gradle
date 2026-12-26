@@ -15,8 +15,9 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Represents information for the project Java SDK.
@@ -158,8 +159,8 @@ public class Jdk {
         if (jdk15 != jdk.jdk15) {
             return false;
         }
-        return Objects.equal(languageLevel, jdk.languageLevel)
-            && Objects.equal(projectJdkName, jdk.projectJdkName);
+        return Objects.equals(languageLevel, jdk.languageLevel)
+            && Objects.equals(projectJdkName, jdk.projectJdkName);
     }
 
     @Override

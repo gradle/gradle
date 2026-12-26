@@ -16,10 +16,11 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.api.problems.FileLocation;
 import org.gradle.api.problems.OffsetInFileLocation;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultOffsetInFileLocation extends DefaultFileLocation implements OffsetInFileLocation {
 
@@ -61,6 +62,6 @@ public class DefaultOffsetInFileLocation extends DefaultFileLocation implements 
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), offset, length);
+        return Objects.hash(super.hashCode(), offset, length);
     }
 }

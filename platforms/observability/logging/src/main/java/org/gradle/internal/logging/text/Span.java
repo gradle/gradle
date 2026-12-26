@@ -16,10 +16,10 @@
 
 package org.gradle.internal.logging.text;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class Span implements Serializable {
     private final Style style;
@@ -55,12 +55,12 @@ public class Span implements Serializable {
         }
 
         Span rhs = (Span) obj;
-        return Objects.equal(getStyle(), rhs.getStyle())
-            && Objects.equal(getText(), rhs.getText());
+        return Objects.equals(getStyle(), rhs.getStyle())
+            && Objects.equals(getText(), rhs.getText());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getStyle(), getText());
+        return Objects.hash(getStyle(), getText());
     }
 }

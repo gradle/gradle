@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
@@ -28,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 class UnversionedModuleComponentSelector implements ComponentSelectorInternal {
 
@@ -75,7 +75,7 @@ class UnversionedModuleComponentSelector implements ComponentSelectorInternal {
             return false;
         }
         UnversionedModuleComponentSelector that = (UnversionedModuleComponentSelector) o;
-        return Objects.equal(moduleIdentifier, that.moduleIdentifier);
+        return Objects.equals(moduleIdentifier, that.moduleIdentifier);
     }
 
     @Override

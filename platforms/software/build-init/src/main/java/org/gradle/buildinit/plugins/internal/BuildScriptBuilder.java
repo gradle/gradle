@@ -16,7 +16,6 @@
 
 package org.gradle.buildinit.plugins.internal;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Splitter;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.MultimapBuilder;
@@ -55,6 +54,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -873,12 +873,12 @@ public class BuildScriptBuilder {
                 return false;
             }
             TaskSelector that = (TaskSelector) o;
-            return Objects.equal(taskName, that.taskName) && Objects.equal(taskType, that.taskType);
+            return Objects.equals(taskName, that.taskName) && Objects.equals(taskType, that.taskType);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(taskName, taskType);
+            return Objects.hash(taskName, taskType);
         }
     }
 
@@ -905,7 +905,7 @@ public class BuildScriptBuilder {
                 return false;
             }
             TaskTypeSelector that = (TaskTypeSelector) o;
-            return Objects.equal(taskType, that.taskType);
+            return Objects.equals(taskType, that.taskType);
         }
 
         @Override

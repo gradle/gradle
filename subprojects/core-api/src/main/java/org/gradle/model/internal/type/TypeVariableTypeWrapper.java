@@ -16,11 +16,11 @@
 
 package org.gradle.model.internal.type;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Wrapper for a {@link java.lang.reflect.TypeVariable}.
@@ -83,7 +83,7 @@ class TypeVariableTypeWrapper implements WildcardWrapper {
             return false;
         } else {
             TypeVariableTypeWrapper var2 = (TypeVariableTypeWrapper) o;
-            return Objects.equal(this.getName(), var2.getName())
+            return Objects.equals(this.getName(), var2.getName())
                 && Arrays.equals(this.bounds, var2.bounds);
         }
     }

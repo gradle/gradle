@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import groovy.util.Node;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +22,7 @@ import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -193,12 +193,12 @@ public class ProjectLibrary {
             return false;
         }
         ProjectLibrary that = (ProjectLibrary) obj;
-        return Objects.equal(name, that.name)
-            && Objects.equal(type, that.type)
-            && Objects.equal(compilerClasspath, that.compilerClasspath)
-            && Objects.equal(classes, that.classes)
-            && Objects.equal(javadoc, that.javadoc)
-            && Objects.equal(sources, that.sources);
+        return Objects.equals(name, that.name)
+            && Objects.equals(type, that.type)
+            && Objects.equals(compilerClasspath, that.compilerClasspath)
+            && Objects.equals(classes, that.classes)
+            && Objects.equals(javadoc, that.javadoc)
+            && Objects.equals(sources, that.sources);
     }
 
     @Override

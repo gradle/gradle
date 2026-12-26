@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.component.ComponentSelector;
@@ -30,6 +29,7 @@ import org.gradle.internal.component.model.IvyArtifactName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 public class GradleDependencyMetadata implements ModuleDependencyMetadata, ForcingDependencyMetadata {
 
@@ -97,7 +97,7 @@ public class GradleDependencyMetadata implements ModuleDependencyMetadata, Forci
 
     @Override
     public ModuleDependencyMetadata withReason(String reason) {
-        if (Objects.equal(reason, this.reason)) {
+        if (Objects.equals(reason, this.reason)) {
             return this;
         }
         return new GradleDependencyMetadata(selector, excludes, constraint, endorsing, reason, force, artifacts);
@@ -194,10 +194,10 @@ public class GradleDependencyMetadata implements ModuleDependencyMetadata, Forci
         return constraint == that.constraint &&
             endorsing == that.endorsing &&
             force == that.force &&
-            Objects.equal(selector, that.selector) &&
-            Objects.equal(excludes, that.excludes) &&
-            Objects.equal(reason, that.reason) &&
-            Objects.equal(artifacts, that.artifacts);
+            Objects.equals(selector, that.selector) &&
+            Objects.equals(excludes, that.excludes) &&
+            Objects.equals(reason, that.reason) &&
+            Objects.equals(artifacts, that.artifacts);
     }
 
     @Override
