@@ -21,8 +21,8 @@ import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.SettingsInternal;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.initialization.ClassLoaderScope;
-import org.gradle.initialization.BuildLoader;
 import org.gradle.initialization.DependenciesAccessors;
+import org.gradle.initialization.NotifyingBuildLoader;
 import org.gradle.initialization.buildsrc.BuildSourceBuilder;
 import org.gradle.internal.buildtree.BuildInclusionCoordinator;
 import org.gradle.internal.classpath.ClassPath;
@@ -36,9 +36,9 @@ public class BuildTreePreparingProjectsPreparer implements ProjectsPreparer {
     private final ProjectsPreparer delegate;
     private final BuildInclusionCoordinator coordinator;
     private final BuildSourceBuilder buildSourceBuilder;
-    private final BuildLoader buildLoader;
+    private final NotifyingBuildLoader buildLoader;
 
-    public BuildTreePreparingProjectsPreparer(ProjectsPreparer delegate, BuildLoader buildLoader, BuildInclusionCoordinator coordinator, BuildSourceBuilder buildSourceBuilder) {
+    public BuildTreePreparingProjectsPreparer(ProjectsPreparer delegate, NotifyingBuildLoader buildLoader, BuildInclusionCoordinator coordinator, BuildSourceBuilder buildSourceBuilder) {
         this.delegate = delegate;
         this.buildLoader = buildLoader;
         this.coordinator = coordinator;
@@ -61,6 +61,10 @@ public class BuildTreePreparingProjectsPreparer implements ProjectsPreparer {
 
         // Build buildSrc and export classpath to root project
         buildBuildSrcAndLockClassloader(gradle, buildSrcClassLoaderScope);
+
+        // Listeners can apply plugins, which reads the buildSrc scope class loaders, so the scope must be locked first.
+        // Reading them earlier creates mutable class loaders that the configuration cache cannot recreate.
+        buildLoader.notifyProjectsLoaded(gradle);
 
         delegate.prepareProjects(gradle);
 
