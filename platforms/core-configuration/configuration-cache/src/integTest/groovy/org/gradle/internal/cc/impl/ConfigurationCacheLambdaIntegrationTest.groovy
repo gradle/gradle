@@ -331,6 +331,54 @@ class ConfigurationCacheLambdaIntegrationTest extends AbstractConfigurationCache
         succeeds("a", "b")
     }
 
+    def "lambda serialization can handle methods with the same name and signature in different classes"() {
+        given:
+        javaFile("buildSrc/src/main/java/my/LambdaPlugin.java", """
+            package my;
+
+            import org.gradle.api.Plugin;
+            import org.gradle.api.Project;
+            import java.util.function.Supplier;
+
+            class A {
+                static String foo() { return "A"; }
+            }
+
+            class B {
+                static String foo() { return "B"; }
+            }
+
+            public class LambdaPlugin implements Plugin<Project> {
+                @Override
+                public void apply(Project project) {
+                    Supplier<String> a = A::foo;
+                    Supplier<String> b = B::foo;
+                    project.getTasks().register("ok", task -> task.doLast(t -> {
+                        System.out.println("a = " + a.get());
+                        System.out.println("b = " + b.get());
+                    }));
+                }
+            }
+        """)
+        buildFile """
+            apply plugin: my.LambdaPlugin
+        """
+
+        when:
+        configurationCacheRun("ok")
+
+        then:
+        fixture.assertStateStored()
+
+        when:
+        configurationCacheRun("ok")
+
+        then:
+        fixture.assertStateLoaded()
+        outputContains("a = A")
+        outputContains("b = B")
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/32607")
     def "can serialize property with circular reference in a lambda"() {
         javaFile("buildSrc/src/main/java/com/example/MyTask.java", """

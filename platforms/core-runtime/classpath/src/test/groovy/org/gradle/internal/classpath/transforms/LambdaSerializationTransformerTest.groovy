@@ -16,10 +16,12 @@
 
 package org.gradle.internal.classpath.transforms
 
-import org.gradle.model.internal.asm.AsmConstants
+import org.gradle.internal.classpath.ClassWithActionAndSerializableLambda
 import org.gradle.internal.classpath.ClassWithActionLambda
 import org.gradle.internal.classpath.ClassWithCapturelessLambda
 import org.gradle.internal.classpath.ClassWithObjectCapturingLambda
+import org.gradle.internal.classpath.ClassWithSerializableLambda
+import org.gradle.model.internal.asm.AsmConstants
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -35,10 +37,11 @@ class LambdaSerializationTransformerTest extends Specification {
 
         LambdaSerializationTransformer transformer = acceptClass(cl, new LambdaSerializationTransformer(classWriter))
 
+        def estimatedLambdaSize = lambdaArgs == null ? 0 : transformer.getEstimatedSingleLambdaHandlingCodeLength(lambdaArgs as Type[])
         def estimatedDeserializationMethodSize = (
             transformer.estimatedDeserializationPrologueLength
                 + transformer.estimatedEpilogueLength
-                + transformer.getEstimatedSingleLambdaHandlingCodeLength(lambdaArgs as Type[])
+                + estimatedLambdaSize
         )
 
         then:
@@ -46,10 +49,14 @@ class LambdaSerializationTransformerTest extends Specification {
         estimatedDeserializationMethodSize == getMaxEvaluatedDeserializationMethodSize(classWriter.toByteArray())
 
         where:
-        cl                             | lambdaArgs
-        ClassWithActionLambda          | [Type.getType(int.class)]
-        ClassWithCapturelessLambda     | []
-        ClassWithObjectCapturingLambda | [Type.getType(String)]
+        // null means no new branch, while [] represents one captureless lambda.
+        // Classes with serializable lambdas fall back to javac's $deserializeLambda$ in the epilogue.
+        cl                                   | lambdaArgs
+        ClassWithActionLambda                | [Type.getType(int.class)]
+        ClassWithActionAndSerializableLambda | [Type.getType(int.class)]
+        ClassWithCapturelessLambda           | []
+        ClassWithObjectCapturingLambda       | [Type.getType(String)]
+        ClassWithSerializableLambda          | null
     }
 
     int getMaxEvaluatedDeserializationMethodSize(byte[] classData) {
