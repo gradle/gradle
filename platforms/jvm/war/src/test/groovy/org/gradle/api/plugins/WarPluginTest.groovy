@@ -17,7 +17,6 @@
 package org.gradle.api.plugins
 
 import org.gradle.api.Project
-import org.gradle.api.artifacts.Dependency
 import org.gradle.api.internal.tasks.JvmConstants
 import org.gradle.api.tasks.bundling.War
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
@@ -80,7 +79,7 @@ class WarPluginTest extends AbstractProjectBuilderSpec {
         childProject.pluginManager.apply(JavaPlugin)
 
         project.dependencies {
-            runtimeOnly project(path: childProject.path, configuration: 'archives')
+            runtimeOnly project(path: childProject.path)
         }
 
         then:
@@ -123,15 +122,4 @@ class WarPluginTest extends AbstractProjectBuilderSpec {
         task.destinationDirectory.get().asFile == project.base.libsDirectory.get().asFile
     }
 
-    def "adds to jar as publication"() {
-        given:
-        project.pluginManager.apply(WarPlugin)
-
-        when:
-        def archiveConfiguration = project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION)
-
-        then:
-        archiveConfiguration.getAllArtifacts().size() == 2
-        archiveConfiguration.getAllArtifacts().collect { it.type }.containsAll("war", "jar")
-    }
 }

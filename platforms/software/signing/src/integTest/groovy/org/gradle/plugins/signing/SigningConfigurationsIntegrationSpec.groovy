@@ -26,12 +26,15 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         given:
         buildFile << """
             configurations {
+                consumable("jars") {
+                    outgoing.artifact(tasks.named("jar"))
+                }
                 meta
             }
 
             signing {
                 ${signingConfiguration()}
-                sign configurations.archives, configurations.meta
+                sign configurations.jars, configurations.meta
             }
 
             ${keyInfo.addAsPropertiesScript()}
@@ -39,7 +42,7 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         """
 
         when:
-        succeeds(":signArchives", ":signMeta")
+        succeeds(":signJars", ":signMeta")
 
         then:
         file("build", "libs", "sign-1.0.jar.asc").text
@@ -55,12 +58,15 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         given:
         buildFile << """
             configurations {
+                consumable("jars") {
+                    outgoing.artifact(tasks.named("jar"))
+                }
                 meta
             }
 
             signing {
                 ${signingConfiguration()}
-                sign configurations.archives, configurations.archives
+                sign configurations.jars, configurations.jars
             }
 
             ${keyInfo.addAsPropertiesScript()}
@@ -68,7 +74,7 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         """
 
         when:
-        succeeds("signArchives")
+        succeeds("signJars")
 
         then:
         file("build", "libs", "sign-1.0.jar.asc").text
@@ -78,9 +84,15 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
     def "removing signature file causes sign task to re-execute"() {
         given:
         buildFile << """
+            configurations {
+                consumable("jars") {
+                    outgoing.artifact(tasks.named("jar"))
+                }
+            }
+
             signing {
                 ${signingConfiguration()}
-                sign configurations.archives
+                sign configurations.jars
             }
 
             ${keyInfo.addAsPropertiesScript()}
@@ -90,7 +102,7 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         run "sign"
 
         then:
-        executedAndNotSkipped ":signArchives"
+        executedAndNotSkipped ":signJars"
 
         when:
         Files.delete(file("build", "libs", "sign-1.0.jar.asc").toPath())
@@ -99,7 +111,7 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         run "sign"
 
         then:
-        executedAndNotSkipped ":signArchives"
+        executedAndNotSkipped ":signJars"
 
         and:
         file("build", "libs", "sign-1.0.jar.asc").text

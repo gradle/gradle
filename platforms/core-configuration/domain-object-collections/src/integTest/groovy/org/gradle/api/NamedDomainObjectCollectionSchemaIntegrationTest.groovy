@@ -97,7 +97,6 @@ class NamedDomainObjectCollectionSchemaIntegrationTest extends AbstractIntegrati
                     SchemaUtils.assertSchemaIs(configurationsSchema.get(),
                         'annotationProcessor':'Configuration',
                         'apiElements':'Configuration',
-                        'archives':'Configuration',
                         'compileClasspath':'Configuration',
                         'compileOnly':'Configuration',
                         'default':'Configuration',

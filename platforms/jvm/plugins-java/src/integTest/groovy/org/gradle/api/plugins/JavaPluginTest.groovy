@@ -171,17 +171,6 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         defaultConfig.extendsFrom == toSet(runtimeElements)
     }
 
-    def "adds jar as publication"() {
-        given:
-        project.pluginManager.apply(JavaPlugin)
-
-        when:
-        def archivesConfiguration = project.configurations.getByName(Dependency.ARCHIVES_CONFIGURATION)
-
-        then:
-        archivesConfiguration.artifacts.collect { it.file } == [project.tasks.getByName(JvmConstants.JAR_TASK_NAME).archiveFile.get().asFile]
-    }
-
     def "adds java library component"() {
         given:
         project.pluginManager.apply(JavaPlugin)
@@ -356,13 +345,6 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         task.source.files == project.sourceSets.main.allJava.files
         assertThat(task.classpath, sameCollection(project.layout.files(project.sourceSets.main.output, project.sourceSets.main.compileClasspath)))
         task.destinationDir == project.java.docsDir.file("javadoc").get().asFile
-
-        when:
-        task = project.tasks["buildArchives"]
-
-        then:
-        task instanceof DefaultTask
-        task dependsOn(JvmConstants.JAR_TASK_NAME)
 
         when:
         task = project.tasks[JavaBasePlugin.BUILD_TASK_NAME]

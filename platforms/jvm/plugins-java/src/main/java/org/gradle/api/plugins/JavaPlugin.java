@@ -53,9 +53,9 @@ import org.gradle.api.tasks.TaskDependency;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.api.tasks.diagnostics.DependencyInsightReportTask;
 import org.gradle.api.tasks.testing.Test;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.jvm.component.internal.DefaultJvmSoftwareComponent;
 import org.gradle.jvm.component.internal.JvmSoftwareComponentInternal;
+import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import org.gradle.testing.base.TestingExtension;
 
 import javax.inject.Inject;
@@ -286,11 +286,9 @@ public abstract class JavaPlugin implements Plugin<Project> {
         ((SoftwareComponentContainerInternal) project.getComponents()).getMainComponent().convention(javaComponent);
 
         // Build the main jar when running `assemble`.
-        DeprecationLogger.whileDisabled(() -> {
-            project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION).getArtifacts()
-                .addAllLater(javaComponent.getMainFeature().getRuntimeElementsConfiguration().map(conf -> conf.getArtifacts())
-            );
-        });
+        project.getTasks().named(LifecycleBasePlugin.ASSEMBLE_TASK_NAME).configure(task ->
+            task.dependsOn(javaComponent.getMainFeature().getJarTask())
+        );
 
         configureTestTaskOrdering(project.getTasks());
         configureDiagnostics(project, javaComponent.getMainFeature());

@@ -73,11 +73,6 @@ gradlePlugin {
     }
 }
 
-// Workaround for https://github.com/gradle/gradlecom/issues/627
-configurations.archives.get().allArtifacts.removeIf {
-    it.name != "plugins"
-}
-
 // The key ID is required because the signing key is a subkey.
 val pgpSigningKeyId: Provider<String> = providers.environmentVariable("PGP_SIGNING_KEY_ID")
 val pgpSigningKey: Provider<String> = providers.environmentVariable("PGP_SIGNING_KEY")

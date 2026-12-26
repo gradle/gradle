@@ -181,19 +181,9 @@ abstract class WellBehavedPluginTest extends AbstractIntegrationSpec {
                 throw new RuntimeException("Realized \${name}")
             }
             configurations.configureEach {
-                // The archives configuration from the base plugin is always realized eagerly.
-                // We can either fix this or wait for its removal in 10.0.0.
-                if (canBeConsumed && !["archives"].contains(name)) {
+                if (canBeConsumed) {
                     throw new RuntimeException("Realized \${name}")
                 }
-            }
-
-            if (configurations.names.contains("archives")) {
-                boolean archivesRealized = false
-                configurations.named("archives").configure {
-                    archivesRealized = true
-                }
-                assert archivesRealized : "If you fixed this, nice! Let's remove the special case above."
             }
         """)
 

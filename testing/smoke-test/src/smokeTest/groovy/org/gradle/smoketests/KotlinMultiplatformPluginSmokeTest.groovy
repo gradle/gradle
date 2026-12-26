@@ -46,10 +46,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
                 "Declaring an 'is-' property with a Boolean type has been deprecated. Starting with Gradle 9.0, this property will be ignored by Gradle. The combination of method name and return type is not consistent with Java Bean property rules and will become unsupported in future versions of Groovy. Add a method named 'getMpp' with the same behavior and mark the old one with @Deprecated, or change the type of 'org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget.isMpp' (and the setter) to 'boolean'. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_8.html#groovy_boolean_properties",
             )
             .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
-            .expectLegacyDeprecationWarningIf(
                 kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_3_21 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_4_20,
                 "The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_getTaskDependencyFromProjectDependency"
             )
@@ -59,7 +55,11 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         result.task(':tasks').outcome == SUCCESS
 
         where:
-        kotlinVersion << TestedVersions.kotlin.versions
+        kotlinVersion << TestedVersions.kotlin.versions.findAll {
+            // KGP 2.1.21 to 2.3.20 declared artifacts on the 'archives' configuration, removed in Gradle 10.0
+            def version = VersionNumber.parse(it).baseVersion
+            version <= KotlinGradlePluginVersions.KOTLIN_2_1_20 || version >= KotlinGradlePluginVersions.KOTLIN_2_3_21
+        }
     }
 
     // KGP 2.5.0 stopped registering IncrementalModuleInfoBuildService when Project Isolation is enabled, so only 2.0.x-2.4.x still fail.
@@ -92,10 +92,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
                 GradleContextualExecuter.notConfigCache && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_20,
                 "Invocation of Task.project at execution time has been deprecated. This will fail with an error in Gradle 10. This API is incompatible with the configuration cache, which will become the only mode supported by Gradle in a future release. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_7.html#task_project"
             )
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
             .expectDeprecationWarningIf(
                 kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_1_0,
                 setupTaskDestinationDeprecation('org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask', kotlinVersionNumber),
@@ -113,8 +109,11 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         where:
         kotlinVersion << TestedVersions.kotlin.versions.findAll {
+            def version = VersionNumber.parse(it).baseVersion
             // versions prior to 2.0.20 use deprecated APIs removed in Gradle 9.0
-            VersionNumber.parse(it) >= KotlinGradlePluginVersions.KOTLIN_2_0_20
+            version >= KotlinGradlePluginVersions.KOTLIN_2_0_20 &&
+                // KGP 2.1.21 to 2.3.20 declared artifacts on the 'archives' configuration, removed in Gradle 10.0
+                (version <= KotlinGradlePluginVersions.KOTLIN_2_1_20 || version >= KotlinGradlePluginVersions.KOTLIN_2_3_21)
         }
     }
 
@@ -144,10 +143,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         when:
         def result = kgpRunner(kotlinVersionNumber, ':tasks')
             .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
-            .expectLegacyDeprecationWarningIf(
                 kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_3_21 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_4_20,
                 "The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_getTaskDependencyFromProjectDependency"
             )
@@ -158,7 +153,11 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         result.output.contains('allTests - Runs the tests for all targets and create aggregated report')
 
         where:
-        kotlinVersion << TestedVersions.kotlin.versions
+        kotlinVersion << TestedVersions.kotlin.versions.findAll {
+            // KGP 2.1.21 to 2.3.20 declared artifacts on the 'archives' configuration, removed in Gradle 10.0
+            def version = VersionNumber.parse(it).baseVersion
+            version <= KotlinGradlePluginVersions.KOTLIN_2_1_20 || version >= KotlinGradlePluginVersions.KOTLIN_2_3_21
+        }
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22952")
@@ -207,17 +206,17 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         when:
         def testRunner = kgpRunner(kotlinVersionNumber, ':resolve', '--stacktrace')
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
         def result = testRunner.build()
 
         then:
         result.output.contains("other-jvm.jar")
 
         where:
-        kotlinVersion << TestedVersions.kotlin.versions
+        kotlinVersion << TestedVersions.kotlin.versions.findAll {
+            // KGP 2.1.21 to 2.3.20 declared artifacts on the 'archives' configuration, removed in Gradle 10.0
+            def version = VersionNumber.parse(it).baseVersion
+            version <= KotlinGradlePluginVersions.KOTLIN_2_1_20 || version >= KotlinGradlePluginVersions.KOTLIN_2_3_21
+        }
     }
 
     /**
