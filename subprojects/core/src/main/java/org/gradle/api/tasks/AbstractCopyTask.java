@@ -112,7 +112,7 @@ public abstract class AbstractCopyTask extends ConventionTask implements CopySpe
             getInputs().property(specPropertyName + ".filteringCharset", (Callable<String>) spec::getFilteringCharset);
         });
         this.getOutputs().doNotCacheIf(
-            "Has custom actions",
+            "CopySpec has custom actions",
             spec(task -> rootSpec.hasCustomActions())
         );
         this.mainSpec = rootSpec.addChild();
