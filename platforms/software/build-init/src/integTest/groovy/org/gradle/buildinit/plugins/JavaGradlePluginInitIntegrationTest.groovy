@@ -16,6 +16,7 @@
 
 package org.gradle.buildinit.plugins
 
+import org.gradle.api.JavaVersion
 import org.gradle.buildinit.plugins.fixtures.ScriptDslFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
@@ -32,16 +33,30 @@ class JavaGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
 
     def "defaults to Kotlin build scripts"() {
         when:
-        run ('init', '--type', 'java-gradle-plugin')
+        run ('init', '--type', 'java-gradle-plugin', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         dslFixtureFor(KOTLIN).assertGradleFilesGenerated()
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "generates a Java toolchain for the requested Java version with #scriptDsl build scripts and incubating=#incubating"() {
+        when:
+        run(['init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', '17'] + (incubating ? ['--incubating'] : []))
+
+        then:
+        def dslFixture = dslFixtureFor(scriptDsl)
+        dslFixture.buildFile.text.contains("languageVersion = JavaLanguageVersion.of(17)")
+        dslFixture.settingsFile.text.contains("org.gradle.toolchains.foojay-resolver-convention")
+
+        where:
+        [scriptDsl, incubating] << [ScriptDslFixture.SCRIPT_DSLS, [false, true]].combinations()
+    }
+
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "creates sample source if no source present with #scriptDsl build scripts"() {
         when:
-        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/java").assertHasDescendants("org/example/SomeThingPlugin.java")
@@ -67,7 +82,7 @@ class JavaGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
         def dslFixture = dslFixtureFor(scriptDsl)
 
         when:
-        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--incubating')
+        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--incubating', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/java").assertHasDescendants("org/example/SomeThingPlugin.java")
@@ -93,7 +108,7 @@ class JavaGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "re-running check succeeds"() {
         given:
-        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         when:
         run('check')

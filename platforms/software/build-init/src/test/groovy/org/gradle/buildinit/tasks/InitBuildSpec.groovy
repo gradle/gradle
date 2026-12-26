@@ -34,6 +34,7 @@ import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.TextUtil
+import spock.lang.Issue
 import spock.lang.Specification
 
 import static java.util.Optional.empty
@@ -302,6 +303,23 @@ class InitBuildSpec extends Specification {
 
         then:
         version.asInt() == 11
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gets useful error when requesting Java target for a build type that does not support it"() {
+        given:
+        def userQuestions = Mock(UserQuestions)
+        def buildInitializer = Mock(BuildInitializer)
+        buildInitializer.supportsJavaTargets() >> false
+        buildInitializer.id >> "some-type"
+        init.javaVersion = "11"
+
+        when:
+        init.getJavaLanguageVersion(userQuestions, buildInitializer)
+
+        then:
+        def e = thrown(GradleException)
+        e.message == "Java version is not supported for 'some-type' build type."
     }
 
     def "gets useful error when requesting invalid Java target"() {

@@ -296,6 +296,53 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
         dslFixtureFor(BuildInitDsl.KOTLIN).assertGradleFilesGenerated()
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "user can provide the Java version for a Gradle plugin build"() {
+        when:
+        def handle = startInteractiveExecutorWithTasks("init")
+
+        // Select 'Gradle plugin'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(buildTypePrompt)
+        }
+        handle.stdinPipe.write(("3" + TextUtil.platformLineSeparator).bytes)
+
+        // Select 'java'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains("Select implementation language:")
+        }
+        handle.stdinPipe.write((javaOption + TextUtil.platformLineSeparator).bytes)
+
+        // Select 'kotlin DSL'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(dslPrompt)
+        }
+        handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
+
+        // Enter a Java version
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains("Enter target Java version (min: 7, default: 21)")
+        }
+        handle.stdinPipe.write(("17" + TextUtil.platformLineSeparator).bytes)
+
+        // Select default project name
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(projectNamePrompt)
+        }
+        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
+
+        // Select 'no' for incubating APIs
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(incubatingPrompt)
+        }
+        handle.stdinPipe.write(("no" + TextUtil.platformLineSeparator).bytes)
+
+        closeInteractiveExecutor(handle)
+
+        then:
+        targetDir.file("plugin/build.gradle.kts").text.contains("languageVersion = JavaLanguageVersion.of(17)")
+    }
+
     def "user can generate an XDL plugin build"() {
         when:
         def handle = startInteractiveExecutorWithTasks("init")

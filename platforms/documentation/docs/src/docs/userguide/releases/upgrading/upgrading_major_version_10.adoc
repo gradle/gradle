@@ -222,6 +222,18 @@ If your build relied on a Checkstyle task to compile the project first, declare 
 Reading or setting `Checkstyle.classpath` emits a deprecation warning.
 Remove any use of the property from your build.
 
+[[task_changes_10]]
+== Task changes
+
+[[init_java_version_option]]
+=== `gradle init` no longer ignores `--java-version`
+
+Previously, `gradle init` ignored `--java-version` for some builds without a warning.
+
+* Gradle plugin builds now use this option and always have a Java toolchain.
+* Builds that do not support a Java version, such as `basic` or builds that use the XDL DSL, now fail with an error.
+To fix this, remove the option.
+
 [[api_changes_10]]
 == API changes
 

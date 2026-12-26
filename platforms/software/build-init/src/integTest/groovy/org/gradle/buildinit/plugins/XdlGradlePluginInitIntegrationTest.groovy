@@ -19,6 +19,7 @@ package org.gradle.buildinit.plugins
 import org.gradle.test.fixtures.archive.JarTestFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
+import spock.lang.Issue
 
 import static org.hamcrest.CoreMatchers.containsString
 
@@ -89,6 +90,15 @@ class XdlGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
 
         then:
         failure.assertHasCause("Package name is not supported for 'java-gradle-plugin' build type.")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "rejects a Java version"() {
+        when:
+        fails('init', '--type', 'java-gradle-plugin', '--dsl', 'xdl', '--java-version', '17')
+
+        then:
+        failure.assertHasCause("Java version is not supported for 'java-gradle-plugin' build type.")
     }
 
     private static List<String> pluginProjectFiles(String reaction) {
