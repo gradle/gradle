@@ -23,13 +23,25 @@ class RenderOptions {
 
     private final String prefix;
     private final boolean renderId;
+    private final int indentSize;
+    private final int continuationPrefixWidth;
 
-    public RenderOptions(
-        String prefix,
-        boolean renderId
-    ) {
+    public RenderOptions(String prefix, boolean renderId) {
+        this(prefix, renderId, 2, 0);
+    }
+
+    RenderOptions(String prefix, boolean renderId, int indentSize, int continuationPrefixWidth) {
         this.prefix = prefix;
         this.renderId = renderId;
+        this.indentSize = indentSize;
+        this.continuationPrefixWidth = continuationPrefixWidth;
+    }
+
+    /**
+     * Returns the number of spaces to add after the caller's continuation prefix.
+     */
+    int indentForLevel(int level) {
+        return level * indentSize - continuationPrefixWidth;
     }
 
     /**

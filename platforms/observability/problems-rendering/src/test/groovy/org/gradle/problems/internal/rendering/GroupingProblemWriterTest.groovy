@@ -118,6 +118,29 @@ display-name
         ''')
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/36170")
+    def "problem body indentation accounts for the caller's continuation prefix"() {
+        given:
+        def problem = createProblemBuilder()
+            .id("id", "display-name", level1Group)
+            .details("details")
+            .solution("First solution")
+            .solution("Second solution")
+            .build()
+
+        when:
+        ProblemWriter.grouping(3, 2).write(problem, writer)
+
+        then:
+        renderedProblem == denormalizeAndStrip('''
+display-name
+ details
+    Possible solutions:
+       1. First solution.
+       2. Second solution.
+        ''')
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/32016")
     def "reports are properly separated"() {
         given:

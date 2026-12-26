@@ -77,6 +77,11 @@ public class BuildExceptionReporter implements Action<Throwable> {
 
     public static final String RESOLUTION_LINE_PREFIX = "> ";
     public static final String LINE_PREFIX_LENGTH_SPACES = repeat(" ", RESOLUTION_LINE_PREFIX.length());
+    private static final String CAUSE_INDENT = "   ";
+    private static final ProblemWriter DEFAULT_PROBLEM_WRITER = ProblemWriter.grouping();
+    private static final ProblemWriter CAUSE_PROBLEM_WRITER = ProblemWriter.grouping(
+        CAUSE_INDENT.length(), LINE_PREFIX_LENGTH_SPACES.length()
+    );
 
     private static final int MAX_WORK_TYPE_SEARCH_DEPTH = 3;
 
@@ -265,9 +270,9 @@ public class BuildExceptionReporter implements Action<Throwable> {
                 // For example, if you run into timeouts when resolving two different dependencies, we still want to report both.
                 // And the dependency that is being resolved is only part of the context, not part of the root cause.
                 printedNodes.add(node.getOriginal());
-                if (node.getCauses().isEmpty() || isUsefulMessage(getMessage(node))) {
+                if (node.getCauses().isEmpty() || isUsefulMessage(getMessage(node, CAUSE_PROBLEM_WRITER))) {
                     LinePrefixingStyledTextOutput output = getLinePrefixingStyledTextOutput(failureDetails);
-                    renderStyledError(node, output);
+                    renderStyledError(node, output, CAUSE_PROBLEM_WRITER);
                 }
             } else {
                 // Only increment the suppressed branch count for the ultimate cause of the failure, which has no cause itself
@@ -328,9 +333,9 @@ public class BuildExceptionReporter implements Action<Throwable> {
 
         private LinePrefixingStyledTextOutput getLinePrefixingStyledTextOutput(FailureDetails details) {
             details.details.format("%n");
-            StringBuilder prefix = new StringBuilder(repeat("   ", depth - 1));
+            StringBuilder prefix = new StringBuilder(repeat(CAUSE_INDENT, depth - 1));
             details.details.text(prefix);
-            prefix.append("  ");
+            prefix.append(LINE_PREFIX_LENGTH_SPACES);
             details.details.style(Info).text(RESOLUTION_LINE_PREFIX).style(Normal);
 
             return new LinePrefixingStyledTextOutput(details.details, prefix, false);
@@ -464,7 +469,7 @@ public class BuildExceptionReporter implements Action<Throwable> {
         return false;
     }
 
-    private static String getMessage(Failure failure) {
+    private static String getMessage(Failure failure, ProblemWriter firstLineProblemWriter) {
         try {
             String msg = failure.getMessage();
             StringBuilder builder = new StringBuilder();
@@ -474,11 +479,15 @@ public class BuildExceptionReporter implements Action<Throwable> {
                     builder.append(msg);
                     builder.append(System.lineSeparator());
                 }
-                StringWriter problemWriter = new StringWriter();
-                // Compiler diagnostics carry the compiler's own rendering in their details, including the location.
-                ProblemWriter writer = failure.getOriginal() instanceof CompilationFailedIndicator ? ProblemWriter.detailsOnly() : ProblemWriter.grouping();
-                writer.write(problems, problemWriter);
-                builder.append(problemWriter);
+                // Only a single problem on the first line can use the cause marker as its header prefix.
+                ProblemWriter writer = builder.length() == 0 && problems.size() == 1 ? firstLineProblemWriter : DEFAULT_PROBLEM_WRITER;
+                if (failure.getOriginal() instanceof CompilationFailedIndicator) {
+                    // Compiler diagnostics carry the compiler's own rendering in their details, including the location.
+                    writer = ProblemWriter.detailsOnly();
+                }
+                StringWriter renderedProblems = new StringWriter();
+                writer.write(problems, renderedProblems);
+                builder.append(renderedProblems);
 
                 // Workaround to keep the original behavior for Java compilation. We should render counters for all problems in the future.
                 if (failure.getOriginal() instanceof CompilationFailedIndicator) {
@@ -534,7 +543,7 @@ public class BuildExceptionReporter implements Action<Throwable> {
         }
 
         void appendDetails() {
-            renderStyledError(failure, details);
+            renderStyledError(failure, details, DEFAULT_PROBLEM_WRITER);
         }
 
         void renderStackTrace() {
@@ -548,11 +557,11 @@ public class BuildExceptionReporter implements Action<Throwable> {
         }
     }
 
-    static void renderStyledError(Failure failure, StyledTextOutput details) {
+    private static void renderStyledError(Failure failure, StyledTextOutput details, ProblemWriter problemWriter) {
         if (failure.getOriginal() instanceof StyledException) {
             ((StyledException) failure.getOriginal()).render(details);
         } else {
-            details.text(getMessage(failure));
+            details.text(getMessage(failure, problemWriter));
         }
     }
 
