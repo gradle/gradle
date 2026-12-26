@@ -16,6 +16,7 @@
 
 package org.gradle.cache.internal;
 
+import com.google.common.annotations.VisibleForTesting;
 import org.gradle.cache.AsyncCacheAccess;
 import org.gradle.cache.ExclusiveCacheAccessCoordinator;
 import org.gradle.internal.UncheckedException;
@@ -47,9 +48,14 @@ public class ExclusiveCacheAccessingWorker implements Runnable, Stoppable, Async
     private final ExecutorPolicy.CatchAndRecordFailures failureHandler = new ExecutorPolicy.CatchAndRecordFailures();
 
     public ExclusiveCacheAccessingWorker(String displayName, ExclusiveCacheAccessCoordinator cacheAccess) {
+        this(displayName, cacheAccess, 200);
+    }
+
+    @VisibleForTesting
+    ExclusiveCacheAccessingWorker(String displayName, ExclusiveCacheAccessCoordinator cacheAccess, long batchWindowMillis) {
         this.displayName = displayName;
         this.cacheAccess = cacheAccess;
-        this.batchWindowMillis = 200;
+        this.batchWindowMillis = batchWindowMillis;
         this.maximumLockingTimeMillis = 5000;
         HeapProportionalCacheSizer heapProportionalCacheSizer = new HeapProportionalCacheSizer();
         int queueCapacity = Math.min(4000, heapProportionalCacheSizer.scaleCacheSize(40000));
@@ -96,6 +102,10 @@ public class ExclusiveCacheAccessingWorker implements Runnable, Stoppable, Async
         rethrowFailure();
     }
 
+    void requestRelease() {
+        workQueue.offer(new ReleaseCacheCommand());
+    }
+
     private void rethrowFailure() {
         failureHandler.onStop();
     }
@@ -135,7 +145,7 @@ public class ExclusiveCacheAccessingWorker implements Runnable, Stoppable, Async
                         // not holding the cache lock, flush is done so notify flush thread and continue
                         FlushOperationsCommand flushOperationsCommand = (FlushOperationsCommand) runnable;
                         flushOperationsCommand.completed();
-                    } else {
+                    } else if (runnableClass != ReleaseCacheCommand.class) {
                         // need to run operation under cache lock
                         flushOperations(runnable);
                     }
@@ -187,6 +197,7 @@ public class ExclusiveCacheAccessingWorker implements Runnable, Stoppable, Async
                             }
                             if (runnableClass == ShutdownOperationsCommand.class
                                     || runnableClass == FlushOperationsCommand.class
+                                    || runnableClass == ReleaseCacheCommand.class
                                     || timer.hasExpired()) {
                                 break;
                             }
@@ -222,6 +233,13 @@ public class ExclusiveCacheAccessingWorker implements Runnable, Stoppable, Async
     }
 
     private static class ShutdownOperationsCommand implements Runnable {
+        @Override
+        public void run() {
+            // do nothing
+        }
+    }
+
+    private static class ReleaseCacheCommand implements Runnable {
         @Override
         public void run() {
             // do nothing
