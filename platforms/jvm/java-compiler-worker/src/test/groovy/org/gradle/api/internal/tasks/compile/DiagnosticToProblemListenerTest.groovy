@@ -16,7 +16,10 @@
 
 package org.gradle.api.internal.tasks.compile
 
-
+import com.sun.tools.javac.util.Context
+import org.gradle.api.problems.SecondLevelProblemGroup
+import org.gradle.api.problems.internal.ProblemInternal
+import org.gradle.api.problems.internal.ProblemReporterInternal
 import org.gradle.api.problems.internal.ProblemSpecInternal
 import spock.lang.Specification
 
@@ -32,7 +35,36 @@ class DiagnosticToProblemListenerTest extends Specification {
 
     def spec = Mock(ProblemSpecInternal)
 
-    def diagnosticToProblemListener = new DiagnosticToProblemListener(null, null, null)
+    def diagnosticToProblemListener = new DiagnosticToProblemListener(null, null, null, false)
+
+    def "classifies #diagnosticKind with warningsAsErrors=#warningsAsErrors"() {
+        given:
+        def problem = Stub(ProblemInternal)
+        def reporter = Stub(ProblemReporterInternal) {
+            internalCreate(_) >> problem
+        }
+        def listener = new DiagnosticToProblemListener(reporter, Mock(SecondLevelProblemGroup), new Context(), warningsAsErrors)
+        def diagnostic = Stub(Diagnostic) {
+            getKind() >> diagnosticKind
+        }
+
+        when:
+        listener.report(diagnostic)
+
+        then:
+        listener.errors == (isError ? [problem] : [])
+        listener.nonErrors == (isError ? [] : [problem])
+
+        where:
+        diagnosticKind                    | warningsAsErrors | isError
+        Diagnostic.Kind.ERROR             | false            | true
+        Diagnostic.Kind.WARNING           | false            | false
+        Diagnostic.Kind.MANDATORY_WARNING | false            | false
+        Diagnostic.Kind.WARNING           | true             | true
+        Diagnostic.Kind.MANDATORY_WARNING | true             | true
+        Diagnostic.Kind.NOTE              | true             | false
+        Diagnostic.Kind.OTHER             | true             | false
+    }
 
     def "file location is correctly reported"() {
         given:

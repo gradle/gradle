@@ -25,11 +25,11 @@ import com.sun.tools.javac.util.JavacMessages;
 import com.sun.tools.javac.util.Log;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
-import org.gradle.api.problems.Problem;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.problems.SecondLevelProblemGroup;
+import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemReporterInternal;
 import org.gradle.api.problems.internal.ProblemSpecInternal;
 
@@ -61,7 +61,9 @@ public class DiagnosticToProblemListener implements DiagnosticListener<JavaFileO
     private final Context context;
     private final ProblemReporterInternal problemReporter;
     private final SecondLevelProblemGroup javaCompilationGroup;
-    private final List<Problem> problemsReported = new ArrayList<>();
+    private final boolean warningsAsErrors;
+    private final List<ProblemInternal> errors = new ArrayList<>();
+    private final List<ProblemInternal> nonErrors = new ArrayList<>();
     private final Map<String, String> problemNamesByCode = new HashMap<>();
 
     private int errorCount = 0;
@@ -69,33 +71,45 @@ public class DiagnosticToProblemListener implements DiagnosticListener<JavaFileO
 
     /**
      * @param javaCompilationGroup the predefined {@code Compilation > Java} group, obtained from the {@link Problems} service of the process the compiler runs in
+     * @param warningsAsErrors whether {@code -Werror} makes warnings contribute to the compilation failure
      */
-    public DiagnosticToProblemListener(ProblemReporterInternal problemReporter, SecondLevelProblemGroup javaCompilationGroup, Context context) {
+    public DiagnosticToProblemListener(
+        ProblemReporterInternal problemReporter,
+        SecondLevelProblemGroup javaCompilationGroup,
+        Context context,
+        boolean warningsAsErrors
+    ) {
         this.problemReporter = problemReporter;
         this.javaCompilationGroup = javaCompilationGroup;
         this.context = context;
+        this.warningsAsErrors = warningsAsErrors;
     }
 
     @Override
     public void report(Diagnostic<? extends JavaFileObject> diagnostic) {
+        ProblemId id = id(diagnostic);
+        ProblemInternal problem = problemReporter.internalCreate(spec -> {
+            spec.id(id);
+            buildProblem(diagnostic, spec);
+        });
         switch (diagnostic.getKind()) {
             case ERROR:
                 errorCount++;
+                errors.add(problem);
                 break;
             case WARNING:
             case MANDATORY_WARNING:
                 warningCount++;
+                if (warningsAsErrors) {
+                    errors.add(problem);
+                } else {
+                    nonErrors.add(problem);
+                }
                 break;
             default:
+                nonErrors.add(problem);
                 break;
         }
-
-        ProblemId id = id(diagnostic);
-        Problem reportedProblem = problemReporter.internalCreate(spec -> {
-            spec.id(id);
-            buildProblem(diagnostic, spec);
-        });
-        problemsReported.add(reportedProblem);
     }
 
     private ProblemId id(Diagnostic<? extends JavaFileObject> diagnostic) {
@@ -341,7 +355,11 @@ public class DiagnosticToProblemListener implements DiagnosticListener<JavaFileO
         return fileObject.getName();
     }
 
-    public List<Problem> getReportedProblems() {
-        return Collections.unmodifiableList(problemsReported);
+    List<ProblemInternal> getErrors() {
+        return Collections.unmodifiableList(errors);
+    }
+
+    List<ProblemInternal> getNonErrors() {
+        return Collections.unmodifiableList(nonErrors);
     }
 }

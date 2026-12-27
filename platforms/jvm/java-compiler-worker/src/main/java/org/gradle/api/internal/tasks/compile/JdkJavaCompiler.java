@@ -23,6 +23,7 @@ import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.SecondLevelProblemGroup;
 import org.gradle.api.problems.internal.ProblemInternal;
+import org.gradle.api.problems.internal.ProblemReporterInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.Factory;
@@ -44,15 +45,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-import static java.util.stream.Collectors.toList;
-
 public class JdkJavaCompiler implements Compiler<JavaCompileSpec>, Serializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(JdkJavaCompiler.class);
 
     private final Context context;
     private final Factory<ContextAwareJavaCompiler> compilerFactory;
     private final ProblemsInternal problemsService;
-    private final DiagnosticToProblemListener diagnosticToProblemListener;
 
     @Inject
     public JdkJavaCompiler(
@@ -62,7 +60,6 @@ public class JdkJavaCompiler implements Compiler<JavaCompileSpec>, Serializable 
         this.context = new Context();
         this.compilerFactory = compilerFactory;
         this.problemsService = problemsService;
-        this.diagnosticToProblemListener = new DiagnosticToProblemListener(problemsService.getInternalReporter(), javaCompilationGroup(), context);
     }
 
     @Override
@@ -70,25 +67,30 @@ public class JdkJavaCompiler implements Compiler<JavaCompileSpec>, Serializable 
         LOGGER.info("Compiling with JDK Java compiler API.");
 
         ApiCompilerResult result = new ApiCompilerResult();
+        ProblemReporterInternal reporter = problemsService.getInternalReporter();
+        DiagnosticToProblemListener diagnostics;
         JavaCompiler.CompilationTask task;
         try {
-            task = createCompileTask(spec, result);
+            List<String> options = new JavaCompilerArgumentsBuilder(spec).build();
+            diagnostics = new DiagnosticToProblemListener(reporter, javaCompilationGroup(), context, options.contains("-Werror"));
+            task = createCompileTask(spec, result, options, diagnostics);
         } catch (RuntimeException ex) {
             ProblemId id = javaCompilationGroup().problemId("Compiler initialization failed");
-            throw problemsService.getInternalReporter().throwing(ex, id, builder -> {
+            throw reporter.throwing(ex, id, builder -> {
                 buildProblemFrom(ex, builder);
             });
         }
         boolean success = task.call();
-        String diagnosticCounts = diagnosticToProblemListener.diagnosticCounts();
+        String diagnosticCounts = diagnostics.diagnosticCounts();
         if (!"".equals(diagnosticCounts)) {
             System.err.println(diagnosticCounts);
         }
+        // throwing() attaches the exception to every problem it receives and marks it as an error.
+        reporter.report(diagnostics.getNonErrors());
         if (!success) {
-            CompilationFailedException exception = new CompilationFailedException(result, diagnosticToProblemListener.getReportedProblems().stream().map(ProblemInternal.class::cast).collect(toList()), diagnosticCounts);
-            throw problemsService.getInternalReporter().throwing(exception, diagnosticToProblemListener.getReportedProblems());
-        } else {
-            problemsService.getInternalReporter().report(diagnosticToProblemListener.getReportedProblems());
+            List<ProblemInternal> errors = diagnostics.getErrors();
+            CompilationFailedException exception = new CompilationFailedException(result, errors, diagnosticCounts);
+            throw reporter.throwing(exception, errors);
         }
         return result;
     }
@@ -98,8 +100,12 @@ public class JdkJavaCompiler implements Compiler<JavaCompileSpec>, Serializable 
     }
 
     @SuppressWarnings("DefaultCharset")
-    private JavaCompiler.CompilationTask createCompileTask(JavaCompileSpec spec, ApiCompilerResult result) {
-        List<String> options = new JavaCompilerArgumentsBuilder(spec).build();
+    private JavaCompiler.CompilationTask createCompileTask(
+        JavaCompileSpec spec,
+        ApiCompilerResult result,
+        List<String> options,
+        DiagnosticToProblemListener diagnosticToProblemListener
+    ) {
         ContextAwareJavaCompiler compiler = compilerFactory.create();
         Objects.requireNonNull(compiler, "Compiler factory returned null compiler");
 
