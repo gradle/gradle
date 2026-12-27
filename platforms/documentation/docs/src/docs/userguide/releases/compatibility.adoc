@@ -82,7 +82,7 @@ include::embedded-kotlin-versions.csv[]
 [[groovy_compatibility]]
 == Groovy
 
-Gradle is tested with Groovy 1.5.8 through 6.0.0.
+Gradle is tested with Groovy 1.5.8 through 6.0.2.
 
 Gradle plugins written in Groovy must use Groovy 4.x for compatibility with Gradle and Groovy DSL build scripts.
 
@@ -126,6 +126,7 @@ Gradle plugins written in Groovy must use Groovy 4.x for compatibility with Grad
 | 4.0.29 | 9.3.0
 | 4.0.32 | 9.6.0
 | 4.0.33 | 9.8.0
+| 4.0.34 | 9.10.0
 |===
 
 [[android_compatibility]]

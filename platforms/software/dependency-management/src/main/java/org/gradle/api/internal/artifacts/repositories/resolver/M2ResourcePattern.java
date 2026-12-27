@@ -26,8 +26,13 @@ import org.gradle.internal.uri.UriDisplay;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public class M2ResourcePattern extends AbstractResourcePattern {
+    private static final Pattern TIMESTAMPED_REVISION = Pattern.compile("-\\[revision]");
+    // Not a token that a pattern can use: it stands for the revision in the file name of a unique snapshot
+    private static final String TIMESTAMPED_REVISION_KEY = "gradle:timestampedRevision";
+
     public M2ResourcePattern(String pattern) {
         super(pattern);
     }
@@ -44,24 +49,22 @@ public class M2ResourcePattern extends AbstractResourcePattern {
     @Override
     public ExternalResourceName getLocation(ModuleComponentArtifactMetadata artifact) {
         Map<String, String> attributes = toAttributes(artifact);
-        String pattern = maybeSubstituteTimestamp(artifact, getBase().getPath());
-        return getBase().getRoot().resolve(substituteTokens(pattern, attributes));
-    }
-
-    private String maybeSubstituteTimestamp(ModuleComponentArtifactMetadata artifact, String pattern) {
+        String pattern = getBase().getPath();
         if (artifact.getComponentId() instanceof MavenUniqueSnapshotComponentIdentifier) {
+            // The file name has the timestamped version, and the directory the snapshot version
             MavenUniqueSnapshotComponentIdentifier snapshotId = (MavenUniqueSnapshotComponentIdentifier) artifact.getComponentId();
-            pattern = pattern
-                    .replaceFirst("-\\[revision]", "-" + snapshotId.getTimestampedVersion())
-                    .replace("[revision]", snapshotId.getSnapshotVersion());
+            CoordinatePathSyntax.validate("Snapshot timestamp", snapshotId.getTimestamp());
+            pattern = TIMESTAMPED_REVISION.matcher(pattern).replaceFirst("-[" + TIMESTAMPED_REVISION_KEY + "]");
+            attributes.put(TIMESTAMPED_REVISION_KEY, snapshotId.getTimestampedVersion());
+            attributes.put(PatternHelper.REVISION_KEY, snapshotId.getSnapshotVersion());
         }
-        return pattern;
+        return locate(pattern, attributes);
     }
 
     @Override
     public ExternalResourceName toVersionListPattern(ModuleIdentifier module, IvyArtifactName artifact) {
         Map<String, String> attributes = toAttributes(module, artifact);
-        return getBase().getRoot().resolve(substituteTokens(getBase().getPath(), attributes));
+        return locate(getBase().getPath(), attributes);
     }
 
     @Override
@@ -71,7 +74,7 @@ public class M2ResourcePattern extends AbstractResourcePattern {
             throw new UnsupportedOperationException("Cannot locate module for non-maven layout.");
         }
         String metaDataPattern = pattern.substring(0, pattern.length() - MavenPattern.M2_PER_MODULE_PATTERN.length() - 1);
-        return getBase().getRoot().resolve(substituteTokens(metaDataPattern, toAttributes(module)));
+        return locate(metaDataPattern, toAttributes(module));
     }
 
     @Override
@@ -81,7 +84,12 @@ public class M2ResourcePattern extends AbstractResourcePattern {
             throw new UnsupportedOperationException("Cannot locate module version for non-maven layout.");
         }
         String metaDataPattern = pattern.substring(0, pattern.length() - MavenPattern.M2_PER_MODULE_VERSION_PATTERN.length() - 1);
-        return getBase().getRoot().resolve(substituteTokens(metaDataPattern, toAttributes(componentIdentifier)));
+        return locate(metaDataPattern, toAttributes(componentIdentifier));
+    }
+
+    @Override
+    protected boolean isGroupSplitIntoPath() {
+        return true;
     }
 
     @Override

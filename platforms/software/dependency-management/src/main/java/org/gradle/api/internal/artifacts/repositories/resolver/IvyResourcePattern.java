@@ -45,13 +45,13 @@ public class IvyResourcePattern extends AbstractResourcePattern implements Resou
     @Override
     public ExternalResourceName getLocation(ModuleComponentArtifactMetadata artifact) {
         Map<String, String> attributes = toAttributes(artifact);
-        return getBase().getRoot().resolve(substituteTokens(getBase().getPath(), attributes));
+        return locate(getBase().getPath(), attributes);
     }
 
     @Override
     public ExternalResourceName toVersionListPattern(ModuleIdentifier module, IvyArtifactName artifact) {
         Map<String, String> attributes = toAttributes(module, artifact);
-        return getBase().getRoot().resolve(substituteTokens(getBase().getPath(), attributes));
+        return locate(getBase().getPath(), attributes);
     }
 
     @Override
@@ -67,8 +67,7 @@ public class IvyResourcePattern extends AbstractResourcePattern implements Resou
             "artifact", componentIdentifier.getModule(),
             "revision", componentIdentifier.getVersion()
         );
-        ExternalResourceName resolve = getBase().getRoot().resolve(substituteTokens(getPathWithoutArtifactPart(), attributes));
-        return resolve;
+        return locate(getPathWithoutArtifactPart(), attributes);
     }
 
     protected String getPathWithoutArtifactPart() {
