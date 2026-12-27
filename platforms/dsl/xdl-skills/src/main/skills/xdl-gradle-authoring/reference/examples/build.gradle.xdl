@@ -1,0 +1,21 @@
+// A project script (app/build.gradle.xdl) that configures the demo plugin's GreetingApp
+// root and activates its `linting` extension. See reference/build-scripts.md.
+// Note: no `plugins {}` block — plugins are declared once in settings.plugins.
+greetingApp {
+  recipient "world"
+  greeting "Hey"
+  // A property whose name is a Java keyword is written verbatim here — the escaping is the
+  // generated facade's business (`for_()`), never the config's.
+  for "the 1.0 release"
+  letterCase {
+    upper true
+  }
+  // A list property COMPOSES across layers: settings seeded `tags ["demo"]`, and `append` adds to
+  // that instead of replacing it. (A bare `tags ["release"]` here would be a new seed — it wins the
+  // base value, but sticky `prepend`/`append` contributions from below would still survive.)
+  // The greet task prints the composed list: "... #demo #release". See reference/defaults.md.
+  tags { append ["release"] }
+  linting {
+    strict true
+  }
+}

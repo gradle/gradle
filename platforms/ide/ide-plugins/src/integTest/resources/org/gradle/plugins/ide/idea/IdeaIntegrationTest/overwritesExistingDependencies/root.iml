@@ -8,11 +8,11 @@
     <orderEntry type="module-library" scope="RUNTIME">
       <library>
         <CLASSES>
-          <root url="jar://$CUSTOM_DIR$/../cache/junit/junit/jars/junit-4.7.jar!/"/>
+          <root url="jar://$CUSTOM_DIR$/../cache/junit/junit/jars/junit-4.13.2.jar!/"/>
         </CLASSES>
         <JAVADOC/>
         <SOURCES>
-          <root url="jar://$CUSTOM_DIR$/../cache/junit/junit/sources/junit-4.7-sources.jar!/"/>
+          <root url="jar://$CUSTOM_DIR$/../cache/junit/junit/sources/junit-4.13.2-sources.jar!/"/>
         </SOURCES>
       </library>
     </orderEntry>

@@ -30,7 +30,7 @@ import org.gradle.internal.declarativedsl.fakeListAugmentationProvider
 import org.gradle.internal.declarativedsl.parsing.ParseTestUtil
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class DocumentOverlayTest {

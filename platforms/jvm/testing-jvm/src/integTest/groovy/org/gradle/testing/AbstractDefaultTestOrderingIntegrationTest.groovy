@@ -16,8 +16,8 @@
 package org.gradle.testing
 
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
-import org.junit.Rule
 
 abstract class AbstractDefaultTestOrderingIntegrationTest extends AbstractTestingMultiVersionIntegrationTest {
 

@@ -32,9 +32,9 @@ abstract class AbstractSwiftPackageManagerExportIntegrationTest extends Abstract
 """
     }
 
-    ExecOutput swiftPmBuildSucceeds() {
+    ExecOutput swiftPmBuildSucceeds(File projectDir = testDirectory) {
         return SwiftPmRunner.create(swiftc)
-            .withProjectDir(testDirectory)
+            .withProjectDir(projectDir)
             .withArguments("build")
             .build()
     }

@@ -35,9 +35,9 @@ class CanonicalProblemIdTest extends Specification {
 
         then:
         canonical.group.is(groups.compilation.java)
-        canonical.group.displayName == "Java"
+        canonical.group.displayNameInternal == "Java"
         canonical.name == "Unused import"
-        canonical.displayName == "Unused import"
+        canonical.displayNameInternal == "Unused import"
     }
 
     def "factory chain matching predefined groups becomes the predefined chain"() {
@@ -67,9 +67,9 @@ class CanonicalProblemIdTest extends Specification {
 
         then:
         canonical.group == id.group
-        canonical.group.displayName == "Kotlin Multiplatform"
-        canonical.group.parent.is(groups.compilation)
-        canonical.group.parent.description != null
+        canonical.group.displayNameInternal == "Kotlin Multiplatform"
+        canonical.group.parentInternal.is(groups.compilation)
+        canonical.group.parentInternal.description != null
     }
 
     def "unknown child of the closed Gradle root is attached to the predefined root"() {
@@ -82,7 +82,7 @@ class CanonicalProblemIdTest extends Specification {
 
         then:
         canonical.group == id.group
-        canonical.group.parent.is(groups.gradle)
+        canonical.group.parentInternal.is(groups.gradle)
     }
 
     def "id is returned unchanged when #description"() {

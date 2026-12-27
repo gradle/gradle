@@ -19,6 +19,7 @@ package org.gradle.api.plugins.quality.checkstyle
 import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.quality.integtest.fixtures.CheckstyleCoverage
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.Matchers
@@ -27,7 +28,6 @@ import org.gradle.util.internal.ToBeImplemented
 import org.gradle.util.internal.VersionNumber
 import org.hamcrest.Matcher
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.util.Matchers.containsLine

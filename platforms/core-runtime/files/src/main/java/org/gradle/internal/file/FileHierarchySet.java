@@ -339,10 +339,6 @@ public abstract class FileHierarchySet {
             return FilePathUtil.sizeOfCommonPrefix(prefix, path, offset);
         }
 
-        /**
-         * This uses an optimized version of {@link String#regionMatches(int, String, int, int)}
-         * which does not check for negative indices or integer overflow.
-         */
         boolean isChildOfOrThis(String filePath, int offset) {
             if (prefix.isEmpty()) {
                 return true;
@@ -354,10 +350,8 @@ public abstract class FileHierarchySet {
             if (pathLength < endOfThisSegment) {
                 return false;
             }
-            for (int i = prefixLength - 1, j = endOfThisSegment - 1; i >= 0; i--, j--) {
-                if (prefix.charAt(i) != filePath.charAt(j)) {
-                    return false;
-                }
+            if (!filePath.regionMatches(offset, prefix, 0, prefixLength)) {
+                return false;
             }
             return endOfThisSegment == pathLength || filePath.charAt(endOfThisSegment) == File.separatorChar;
         }

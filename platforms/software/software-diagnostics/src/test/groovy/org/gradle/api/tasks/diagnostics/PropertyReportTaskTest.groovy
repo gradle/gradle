@@ -17,8 +17,8 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.api.tasks.diagnostics.internal.PropertyReportRenderer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class PropertyReportTaskTest extends Specification {

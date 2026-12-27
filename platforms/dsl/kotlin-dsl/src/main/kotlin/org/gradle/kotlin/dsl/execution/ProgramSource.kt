@@ -106,7 +106,6 @@ data class ProgramSourceFragment internal constructor(
     val source: ProgramSource,
     internal val section: ScriptSection
 ) {
-    internal
     val lineNumber: Int
         get() = source.contents.lineNumberOf(section.identifier.first)
 

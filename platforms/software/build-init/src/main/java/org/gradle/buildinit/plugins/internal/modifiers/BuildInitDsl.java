@@ -16,23 +16,24 @@
 package org.gradle.buildinit.plugins.internal.modifiers;
 
 import com.google.common.collect.ImmutableList;
-import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.GradleException;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Locale;
 
 public enum BuildInitDsl implements WithIdentifier {
 
-    KOTLIN(".gradle.kts"),
-    GROOVY(".gradle");
+    KOTLIN(".gradle.kts", "Kotlin"),
+    GROOVY(".gradle", "Groovy"),
+    XDL(".gradle.xdl", "XDL");
 
     private final String fileExtension;
+    private final String displayName;
 
-    BuildInitDsl(String fileExtension) {
+    BuildInitDsl(String fileExtension, String displayName) {
         this.fileExtension = fileExtension;
+        this.displayName = displayName;
     }
 
     public static BuildInitDsl fromName(@Nullable String name) {
@@ -73,6 +74,6 @@ public enum BuildInitDsl implements WithIdentifier {
 
     @Override
     public String toString() {
-        return StringUtils.capitalize(name().toLowerCase(Locale.ROOT));
+        return displayName;
     }
 }

@@ -128,7 +128,7 @@ public class DefaultIsolatableFactory extends AbstractValueProcessor implements 
 
         @Override
         public Isolatable<?> managedValue(Managed value, Isolatable<?> state) {
-            return new IsolatedManagedValue(value.publicType(), managedFactoryRegistry.lookup(value.getFactoryId()), state);
+            return new IsolatedManagedValue(value.publicType(), value.typeArguments(), managedFactoryRegistry.lookup(value.getFactoryId()), state);
         }
 
         @Override

@@ -16,7 +16,6 @@
 
 package org.gradle.api.problems.internal;
 
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ThirdLevelProblemGroup;
 import org.gradle.problems.internal.rendering.ProblemGroupRenderer;
@@ -31,23 +30,16 @@ import java.io.Serializable;
 final class DefaultThirdLevelProblemGroup extends ThirdLevelProblemGroup implements ResolvableProblemGroup, Serializable {
 
     private final String name;
-    private final ResolvableProblemGroup parent;
+    private final ResolvableProblemGroup parentInternal;
 
     DefaultThirdLevelProblemGroup(String name, ResolvableProblemGroup parent) {
         this.name = name;
-        this.parent = parent;
+        this.parentInternal = parent;
     }
 
     @Override
     public String getName() {
         return name;
-    }
-
-    @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
     }
 
     @Override
@@ -62,22 +54,14 @@ final class DefaultThirdLevelProblemGroup extends ThirdLevelProblemGroup impleme
     }
 
     @Override
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        // every Gradle-owned implementation extends ProblemGroup
-        return (ProblemGroup) parent;
-    }
-
-    @Override
     public ProblemGroupInternal getParentInternal() {
-        return parent;
+        return parentInternal;
     }
 
     @Override
     public ProblemId problemId(String name) {
         String validated = ProblemNames.validateProblemName(name);
-        return new DefaultProblemId(validated, validated, this);
+        return ProblemIdentityFactory.problemId(validated, validated, this);
     }
 
     @Override

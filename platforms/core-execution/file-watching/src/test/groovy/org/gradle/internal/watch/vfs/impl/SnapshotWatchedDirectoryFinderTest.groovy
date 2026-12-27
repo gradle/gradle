@@ -18,7 +18,7 @@ package org.gradle.internal.watch.vfs.impl
 
 import org.gradle.internal.snapshot.TestSnapshotFixture
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.watch.registry.impl.SnapshotWatchedDirectoryFinder.getDirectoryToWatch

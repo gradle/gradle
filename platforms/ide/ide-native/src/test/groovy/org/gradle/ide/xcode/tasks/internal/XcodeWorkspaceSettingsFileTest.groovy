@@ -21,7 +21,7 @@ import org.gradle.api.internal.PropertyListTransformer
 import org.gradle.ide.xcode.fixtures.WorkspaceSettingsFile
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class XcodeWorkspaceSettingsFileTest extends Specification {

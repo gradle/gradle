@@ -118,6 +118,23 @@ startScripts {
         windowsStartScript.text == 'myApp start up script for Windows'
     }
 
+    def "custom start script templates can reference exitEnvironmentVar"() {
+        given:
+        file('customWindowsStartScript.txt') << 'if not ""=="%${exitEnvironmentVar}%" exit 1'
+        buildFile << """
+startScripts {
+    applicationName = 'myApp'
+    windowsStartScriptGenerator.template = resources.text.fromFile(file('customWindowsStartScript.txt'))
+}
+"""
+
+        when:
+        succeeds('startScripts')
+
+        then:
+        assertGeneratedWindowsStartScript('myApp.bat').text == 'if not ""=="%MY_APP_EXIT_CONSOLE%" exit 1'
+    }
+
     def "can use custom start script generators"() {
         given:
         buildFile << '''

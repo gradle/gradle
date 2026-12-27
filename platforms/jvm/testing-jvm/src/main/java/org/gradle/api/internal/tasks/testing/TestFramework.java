@@ -23,10 +23,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.testing.TestFilter;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
-import org.gradle.internal.actor.ActorFactory;
-import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.scan.UsedByScanPlugin;
-import org.gradle.internal.time.Clock;
 import org.gradle.process.internal.worker.WorkerProcessBuilder;
 
 import java.io.Closeable;
@@ -55,8 +52,8 @@ public interface TestFramework extends Closeable, Describable {
 
     /**
      * Returns a factory which is used to create a {@link TestDefinitionProcessor} in
-     * each worker process. This factory is serialized across to the worker process, and then its {@link
-     * WorkerTestDefinitionProcessorFactory#create(IdGenerator, ActorFactory, Clock)}
+     * each worker process. This factory is serialized across to the worker process, and then its
+     * {@link WorkerTestDefinitionProcessorFactory#create create}
      * method is called to create the test processor.
      */
     @Internal

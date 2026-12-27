@@ -42,7 +42,6 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
@@ -138,7 +137,6 @@ public abstract class CreateStartScripts extends ConventionTask {
     private Iterable<String> defaultJvmOpts = new LinkedList<>();
     private String applicationName;
     private String optsEnvironmentVar;
-    private String exitEnvironmentVar;
     private FileCollection classpath;
     private final ModularitySpec modularity;
     private ScriptGenerator unixStartScriptGenerator = new UnixStartScriptGenerator();
@@ -184,37 +182,6 @@ public abstract class CreateStartScripts extends ConventionTask {
         }
 
         return GUtil.toConstant(getApplicationName()) + "_OPTS";
-    }
-
-    /**
-     * The environment variable to use to control exit value (Windows only).
-     *
-     * @deprecated No longer used in the default start script templates. Will be removed in Gradle 10.
-     * @since 2.4
-     */
-    @Nullable
-    @Optional
-    @Input
-    @Deprecated
-    public String getExitEnvironmentVar() {
-        DeprecationLogger.deprecateMethod(CreateStartScripts.class, "getExitEnvironmentVar()")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_exit_environment_var")
-            .nagUser();
-        return computeExitEnvironmentVar();
-    }
-
-    @Nullable
-    private String computeExitEnvironmentVar() {
-        if (GUtil.isTrue(exitEnvironmentVar)) {
-            return exitEnvironmentVar;
-        }
-
-        if (!GUtil.isTrue(getApplicationName())) {
-            return null;
-        }
-
-        return GUtil.toConstant(getApplicationName()) + "_EXIT_CONSOLE";
     }
 
     /**
@@ -384,20 +351,6 @@ public abstract class CreateStartScripts extends ConventionTask {
     }
 
     /**
-     * Sets the exit environment var.
-     *
-     * @since 2.4
-     */
-    @Deprecated
-    public void setExitEnvironmentVar(@Nullable String exitEnvironmentVar) {
-        DeprecationLogger.deprecateMethod(CreateStartScripts.class, "setExitEnvironmentVar(String)")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_exit_environment_var")
-            .nagUser();
-        this.exitEnvironmentVar = exitEnvironmentVar;
-    }
-
-    /**
      * The class path for the application.
      * @since 2.4
      */
@@ -482,7 +435,7 @@ public abstract class CreateStartScripts extends ConventionTask {
         generator.setEntryPoint(getEntryPoint());
         generator.setDefaultJvmOpts(getDefaultJvmOpts());
         generator.setOptsEnvironmentVar(getOptsEnvironmentVar());
-        // Skipping use of getExitEnvironmentVar() to avoid deprecation warning
+        // Custom templates can still reference this variable
         generator.setExitEnvironmentVar(computeExitEnvironmentVar());
         generator.setClasspath(getRelativePath(javaModuleDetector.inferClasspath(getMainModule().isPresent(), getClasspath())));
         generator.setModulePath(getRelativePath(javaModuleDetector.inferModulePath(getMainModule().isPresent(), getClasspath())));
@@ -493,6 +446,15 @@ public abstract class CreateStartScripts extends ConventionTask {
         }
         generator.generateUnixScript(getUnixScriptFile().get().getAsFile());
         generator.generateWindowsScript(getWindowsScriptFile().get().getAsFile());
+    }
+
+    @Nullable
+    private String computeExitEnvironmentVar() {
+        if (!GUtil.isTrue(getApplicationName())) {
+            return null;
+        }
+
+        return GUtil.toConstant(getApplicationName()) + "_EXIT_CONSOLE";
     }
 
     private AppEntryPoint getEntryPoint() {

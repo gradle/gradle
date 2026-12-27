@@ -27,7 +27,7 @@ import org.gradle.api.testing.toolchains.internal.TestNGTestToolchain
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.JUnitXmlTestExecutionResult
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 
 class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
     def "new test suites adds appropriate test tasks"() {
@@ -1089,7 +1089,7 @@ This method is only meant to be called on configurations which allow the (non-de
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36428")
-    @ToBeFixedForIsolatedProjects(because = "test suites cross-project")
+    @UnsupportedWithIsolatedProjects(because = "Tests the reported regression for subprojects {} configuration in the root project, which Isolated Projects does not allow")
     def "cross-project dependency manipulation with allDependencies.configureEach does not break test suite creation"() {
         given: "a multi-project build with cross-project configuration accessing allDependencies"
         settingsFile << """

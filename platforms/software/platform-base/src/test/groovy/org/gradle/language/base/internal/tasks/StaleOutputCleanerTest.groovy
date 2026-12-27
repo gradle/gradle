@@ -19,7 +19,7 @@ import com.google.common.collect.Sets
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.internal.file.Deleter
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class StaleOutputCleanerTest extends Specification {

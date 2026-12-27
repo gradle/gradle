@@ -20,12 +20,8 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.logging.Logging
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
-import org.gradle.api.tasks.testing.TestDescriptor
-import org.gradle.api.tasks.testing.TestListener
-import org.gradle.api.tasks.testing.TestResult
 import org.gradle.process.ExecOperations
 import org.slf4j.LoggerFactory
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 
@@ -42,10 +38,7 @@ abstract class DaemonTracker : BuildService<DaemonTracker.Params>, AutoCloseable
     abstract val execOperations: ExecOperations
 
     private
-    val suspiciousDaemons = ConcurrentHashMap<String, MutableSet<String>>()
-
-    private
-    val daemonPids = ConcurrentHashMap.newKeySet<String>()
+    val leakedProcesses = LeakedProcesses()
 
     private
     val logger = Logging.getLogger(DaemonTracker::class.java)
@@ -55,41 +48,24 @@ abstract class DaemonTracker : BuildService<DaemonTracker.Params>, AutoCloseable
         cleanUpDaemons()
     }
 
-    fun newDaemonListener() =
-        object : TestListener {
-            override fun beforeTest(test: TestDescriptor) = Unit
-            override fun afterTest(test: TestDescriptor, result: TestResult) = Unit
-            override fun beforeSuite(suite: TestDescriptor) {
-                if (suite.parent == null) {
-                    forEachJavaProcess { pid, _ ->
-                        // processes that exist before the test suite execution should
-                        // not trigger a warning
-                        daemonPids += pid
-                    }
-                }
-            }
+    fun runningJavaProcesses(): Set<String> {
+        val pids = mutableSetOf<String>()
+        forEachJavaProcess { pid, _ -> pids += pid }
+        return pids
+    }
 
-            override fun afterSuite(suite: TestDescriptor, result: TestResult) {
-                if (suite.parent == null) {
-                    forEachJavaProcess { pid, _ ->
-                        if (daemonPids.add(pid)) {
-                            suspiciousDaemons.getOrPut(suite.toString(), { ConcurrentHashMap.newKeySet() }) += pid
-                        }
-                    }
-                }
-            }
-        }
+    /**
+     * Remembers the Java processes that the tests of the given task left behind, to stop them when the build finishes.
+     */
+    fun addProcessesLeftBy(taskPath: String, processesBeforeTask: Set<String>) {
+        leakedProcesses.add(taskPath, processesBeforeTask, runningJavaProcesses())
+    }
 
     private
     fun cleanUpDaemons() {
-        val alreadyKilled = mutableSetOf<String>()
-        forEachJavaProcess { pid, _ ->
-            suspiciousDaemons.forEach { (suite, pids) ->
-                if (pid in pids && pid !in alreadyKilled) {
-                    logger.warn("A process was created in $suite but wasn't shutdown properly. Killing PID $pid")
-                    KillLeakingJavaProcesses.pkill(pid)
-                }
-            }
+        leakedProcesses.among(runningJavaProcesses()).forEach { (pid, taskPaths) ->
+            logger.warn("A process was created in ${taskPaths.joinToString()} but wasn't shutdown properly. Killing PID $pid")
+            KillLeakingJavaProcesses.pkill(pid)
         }
     }
 

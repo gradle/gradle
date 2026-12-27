@@ -17,20 +17,20 @@
 package org.gradle.swiftpm
 
 import org.gradle.util.internal.VersionNumber
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SwiftPackageManagerExportIntegrationTest extends AbstractSwiftPackageManagerExportIntegrationTest {
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "produces manifest for build with no native components"() {
         given:
         createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
             }
-"""
+        """
 
         when:
         run("generateSwiftPmManifest")
@@ -77,29 +77,34 @@ let package = Package(
         file("Package.swift").assertDoesNotExist()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "can exclude certain products from the generated file"() {
         given:
-        createDirs("lib1", "lib2", "app")
-        settingsFile << "include 'lib1', 'lib2', 'app'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2', 'app'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
             }
 
-            afterEvaluate {
-                generateSwiftPmManifest.package.get().products.removeAll { p -> p.name == 'app' }
-            }
-
-            project(':lib1') { apply plugin: 'swift-library' }
-            project(':lib2') { apply plugin: 'swift-library' }
-            project(':app') {
-                apply plugin: 'swift-application'
-                dependencies {
-                    implementation project(':lib1')
+            tasks.generateSwiftPmManifest {
+                doFirst {
+                    it.package.get().products.removeAll { p -> p.name == 'app' }
                 }
             }
-"""
+        """
+        buildFile "lib1/build.gradle", """
+            apply plugin: 'swift-library'
+        """
+        buildFile "lib2/build.gradle", """
+            apply plugin: 'swift-library'
+        """
+        buildFile "app/build.gradle", """
+            apply plugin: 'swift-application'
+            dependencies {
+                implementation project(':lib1')
+            }
+        """
 
         when:
         run("generateSwiftPmManifest")

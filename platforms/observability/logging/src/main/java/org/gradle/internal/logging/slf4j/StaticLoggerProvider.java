@@ -38,7 +38,7 @@ public final class StaticLoggerProvider implements SLF4JServiceProvider {
      * Declare the version of the SLF4J API this implementation is compiled against.
      * The value of this field is usually modified with each release.
      */
-    public static final String REQUESTED_API_VERSION = "2.0.17";
+    public static final String REQUESTED_API_VERSION = "2.0.20";
 
     @Override
     @Nullable

@@ -40,6 +40,14 @@ class BeanDynamicObjectTest extends Specification {
         dynamicObject.getProperty("readOnly") == "read-only"
     }
 
+    def "has the properties property that Groovy gives every object"() {
+        def bean = new Bean()
+        def dynamicObject = new BeanDynamicObject(bean)
+
+        expect:
+        dynamicObject.hasProperty("properties")
+    }
+
     def "can get metaClass of groovy object"() {
         def bean = new Bean(prop: "value")
         def dynamicObject = new BeanDynamicObject(bean)

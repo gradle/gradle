@@ -29,14 +29,16 @@ class PerformanceReportScenarioHistoryExecution {
     String teamCityBuildId
     String commitId
     String shortCommitId
+    String versionUnderTest
     MeasuredOperationList baseVersion
     MeasuredOperationList currentVersion
 
-    PerformanceReportScenarioHistoryExecution(long time, String teamCityBuildId, String commitId, MeasuredOperationList baseVersion, MeasuredOperationList currentVersion) {
+    PerformanceReportScenarioHistoryExecution(long time, String teamCityBuildId, String commitId, String versionUnderTest, MeasuredOperationList baseVersion, MeasuredOperationList currentVersion) {
         this.time = Instant.ofEpochMilli(time)
         this.teamCityBuildId = teamCityBuildId
         this.commitId = commitId
         this.shortCommitId = commitId.substring(0, Math.min(7, commitId.length()))
+        this.versionUnderTest = versionUnderTest
         this.baseVersion = baseVersion
         this.currentVersion = currentVersion
     }

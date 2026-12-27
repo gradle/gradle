@@ -30,7 +30,7 @@ class VersionCatalogProblemIdTest extends Specification {
         then:
         problemId.group == groups.dependencies.declaration
         problemId.name == id.name
-        problemId.displayName == id.name
+        problemId.displayNameInternal == id.name
 
         where:
         id << VersionCatalogProblemId.values()

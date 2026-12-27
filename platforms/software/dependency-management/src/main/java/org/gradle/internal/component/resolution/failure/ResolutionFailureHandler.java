@@ -36,9 +36,11 @@ import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.problems.internal.ResolutionFailureData;
 import org.gradle.api.problems.internal.ResolutionFailureDataSpec;
 import org.gradle.internal.component.external.model.ImmutableCapabilities;
+import org.gradle.internal.component.model.ComponentGraphResolveMetadata;
 import org.gradle.internal.component.model.ComponentGraphResolveState;
 import org.gradle.internal.component.model.GraphSelectionCandidates;
 import org.gradle.internal.component.model.GraphVariantSelector;
+import org.gradle.internal.component.model.VariantGraphResolveMetadata;
 import org.gradle.internal.component.model.VariantGraphResolveState;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor.AssessedCandidate;
 import org.gradle.internal.component.resolution.failure.SelectionReasonAssessor.AssessedSelection;
@@ -50,8 +52,10 @@ import org.gradle.internal.component.resolution.failure.transform.TransformedVar
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactTransformsFailure;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFailure;
+import org.gradle.internal.component.resolution.failure.type.ChangingVersionsDisallowedFailure;
 import org.gradle.internal.component.resolution.failure.type.ConfigurationDoesNotExistFailure;
 import org.gradle.internal.component.resolution.failure.type.ConfigurationNotCompatibleFailure;
+import org.gradle.internal.component.resolution.failure.type.DynamicVersionsDisallowedFailure;
 import org.gradle.internal.component.resolution.failure.type.ModuleRejectedFailure;
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleArtifactFailure;
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure;
@@ -198,10 +202,42 @@ public class ResolutionFailureHandler {
     ) {
         ResolutionCandidateAssessor resolutionCandidateAssessor = new ResolutionCandidateAssessor(requestedAttributes, matcher);
         List<AssessedCandidate> assessedCandidates = resolutionCandidateAssessor.assessResolvedVariantStates(candidates, targetComponent.getDefaultCapability());
-        NoVariantsWithMatchingCapabilitiesFailure failure = new NoVariantsWithMatchingCapabilitiesFailure(targetComponent.getId(), requestedAttributes, ImmutableSet.copyOf(requestedCapabilities), assessedCandidates);
+        NoVariantsWithMatchingCapabilitiesFailure failure = new NoVariantsWithMatchingCapabilitiesFailure(targetComponent.getId(), requestedAttributes, ImmutableSet.copyOf(requestedCapabilities), targetComponent.getDefaultCapability(), assessedCandidates);
         return describeFailure(failure);
     }
     // endregion Variant Selection failures
+
+    // region Graph Validation failures
+    public AbstractResolutionFailureException dynamicVersionsDisallowedFailure(
+        ComponentGraphResolveMetadata selectedComponent,
+        Set<VariantGraphResolveMetadata> failingNodes,
+        List<String> dynamicSelectors,
+        List<String> neverAllowedSelectors,
+        boolean neverAllowedVersionDeclaredInBuild,
+        List<DynamicVersionsDisallowedFailure.TransitiveSelector> transitiveNeverAllowedSelectors,
+        boolean selectedVersionAcceptedByStaticVersion
+    ) {
+        DynamicVersionsDisallowedFailure failure = new DynamicVersionsDisallowedFailure(
+            selectedComponent.getId(), selectedComponent.getModuleVersionId(), nodeNames(failingNodes),
+            dynamicSelectors, neverAllowedSelectors, neverAllowedVersionDeclaredInBuild, transitiveNeverAllowedSelectors, selectedVersionAcceptedByStaticVersion
+        );
+        return describeFailure(failure);
+    }
+
+    public AbstractResolutionFailureException changingVersionsDisallowedFailure(
+        ComponentGraphResolveMetadata selectedComponent,
+        Set<VariantGraphResolveMetadata> failingNodes
+    ) {
+        ChangingVersionsDisallowedFailure failure = new ChangingVersionsDisallowedFailure(selectedComponent.getId(), selectedComponent.getModuleVersionId(), nodeNames(failingNodes), selectedComponent.isChanging());
+        return describeFailure(failure);
+    }
+
+    private static Set<String> nodeNames(Set<VariantGraphResolveMetadata> nodes) {
+        return nodes.stream()
+            .map(VariantGraphResolveMetadata::getName)
+            .collect(ImmutableSet.toImmutableSet());
+    }
+    // endregion Graph Validation failures
 
     // region Artifact Selection failures
     public AbstractResolutionFailureException ambiguousArtifactTransformsFailure(

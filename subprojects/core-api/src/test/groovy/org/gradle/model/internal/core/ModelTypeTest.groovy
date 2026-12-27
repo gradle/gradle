@@ -22,11 +22,13 @@ import spock.lang.Specification
 
 import java.util.concurrent.TimeUnit
 
-import static org.gradle.model.ModelTypeTesting.fullyQualifiedNameOf
-
 class ModelTypeTest extends Specification {
     class Nested {}
     interface NestedInterface {}
+
+    private static String fullyQualifiedNameOf(Class<?> type) {
+        type.enclosingClass.name + "." + type.simpleName
+    }
 
     def "represents classes"() {
         expect:
@@ -42,7 +44,7 @@ class ModelTypeTest extends Specification {
         type.displayName == String.simpleName
 
         def nested = ModelType.of(Nested)
-        nested.toString() == org.gradle.model.ModelTypeTesting.fullyQualifiedNameOf(Nested)
+        nested.toString() == fullyQualifiedNameOf(Nested)
         nested.displayName == "ModelTypeTest.Nested"
     }
 
@@ -96,7 +98,7 @@ class ModelTypeTest extends Specification {
         nestedInterface.rawClass == NestedInterface
         nestedInterface.concreteClass == NestedInterface
 
-        nestedInterface.toString() == org.gradle.model.ModelTypeTesting.fullyQualifiedNameOf(NestedInterface)
+        nestedInterface.toString() == fullyQualifiedNameOf(NestedInterface)
         nestedInterface.displayName == "ModelTypeTest.NestedInterface"
     }
 

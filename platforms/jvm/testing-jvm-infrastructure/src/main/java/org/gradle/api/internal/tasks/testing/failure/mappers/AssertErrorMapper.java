@@ -16,8 +16,10 @@
 
 package org.gradle.api.internal.tasks.testing.failure.mappers;
 
+import org.gradle.api.internal.tasks.testing.DefaultTestFailure;
 import org.gradle.api.internal.tasks.testing.failure.TestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.ThrowableToTestFailureMapper;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.jspecify.annotations.NullMarked;
 
@@ -39,13 +41,13 @@ public class AssertErrorMapper extends TestFailureMapper {
     }
 
     @Override
-    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper) throws Exception {
+    public TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper, TestRetrySelector retrySelector) throws Exception {
         Throwable cause = throwable.getCause();
         List<TestFailure> causeFailure = null;
         if (cause != null) {
             causeFailure = Collections.singletonList(rootMapper.createFailure(cause));
         }
 
-        return TestFailure.fromTestAssertionFailure(throwable, null, null, causeFailure);
+        return DefaultTestFailure.fromTestAssertionFailure(throwable, null, null, causeFailure, retrySelector);
     }
 }

@@ -17,9 +17,9 @@
 package org.gradle.testkit.runner
 
 import org.gradle.integtests.fixtures.executer.OutputScrapingExecutionResult
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testkit.runner.fixtures.InspectsBuildOutput
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Timeout
 
 import java.util.concurrent.TimeUnit

@@ -17,12 +17,12 @@ package org.gradle.internal.nativeintegration.processenvironment
 
 import org.gradle.internal.nativeintegration.ProcessEnvironment
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class ProcessEnvironmentTest extends Specification {

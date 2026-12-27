@@ -18,6 +18,7 @@ package org.gradle.docs.samples.bucket;
 
 import org.gradle.exemplar.test.normalizer.FileSeparatorOutputNormalizer;
 import org.gradle.exemplar.test.normalizer.GradleOutputNormalizer;
+import org.gradle.exemplar.test.normalizer.GradleTaskFailureBuildFileNormalizer;
 import org.gradle.exemplar.test.normalizer.JavaObjectSerializationOutputNormalizer;
 import org.gradle.exemplar.test.runner.SampleModifiers;
 import org.gradle.exemplar.test.runner.SamplesOutputNormalizers;
@@ -32,7 +33,6 @@ import org.gradle.integtests.fixtures.logging.DiscardingConnectionMessageRemoval
 import org.gradle.integtests.fixtures.logging.EmbeddedKotlinOutputNormalizer;
 import org.gradle.integtests.fixtures.logging.EmptyLineRemovalOutputNormalizer;
 import org.gradle.integtests.fixtures.logging.EmptyLineTrimmerOutputNormalizer;
-import org.gradle.integtests.fixtures.logging.GradleTaskFailureBuildFileNormalizer;
 import org.gradle.integtests.fixtures.logging.GradleWelcomeOutputNormalizer;
 import org.gradle.integtests.fixtures.logging.NativeComponentReportOutputNormalizer;
 import org.gradle.integtests.fixtures.logging.PlatformInOutputNormalizer;

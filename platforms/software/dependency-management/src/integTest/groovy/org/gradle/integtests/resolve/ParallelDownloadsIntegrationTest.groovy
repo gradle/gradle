@@ -18,9 +18,9 @@ package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.internal.resource.transport.http.DefaultHttpSettings
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.maven.MavenModule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 class ParallelDownloadsIntegrationTest extends AbstractHttpDependencyResolutionTest {

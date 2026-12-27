@@ -92,9 +92,6 @@ public class GradleProjectBuilder implements GradleProjectBuilderInternal {
     }
 
     private static List<LaunchableGradleProjectTask> collectTasks(DefaultGradleProject owner, TaskContainerInternal tasks) {
-        tasks.discoverTasks();
-        tasks.realize();
-
         return tasks.getNames().stream()
             .map(tasks::findByName)
             .filter(Objects::nonNull)

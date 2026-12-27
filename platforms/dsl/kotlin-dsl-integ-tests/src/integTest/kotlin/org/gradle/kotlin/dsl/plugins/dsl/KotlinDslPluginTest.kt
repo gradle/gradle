@@ -95,7 +95,7 @@ class KotlinDslPluginTest : AbstractKotlinIntegrationTest() {
             $repositoriesBlock
 
             dependencies {
-                testImplementation("junit:junit:4.13")
+                testImplementation("junit:junit:4.13.2")
             }
 
             """
@@ -164,7 +164,7 @@ class KotlinDslPluginTest : AbstractKotlinIntegrationTest() {
             $repositoriesBlock
 
             dependencies {
-                testImplementation("junit:junit:4.13")
+                testImplementation("junit:junit:4.13.2")
                 testImplementation("org.hamcrest:hamcrest-library:1.3")
                 testImplementation(gradleTestKit())
             }

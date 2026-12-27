@@ -17,8 +17,8 @@
 package org.gradle.configuration
 
 import org.gradle.api.internal.classpath.RuntimeApiInfo
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.Resources
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultImportsReaderTest extends Specification {

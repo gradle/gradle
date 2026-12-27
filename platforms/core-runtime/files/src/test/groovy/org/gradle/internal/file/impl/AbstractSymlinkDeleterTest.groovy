@@ -19,9 +19,9 @@ package org.gradle.internal.file.impl
 import org.gradle.internal.nativeintegration.filesystem.FileSystem
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Specification
 
 abstract class AbstractSymlinkDeleterTest extends Specification {

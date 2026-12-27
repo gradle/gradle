@@ -29,10 +29,10 @@ class BuildScanAutoApplyKotlinIntegrationTest extends KotlinScriptIntegrationTes
         given:
         file("settings.gradle").delete()
         file("settings.gradle.kts") << """
-            rootProject.buildFileName = "${buildFile.name}"
+            rootProject.buildFileName = "${buildKotlinFile.name}"
         """
 
-        buildFile << """
+        buildKotlinFile << """
             task("dummy")
         """
 

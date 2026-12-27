@@ -22,7 +22,7 @@ import org.gradle.api.file.RegularFile
 import org.gradle.api.resources.TextResource
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

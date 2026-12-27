@@ -38,8 +38,6 @@ dependencies {
     api(libs.jsr305)
     api(libs.slf4jApi)
     api(testLibs.hamcrest)
-    api(testLibs.junit)
-    api(testLibs.samplesCheck)
     api(testLibs.spock)
 
     implementation(projects.baseServicesGroovy)
@@ -75,7 +73,9 @@ dependencies {
     implementation(libs.jcifs)
     implementation(libs.nativePlatform)
     implementation(testLibs.ansiControlSequenceUtil)
+    implementation(testLibs.junit)
     implementation(testLibs.junit5JupiterApi)
+    implementation(testLibs.opentest4j)
 
     compileOnly(libs.jetbrainsAnnotations)
     compileOnly(libs.jspecify)

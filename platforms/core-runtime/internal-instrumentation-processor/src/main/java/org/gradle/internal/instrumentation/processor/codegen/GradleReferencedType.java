@@ -16,8 +16,8 @@
 
 package org.gradle.internal.instrumentation.processor.codegen;
 
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.TypeName;
 
 /**
  * Used since we don't want to depend on Gradle types directly, since that way we have to depend on Gradle projects like core-api.

@@ -91,15 +91,27 @@ data class ProjectSchemaEntry<out T>(
 }
 
 
+/**
+ * A configuration that gets accessors.
+ *
+ * @property dependencyDeclarationAlternatives configurations to suggest in deprecation messages. They don't decide whether declaring is deprecated.
+ * @property isDeclarable whether dependencies can be declared against the configuration.
+ * @property isDeprecatedForDeclaration whether declaring dependencies against the configuration is deprecated.
+ */
 data class ConfigurationEntry<T>(
     val target: T,
-    val dependencyDeclarationAlternatives: List<String> = listOf()
+    val dependencyDeclarationAlternatives: List<String> = listOf(),
+    val isDeclarable: Boolean = true,
+    val isDeprecatedForDeclaration: Boolean = false
 ) : Serializable {
 
-    fun hasDeclarationDeprecations() = dependencyDeclarationAlternatives.isNotEmpty()
+    /**
+     * Whether the accessors that declare dependencies and dependency constraints are deprecated.
+     */
+    fun hasDeclarationDeprecations() = !isDeclarable || isDeprecatedForDeclaration
 
     fun <U> map(f: (T) -> U) =
-        ConfigurationEntry(f(target), dependencyDeclarationAlternatives)
+        ConfigurationEntry(f(target), dependencyDeclarationAlternatives, isDeclarable, isDeprecatedForDeclaration)
 }
 
 

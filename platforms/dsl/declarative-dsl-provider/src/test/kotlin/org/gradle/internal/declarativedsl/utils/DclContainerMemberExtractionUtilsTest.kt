@@ -28,8 +28,8 @@ import org.gradle.internal.declarativedsl.schemaBuilder.asSupported
 import org.gradle.internal.declarativedsl.schemaBuilder.map
 import org.gradle.internal.declarativedsl.schemaBuilder.orError
 import org.gradle.internal.declarativedsl.schemaBuilder.toKType
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.assertThrows
 import kotlin.reflect.KType
@@ -51,7 +51,7 @@ class DclContainerMemberExtractionUtilsTest {
 
     @Test
     fun `the default element factory name is the decapitalized type name`() {
-        Assert.assertEquals("any", elementFactoryFunctionNameFromElementType(typeOf<Any>()))
+        Assertions.assertEquals("any", elementFactoryFunctionNameFromElementType(typeOf<Any>()))
     }
 
     @Test
@@ -59,7 +59,7 @@ class DclContainerMemberExtractionUtilsTest {
         @ElementFactoryName("custom")
         class Annotated
 
-        Assert.assertEquals("custom", elementFactoryFunctionNameFromElementType(typeOf<Annotated>()))
+        Assertions.assertEquals("custom", elementFactoryFunctionNameFromElementType(typeOf<Annotated>()))
     }
 
     @Test
@@ -70,42 +70,42 @@ class DclContainerMemberExtractionUtilsTest {
         val exception = assertThrows<IllegalStateException> {
             elementFactoryFunctionNameFromElementType(typeOf<Annotated>())
         }
-        Assert.assertTrue(ElementFactoryName::class.simpleName!! in exception.message!!)
+        Assertions.assertTrue(ElementFactoryName::class.simpleName!! in exception.message!!)
     }
 
     @Test
     fun `no element type is extracted from unrelated parameterized types`() {
-        Assert.assertNull(elementTypeFromNdocContainerType(typeOf<Unrelated<String>>()))
+        Assertions.assertNull(elementTypeFromNdocContainerType(typeOf<Unrelated<String>>()))
     }
 
     @Test
     fun `element type is extracted from an exact NDOC instantiation`() {
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<String>>()))
     }
 
     @Test
     fun `parameterized types get properly extracted as element types`() {
-        Assert.assertEquals(typeOf<List<String>>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<List<String>>>()))
+        Assertions.assertEquals(typeOf<List<String>>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<List<String>>>()))
     }
 
     @Test
     fun `supertype arguments get properly discovered in types with multiple type arguments`() {
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<MultiArgSubtype<Int, String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<MultiArgSubtype<Int, String>>()))
     }
 
     @Test
     fun `element type is extracted from an NDOC subtype with concrete type`() {
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NdocStringSubtype>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NdocStringSubtype>()))
     }
 
     @Test
     fun `element type is extracted from parameterized NDOC subtype instantiation`() {
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype1<String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype1<String>>()))
     }
 
     @Test
     fun `element type is extracted from deeply parameterized NDOC subtype instantiation`() {
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype2<String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype2<String>>()))
     }
 
     @Test
@@ -135,8 +135,8 @@ class DclContainerMemberExtractionUtilsTest {
     fun `element type is extracted from out-projected types`() {
         abstract class Subtype<S : Any> : NamedDomainObjectContainer<S>
 
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<out String>>()))
-        Assert.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype<out String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<NamedDomainObjectContainer<out String>>()))
+        Assertions.assertEquals(typeOf<String>(), elementTypeFromNdocContainerType(typeOf<Subtype<out String>>()))
     }
 
     class Unrelated<@Suppress("unused") T>

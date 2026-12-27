@@ -1,0 +1,747 @@
+# See `docs/specs/generated-java-names.md`.
+
+- name: keyword-named properties escape, and the node keys stay xdl
+  schema: |
+    record Reserved {
+      /// The `for` property.
+      for: String
+      for_: String
+      class: Int
+      hashCode: Bool
+      _: Symbol
+      ordinary: String
+    }
+  java:
+    Reserved.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Reserved extends Facade {
+          /// The `for` property.
+          ///
+          /// xdl property `for`.
+          Provider<String> for_();
+
+          /// xdl property `for_`.
+          Provider<String> for__();
+
+          /// xdl property `class`.
+          Provider<Integer> class_();
+
+          /// xdl property `hashCode`.
+          Provider<Boolean> hashCode_();
+
+          /// xdl property `_`.
+          Provider<String> __();
+
+          Provider<String> ordinary();
+
+          static Reserved from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Reserved.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Reserved {
+              private final Provider<String> for_$;
+              private final Provider<String> for__$;
+              private final Provider<Integer> class_$;
+              private final Provider<Boolean> hashCode_$;
+              private final Provider<String> __$;
+              private final Provider<String> ordinary$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String for_$Value = node$.field("for").asString();
+                  this.for_$ = providers$.provider(() -> for_$Value);
+                  String for__$Value = node$.field("for_").asString();
+                  this.for__$ = providers$.provider(() -> for__$Value);
+                  Integer class_$Value = node$.field("class").asInt();
+                  this.class_$ = providers$.provider(() -> class_$Value);
+                  Boolean hashCode_$Value = node$.field("hashCode").asBool();
+                  this.hashCode_$ = providers$.provider(() -> hashCode_$Value);
+                  String __$Value = node$.field("_").asString();
+                  this.__$ = providers$.provider(() -> __$Value);
+                  String ordinary$Value = node$.field("ordinary").asString();
+                  this.ordinary$ = providers$.provider(() -> ordinary$Value);
+              }
+
+              @Override public Provider<String> for_() { return for_$; }
+              @Override public Provider<String> for__() { return for__$; }
+              @Override public Provider<Integer> class_() { return class_$; }
+              @Override public Provider<Boolean> hashCode_() { return hashCode_$; }
+              @Override public Provider<String> __() { return __$; }
+              @Override public Provider<String> ordinary() { return ordinary$; }
+          }
+      }
+
+- name: a decl whose name Java cannot spell escapes, file name included
+  schema: |
+    trait for {
+      tag: String
+    }
+
+    record record with for {
+      value: String
+    }
+
+    root new with for {
+      new {
+        item: record
+      }
+    }
+  java:
+    for_.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// xdl trait `for`.
+      public interface for_ extends Facade {
+          Provider<String> tag();
+      }
+    record_.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// xdl record `record`.
+      public interface record_ extends for_ {
+          Provider<String> value();
+
+          static record_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new record_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements record_ {
+              private final Provider<String> value$;
+              private final Provider<String> tag$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String value$Value = node$.field("value").asString();
+                  this.value$ = providers$.provider(() -> value$Value);
+                  String tag$Value = node$.field("tag").asString();
+                  this.tag$ = providers$.provider(() -> tag$Value);
+              }
+
+              @Override public Provider<String> value() { return value$; }
+              @Override public Provider<String> tag() { return tag$; }
+          }
+      }
+    new_.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      /// xdl root `new`.
+      public interface new_ extends RootFacade, for_ {
+          record_ item();
+
+          static new_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new new_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements new_ {
+              private final record_ item$;
+              private final Provider<String> tag$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.item$ = record_.from(node$.field("item"), providers$);
+                  String tag$Value = node$.field("tag").asString();
+                  this.tag$ = providers$.provider(() -> tag$Value);
+              }
+
+              @Override public record_ item() { return item$; }
+              @Override public Provider<String> tag() { return tag$; }
+          }
+      }
+
+- name: a union branch's `case` label is the xdl name, its Java ref the escaped one
+  schema: |
+    record record {
+      value: String
+    }
+
+    type Either = record | Int
+
+    record Holder {
+      pick: Either
+    }
+  java:
+    Either.java: |
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Either permits record_, Either.IntValue {
+          record IntValue(int value) implements Either {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Either from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "record" -> record_.from(node$, providers$);
+                  case "Int" -> Either.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Either branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    record_.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// xdl record `record`.
+      public non-sealed interface record_ extends Facade, Either {
+          Provider<String> value();
+
+          static record_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new record_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements record_ {
+              private final Provider<String> value$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String value$Value = node$.field("value").asString();
+                  this.value$ = providers$.provider(() -> value$Value);
+              }
+
+              @Override public Provider<String> value() { return value$; }
+          }
+      }
+
+- name: enum constants escape, and the symbol stays xdl in `toString` and the `from` labels
+  schema: |
+    type Level = Symbol where it in [:class, :ok, :for_]
+
+    root Cfg {
+      cfg {
+        level: Level
+      }
+    }
+  java:
+    Level.java: |
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum Level {
+          /// xdl symbol `class`.
+          class_,
+          ok,
+
+          /// xdl symbol `for_`.
+          for__;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case class_ -> "class";
+                  case ok -> "ok";
+                  case for__ -> "for_";
+              };
+          }
+
+          public static Level from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "class" -> class_;
+                  case "ok" -> ok;
+                  case "for_" -> for__;
+                  default -> throw new IllegalStateException("unexpected Level symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: an enum constant camel-cases over `-` and turns `.` into `_`
+  # A member with a `-`, a member with a `.`, and a member whose mapping `JavaNames.javaName` then escapes.
+  # `EnumConstantNamesSpec` checks the mapping, and `errors/enum-members.yaml` holds two members that map to one
+  # constant.
+  schema: |
+    type Level = Symbol where it in [:reject-all, :a.b, :dot.]
+
+    root Cfg {
+      cfg {
+        level: Level
+      }
+    }
+  java:
+    Level.java: |
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum Level {
+          /// xdl symbol `reject-all`.
+          rejectAll,
+
+          /// xdl symbol `a.b`.
+          a_b,
+
+          /// xdl symbol `dot.`.
+          dot__;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case rejectAll -> "reject-all";
+                  case a_b -> "a.b";
+                  case dot__ -> "dot.";
+              };
+          }
+
+          public static Level from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "reject-all" -> rejectAll;
+                  case "a.b" -> a_b;
+                  case "dot." -> dot__;
+                  default -> throw new IllegalStateException("unexpected Level symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: a user type named like a generated nested class escapes
+  # See `docs/specs/generated-java-names.md` §5.3. A schema type `Impl` keeps its name (§3.3).
+  schema: |
+    package org.example
+
+    record Impl {
+      x: Int
+    }
+
+    record IntValue {
+      y: Int
+    }
+
+    type Choice = IntValue | Int
+
+    root Host {
+      host {
+        impl: Impl
+        choice: Choice
+      }
+    }
+
+  java:
+    org/example/Choice.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits IntValue_, Choice.IntValue {
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "IntValue" -> IntValue_.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Host.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Host extends RootFacade {
+          Impl impl();
+
+          Provider<Choice> choice();
+
+          static Host from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Host.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Host {
+              private final Impl impl$;
+              private final Provider<Choice> choice$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.impl$ = Impl.from(node$.field("impl"), providers$);
+                  Choice choice$Value = Choice.from(node$.field("choice"), providers$);
+                  this.choice$ = providers$.provider(() -> choice$Value);
+              }
+
+              @Override public Impl impl() { return impl$; }
+              @Override public Provider<Choice> choice() { return choice$; }
+          }
+      }
+    org/example/Impl.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Impl extends Facade {
+          Provider<Integer> x();
+
+          static Impl from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Impl.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Impl {
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+    org/example/IntValue_.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// xdl record `IntValue`.
+      public non-sealed interface IntValue_ extends Facade, Choice {
+          Provider<Integer> y();
+
+          static IntValue_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new IntValue_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements IntValue_ {
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
+- name: a user type named like a framework one is spelled FQN-inline, and vice versa in its own file
+  # See `docs/specs/generated-java-names.md` §6.1.
+  schema: |
+    package org.example
+
+    record Facade {
+      x: Int
+    }
+
+    record List {
+      nested: [Int]
+    }
+
+    record Provider {
+      z: Int
+    }
+
+    root Host {
+      host {
+        f: Facade
+        items: [List]
+        p: Provider
+      }
+    }
+
+  java:
+    org/example/Facade.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public interface Facade extends org.gradle.api.xdl.Facade {
+          Provider<Integer> x();
+
+          static Facade from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Facade.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Facade {
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+    org/example/Host.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Host extends RootFacade {
+          org.example.Facade f();
+
+          Provider<List<org.example.List>> items();
+
+          org.example.Provider p();
+
+          static Host from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Host.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Host {
+              private final org.example.Facade f$;
+              private final Provider<List<org.example.List>> items$;
+              private final org.example.Provider p$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.f$ = org.example.Facade.from(node$.field("f"), providers$);
+                  List<org.example.List> items$Value = node$.field("items").asList(n$ -> org.example.List.from(n$, providers$));
+                  this.items$ = providers$.provider(() -> items$Value);
+                  this.p$ = org.example.Provider.from(node$.field("p"), providers$);
+              }
+
+              @Override public org.example.Facade f() { return f$; }
+              @Override public Provider<List<org.example.List>> items() { return items$; }
+              @Override public org.example.Provider p() { return p$; }
+          }
+      }
+    org/example/List.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface List extends Facade {
+          Provider<java.util.List<Integer>> nested();
+
+          static List from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new List.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements List {
+              private final Provider<java.util.List<Integer>> nested$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  java.util.List<Integer> nested$Value = node$.field("nested").asList(ConfigurationNode::asInt);
+                  this.nested$ = providers$.provider(() -> nested$Value);
+              }
+
+              @Override public Provider<java.util.List<Integer>> nested() { return nested$; }
+          }
+      }
+    org/example/Provider.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Provider extends Facade {
+          org.gradle.api.provider.Provider<Integer> z();
+
+          static Provider from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Provider.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Provider {
+              private final org.gradle.api.provider.Provider<Integer> z$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer z$Value = node$.field("z").asInt();
+                  this.z$ = providers$.provider(() -> z$Value);
+              }
+
+              @Override public org.gradle.api.provider.Provider<Integer> z() { return z$; }
+          }
+      }
+- name: a dispatch failure names the xdl declaration, not its escaped Java name
+  # See `switchReturn` in `JavaGenerator.kt`.
+  schema: |
+    package org.example
+
+    type for = Int | String
+
+    type new = Symbol where it in [:a, :b]
+
+    root Host {
+      host {
+        f: for
+        n: new
+      }
+    }
+  java:
+    org/example/Host.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Host extends RootFacade {
+          Provider<for_> f();
+
+          Provider<new_> n();
+
+          static Host from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Host.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Host {
+              private final Provider<for_> f$;
+              private final Provider<new_> n$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  for_ f$Value = for_.from(node$.field("f"));
+                  this.f$ = providers$.provider(() -> f$Value);
+                  new_ n$Value = new_.from(node$.field("n"));
+                  this.n$ = providers$.provider(() -> n$Value);
+              }
+
+              @Override public Provider<for_> f() { return f$; }
+              @Override public Provider<new_> n() { return n$; }
+          }
+      }
+    org/example/for_.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// xdl union `for`.
+      public sealed interface for_ permits for_.IntValue, for_.StringValue {
+          record IntValue(int value) implements for_ {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          record StringValue(String value) implements for_ {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static for_ from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> for_.IntValue.from(node$);
+                  case "String" -> for_.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected for branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/new_.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// xdl refinement `new`.
+      public enum new_ {
+          a,
+          b;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case a -> "a";
+                  case b -> "b";
+              };
+          }
+
+          public static new_ from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "a" -> a;
+                  case "b" -> b;
+                  default -> throw new IllegalStateException("unexpected new symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: a package named Impl is ordinary — the nested impl carries a `$`
+  # See `docs/specs/generated-java-names.md` §3.3.
+  schemas:
+    lib.xdls: |
+      package Impl
+
+      record Dep {
+        a: Int
+      }
+    a.xdls: |
+      package app
+      import Impl
+
+      record Dep {
+        b: Int
+      }
+
+      root T {
+        root {
+          p: Dep
+          q: Impl.Dep
+        }
+      }
+  java:
+    app/T.java: |
+      package app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface T extends RootFacade {
+          Dep p();
+
+          Impl.Dep q();
+
+          static T from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new T.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements T {
+              private final Dep p$;
+              private final Impl.Dep q$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.p$ = Dep.from(node$.field("p"), providers$);
+                  this.q$ = Impl.Dep.from(node$.field("q"), providers$);
+              }
+
+              @Override public Dep p() { return p$; }
+              @Override public Impl.Dep q() { return q$; }
+          }
+      }
+    Impl/Dep.java: |
+      package Impl;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Dep extends Facade {
+          Provider<Integer> a();
+
+          static Dep from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Dep.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Dep {
+              private final Provider<Integer> a$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer a$Value = node$.field("a").asInt();
+                  this.a$ = providers$.provider(() -> a$Value);
+              }
+
+              @Override public Provider<Integer> a() { return a$; }
+          }
+      }

@@ -73,6 +73,12 @@ class LifecycleTrackingTestEventReporter<T extends TestEventReporterInternal> im
     }
 
     @Override
+    public void markRetried() {
+        requireRunning();
+        delegate.markRetried();
+    }
+
+    @Override
     public void succeeded(Instant endTime) {
         markCompleted();
         delegate.succeeded(endTime);

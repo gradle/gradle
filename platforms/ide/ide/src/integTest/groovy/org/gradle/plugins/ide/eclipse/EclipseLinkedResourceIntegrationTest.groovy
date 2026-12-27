@@ -16,11 +16,9 @@
 
 package org.gradle.plugins.ide.eclipse
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class EclipseLinkedResourceIntegrationTest extends AbstractEclipseIntegrationSpec {
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "can reference linked resources as source folders"() {
         given:
         multiProjectWithSiblingSourceFolders()
@@ -46,19 +44,16 @@ class EclipseLinkedResourceIntegrationTest extends AbstractEclipseIntegrationSpe
             include 'projectB'
             include 'projectC'
 
-        """
-        buildFile.text = """
-            allprojects {
-                apply plugin: 'java'
-                apply plugin: 'eclipse'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.apply plugin: 'eclipse'
             }
-
-            configure(project(":projectA")){
-                sourceSets {
-                    main {
-                        java {
-                            srcDirs = ['src', '../projectB/src', '../projectB/sibling-source', '../projectC/source-c', '../src']
-                        }
+        """
+        buildFile "projectA/build.gradle", """
+            sourceSets {
+                main {
+                    java {
+                        srcDirs = ['src', '../projectB/src', '../projectB/sibling-source', '../projectC/source-c', '../src']
                     }
                 }
             }

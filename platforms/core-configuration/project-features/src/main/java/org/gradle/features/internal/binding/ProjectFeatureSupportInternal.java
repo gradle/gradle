@@ -205,7 +205,7 @@ public class ProjectFeatureSupportInternal {
     ) {
         ((ExtensibleDynamicObject) dslObjectToInitialize.getAsDynamicObject()).addObject(
             objectFactory.newInstance(ProjectFeaturesDynamicObject.class, context),
-            ExtensibleDynamicObject.Location.BeforeConventionNotInherited
+            ExtensibleDynamicObject.Location.BeforeBuildScript
         );
     }
 }

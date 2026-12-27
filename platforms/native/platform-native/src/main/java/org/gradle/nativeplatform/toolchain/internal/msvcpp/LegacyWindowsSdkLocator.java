@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.annotation.concurrent.GuardedBy;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
@@ -69,10 +70,13 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
     private static final String RESOURCE_FILENAME = "rc.exe";
     private static final String KERNEL32_FILENAME = "kernel32.lib";
 
-    private final Map<File, WindowsSdkInstall> foundSdks = new HashMap<File, WindowsSdkInstall>();
+    @GuardedBy("this")
+    private final Map<File, WindowsSdkInstall> foundSdks = new HashMap<>();
     private final OperatingSystem os;
     private final WindowsRegistry windowsRegistry;
+    @GuardedBy("this")
     private WindowsSdkInstall pathSdk;
+    @GuardedBy("this")
     private boolean initialised;
 
     public LegacyWindowsSdkLocator(OperatingSystem os, WindowsRegistry windowsRegistry) {
@@ -81,7 +85,7 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
     }
 
     @Override
-    public SearchResult<WindowsSdkInstall> locateComponent(@Nullable File candidate) {
+    public synchronized SearchResult<WindowsSdkInstall> locateComponent(@Nullable File candidate) {
         initializeWindowsSdks();
 
         if (candidate != null) {
@@ -92,11 +96,12 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
     }
 
     @Override
-    public List<? extends WindowsSdkInstall> locateAllComponents() {
+    public synchronized List<? extends WindowsSdkInstall> locateAllComponents() {
         initializeWindowsSdks();
         return Lists.newArrayList(foundSdks.values());
     }
 
+    @GuardedBy("this")
     private void initializeWindowsSdks() {
         if (!initialised) {
             locateSdksInRegistry();
@@ -106,12 +111,14 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
         }
     }
 
+    @GuardedBy("this")
     private void locateSdksInRegistry() {
         for (String baseKey : REGISTRY_BASEPATHS) {
             locateSdksInRegistry(baseKey);
         }
     }
 
+    @GuardedBy("this")
     private void locateSdksInRegistry(String baseKey) {
         try {
             List<String> subkeys = windowsRegistry.getSubkeys(WindowsRegistry.Key.HKEY_LOCAL_MACHINE, baseKey + REGISTRY_ROOTPATH_SDK);
@@ -137,12 +144,14 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
         }
     }
 
+    @GuardedBy("this")
     private void locateKitsInRegistry() {
         for (String baseKey : REGISTRY_BASEPATHS) {
             locateKitsInRegistry(baseKey);
         }
     }
 
+    @GuardedBy("this")
     private void locateKitsInRegistry(String baseKey) {
         String[] versions = {
                 VERSION_KIT_8,
@@ -168,6 +177,7 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
         }
     }
 
+    @GuardedBy("this")
     private void locateSdkInPath() {
         File resourceCompiler = os.findInPath(RESOURCE_FILENAME);
         if (resourceCompiler == null) {
@@ -189,21 +199,23 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
         pathSdk = foundSdks.get(sdkDir);
     }
 
+    @GuardedBy("this")
     private SearchResult<WindowsSdkInstall> locateUserSpecifiedSdk(File candidate) {
         File sdkDir = FileUtils.canonicalize(candidate);
         if (!isWindowsSdk(sdkDir)) {
-            return new ComponentNotFound<WindowsSdkInstall>(String.format("The specified installation directory '%s' does not appear to contain a Windows SDK installation.", candidate));
+            return new ComponentNotFound<>(String.format("The specified installation directory '%s' does not appear to contain a Windows SDK installation.", candidate));
         }
 
         if (!foundSdks.containsKey(sdkDir)) {
             addSdk(sdkDir, VERSION_USER, NAME_USER);
         }
-        return new ComponentFound<WindowsSdkInstall>(foundSdks.get(sdkDir));
+        return new ComponentFound<>(foundSdks.get(sdkDir));
     }
 
+    @GuardedBy("this")
     private SearchResult<WindowsSdkInstall> locateDefaultSdk() {
         if (pathSdk != null) {
-            return new ComponentFound<WindowsSdkInstall>(pathSdk);
+            return new ComponentFound<>(pathSdk);
         }
 
         WindowsSdkInstall candidate = null;
@@ -212,9 +224,10 @@ public class LegacyWindowsSdkLocator implements WindowsSdkLocator {
                 candidate = windowsSdk;
             }
         }
-        return candidate == null ? new ComponentNotFound<WindowsSdkInstall>("Could not locate a Windows SDK installation, using the Windows registry and system path.") : new ComponentFound<WindowsSdkInstall>(candidate);
+        return candidate == null ? new ComponentNotFound<>("Could not locate a Windows SDK installation, using the Windows registry and system path.") : new ComponentFound<>(candidate);
     }
 
+    @GuardedBy("this")
     private void addSdk(File path, String version, String name) {
         foundSdks.put(path, new LegacyWindowsSdkInstall(path, VersionNumber.parse(version), name));
     }

@@ -22,12 +22,11 @@ import org.gradle.integtests.fixtures.compatibility.MultiVersionTest
 import org.gradle.integtests.fixtures.daemon.DaemonIntegrationSpec
 import org.gradle.internal.jvm.JavaInfo
 import org.gradle.internal.jvm.inspection.JvmInstallationMetadata
-import org.gradle.util.EmptyStatement
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.opentest4j.TestAbortedException
 
 import static org.gradle.integtests.fixtures.AvailableJavaHomes.getAvailableJdk
 
@@ -42,9 +41,9 @@ class DaemonMultiJdkIntegrationTest extends DaemonIntegrationSpec {
         VersionNumber.parse(version.toString())
     }
 
-    class IgnoreIfJdkNotFound implements TestRule {
+    class IgnoreIfJdkNotFound implements LifecycleFixture {
         @Override
-        Statement apply(Statement base, Description description) {
+        void before(FixtureContext context) {
             jdk = getAvailableJdk(new Spec<JvmInstallationMetadata>() {
                 @Override
                 boolean isSatisfiedBy(JvmInstallationMetadata install) {
@@ -57,10 +56,8 @@ class DaemonMultiJdkIntegrationTest extends DaemonIntegrationSpec {
                 }
             })
 
-            if (jdk != null) {
-                return base
-            } else {
-                return EmptyStatement.INSTANCE
+            if (jdk == null) {
+                throw new TestAbortedException("No JDK found for $version")
             }
         }
     }

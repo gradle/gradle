@@ -17,9 +17,9 @@
 package org.gradle.workers
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.BuildGradleTestFile
 import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
-import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.workers.fixtures.WorkerExecutorFixture
@@ -41,8 +41,8 @@ class WorkerClassLoaderMetaspaceLeakSoakTest extends AbstractIntegrationSpec {
     }
 
     @Override
-    TestFile getBuildFile() {
-        return fixture.getBuildFile()
+    BuildGradleTestFile getBuildFile() {
+        return new BuildGradleTestFile(temporaryFolder.testDirectory, "build.gradle")
     }
 
     @Requires(

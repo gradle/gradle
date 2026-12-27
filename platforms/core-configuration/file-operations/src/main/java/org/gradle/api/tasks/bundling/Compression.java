@@ -26,14 +26,20 @@ import java.util.List;
  */
 public enum Compression {
     /**
+     * The archive is not compressed.
+     *
      * @since 0.7
      */
     NONE("tar"),
     /**
+     * The archive is compressed with gzip.
+     *
      * @since 0.7
      */
     GZIP("tgz", "gz"),
     /**
+     * The archive is compressed with bzip2.
+     *
      * @since 0.7
      */
     BZIP2("tbz2", "bz2");

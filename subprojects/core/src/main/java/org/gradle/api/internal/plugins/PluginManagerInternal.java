@@ -32,9 +32,9 @@ import java.util.Optional;
 public interface PluginManagerInternal extends PluginManager {
     void apply(PluginImplementation<?> plugin);
 
-    <P extends Plugin> P addImperativePlugin(PluginImplementation<P> plugin);
+    <P extends Plugin> P addPlugin(PluginImplementation<P> plugin);
 
-    <P extends Plugin> P addImperativePlugin(Class<P> plugin);
+    <P extends Plugin> P addPlugin(Class<P> plugin);
 
     PluginContainer getPluginContainer();
 

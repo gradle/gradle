@@ -33,8 +33,8 @@ import org.gradle.internal.declarativedsl.language.SourceIdentifier
 import org.gradle.internal.declarativedsl.parsing.DefaultLanguageTreeBuilder
 import org.gradle.internal.declarativedsl.parsing.parse
 import org.gradle.internal.declarativedsl.project.ProjectTopLevelReceiver
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class UnsupportedSyntaxFeatureCheckTest {
 
@@ -46,9 +46,9 @@ class UnsupportedSyntaxFeatureCheckTest {
             """.trimIndent()
         )
 
-        Assert.assertEquals(1, result.size)
-        Assert.assertEquals(listOf(1), result.map { it.location.sourceData.lineRange.first })
-        Assert.assertTrue(result.all { it.reason == UnsupportedSyntaxInDocument(UnsupportedSyntaxCause.LocalVal) })
+        Assertions.assertEquals(1, result.size)
+        Assertions.assertEquals(listOf(1), result.map { it.location.sourceData.lineRange.first })
+        Assertions.assertTrue(result.all { it.reason == UnsupportedSyntaxInDocument(UnsupportedSyntaxCause.LocalVal) })
     }
 
     @Test
@@ -59,9 +59,9 @@ class UnsupportedSyntaxFeatureCheckTest {
             """.trimIndent()
         )
 
-        Assert.assertEquals(1, result.size)
-        Assert.assertEquals(listOf(1), result.map { it.location.sourceData.lineRange.first })
-        Assert.assertTrue(result.all { it.reason == UnsupportedSyntaxInDocument(UnsupportedSyntaxCause.NamedReferenceWithExplicitReceiver) })
+        Assertions.assertEquals(1, result.size)
+        Assertions.assertEquals(listOf(1), result.map { it.location.sourceData.lineRange.first })
+        Assertions.assertTrue(result.all { it.reason == UnsupportedSyntaxInDocument(UnsupportedSyntaxCause.NamedReferenceWithExplicitReceiver) })
     }
 
     private

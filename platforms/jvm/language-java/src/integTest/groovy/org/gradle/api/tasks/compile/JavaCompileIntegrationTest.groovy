@@ -18,8 +18,8 @@ package org.gradle.api.tasks.compile
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.AvailableJavaHomes
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.internal.jvm.Jvm
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.OsTestPreconditions
@@ -27,7 +27,6 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.internal.Resources
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.nio.file.Paths
@@ -116,20 +115,19 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
         javaClassFile("Foo.class").exists()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "subprojects, configure projects from root")
     def "don't implicitly compile source files from classpath"() {
         settingsFile << "include 'a', 'b'"
-        buildFile << """
-            subprojects {
+        ["a", "b"].each {
+            buildFile "$it/build.gradle", """
                 apply plugin: 'java'
                 tasks.withType(JavaCompile) {
                     options.compilerArgs << '-Xlint:all' << '-Werror'
                 }
-            }
-            project(':b') {
-                dependencies {
-                    implementation project(':a')
-                }
+            """
+        }
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(':a')
             }
         """
 
@@ -143,7 +141,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
         // This makes sure the test above is correct AND you can get back javac's default behavior if needed
         when:
-        buildFile << "project(':b').compileJava { options.sourcepath = classpath }"
+        buildFile "b/build.gradle", "compileJava { options.sourcepath = classpath }"
         run("compileJava")
         then:
         file("b/build/classes/java/main/Bar.class").exists()
@@ -223,7 +221,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation "junit:junit:4.13"
+                testImplementation "junit:junit:4.13.2"
             }
         """
 
@@ -335,7 +333,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;
@@ -373,7 +371,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;
@@ -411,7 +409,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;

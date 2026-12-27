@@ -16,11 +16,10 @@
 
 package org.gradle.performance.fixture
 
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 
-class PerformanceTestIdProvider implements TestRule {
+class PerformanceTestIdProvider implements JUnit4CompatibleFixture {
 
     private PerformanceTestRunner testSpec
     private String methodName
@@ -29,11 +28,10 @@ class PerformanceTestIdProvider implements TestRule {
     PerformanceTestIdProvider() {}
 
     @Override
-    Statement apply(Statement base, Description description) {
-        methodName = description.methodName
-        className = description.className
+    void before(FixtureContext context) {
+        methodName = context.methodName
+        className = context.testClass.name
         updateId()
-        return base
     }
 
     void setTestSpec(PerformanceTestRunner testSpec) {

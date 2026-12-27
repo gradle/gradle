@@ -28,7 +28,7 @@ import org.gradle.api.internal.file.FileFactory;
 import org.gradle.api.internal.file.FileLookup;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.plugins.DefaultPluginManager;
-import org.gradle.api.internal.plugins.ImperativeOnlyPluginTarget;
+import org.gradle.api.internal.plugins.DefaultPluginTarget;
 import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.internal.plugins.PluginRegistry;
 import org.gradle.api.internal.plugins.PluginTarget;
@@ -109,7 +109,7 @@ public class SettingsScopeServices implements ServiceRegistrationProvider {
         ProblemsInternal problems
     ) {
         PluginTarget target = new ProjectFeatureDeclarationPluginTarget(
-            new ImperativeOnlyPluginTarget<>(PluginTargetType.SETTINGS, settings, problems),
+            new DefaultPluginTarget<>(PluginTargetType.SETTINGS, settings, problems),
             projectFeatureRegistry,
             pluginScheme.getInspectionScheme(),
             problems

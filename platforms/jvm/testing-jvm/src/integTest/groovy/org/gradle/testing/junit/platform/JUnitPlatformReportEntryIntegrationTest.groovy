@@ -20,6 +20,7 @@ import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportRes
 import org.gradle.api.internal.tasks.testing.report.generic.TestPathRootExecutionResult
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.JUnitXmlTestExecutionResult
+import spock.lang.Issue
 
 class JUnitPlatformReportEntryIntegrationTest extends AbstractIntegrationSpec implements VerifiesGenericTestReportResults {
     def setup() {
@@ -284,5 +285,86 @@ class JUnitPlatformReportEntryIntegrationTest extends AbstractIntegrationSpec im
         def clazz = xmlReport.testClass("com.example.ReportEntryTest")
         clazz.assertHasFileAttachments(constructorDir)
         clazz.assertTestHasFileAttachments('test(TestReporter)', beforeEachDir, testDir, afterEachDir)
+    }
+
+    @Issue("https://github.com/junit-team/junit-framework/issues/6343")
+    def "attaches report entries a test engine publishes before a test starts or after it finishes to its class"() {
+        writeEngine("""
+            listener.executionStarted(container);
+            for (TestDescriptor test : container.getChildren()) {
+                listener.reportingEntryPublished(test, ReportEntry.from("before", test.getDisplayName()));
+                listener.executionStarted(test);
+                listener.reportingEntryPublished(test, ReportEntry.from("during", test.getDisplayName()));
+                listener.executionFinished(test, TestExecutionResult.successful());
+                listener.reportingEntryPublished(test, ReportEntry.from("after", test.getDisplayName()));
+            }
+            listener.executionFinished(container, TestExecutionResult.successful());
+        """)
+
+        when:
+        succeeds("test")
+
+        then:
+        def results = resultsFor(testDirectory)
+        results.testPath('com.example.Container').onlyRoot().assertMetadata([before: "test1", after: "test1"]).assertChildrenExecuted("test1")
+        results.testPath('com.example.Container:test1').onlyRoot().assertMetadata([during: "test1"])
+
+        def clazz = new JUnitXmlTestExecutionResult(testDirectory).testClass("com.example.Container")
+        clazz.assertMetadata([before: "test1", after: "test1"])
+        clazz.assertTestMetadata("test1", [during: "test1"])
+    }
+
+    private void writeEngine(String executeContainer) {
+        buildFile << """
+            dependencies {
+                testImplementation("org.junit.platform:junit-platform-engine")
+            }
+        """
+        file("src/test/java/com/example/EntryPublishingEngine.java").java """
+            package com.example;
+
+            import org.junit.platform.engine.*;
+            import org.junit.platform.engine.reporting.ReportEntry;
+            import org.junit.platform.engine.support.descriptor.*;
+
+            public class EntryPublishingEngine implements TestEngine {
+                @Override
+                public String getId() {
+                    return "entry-publishing";
+                }
+
+                @Override
+                public TestDescriptor discover(EngineDiscoveryRequest discoveryRequest, UniqueId uniqueId) {
+                    EngineDescriptor engine = new EngineDescriptor(uniqueId, "Entry publishing");
+                    UniqueId containerId = uniqueId.append("container", "c");
+                    TestDescriptor container = new AbstractTestDescriptor(containerId, "Container", ClassSource.from("com.example.Container")) {
+                        @Override
+                        public Type getType() {
+                            return Type.CONTAINER;
+                        }
+                    };
+                    engine.addChild(container);
+                    container.addChild(new AbstractTestDescriptor(containerId.append("test", "t1"), "test1") {
+                        @Override
+                        public Type getType() {
+                            return Type.TEST;
+                        }
+                    });
+                    return engine;
+                }
+
+                @Override
+                public void execute(ExecutionRequest request) {
+                    EngineExecutionListener listener = request.getEngineExecutionListener();
+                    TestDescriptor engine = request.getRootTestDescriptor();
+                    listener.executionStarted(engine);
+                    for (TestDescriptor container : engine.getChildren()) {
+                        ${executeContainer}
+                    }
+                    listener.executionFinished(engine, TestExecutionResult.successful());
+                }
+            }
+        """
+        file("src/test/resources/META-INF/services/org.junit.platform.engine.TestEngine") << "com.example.EntryPublishingEngine"
     }
 }

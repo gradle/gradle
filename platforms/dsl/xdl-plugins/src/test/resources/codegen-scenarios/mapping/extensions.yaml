@@ -1,0 +1,190 @@
+# See `JavaGenerator`.
+
+- name: extension becomes an interface extending ExtensionFacade (the `for` target is not a super)
+  schema: |
+    package org.example
+
+    trait JavaComponent {
+      javaVersion: Int
+    }
+
+    extension Dependencies for JavaComponent {
+      dependencies {
+        api: [String]?
+      }
+    }
+  java:
+    org/example/Dependencies.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      public interface Dependencies extends ExtensionFacade {
+          Provider<List<String>> api();
+
+          static Dependencies from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Dependencies.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Dependencies {
+              private final Provider<List<String>> api$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<String> api$Value = node$.findField("api").map(n$ -> n$.asList(ConfigurationNode::asString)).orElse(null);
+                  this.api$ = providers$.provider(() -> api$Value);
+              }
+
+              @Override public Provider<List<String>> api() { return api$; }
+          }
+      }
+    org/example/JavaComponent.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      public interface JavaComponent extends Facade {
+          Provider<Integer> javaVersion();
+      }
+
+- name: extension with a `with` body-trait clause extends that trait
+  schema: |
+    package org.example
+
+    trait Body { audit: Bool }
+    trait Target { javaVersion: Int }
+
+    extension Dependencies with Body for Target {
+      dependencies {
+        api: [String]?
+      }
+    }
+  java:
+    org/example/Dependencies.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      public interface Dependencies extends ExtensionFacade, Body {
+          Provider<List<String>> api();
+
+          static Dependencies from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Dependencies.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Dependencies {
+              private final Provider<List<String>> api$;
+              private final Provider<Boolean> audit$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<String> api$Value = node$.findField("api").map(n$ -> n$.asList(ConfigurationNode::asString)).orElse(null);
+                  this.api$ = providers$.provider(() -> api$Value);
+                  Boolean audit$Value = node$.field("audit").asBool();
+                  this.audit$ = providers$.provider(() -> audit$Value);
+              }
+
+              @Override public Provider<List<String>> api() { return api$; }
+              @Override public Provider<Boolean> audit() { return audit$; }
+          }
+      }
+
+# region Targets other than a trait
+# See `docs/specs/extension-targets.md` §2.1.
+
+- name: an extension targeting another extension generates the same shape
+  schema: |
+    package org.example
+
+    root Host {
+      host {
+      }
+    }
+
+    extension A for Host {
+      a {
+        x: Int
+      }
+    }
+
+    extension B for A {
+      b {
+        y: Int
+      }
+    }
+  java:
+    org/example/B.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      public interface B extends ExtensionFacade {
+          Provider<Integer> y();
+
+          static B from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new B.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements B {
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
+
+- name: an extension targeting a record generates the same shape
+  schema: |
+    package org.example
+
+    record Library {
+      group: String
+    }
+
+    extension Sbom for Library {
+      sbom {
+        license: String
+      }
+    }
+  java:
+    org/example/Sbom.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      public interface Sbom extends ExtensionFacade {
+          Provider<String> license();
+
+          static Sbom from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Sbom.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Sbom {
+              private final Provider<String> license$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String license$Value = node$.field("license").asString();
+                  this.license$ = providers$.provider(() -> license$Value);
+              }
+
+              @Override public Provider<String> license() { return license$; }
+          }
+      }
+# endregion

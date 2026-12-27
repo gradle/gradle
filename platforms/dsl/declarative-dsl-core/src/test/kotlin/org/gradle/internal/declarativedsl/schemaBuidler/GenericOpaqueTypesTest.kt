@@ -26,9 +26,9 @@ import org.gradle.internal.declarativedsl.schemaBuilder.TopLevelFunctionDiscover
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.gradle.internal.declarativedsl.schemaUtils.singleFunctionNamed
 import org.gradle.internal.declarativedsl.schemaUtils.typeFor
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import kotlin.reflect.KFunction
 

@@ -156,11 +156,6 @@ public interface ProjectState extends ModelContainer<ProjectInternal> {
      */
     void ensureSelfConfigured();
 
-    /**
-     * Configure the mutable model for this project and discovers any registered tasks, if not already done.
-     */
-    void ensureTasksDiscovered();
-
     // endregion
 
     /**

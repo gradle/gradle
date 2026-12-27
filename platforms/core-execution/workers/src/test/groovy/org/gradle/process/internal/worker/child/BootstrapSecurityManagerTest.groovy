@@ -18,11 +18,11 @@ package org.gradle.process.internal.worker.child
 
 import org.gradle.integtests.fixtures.RedirectStdIn
 import org.gradle.internal.stream.EncodedStream
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.security.AllPermission

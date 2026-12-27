@@ -2,10 +2,13 @@ package com.example;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.api.tasks.testing.CustomHtmlReportEntries;
 import org.gradle.api.tasks.testing.GroupTestEventReporter;
 import org.gradle.api.tasks.testing.TestEventReporter;
 import org.gradle.api.tasks.testing.TestEventReporterFactory;
+import org.gradle.work.DisableCachingByDefault;
 import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
@@ -23,6 +26,7 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass
 /**
  * A custom task that demonstrates the {@code TestEventReporter} API.
  */
+@DisableCachingByDefault(because = "Not worth caching")
 public abstract class CustomTest extends DefaultTask {
 
     @Inject
@@ -31,19 +35,22 @@ public abstract class CustomTest extends DefaultTask {
     @Inject
     protected abstract TestEventReporterFactory getTestEventReporterFactory();
 
+    @Nested
+    public abstract CustomHtmlReportEntries getCustomHtmlReportEntries(); // <1>
 
     @TaskAction
     void runTests() {
-        try (GroupTestEventReporter root = getTestEventReporterFactory().createTestEventReporter( // <1>
+        try (GroupTestEventReporter root = getTestEventReporterFactory().createTestEventReporter( // <2>
             "root",
             getLayout().getBuildDirectory().dir("test-results/custom-test").get(),
-            getLayout().getBuildDirectory().dir("reports/tests/custom-test").get()
+            getLayout().getBuildDirectory().dir("reports/tests/custom-test").get(),
+            spec -> spec.getCustomHtmlReportEntries().set(getCustomHtmlReportEntries()) // <3>
         )) {
             root.started(Instant.now());
 
             List<String> failedTests = new ArrayList<>();
 
-            try (GroupTestEventReporter junittest = root.reportTestGroup("CustomJUnitTestSuite")) { // <2>
+            try (GroupTestEventReporter junittest = root.reportTestGroup("CustomJUnitTestSuite")) { // <4>
                 junittest.started(Instant.now());
 
                 LauncherDiscoveryRequest request = LauncherDiscoveryRequestBuilder.request()
@@ -57,10 +64,10 @@ public abstract class CustomTest extends DefaultTask {
 
                 summary.getFailures().forEach(result -> {
                     try (TestEventReporter test = junittest.reportTest(result.getTestIdentifier().getDisplayName(),
-                        result.getTestIdentifier().getLegacyReportingName())) { // <3>
+                        result.getTestIdentifier().getLegacyReportingName())) { // <5>
                         test.started(Instant.now());
                         String testName = String.valueOf(result.getTestIdentifier().getParentIdObject());
-                        failedTests.add(testName);  // <4>
+                        failedTests.add(testName);  // <6>
                         test.metadata(Instant.now(),"Parent class:", String.valueOf(result.getTestIdentifier().getParentId().get()));
                         test.failed(Instant.now(), String.valueOf(result.getException()));
                     }

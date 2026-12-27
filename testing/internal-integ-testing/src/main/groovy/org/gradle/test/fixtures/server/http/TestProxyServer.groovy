@@ -18,7 +18,8 @@ package org.gradle.test.fixtures.server.http
 import io.netty.channel.ChannelHandlerContext
 import io.netty.handler.codec.http.HttpRequest
 import org.gradle.integtests.fixtures.executer.GradleExecuter
-import org.junit.rules.ExternalResource
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.littleshoot.proxy.HttpFilters
 import org.littleshoot.proxy.HttpFiltersSourceAdapter
 import org.littleshoot.proxy.HttpProxyServer
@@ -30,13 +31,24 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * A Proxy Server used for testing that proxies are correctly supported.
  */
-class TestProxyServer extends ExternalResource {
+class TestProxyServer implements JUnit4CompatibleFixture {
     int port
 
     private HttpProxyServer proxyServer
     private AtomicInteger requestCountInternal = new AtomicInteger()
 
     @Override
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            after()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
+            }
+            failure.addSuppressed(e)
+        }
+    }
+
     protected void after() {
         stop()
     }

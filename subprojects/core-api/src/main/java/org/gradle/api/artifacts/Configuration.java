@@ -96,14 +96,20 @@ public interface Configuration extends FileCollection, HasConfigurableAttributes
      */
     enum State {
     /**
+     * The configuration has not been resolved yet.
+     *
      * @since 0.7
      */
     UNRESOLVED,
     /**
+     * The configuration has been resolved successfully.
+     *
      * @since 0.7
      */
     RESOLVED,
     /**
+     * The configuration has been resolved, but with failures.
+     *
      * @since 0.7
      */
     RESOLVED_WITH_FAILURES }

@@ -35,11 +35,16 @@ dependencies {
     implementation(libs.slf4jApi)
     implementation(testLibs.testcontainers)
     implementation(testLibs.dockerJavaApi)
+    implementation(testLibs.opentest4j)
 
     compileOnly(libs.kotlinStdlib)
 
     runtimeOnly(libs.groovyJson)
     runtimeOnly(testLibs.bytebuddy)
+
+    testImplementation(testLibs.junitPlatform) {
+        because("Tests run specs through the launcher")
+    }
 
     // Javadoc-only: for groovy.test.NotYetImplemented reference in ToBeImplemented
     javadocReferences(testLibs.groovyTest)

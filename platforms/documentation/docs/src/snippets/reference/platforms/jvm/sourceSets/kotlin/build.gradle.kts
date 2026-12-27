@@ -11,7 +11,7 @@ sourceSets {
 }
 
 dependencies {
-    "intTestImplementation"("junit:junit:4.13")
+    "intTestImplementation"("junit:junit:4.13.2")
     "intTestRuntimeOnly"("org.ow2.asm:asm:7.1")
 }
 

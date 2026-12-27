@@ -8,7 +8,7 @@ import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.objectGraph.PropertyLinksResolver
 import org.gradle.internal.declarativedsl.objectGraph.PropertyLinkTraceElement
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.gradle.internal.declarativedsl.assertIs
 import org.gradle.internal.declarativedsl.mappingToJvm.propertyLinkTrace
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes

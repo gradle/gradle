@@ -177,7 +177,7 @@ abstract class AbstractTestFrameworkIntegrationTest extends AbstractIntegrationS
         fails "check"
 
         then:
-        failure.assertHasCause("There were failing tests. See the report at:")
+        failure.assertHasCause("There were failing tests.")
     }
 
     def "lack of tests when sources are present and no filters causes failure"() {

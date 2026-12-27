@@ -30,7 +30,7 @@ import org.gradle.api.tasks.testing.TestTaskReports;
 
 import javax.inject.Inject;
 
-public class DefaultTestTaskReports extends DelegatingReportContainer<Report> implements TestTaskReports {
+public abstract class DefaultTestTaskReports extends DelegatingReportContainer<Report> implements TestTaskReports {
 
     @Inject
     public DefaultTestTaskReports(Describable owner, ObjectFactory objectFactory) {

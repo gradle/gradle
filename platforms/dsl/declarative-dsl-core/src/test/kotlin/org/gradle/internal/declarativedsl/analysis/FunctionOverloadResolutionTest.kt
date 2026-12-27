@@ -20,8 +20,8 @@ import org.gradle.declarative.dsl.model.annotations.Adding
 import org.gradle.internal.declarativedsl.assertIs
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class FunctionOverloadResolutionTest {
 
@@ -29,7 +29,7 @@ class FunctionOverloadResolutionTest {
     fun `selects the most specific overload by one parameter`() {
         val schema = schemaFromTypes(TopLevel::class)
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
             schema.resolve(
                 """
                 fFoo(foo())
@@ -43,7 +43,7 @@ class FunctionOverloadResolutionTest {
     fun `selects the most specific overload by two parameters`() {
         val schema = schemaFromTypes(TopLevel::class)
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
             schema.resolve(
                 """
                 fFooBar(foo(), bar())
@@ -62,7 +62,7 @@ class FunctionOverloadResolutionTest {
         val errorReason = assertIs<ErrorReason.AmbiguousFunctions>(
             schema.resolve("fFoo(bothSubFoo())").errors.single().errorReason
         )
-        Assert.assertEquals(2, errorReason.functions.size)
+        Assertions.assertEquals(2, errorReason.functions.size)
     }
 
     interface Foo

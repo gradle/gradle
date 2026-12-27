@@ -41,6 +41,24 @@ We have a bunch of helpers methods and traits that can be used to simplify the t
 It's ok create a new helper or trait if you think it's a good abstraction, but please don't overdo it.
 You can find the existing helpers [here](../testing/internal-integ-testing/src/main/groovy/org/gradle/).
 
+## Write scripts and sources with the highlighting helpers
+
+In integration tests, write build scripts, settings scripts, init scripts and sources with the helpers of [`LanguageSpecificTestFileFixture`](../testing/internal-distribution-testing/src/main/groovy/org/gradle/integtests/fixtures/LanguageSpecificTestFileFixture.groovy).
+IntelliJ IDEA highlights the code in the string and completes it as you type:
+
+```groovy
+buildFile """
+    plugins { id 'java' }
+"""
+javaFile "src/main/java/Foo.java", """
+    public class Foo {}
+"""
+```
+
+The helpers append to the file, like `<<`: `buildFile`, `settingsFile`, `initScriptFile`, `javaFile`, `groovyFile`, `kotlinFile`, `versionCatalogFile` and `propertiesFile`.
+For Kotlin DSL scripts, `AbstractIntegrationSpec` has `buildKotlinFile` and `settingsKotlinFile`.
+Use `file(path) << "…"` only for file types that have no helper.
+
 ## Use data-driven tables
 
 [Data-driven tables](https://spockframework.org/spock/docs/2.4/data_driven_testing.html#data-tables) are a great way to test multiple scenarios in a single test.

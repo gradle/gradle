@@ -17,8 +17,8 @@
 package org.gradle.caching.http.internal
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.caching.http.internal.DefaultHttpBuildCacheServiceFactory.extractCredentialsFromUserInfo

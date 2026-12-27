@@ -47,6 +47,11 @@ public interface ImmutableProjectDescriptor {
     File getBuildFile();
 
     /**
+     * Whether Gradle selected a Groovy DSL build script and ignored a Kotlin DSL build script in the same directory.
+     */
+    boolean isKotlinBuildScriptIgnored();
+
+    /**
      * Parent project identity, or {@code null} if this is a root project of the build.
      */
     @Nullable

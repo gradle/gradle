@@ -24,8 +24,8 @@ import org.gradle.process.internal.ExecHandleListener
 import org.gradle.process.internal.ExecHandleState
 import org.gradle.process.internal.health.memory.JvmMemoryStatus
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.MultithreadedTestRule
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.concurrent.TimeUnit

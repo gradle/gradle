@@ -18,8 +18,8 @@ package org.gradle.api.internal.tasks.testing.redirector
 
 import org.apache.commons.io.IOUtils
 import org.gradle.internal.SystemProperties
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.logging.Formatter

@@ -23,14 +23,20 @@ package org.gradle.api.tasks.testing.logging;
 public enum TestStackTraceFilter {
     // ordered by how much they filter
     /**
+     * Retains only the stack frames of the test entry point.
+     *
      * @since 1.1
      */
     ENTRY_POINT,
     /**
+     * Truncates the stack trace after the entry point into the test class.
+     *
      * @since 1.1
      */
     TRUNCATE,
     /**
+     * Removes Groovy runtime and reflection stack frames.
+     *
      * @since 1.1
      */
     GROOVY

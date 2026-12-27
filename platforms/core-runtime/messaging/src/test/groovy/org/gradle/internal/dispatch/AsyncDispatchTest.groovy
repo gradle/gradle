@@ -15,8 +15,8 @@
  */
 package org.gradle.internal.dispatch
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.MultithreadedTestRule
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.hamcrest.CoreMatchers.sameInstance

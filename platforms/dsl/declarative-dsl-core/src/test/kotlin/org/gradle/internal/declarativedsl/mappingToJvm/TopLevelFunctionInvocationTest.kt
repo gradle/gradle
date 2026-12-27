@@ -24,8 +24,8 @@ import org.gradle.internal.declarativedsl.intrinsics.gradleRuntimeIntrinsicsKCla
 import org.gradle.internal.declarativedsl.schemaBuilder.FixedTopLevelFunctionDiscovery
 import org.gradle.internal.declarativedsl.schemaBuilder.kotlinFunctionAsConfigureLambda
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import kotlin.reflect.KFunction
 import kotlin.reflect.jvm.kotlinFunction
 
@@ -35,7 +35,7 @@ class TopLevelFunctionInvocationTest {
         val resolution = schema.resolve("""myStrings = listOf("one", "two")""")
         val result = evaluateRuntimeInstance(resolution)
 
-        Assert.assertEquals(listOf("one", "two"), result.myStrings)
+        Assertions.assertEquals(listOf("one", "two"), result.myStrings)
     }
 
     @Test
@@ -43,7 +43,7 @@ class TopLevelFunctionInvocationTest {
         val resolution = schema.resolve("""myStrings = testStrings(123)""")
         val result = evaluateRuntimeInstance(resolution)
 
-        Assert.assertEquals(listOf("foo-123", "bar-123"), result.myStrings)
+        Assertions.assertEquals(listOf("foo-123", "bar-123"), result.myStrings)
     }
 
     @Test
@@ -51,7 +51,7 @@ class TopLevelFunctionInvocationTest {
         val resolution = schema.resolve("""myStrings = ${javaClass.`package`.name}.testStrings(123)""")
         val result = evaluateRuntimeInstance(resolution)
 
-        Assert.assertEquals(listOf("foo-123", "bar-123"), result.myStrings)
+        Assertions.assertEquals(listOf("foo-123", "bar-123"), result.myStrings)
     }
 
     @Test
@@ -59,7 +59,7 @@ class TopLevelFunctionInvocationTest {
         val resolution = schema.resolve("""myStrings = ${javaClass.`package`.name}.${::testStringsByFqn.name}()""")
         val result = evaluateRuntimeInstance(resolution)
 
-        Assert.assertEquals(listOf("one", "two", "three"), result.myStrings)
+        Assertions.assertEquals(listOf("one", "two", "three"), result.myStrings)
     }
 
     private fun evaluateRuntimeInstance(resolution: ResolutionResult): TopLevel = runtimeInstanceFromResult(

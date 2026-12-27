@@ -178,6 +178,26 @@ class StateTrackingTestResultProcessorTest extends Specification {
         0 * _
     }
 
+    def "result of test completed by retried event is retried"() {
+        given:
+        def suite = new DefaultTestSuiteDescriptor("suiteId", "FastTests")
+        def test = new DefaultTestDescriptor("testId", "DogTest", "shouldBarkAtStrangers")
+        def testCompleteEvent = new TestCompleteEvent(200L, ResultType.SUCCESS).asRetried()
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(test, new TestStartEvent(100L, "suiteId"))
+        adapter.completed("testId", testCompleteEvent)
+        adapter.completed("suiteId", new TestCompleteEvent(300L))
+
+        then:
+        1 * listener.started({ it.descriptor == suite }, _)
+        1 * listener.started({ it.descriptor == test }, _)
+        1 * listener.completed({ it.descriptor == test }, { it.retried && it.resultType == ResultType.SUCCESS }, testCompleteEvent)
+        1 * listener.completed({ it.descriptor == suite }, { !it.retried }, _)
+        0 * _
+    }
+
     void createsAnAggregateResultForTestSuiteWithFailedTest() {
         given:
         def suite = new DefaultTestSuiteDescriptor("suiteId", "FastTests");
@@ -313,6 +333,56 @@ class StateTrackingTestResultProcessorTest extends Specification {
 
         then:
         1 * listener.metadata({it.descriptor == test}, event)
+    }
+
+    def "drops metadata published for a test that has not started"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.published("testid", event)
+
+        then:
+        1 * listener.started(_, _)
+        0 * _
+    }
+
+    def "drops metadata published for a test that has completed"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+        def test = new DefaultTestDescriptor("testid", "DogTest", "shouldBarkAtStrangers")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(test, new TestStartEvent(100L, "suiteid"))
+        adapter.completed("testid", new TestCompleteEvent(200L))
+        adapter.published("testid", event)
+
+        then:
+        2 * listener.started(_, _)
+        1 * listener.completed(_, _, _)
+        0 * _
+    }
+
+    def "drops metadata published for a test whose parent has completed"() {
+        given:
+        def event = new DefaultTestKeyValueDataEvent(Instant.now(), Map.of("myKey", "myValue"))
+        def suite = new DefaultTestSuiteDescriptor("suiteid", "FastTests")
+        def nested = new DefaultTestSuiteDescriptor("nestedid", "Nested")
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(nested, new TestStartEvent(100L, "suiteid"))
+        adapter.completed("suiteid", new TestCompleteEvent(200L))
+        adapter.published("nestedid", event)
+
+        then:
+        2 * listener.started(_, _)
+        2 * listener.completed(_, _, _)
+        0 * _
     }
 
     @Issue("GRADLE-2035")

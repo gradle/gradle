@@ -24,7 +24,7 @@ import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.operations.MultipleBuildOperationFailures
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class Binary2JUnitXmlReportGeneratorSpec extends Specification {

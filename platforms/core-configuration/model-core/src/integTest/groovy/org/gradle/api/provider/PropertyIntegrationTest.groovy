@@ -24,7 +24,6 @@ import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class PropertyIntegrationTest extends AbstractIntegrationSpec {
     def "can use property as task input"() {
@@ -599,52 +598,48 @@ assert custom.prop.get() == "value 4"
         reason = "--parallel is specified explicitly, no need to run with multiple executor types"
     )
     @Issue("https://github.com/gradle/gradle/issues/12811")
-    @ToBeFixedForIsolatedProjects(because = "cross-project property access")
     def "multiple tasks can have property values calculated from a shared finalize on read property instance with value derived from dependency resolution"() {
-        createDirs("producer", "consumer")
-        settingsFile << """
+        settingsFile """
             include 'producer'
             include 'consumer'
         """
-        taskTypeWritesPropertyValueToFile()
-        buildFile """
-            project(':producer') {
-                def t = task producer(type: SomeTask) {
-                    prop = "producer"
-                    outputFile = layout.buildDirectory.file("producer.txt")
-                }
-                def c = configurations.create("default")
-                c.outgoing.artifact(t.outputFile)
+        taskTypeWritesPropertyValueToFile("producer/build.gradle")
+        taskTypeWritesPropertyValueToFile("consumer/build.gradle")
+        buildFile("producer/build.gradle", """
+            def t = task producer(type: SomeTask) {
+                prop = "producer"
+                outputFile = layout.buildDirectory.file("producer.txt")
+            }
+            def c = configurations.create("default")
+            c.outgoing.artifact(t.outputFile)
 
-                // Start another task that blocks dependency resolution from the other project
-                task slow {
-                    dependsOn t
-                    doLast {
-                        sleep(200)
-                    }
+            // Start another task that blocks dependency resolution from the other project
+            task slow {
+                dependsOn t
+                doLast {
+                    sleep(200)
                 }
             }
-
+        """)
+        buildFile("consumer/build.gradle", """
             interface Model {
                 Property<String> getProp()
             }
 
-            project(':consumer') {
-                def m = extensions.create('model', Model)
-                m.prop.finalizeValueOnRead()
-                def c = configurations.create("incoming")
-                dependencies.incoming(dependencies.project(":producer"))
-                m.prop = c.elements.map { files -> files*.asFile*.text.join(",") }
-                task consumer1(type: SomeTask) {
-                    prop = m.prop
-                    outputFile = layout.buildDirectory.file("consumer1.txt")
-                }
-                task consumer2(type: SomeTask) {
-                    prop = m.prop
-                    outputFile = layout.buildDirectory.file("consumer2.txt")
-                }
+            def m = extensions.create('model', Model)
+            m.prop.finalizeValueOnRead()
+            def c = configurations.create("incoming")
+            dependencies.incoming(dependencies.project(":producer"))
+            m.prop = c.elements.map { files -> files*.asFile*.text.join(",") }
+            task consumer1(type: SomeTask) {
+                prop = m.prop
+                outputFile = layout.buildDirectory.file("consumer1.txt")
             }
-        """
+            task consumer2(type: SomeTask) {
+                prop = m.prop
+                outputFile = layout.buildDirectory.file("consumer2.txt")
+            }
+        """)
 
         when:
         run("slow", "consumer1", "consumer2", "--parallel", "--max-workers=3")
@@ -659,54 +654,50 @@ assert custom.prop.get() == "value 4"
         reason = "--parallel is specified explicitly, no need to run with multiple executor types"
     )
     @Issue("https://github.com/gradle/gradle/issues/12969")
-    @ToBeFixedForIsolatedProjects(because = "cross-project property access")
     def "task can have property value derived from dependency resolution result when another task has input files derived from same result"() {
-        createDirs("producer", "consumer")
-        settingsFile << """
+        settingsFile """
             include 'producer'
             include 'consumer'
         """
-        taskTypeWritesPropertyValueToFile()
-        buildFile """
-            project(':producer') {
-                def t = task producer(type: SomeTask) {
-                    prop = "producer"
-                    outputFile = layout.buildDirectory.file("producer.txt")
-                }
-                def c = configurations.create("default")
-                c.outgoing.artifact(t.outputFile)
+        taskTypeWritesPropertyValueToFile("producer/build.gradle")
+        taskTypeWritesPropertyValueToFile("consumer/build.gradle")
+        buildFile("producer/build.gradle", """
+            def t = task producer(type: SomeTask) {
+                prop = "producer"
+                outputFile = layout.buildDirectory.file("producer.txt")
+            }
+            def c = configurations.create("default")
+            c.outgoing.artifact(t.outputFile)
 
-                // Start another task that blocks dependency resolution from the other project
-                task slow {
-                    dependsOn t
-                    doLast {
-                        sleep(200)
-                    }
+            // Start another task that blocks dependency resolution from the other project
+            task slow {
+                dependsOn t
+                doLast {
+                    sleep(200)
                 }
             }
-
+        """)
+        buildFile("consumer/build.gradle", """
             interface Model {
                 Property<String> getProp()
             }
 
-            project(':consumer') {
-                def m = extensions.create('model', Model)
-                m.prop.finalizeValueOnRead()
-                def c = configurations.create("incoming")
-                dependencies.incoming(dependencies.project(":producer"))
-                m.prop = c.elements.map { files -> files*.asFile*.text.join(",") }
-                task consumer1 {
-                    inputs.files(c)
-                    doLast {
-                        println inputs.files
-                    }
-                }
-                task consumer2(type: SomeTask) {
-                    prop = m.prop
-                    outputFile = layout.buildDirectory.file("consumer2.txt")
+            def m = extensions.create('model', Model)
+            m.prop.finalizeValueOnRead()
+            def c = configurations.create("incoming")
+            dependencies.incoming(dependencies.project(":producer"))
+            m.prop = c.elements.map { files -> files*.asFile*.text.join(",") }
+            task consumer1 {
+                inputs.files(c)
+                doLast {
+                    println inputs.files
                 }
             }
-        """
+            task consumer2(type: SomeTask) {
+                prop = m.prop
+                outputFile = layout.buildDirectory.file("consumer2.txt")
+            }
+        """)
 
         when:
         run("slow", "consumer1", "consumer2", "--parallel", "--max-workers=3")
@@ -715,8 +706,8 @@ assert custom.prop.get() == "value 4"
         file("consumer/build/consumer2.txt").text == "producer"
     }
 
-    def taskTypeWritesPropertyValueToFile() {
-        buildFile """
+    def taskTypeWritesPropertyValueToFile(String path = "build.gradle") {
+        buildFile(path, """
             class SomeTask extends DefaultTask {
                 @Input
                 final Property<String> prop = project.objects.property(String)
@@ -729,7 +720,7 @@ assert custom.prop.get() == "value 4"
                     outputFile.get().asFile.text = prop.get()
                 }
             }
-        """
+        """)
     }
 
     @Issue("https://github.com/gradle/gradle/issues/10248#issuecomment-592528234")

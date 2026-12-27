@@ -18,10 +18,10 @@ package org.gradle.internal.file
 
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

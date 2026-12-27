@@ -1,0 +1,19 @@
+# See `docs/specs/map-key-types.md` §1. Codegen reports the error of the registry. The keys that the rule
+# admits are in `mapping/lists-maps.yaml` and `mapping/refinements.yaml`.
+
+- name: a record-keyed map is refused at the key type expression
+  schema: |
+    package org.example
+
+    record Coord {
+      x: Int
+      y: Int
+    }
+
+    root Lib {
+      lib {
+        byCoord: [Coord: String]
+      }
+    }
+  errors: |
+    schema.xdls:10:15:map key type 'Coord' is not supported: a map key must be a primitive type (Bool, Int, Float, String, Symbol) or a refinement of one

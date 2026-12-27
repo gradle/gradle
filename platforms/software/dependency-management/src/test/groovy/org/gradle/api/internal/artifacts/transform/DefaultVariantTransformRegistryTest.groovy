@@ -42,10 +42,10 @@ import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.properties.bean.PropertyWalker
 import org.gradle.internal.service.ServiceLookup
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.ProjectBuilderImpl
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultVariantTransformRegistryTest extends Specification {

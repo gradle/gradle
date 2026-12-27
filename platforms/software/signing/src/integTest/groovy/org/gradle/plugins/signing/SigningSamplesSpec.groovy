@@ -20,10 +20,10 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.GpgCmdFixture
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.SigningTestPreconditions
-import org.junit.Rule
 
 class SigningSamplesSpec extends AbstractSampleIntegrationTest {
     @Rule

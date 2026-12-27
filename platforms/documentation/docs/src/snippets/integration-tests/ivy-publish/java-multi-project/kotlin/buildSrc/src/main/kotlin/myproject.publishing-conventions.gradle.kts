@@ -19,7 +19,7 @@ publishing {
     repositories {
         ivy {
             // change to point to your repo, e.g. http://my.org/repo
-            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+            url = uri(isolated.rootProject.projectDirectory.dir("build/repo"))
         }
     }
     publications {

@@ -51,4 +51,32 @@ class SimpleTemplateOperationSpec extends Specification {
         then:
         targetFile.text == "someTemplateValue"
     }
+
+    def "appends to an existing file by default"() {
+        setup:
+        def targetFile = new File(temporaryFolder, "test.out")
+        targetFile.text = "existing"
+        def templateURL = getClass().getResource("SimpleTemplateOperationSpec-binding.template")
+        def templateOperation = new SimpleTemplateOperation(templateURL, targetFile, [someBindedValue: new TemplateValue("someTemplateValue")])
+
+        when:
+        templateOperation.generate()
+
+        then:
+        targetFile.text == "existingsomeTemplateValue"
+    }
+
+    def "replaces an existing file when overwriting"() {
+        setup:
+        def targetFile = new File(temporaryFolder, "test.out")
+        targetFile.text = "existing"
+        def templateURL = getClass().getResource("SimpleTemplateOperationSpec-binding.template")
+        def templateOperation = new SimpleTemplateOperation(templateURL, targetFile, [someBindedValue: new TemplateValue("someTemplateValue")], true)
+
+        when:
+        templateOperation.generate()
+
+        then:
+        targetFile.text == "someTemplateValue"
+    }
 }

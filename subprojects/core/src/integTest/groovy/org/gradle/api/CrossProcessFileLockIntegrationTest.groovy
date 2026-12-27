@@ -16,13 +16,14 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 
 import static org.gradle.test.fixtures.ConcurrentTestUtil.poll
 
 class CrossProcessFileLockIntegrationTest extends AbstractIntegrationSpec {
 
-    @org.junit.Rule
+    @Rule
     BlockingHttpServer server = new BlockingHttpServer()
 
     @Override

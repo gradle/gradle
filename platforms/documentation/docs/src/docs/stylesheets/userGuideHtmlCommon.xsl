@@ -234,6 +234,16 @@
     <xsl:template match="title" mode="htmlTable">
     </xsl:template>
 
+    <!-- DocBook XSL 1.76+ renders the caption outside the table, in the stock table template overridden above -->
+    <xsl:template match="caption" mode="htmlTable">
+        <caption>
+            <xsl:apply-templates select="@*" mode="htmlTableAtt"/>
+            <xsl:apply-templates select=".." mode="object.title.markup">
+                <xsl:with-param name="allow-anchors" select="1"/>
+            </xsl:apply-templates>
+        </caption>
+    </xsl:template>
+
     <!-- CODE HIGHLIGHTING -->
 
     <xsl:template match='xslthl:keyword' mode="xslthl">

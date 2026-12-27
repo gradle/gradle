@@ -24,7 +24,7 @@ sourceSets {
 
 // tag::register_variant_extra_jars[]
 java {
-    registerFeature('mongodbSupport') {
+    registerFeature('mongodb-support') {
         usingSourceSet(sourceSets.mongodbSupport)
 // end::register_variant[]
         withJavadocJar()

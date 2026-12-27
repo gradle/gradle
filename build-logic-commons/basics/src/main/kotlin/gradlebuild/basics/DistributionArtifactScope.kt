@@ -33,8 +33,8 @@ enum class DistributionArtifactScope {
     /**
      * The full runtime artifact set — every packaged JAR the collector publishes, including
      * `runtime-api-info.jar` and its metadata-derivation task subtree (relocated package list,
-     * plugins manifest, instrumented super-types merge, upgraded properties merge, DSL meta,
-     * api mapping, default imports).
+     * plugins manifest, companion modules manifest, instrumented super-types merge, upgraded
+     * properties merge, DSL meta, api mapping, default imports).
      * <p>
      * Advertised by the standard `runtime` variant of each collector; also selected by consumers
      * that don't declare a `DistributionArtifactScope` value in their request.

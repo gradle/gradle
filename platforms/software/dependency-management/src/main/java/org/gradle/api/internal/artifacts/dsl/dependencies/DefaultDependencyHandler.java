@@ -65,7 +65,7 @@ import javax.inject.Inject;
 import java.util.Map;
 
 import static org.gradle.api.artifacts.type.ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE;
-import static org.gradle.internal.component.external.model.TestFixturesSupport.TEST_FIXTURES_CAPABILITY_FEATURE_NAME;
+import static org.gradle.internal.component.external.model.TestFixturesSupport.TEST_FIXTURES_FEATURE_NAME;
 
 public abstract class DefaultDependencyHandler implements DependencyHandlerInternal, MethodMixIn {
     private final ConfigurationContainer configurationContainer;
@@ -192,6 +192,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
     }
 
     private Dependency doAddRegularDependency(Configuration configuration, Object dependencyNotation, Closure<?> configureClosure) {
+        DeclarableConfigurationValidation.validateDependencyDeclaration(configuration, false);
         Dependency dependency = create(dependencyNotation, configureClosure);
         configuration.getDependencies().add(dependency);
         return dependency;
@@ -209,6 +210,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
                 return null;
             }
         }
+        DeclarableConfigurationValidation.validateDependencyDeclaration(configuration, true);
         Provider<Dependency> lazyDependency = dependencyNotation.map(mapDependencyProvider(configuration, configureClosure));
         configuration.getDependencies().addLater(lazyDependency);
         // Return null here because we don't want to prematurely realize the dependency
@@ -379,7 +381,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
         if (testFixturesDependency instanceof ModuleDependency) {
             // Changes here may require changes in DefaultExternalModuleDependencyVariantSpec
             ModuleDependency moduleDependency = (ModuleDependency) testFixturesDependency;
-            moduleDependency.capabilities(c -> c.requireFeature(TEST_FIXTURES_CAPABILITY_FEATURE_NAME));
+            moduleDependency.capabilities(c -> c.requireFeature(TEST_FIXTURES_FEATURE_NAME));
         }
         return testFixturesDependency;
     }
@@ -447,7 +449,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
 
         @Override
         public void testFixtures() {
-            this.capabilitiesMutator = capabilities -> capabilities.requireFeature(TEST_FIXTURES_CAPABILITY_FEATURE_NAME);
+            this.capabilitiesMutator = capabilities -> capabilities.requireFeature(TEST_FIXTURES_FEATURE_NAME);
         }
 
         @Override

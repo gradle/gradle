@@ -18,7 +18,7 @@ package org.gradle.integtests.samples
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.CompilationOutputsFixture
 import org.gradle.integtests.fixtures.Sample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class SamplesJavaIncrementalAnnotationProcessingIntegrationTest extends AbstractIntegrationSpec {
 

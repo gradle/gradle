@@ -27,18 +27,26 @@ package org.gradle.api.tasks.javadoc;
  */
 public enum GroovydocAccess {
     /**
+     * Includes items with any access level.
+     *
      * @since 7.5
      */
     PRIVATE,
     /**
+     * Includes package-private, protected and public items.
+     *
      * @since 7.5
      */
     PACKAGE,
     /**
+     * Includes protected and public items.
+     *
      * @since 7.5
      */
     PROTECTED,
     /**
+     * Includes only public items.
+     *
      * @since 7.5
      */
     PUBLIC,

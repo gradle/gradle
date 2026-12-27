@@ -17,9 +17,9 @@
 package org.gradle.internal.configuration.problems
 
 import org.gradle.internal.problems.failure.Failure
-import org.gradle.internal.problems.failure.FailurePrinter
-import org.gradle.internal.problems.failure.FailurePrinterListener
-import org.gradle.internal.problems.failure.StackTraceRelevance
+import org.gradle.internal.problems.report.html.StackTracePart
+import org.gradle.internal.problems.report.html.firstUserCodeFrame
+import org.gradle.internal.problems.report.html.partitionedStackTrace
 
 
 data class DecoratedReportProblem(
@@ -41,43 +41,13 @@ data class DecoratedFailure(
 }
 
 
-data class StackTracePart(
-    val isInternal: Boolean,
-    val text: String
-)
-
-
 class FailureDecorator {
 
     fun decorate(failure: Failure): DecoratedFailure {
         return DecoratedFailure(
-            exceptionSummaryFor(failure),
-            partitionedTraceFor(failure)
+            failure.firstUserCodeFrame()?.let(::exceptionSummaryFrom),
+            failure.partitionedStackTrace()
         )
-    }
-
-    private
-    fun partitionedTraceFor(failure: Failure): List<StackTracePart> {
-        val stringBuilder = StringBuilder()
-        val listener = PartitioningFailurePrinterListener(stringBuilder)
-        FailurePrinter.print(stringBuilder, failure, listener)
-        return listener.parts
-    }
-
-    private
-    fun exceptionSummaryFor(failure: Failure): StructuredMessage? {
-        return failure.findFirstUserCode()?.let(::exceptionSummaryFrom)
-    }
-
-    private
-    fun Failure.findFirstUserCode(): StackTraceElement? {
-        stackTrace.forEachIndexed { index, element ->
-            if (getStackTraceRelevance(index).isUserCode()) {
-                return element
-            }
-        }
-
-        return null
     }
 
     private
@@ -85,47 +55,4 @@ class FailureDecorator {
         text("at ")
         reference(frame.toString())
     }
-
-    private
-    class PartitioningFailurePrinterListener(
-        private val buffer: StringBuilder
-    ) : FailurePrinterListener {
-
-        private
-        var lastIsInternal: Boolean? = null
-
-        val parts = mutableListOf<StackTracePart>()
-
-        override fun beforeFrames() {
-            cutPart(false)
-        }
-
-        override fun beforeFrame(element: StackTraceElement, relevance: StackTraceRelevance) {
-            val lastIsInternal = lastIsInternal
-            val curIsInternal = !relevance.isUserCode()
-            if (lastIsInternal != null && lastIsInternal != curIsInternal) {
-                cutPart(lastIsInternal)
-            }
-            this.lastIsInternal = curIsInternal
-        }
-
-        override fun afterFrames() {
-            val lastIsInternal = lastIsInternal ?: return
-            cutPart(lastIsInternal)
-            this.lastIsInternal = null
-        }
-
-        private
-        fun cutPart(isInternal: Boolean) {
-            val text = drainBuffer()
-            parts += StackTracePart(isInternal, text)
-        }
-
-        private
-        fun drainBuffer(): String = buffer.toString().also { buffer.setLength(0) }
-    }
 }
-
-
-private
-fun StackTraceRelevance.isUserCode() = this == StackTraceRelevance.USER_CODE

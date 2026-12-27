@@ -24,7 +24,6 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 
 import static org.hamcrest.CoreMatchers.startsWith
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 //These tests depend on https://plugins.gradle.org
 @Requires(TestEnvironmentPreconditions.Online)
@@ -59,22 +58,19 @@ class DeployedPortalIntegrationSpec extends AbstractIntegrationSpec {
         fails("helloWorld")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "plugin use cross-project classloading")
     def "Can apply plugins to subprojects"() {
         when:
-        createDirs("sub")
-        settingsFile << """
+        settingsFile """
             include 'sub'
         """
         buildFile """
             plugins {
                 id "$HELLO_WORLD_PLUGIN_ID" version "$HELLO_WORLD_PLUGIN_VERSION" apply false
             }
-
-            subprojects {
-                apply plugin: "$HELLO_WORLD_PLUGIN_ID"
-            }
         """
+        buildFile("sub/build.gradle", """
+            apply plugin: "$HELLO_WORLD_PLUGIN_ID"
+        """)
 
         then:
         succeeds("sub:helloWorld")

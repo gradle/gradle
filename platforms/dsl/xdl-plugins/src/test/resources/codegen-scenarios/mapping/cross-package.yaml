@@ -1,0 +1,151 @@
+# See `JavaFileBuilder.typeRef`. Each scenario has one source set of several documents, so that the rules
+# hold with no library schema (`imported-schemas.yaml`).
+
+- name: cross-package trait reference emits import + simple name
+  schemas:
+    a.xdls: |
+      package org.a
+      import org.b
+
+      root MyLib with JavaComponent {
+        myLib {
+          version: Int
+        }
+      }
+    b.xdls: |
+      package org.b
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+  java:
+    org/a/MyLib.java: |
+      package org.a;
+
+      import org.b.JavaComponent;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface MyLib extends RootFacade, JavaComponent {
+          Provider<Integer> version();
+
+          static MyLib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new MyLib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements MyLib {
+              private final Provider<Integer> version$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+
+- name: same-package references emit no extra import
+  schemas:
+    a.xdls: |
+      package org.a
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+
+      root MyLib with JavaComponent {
+        myLib {
+          version: Int
+        }
+      }
+  java:
+    org/a/MyLib.java: |
+      package org.a;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface MyLib extends RootFacade, JavaComponent {
+          Provider<Integer> version();
+
+          static MyLib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new MyLib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements MyLib {
+              private final Provider<Integer> version$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+
+- name: simple-name collision across packages → FQN inline for second occurrence
+  schemas:
+    a.xdls: |
+      package org.a
+
+      record Owner {
+        primary: org.b.Wrapper
+        secondary: org.c.Wrapper
+      }
+    b.xdls: |
+      package org.b
+
+      record Wrapper {
+        name: String
+      }
+    c.xdls: |
+      package org.c
+
+      record Wrapper {
+        name: String
+      }
+  java:
+    org/a/Owner.java: |
+      package org.a;
+
+      import org.b.Wrapper;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Owner extends Facade {
+          Wrapper primary();
+
+          org.c.Wrapper secondary();
+
+          static Owner from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Owner.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Owner {
+              private final Wrapper primary$;
+              private final org.c.Wrapper secondary$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.primary$ = Wrapper.from(node$.field("primary"), providers$);
+                  this.secondary$ = org.c.Wrapper.from(node$.field("secondary"), providers$);
+              }
+
+              @Override public Wrapper primary() { return primary$; }
+              @Override public org.c.Wrapper secondary() { return secondary$; }
+          }
+      }

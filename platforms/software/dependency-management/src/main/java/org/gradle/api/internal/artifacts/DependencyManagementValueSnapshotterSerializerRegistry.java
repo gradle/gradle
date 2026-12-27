@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
+import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
@@ -58,6 +59,7 @@ public class DependencyManagementValueSnapshotterSerializerRegistry extends Defa
 
     private static final List<Class<?>> SUPPORTED_TYPES = ImmutableList.of(
         Capability.class,
+        CapabilitySelector.class,
         ModuleVersionIdentifier.class,
         ComponentArtifactIdentifier.class,
         ComponentIdentifier.class,
@@ -85,6 +87,7 @@ public class DependencyManagementValueSnapshotterSerializerRegistry extends Defa
         Serializer<ComponentSelector> componentSelectorSerializer = new ComponentSelectorSerializer(attributeContainerSerializer, capabilitySelectorSerializer);
 
         register(Capability.class, new CapabilitySerializer());
+        register(CapabilitySelector.class, capabilitySelectorSerializer);
         register(ModuleVersionIdentifier.class, moduleVersionIdentifierSerializer);
         register(ComponentArtifactIdentifier.class, new ComponentArtifactIdentifierSerializer(componentIdentifierSerializer));
         register(DefaultModuleComponentIdentifier.class, Cast.uncheckedCast(componentIdentifierSerializer));

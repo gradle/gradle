@@ -39,7 +39,7 @@ public class ManagedFactories {
         }
 
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
@@ -63,7 +63,7 @@ public class ManagedFactories {
         }
 
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
@@ -87,7 +87,7 @@ public class ManagedFactories {
         }
 
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
@@ -111,7 +111,7 @@ public class ManagedFactories {
         }
 
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }

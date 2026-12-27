@@ -16,9 +16,9 @@
 
 package org.gradle.kotlin.dsl.integration
 
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.kotlin.dsl.*
@@ -447,6 +447,7 @@ class GradleKotlinDslIntegrationTest : AbstractKotlinIntegrationTest() {
     @Test
     fun `build with groovy settings and kotlin-dsl build script succeeds`() {
 
+        existing("settings.gradle.kts").delete()
         withFile(
             "settings.gradle",
             """
@@ -643,7 +644,7 @@ class GradleKotlinDslIntegrationTest : AbstractKotlinIntegrationTest() {
                 Script compilation error:
 
                   Line 1: publishing { }
-                          ^ Candidate 'val PluginDependenciesSpec.publishing: PluginDependencySpec' is inapplicable because of a receiver type mismatch.
+                          ^ Candidate 'val PluginDependenciesSpec.publishing: PluginDependencySpec' is inapplicable because of a receiver type mismatch. Actual receiver type is 'CompiledKotlinBuildScript'.
 
                 1 error
                 """
@@ -707,7 +708,7 @@ class GradleKotlinDslIntegrationTest : AbstractKotlinIntegrationTest() {
 
         MockWebServer().use { server ->
 
-            server.enqueue(MockResponse().setBody(remoteScript))
+            server.enqueue(MockResponse.Builder().body(remoteScript).build())
             server.start()
 
             val remoteScriptUrl = server.safeUrl("/remote.gradle.kts")

@@ -17,8 +17,8 @@
 package org.gradle.internal.resource.transport.http
 
 import org.gradle.api.resources.ResourceException
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.Resources
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.junit.Assert.assertNotNull

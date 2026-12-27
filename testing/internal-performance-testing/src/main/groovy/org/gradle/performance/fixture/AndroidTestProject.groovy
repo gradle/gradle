@@ -93,6 +93,7 @@ class AndroidTestProject implements TestProject {
 
         def javaVersion = AGP_VERSIONS.getMinimumJavaVersionFor(agpVersion)
         def buildJavaHome = AvailableJavaHomes.getJdk(javaVersion).javaHome
+        runner.buildJvmMajorVersion = Integer.parseInt(javaVersion.majorVersion)
         runner.addBuildMutator { invocation -> new JavaVersionMutator(invocation, javaVersion, buildJavaHome) }
 
         def minimumGradle = AGP_VERSIONS.getMinimumGradleBaseVersionFor(agpVersion)

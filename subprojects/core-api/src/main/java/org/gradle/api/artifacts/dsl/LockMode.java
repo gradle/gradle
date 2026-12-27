@@ -29,14 +29,20 @@ package org.gradle.api.artifacts.dsl;
  */
 public enum LockMode {
     /**
+     * Like {@code DEFAULT}, but fails resolution if a locked configuration has no lock state defined.
+     *
      * @since 6.1
      */
     STRICT,
     /**
+     * Loads the lock state and verifies that resolution matches it.
+     *
      * @since 6.1
      */
     DEFAULT,
     /**
+     * Loads the lock state to anchor dynamic versions, but allows resolution to change.
+     *
      * @since 6.1
      */
     LENIENT

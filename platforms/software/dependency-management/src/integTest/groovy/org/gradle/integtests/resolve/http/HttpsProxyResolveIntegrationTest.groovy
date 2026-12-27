@@ -18,8 +18,8 @@ package org.gradle.integtests.resolve.http
 
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
-import org.junit.Rule
 
 class HttpsProxyResolveIntegrationTest extends AbstractProxyResolveIntegrationTest {
     @Override

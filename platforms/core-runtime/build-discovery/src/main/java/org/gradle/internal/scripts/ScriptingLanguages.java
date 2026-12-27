@@ -31,6 +31,7 @@ public final class ScriptingLanguages {
     private static final List<ScriptingLanguage> ALL =
         Collections.unmodifiableList(
             Arrays.asList(
+                scriptingLanguage(".gradle.xdl", "org.gradle.xdl.provider.XdlScriptPluginFactory"),
                 GROOVY,
                 scriptingLanguage(".gradle.kts", "org.gradle.kotlin.dsl.provider.KotlinScriptPluginFactory"),
                 scriptingLanguage(".gradle.dcl", "org.gradle.internal.declarativedsl.provider.DeclarativeDslScriptPluginFactory")

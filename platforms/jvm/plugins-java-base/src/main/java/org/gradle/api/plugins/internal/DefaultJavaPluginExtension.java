@@ -49,6 +49,7 @@ import org.gradle.jvm.toolchain.internal.DefaultToolchainSpec;
 import org.gradle.jvm.toolchain.internal.JavaToolchainSpecInternal;
 import org.gradle.testing.base.plugins.TestingBasePlugin;
 import org.gradle.util.internal.CollectionUtils;
+import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -70,7 +71,7 @@ import static org.gradle.util.internal.ConfigureUtil.configure;
  */
 @SuppressWarnings("JavadocReference")
 abstract public class DefaultJavaPluginExtension implements JavaPluginExtensionInternal {
-    private static final Pattern VALID_FEATURE_NAME = Pattern.compile("[a-zA-Z0-9]+");
+    private static final Pattern VALID_FEATURE_NAME = Pattern.compile("[a-zA-Z0-9]+|[a-z0-9]+(-[a-z0-9]+)*");
     private final SourceSetContainer sourceSets;
 
     private final JavaToolchainSpecInternal toolchainSpec;
@@ -196,7 +197,10 @@ abstract public class DefaultJavaPluginExtension implements JavaPluginExtensionI
      */
     @Override
     public void registerFeature(String name, Action<? super FeatureSpec> configureAction) {
-        DefaultJavaFeatureSpec spec = new DefaultJavaFeatureSpec(validateFeatureName(name), project);
+        String featureName = toKebabCaseFeatureName(name);
+        // For backwards compatibility, keep the DSL name as given when it is not kebab case. E.g. 'MyFeature' remains capitalized.
+        String dslName = name.equals(featureName) ? TextUtil.toLowerCamelCase(name) : name;
+        DefaultJavaFeatureSpec spec = new DefaultJavaFeatureSpec(featureName, dslName, project);
         configureAction.execute(spec);
         JvmFeatureInternal feature = spec.create();
 
@@ -210,6 +214,13 @@ abstract public class DefaultJavaPluginExtension implements JavaPluginExtensionI
 
         JvmSoftwareComponentInternal component = getSingleJavaComponent();
         if (component != null) {
+            JvmFeatureInternal existing = component.getFeatures().findByName(dslName);
+            if (existing != null) {
+                if (!existing.getFeatureName().equals(featureName)) {
+                    throw new InvalidUserDataException("Cannot register feature '" + name + "' because feature '" + existing.getFeatureName() + "' has the same name in the DSL, '" + dslName + "'.");
+                }
+                // TODO: Deprecate registering the same feature twice
+            }
             component.getFeatures().add(feature);
 
             // TODO: Much of the logic below should become automatic.
@@ -288,11 +299,14 @@ abstract public class DefaultJavaPluginExtension implements JavaPluginExtensionI
         action.execute(project.getObjects().newInstance(DefaultJavaPluginExtension.DefaultJavaResolutionConsistency.class, components, sourceSets, configurations));
     }
 
-    private static String validateFeatureName(String name) {
+    /**
+     * Returns the name of the feature in kebab case, which is how it appears in its capability and the classifiers of its artifacts.
+     */
+    private static String toKebabCaseFeatureName(String name) {
         if (!VALID_FEATURE_NAME.matcher(name).matches()) {
             throw new InvalidUserDataException("Invalid feature name '" + name + "'. Must match " + VALID_FEATURE_NAME.pattern());
         }
-        return name;
+        return TextUtil.camelToKebabCase(name);
     }
 
     public static class DefaultJavaResolutionConsistency implements JavaResolutionConsistency {

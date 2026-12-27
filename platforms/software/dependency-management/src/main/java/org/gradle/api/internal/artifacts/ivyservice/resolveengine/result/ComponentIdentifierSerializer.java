@@ -17,7 +17,6 @@
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.result;
 
 import org.gradle.api.artifacts.component.ComponentIdentifier;
-import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.DefaultProjectComponentIdentifier;
@@ -75,6 +74,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void write(Encoder encoder, ComponentIdentifier value) throws IOException {
         if (value == null) {
             throw new IllegalArgumentException("Provided component identifier may not be null");
@@ -109,7 +109,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
                 break;
             }
             case LIBRARY:
-                LibraryBinaryIdentifier libraryIdentifier = (LibraryBinaryIdentifier) value;
+                org.gradle.api.artifacts.component.LibraryBinaryIdentifier libraryIdentifier = (org.gradle.api.artifacts.component.LibraryBinaryIdentifier) value;
                 encoder.writeString(libraryIdentifier.getProjectPath());
                 encoder.writeString(libraryIdentifier.getLibraryName());
                 encoder.writeString(libraryIdentifier.getVariant());
@@ -138,6 +138,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
         return DependencyFactoryInternal.ClassPathNotation.values()[ordinal];
     }
 
+    @SuppressWarnings("deprecation")
     private static Implementation resolveImplementation(ComponentIdentifier value) {
         if (value instanceof MavenUniqueSnapshotComponentIdentifier) {
             return Implementation.SNAPSHOT;
@@ -147,7 +148,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
             return Implementation.PROJECT;
         } else if (value instanceof DefaultRootComponentIdentifier) {
             return Implementation.ROOT_COMPONENT;
-        } else if (value instanceof LibraryBinaryIdentifier) {
+        } else if (value instanceof org.gradle.api.artifacts.component.LibraryBinaryIdentifier) {
             return Implementation.LIBRARY;
         } else if (value instanceof OpaqueComponentArtifactIdentifier) {
             return Implementation.OPAQUE;

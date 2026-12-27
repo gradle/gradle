@@ -16,29 +16,39 @@
 
 package org.gradle.internal.snapshot.impl;
 
+import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.isolation.Isolatable;
 import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.internal.state.ManagedFactory;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 public class IsolatedManagedValue extends AbstractManagedValueSnapshot<Isolatable<?>> implements Isolatable<Object> {
     private final ManagedFactory factory;
     private final Class<?> targetType;
+    private final Class<?>[] typeArguments;
 
-    public IsolatedManagedValue(Class<?> targetType, ManagedFactory factory, Isolatable<?> state) {
+    public IsolatedManagedValue(Class<?> targetType, Class<?>[] typeArguments, ManagedFactory factory, Isolatable<?> state) {
         super(state);
         this.targetType = targetType;
+        this.typeArguments = typeArguments;
         this.factory = factory;
     }
 
     @Override
     public ValueSnapshot asSnapshot() {
-        return new ManagedValueSnapshot(targetType.getName(), state.asSnapshot());
+        return new ManagedValueSnapshot(targetType, typeArguments, state.asSnapshot());
+    }
+
+    @Override
+    public List<String> getTypeArgumentNames() {
+        return namesOf(typeArguments);
     }
 
     @Override
     public Object isolate() {
-        return factory.fromState(targetType, state.isolate());
+        return factory.fromState(targetType, typeArguments, state.isolate());
     }
 
     @Nullable
@@ -47,7 +57,12 @@ public class IsolatedManagedValue extends AbstractManagedValueSnapshot<Isolatabl
         if (type.isAssignableFrom(targetType)) {
             return type.cast(isolate());
         }
-        return type.cast(factory.fromState(type, state.isolate()));
+        return type.cast(factory.fromState(type, typeArguments, state.isolate()));
+    }
+
+    @Override
+    public void appendToHasher(Hasher hasher) {
+        appendToHasher(hasher, targetType.getName());
     }
 
     public int getFactoryId() {
@@ -56,5 +71,9 @@ public class IsolatedManagedValue extends AbstractManagedValueSnapshot<Isolatabl
 
     public Class<?> getTargetType() {
         return targetType;
+    }
+
+    public Class<?>[] getTypeArguments() {
+        return typeArguments;
     }
 }

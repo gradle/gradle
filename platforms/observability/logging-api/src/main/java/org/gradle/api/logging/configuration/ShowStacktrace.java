@@ -22,14 +22,20 @@ package org.gradle.api.logging.configuration;
  */
 public enum ShowStacktrace {
     /**
+     * Stacktraces are only shown for internal exceptions.
+     *
      * @since 2.14
      */
     INTERNAL_EXCEPTIONS,
     /**
+     * Sanitized stacktraces are shown for all exceptions.
+     *
      * @since 2.14
      */
     ALWAYS,
     /**
+     * Full stacktraces are shown for all exceptions.
+     *
      * @since 2.14
      */
     ALWAYS_FULL

@@ -39,6 +39,7 @@ import org.gradle.cache.scopes.BuildTreeScopedCacheBuilderFactory;
 import org.gradle.deployment.internal.DefaultDeploymentRegistry;
 import org.gradle.deployment.internal.PendingChangesManager;
 import org.gradle.initialization.BuildRequestMetaData;
+import org.gradle.initialization.ClassLoaderScopeRegistryListenerManager;
 import org.gradle.initialization.GradleUserHomeDirProvider;
 import org.gradle.initialization.layout.BuildLayout;
 import org.gradle.initialization.layout.BuildLayoutFactory;
@@ -57,6 +58,8 @@ import org.gradle.internal.model.InMemoryCacheFactory;
 import org.gradle.internal.model.StateTransitionControllerFactory;
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.operations.BuildOperationRunner;
+import org.gradle.internal.problems.RegisteredScripts;
+import org.gradle.internal.problems.services.DefaultRegisteredScripts;
 import org.gradle.internal.scopeids.PersistentScopeIdLoader;
 import org.gradle.internal.scopeids.ScopeIdsServices;
 import org.gradle.internal.scopeids.id.UserScopeId;
@@ -82,6 +85,11 @@ public class CoreBuildSessionServices implements ServiceRegistrationProvider {
 
         // Must be no higher than this scope as needs cache repository services.
         registration.addProvider(new ScopeIdsServices());
+    }
+
+    @Provides
+    RegisteredScripts createRegisteredScripts(ClassLoaderScopeRegistryListenerManager listenerManager) {
+        return new DefaultRegisteredScripts(listenerManager);
     }
 
     @Provides

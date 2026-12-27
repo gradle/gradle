@@ -214,7 +214,11 @@ def checkSinceForNonPublicApi = tasks.register("checkSinceForNonPublicApi", grad
             // relocated third-party classes and generated classes have no sources in this repository
             it.excludedClasses = toNonInternalPatterns(PublicApi.includes + PublicKotlinDslApi.includes) +
                 toPatterns(PublicKotlinDslApi.relocated) +
-                toPatterns(PublicApi.generated)
+                toPatterns(PublicApi.generated) +
+                // Generated XDL plugin carriers (`org.gradle.<id>.xdl.<Name>Plugin`): not authored API, and their
+                // id-derived package can hold a `$` (the hyphen escape, e.g. `declarative$h$plugins`) that japicmp
+                // reads as a nested-class separator and then fails to find a source for. See `CarrierNaming`.
+                toPatterns(["org/gradle/**/xdl/*Plugin"])
 
             it.title = "@since report for non-public Gradle API ${isSnapshot.get() ? "${baseVersion.get()}-SNAPSHOT" : version} since ${compatibilityBaselineVersion}"
             it.destinationDir = layout.buildDirectory.dir("reports/binary-compatibility-non-public-api")

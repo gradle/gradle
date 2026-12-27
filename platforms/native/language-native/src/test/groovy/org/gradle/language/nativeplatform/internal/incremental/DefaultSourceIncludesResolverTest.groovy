@@ -22,7 +22,7 @@ import org.gradle.language.nativeplatform.internal.incremental.sourceparser.Rege
 import org.gradle.language.nativeplatform.internal.incremental.sourceparser.UnresolvableMacro
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DefaultSourceIncludesResolverTest extends Specification {

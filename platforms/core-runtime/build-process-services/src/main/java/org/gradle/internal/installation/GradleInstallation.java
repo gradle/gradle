@@ -51,6 +51,14 @@ public class GradleInstallation {
         return dir.toPath().resolve("src").toFile();
     }
 
+    /**
+     * The directory of the programs that the distribution ships beside the Gradle runtime, which no Gradle class loader
+     * reads. It does not exist in a distribution that ships no program.
+     */
+    public File getToolsDir() {
+        return dir.toPath().resolve("tools").toFile();
+    }
+
     private static List<File> findLibDirs(File dir) {
         List<File> libDirAndSubdirs = new ArrayList<File>();
         collectWithSubdirectories(new File(dir, "lib"), libDirAndSubdirs);

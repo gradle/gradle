@@ -19,13 +19,13 @@ package org.gradle.internal.configuration.problems
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.internal.configuration.problems.StructuredMessage.Fragment.Reference
 import org.gradle.internal.configuration.problems.StructuredMessage.Fragment.Text
+import org.gradle.internal.problems.report.html.toJsStackTracePart
 import org.gradle.problems.internal.report.model.JsBuildLogic
 import org.gradle.problems.internal.report.model.JsBuildLogicClass
 import org.gradle.problems.internal.report.model.JsConfigurationCacheSummary
 import org.gradle.problems.internal.report.model.JsDiagnostic
 import org.gradle.problems.internal.report.model.JsError
 import org.gradle.problems.internal.report.model.JsMessageFragment
-import org.gradle.problems.internal.report.model.JsStackTracePart
 import org.gradle.problems.internal.report.model.JsTrace
 import org.gradle.problems.internal.report.model.JsTraceBean
 import org.gradle.problems.internal.report.model.JsTraceCapturedArguments
@@ -85,10 +85,7 @@ private fun StructuredMessage.toJsMessage(): List<JsMessageFragment> =
 
 fun DecoratedFailure.toJsError(): JsError = JsError(
     summary = summary?.toJsMessage(),
-    parts = parts?.map { part ->
-        if (part.isInternal) JsStackTracePart(internalText = part.text)
-        else JsStackTracePart(text = part.text)
-    },
+    parts = parts?.map { part -> part.toJsStackTracePart() },
 )
 
 

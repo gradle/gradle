@@ -22,9 +22,9 @@ import org.gradle.language.ComponentDependencies
 import org.gradle.language.swift.SwiftBinary
 import org.gradle.language.swift.SwiftVersion
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.inject.Inject

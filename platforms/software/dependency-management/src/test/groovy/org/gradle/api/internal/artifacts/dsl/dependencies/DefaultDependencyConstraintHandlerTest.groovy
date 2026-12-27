@@ -44,6 +44,7 @@ class DefaultDependencyConstraintHandlerTest extends Specification {
         _ * configurationContainer.getByName(TEST_CONF_NAME) >> configuration
         _ * configurationContainer.getByName(UNKNOWN_TEST_CONF_NAME) >> { throw new UnknownDomainObjectException("") }
         _ * configuration.dependencyConstraints >> dependencyConstraintSet
+        _ * configuration.isCanBeDeclared() >> true
     }
 
     void "creates and adds a dependency constraint from some notation"() {
@@ -210,6 +211,7 @@ class DefaultDependencyConstraintHandlerTest extends Specification {
 
         then:
         1 * configurationContainer.getByName(TEST_CONF_NAME) >> configuration
+        1 * configuration.isCanBeDeclared() >> true
         1 * configuration.getDependencyConstraints() >> dependencyConstraintSet
         1 * dependencyConstraintSet.addLater(_ as Provider)
         0 * _

@@ -1,0 +1,41 @@
+# See `TypeRendering.isTransparent`. The aliases that generate a type are in `unions.yaml` and
+# `refinements.yaml`.
+
+- name: non-union, non-refinement type alias is transparent — lowered to the underlying type, no facade file
+  schema: |
+    package org.example
+
+    type GAV = String
+
+    root Lib {
+      lib {
+        coordinate: GAV
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<String> coordinate();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<String> coordinate$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String coordinate$Value = node$.field("coordinate").asString();
+                  this.coordinate$ = providers$.provider(() -> coordinate$Value);
+              }
+
+              @Override public Provider<String> coordinate() { return coordinate$; }
+          }
+      }

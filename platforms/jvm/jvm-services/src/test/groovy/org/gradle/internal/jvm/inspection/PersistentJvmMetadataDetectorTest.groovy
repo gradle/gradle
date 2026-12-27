@@ -21,8 +21,8 @@ import org.gradle.cache.internal.DefaultUnscopedCacheBuilderFactory
 import org.gradle.cache.internal.scopes.DefaultGlobalScopedCacheBuilderFactory
 import org.gradle.jvm.toolchain.internal.InstallationLocation
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
-import org.junit.Rule
 import spock.lang.Specification
 
 class PersistentJvmMetadataDetectorTest extends Specification {

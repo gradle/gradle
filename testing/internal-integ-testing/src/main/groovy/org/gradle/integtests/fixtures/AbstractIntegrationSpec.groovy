@@ -45,13 +45,13 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.file.TestWorkspaceBuilder
 import org.gradle.test.fixtures.ivy.IvyFileRepository
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.maven.M2Installation
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.maven.MavenLocalRepository
 import org.gradle.util.Matchers
 import org.hamcrest.Matcher
 import org.intellij.lang.annotations.Language
-import org.junit.Rule
 import org.opentest4j.AssertionFailedError
 import spock.lang.Specification
 
@@ -189,11 +189,11 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
     }
 
     String getTestJunitCoordinates() {
-        return "junit:junit:4.13"
+        return "junit:junit:4.13.2"
     }
 
-    TestFile getBuildKotlinFile() {
-        getBuildFile(KOTLIN)
+    BuildGradleKtsTestFile getBuildKotlinFile() {
+        new BuildGradleKtsTestFile(testDirectory, KOTLIN.fileNameFor("build"))
     }
 
     TestFile buildKotlinFile(@Language(value = "kotlin") String script) {
@@ -204,8 +204,8 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
         testDirectory.file(*path, dsl.fileNameFor("build"))
     }
 
-    protected TestFile getSettingsKotlinFile() {
-        getSettingsFile(KOTLIN)
+    protected SettingsGradleKtsTestFile getSettingsKotlinFile() {
+        new SettingsGradleKtsTestFile(testDirectory, KOTLIN.fileNameFor("settings"))
     }
 
     TestFile settingsKotlinFile(@Language(value = "kotlin") String script) {

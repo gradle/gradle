@@ -66,7 +66,7 @@ class AggregateTestReportIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         def report = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(report.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(report.indexFile))
         report.totals == [tests: "4", failures: "1", skipped: "1", successful: "75%"]
         report.rows*.name() == ["Gradle Test Run :app:test", "Gradle Test Run :lib:test"]
 
@@ -100,16 +100,16 @@ class AggregateTestReportIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         def aggregateReportUrl = new ConsoleRenderer().asClickableFileUrl(AggregateTestReportFixture.of(testDirectory).indexFile)
-        def appReportUrl = new ConsoleRenderer().asClickableFileUrl(file("app/build/reports/tests/test/index.html"))
         // Not outputContains, which only looks at the output before the build failure
         result.normalizedOutput.contains("""
-Aggregate test results: ${aggregateReportUrl}
+
+There were failing tests. See the report at: ${aggregateReportUrl}
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':app:test'.
-> There were failing tests. See the report at: ${appReportUrl}
+> There were failing tests.
 """)
     }
 
@@ -118,7 +118,7 @@ Execution failed for task ':app:test'.
         succeeds(":lib:test")
 
         then:
-        outputDoesNotContain("Aggregate test results")
+        outputDoesNotContain("There were failing tests. See the report at:")
         AggregateTestReportFixture.of(testDirectory).rows*.name() == ["Gradle Test Run :lib:test"]
     }
 

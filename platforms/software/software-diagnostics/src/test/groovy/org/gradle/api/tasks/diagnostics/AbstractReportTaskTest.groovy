@@ -21,9 +21,9 @@ import org.gradle.api.tasks.diagnostics.internal.ProjectDetails
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer
 import org.gradle.internal.logging.text.StyledTextOutput
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.WrapUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.TestUtil.createChildProject

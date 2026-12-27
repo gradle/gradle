@@ -30,10 +30,9 @@ import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.internal.remote.internal.inet.InetAddressFactory
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
-
-import org.junit.Rule
 
 import java.util.function.Consumer
 
@@ -41,6 +40,8 @@ import static org.gradle.cache.FileLockManager.LockMode.Exclusive
 import static org.gradle.cache.FileLockManager.LockMode.Shared
 
 class DefaultFileLockManagerContentionTest extends ConcurrentSpec {
+    static final String LOCK_FILE_RECREATED = "lockFileRecreated"
+
     @Rule
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def addressFactory = new InetAddressFactory()
@@ -220,6 +221,8 @@ class DefaultFileLockManagerContentionTest extends ConcurrentSpec {
 
         when:
         def lock2 = createLock(lockOptions, file, manager2, lock2ContentionAction)
+        // lock2 can be acquired as soon as lock1 closes, before the callback has recreated the lock file
+        instant.waitFor(LOCK_FILE_RECREATED)
 
         then:
         lock2
@@ -238,6 +241,7 @@ class DefaultFileLockManagerContentionTest extends ConcurrentSpec {
             assert recreatingLock.isLockFile(lockFile)
             assert lockFile.exists()
             signal.trigger()
+            instant.now(LOCK_FILE_RECREATED)
         }
 
         when:

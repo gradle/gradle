@@ -16,6 +16,7 @@
 
 package org.gradle.buildinit.plugins.internal;
 
+import com.google.common.io.CharSink;
 import com.google.common.io.FileWriteMode;
 import com.google.common.io.Files;
 import com.google.common.io.Resources;
@@ -35,8 +36,16 @@ public class SimpleTemplateOperation implements TemplateOperation {
     private final URL templateURL;
     private final File target;
     private final Map<String, TemplateValue> bindings;
+    private final boolean overwrite;
 
     public SimpleTemplateOperation(URL templateURL, File target, Map<String, TemplateValue> bindings) {
+        this(templateURL, target, bindings, false);
+    }
+
+    /**
+     * @param overwrite whether to replace an existing target file, instead of appending to it
+     */
+    public SimpleTemplateOperation(URL templateURL, File target, Map<String, TemplateValue> bindings, boolean overwrite) {
         if (templateURL == null) {
             throw new BuildInitException("Template URL must not be null");
         }
@@ -48,6 +57,7 @@ public class SimpleTemplateOperation implements TemplateOperation {
         this.templateURL = templateURL;
         this.bindings = bindings;
         this.target = target;
+        this.overwrite = overwrite;
     }
 
     @Override
@@ -57,7 +67,10 @@ public class SimpleTemplateOperation implements TemplateOperation {
             SimpleTemplateEngine templateEngine = new SimpleTemplateEngine();
             String templateText = Resources.asCharSource(templateURL, CharsetToolkit.getDefaultSystemCharset()).read();
             Template template = templateEngine.createTemplate(templateText);
-            try (Writer writer = Files.asCharSink(target, StandardCharsets.UTF_8, FileWriteMode.APPEND).openStream()) {
+            CharSink sink = overwrite
+                ? Files.asCharSink(target, StandardCharsets.UTF_8)
+                : Files.asCharSink(target, StandardCharsets.UTF_8, FileWriteMode.APPEND);
+            try (Writer writer = sink.openStream()) {
                 template.make(bindings).writeTo(writer);
             }
         } catch (Exception ex) {

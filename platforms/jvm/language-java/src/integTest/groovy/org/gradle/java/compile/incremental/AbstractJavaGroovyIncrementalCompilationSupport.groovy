@@ -73,7 +73,7 @@ abstract class AbstractJavaGroovyIncrementalCompilationSupport extends AbstractI
     }
 
     def setup() {
-        outputs = new CompilationOutputsFixture(file("build/classes"))
+        outputs = new CompilationOutputsFixture(file("build/classes"), [], "main", language.name)
 
         buildFile << """
             apply plugin: '${language.name}'

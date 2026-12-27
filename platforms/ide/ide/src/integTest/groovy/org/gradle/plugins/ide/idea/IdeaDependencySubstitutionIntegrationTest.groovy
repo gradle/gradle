@@ -39,12 +39,12 @@ class IdeaDependencySubstitutionIntegrationTest extends AbstractIdeIntegrationTe
 
             project(":project2") {
                 dependencies {
-                    implementation("junit:junit:4.7")
+                    implementation("junit:junit:4.13.2")
                 }
 
                 configurations.all {
                     resolutionStrategy.dependencySubstitution {
-                        substitute module("junit:junit:4.7") using project(":project1")
+                        substitute module("junit:junit:4.13.2") using project(":project1")
                     }
                 }
             }
@@ -114,15 +114,16 @@ class IdeaDependencySubstitutionIntegrationTest extends AbstractIdeIntegrationTe
 
                 configurations.all {
                     resolutionStrategy.dependencySubstitution {
-                        substitute project(":project1") using module("junit:junit:4.7")
+                        substitute project(":project1") using module("junit:junit:4.13.2")
                     }
                 }
             }
         """)
 
         def dependencies = parseIml("project2/project2.iml").dependencies
-        assert dependencies.libraries.size() == 1
-        dependencies.assertHasLibrary(['COMPILE'], 'junit-4.7.jar')
+        assert dependencies.libraries.size() == 2
+        dependencies.assertHasLibrary(['COMPILE'], 'junit-4.13.2.jar')
+        dependencies.assertHasLibrary(['COMPILE'], 'hamcrest-core-1.3.jar')
         assert dependencies.modules.size() == 0
     }
 }

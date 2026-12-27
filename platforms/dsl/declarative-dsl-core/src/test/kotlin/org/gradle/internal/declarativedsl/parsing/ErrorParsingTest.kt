@@ -1,7 +1,7 @@
 package org.gradle.internal.declarativedsl.parsing
 
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class ErrorParsingTest {

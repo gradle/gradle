@@ -16,7 +16,7 @@
 
 package org.gradle.internal.instrumentation.processor.codegen;
 
-import com.squareup.javapoet.TypeSpec;
+import com.palantir.javapoet.TypeSpec;
 import org.gradle.internal.instrumentation.model.CallInterceptionRequest;
 
 import java.util.Collection;

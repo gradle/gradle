@@ -66,21 +66,6 @@
                 <td>removeTestOutputListener</td>
             </tr>
             <tr>
-                <td>beforeSuite</td>
-            </tr>
-            <tr>
-                <td>afterSuite</td>
-            </tr>
-            <tr>
-                <td>beforeTest</td>
-            </tr>
-            <tr>
-                <td>afterTest</td>
-            </tr>
-            <tr>
-                <td>onOutput</td>
-            </tr>
-            <tr>
                 <td>reports</td>
             </tr>
             <tr>

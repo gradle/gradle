@@ -1,0 +1,45 @@
+plugins {
+    id("java-library")
+}
+
+dependencies {
+    implementation("org.software:managed-library")
+    implementation("org.software:some-library:1.2")
+}
+
+// tag::custom-versioning-scheme[]
+configurations.runtimeClasspath {
+    resolutionStrategy.eachDependency { DependencyResolveDetails details ->
+        if (details.requested.version == null || details.requested.version.isEmpty()) {
+            def version = getVersionFor(details.requested.group, details.requested.name)
+            details.useVersion(version.version)
+            details.because(version.because)
+        }
+    }
+}
+
+def getVersionFor(String group, String name) {
+    // Some custom logic that finds the version to use
+    [version: "1.0", because: "Tested by QA"]
+}
+// end::custom-versioning-scheme[]
+
+// tag::denying_version[]
+configurations.runtimeClasspath {
+    resolutionStrategy.eachDependency { DependencyResolveDetails details ->
+        if (details.requested.group == "org.software" && details.requested.name == "some-library" && details.requested.version == "1.2") {
+            details.useVersion("1.2.1")
+            details.because("Fixes critical bug in 1.2")
+        }
+    }
+}
+// end::denying_version[]
+
+tasks.register("showResolution") {
+    def root = configurations.named("runtimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }
+    doLast {
+        root.get().dependencies.findAll { it instanceof ResolvedDependencyResult }.each {
+            println("each-dependency: ${it.requested.displayName} -> ${it.selected.id.displayName} (${it.resolvedVariant.displayName})")
+        }
+    }
+}

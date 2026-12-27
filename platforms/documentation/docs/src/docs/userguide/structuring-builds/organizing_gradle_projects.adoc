@@ -424,8 +424,8 @@ Instead, we treat it as an included build, a distinct build that we can use with
 In the root `settings.gradle(.kts)`, we tell Gradle to include `lib` as part of a composite build using `includeBuild()`:
 
 ====
-include::sample[dir="snippets/structuring-builds/customizingResolution-capabilitySubstitutionRule/kotlin",files="settings.gradle.kts[tags=inc]"]
-include::sample[dir="snippets/structuring-builds/customizingResolution-capabilitySubstitutionRule/groovy",files="settings.gradle[tags=inc]"]
+include::sample[dir="snippets/structuring-builds/composite-builds-basic/kotlin",files="settings.gradle.kts[tags=inc]"]
+include::sample[dir="snippets/structuring-builds/composite-builds-basic/groovy",files="settings.gradle[tags=inc]"]
 ====
 
 You can learn more about multi-project builds in <<composite_builds.adoc#composite_builds,Composite Builds>>.

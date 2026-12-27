@@ -56,10 +56,38 @@ class ProblemIdAndProblemGroupTest extends Specification {
 
         then:
         id.name == 'idName'
-        id.displayName == 'idDisplayName'
+        id.displayNameInternal == 'idDisplayName'
         id.group.name == 'subGroupName'
-        id.group.displayName == 'subGroupDisplayName'
-        id.group.parent.name == 'rootGroupName'
-        id.group.parent.displayName == 'rootGroupDisplayName'
+        id.group.displayNameInternal == 'subGroupDisplayName'
+        id.group.parentInternal.name == 'rootGroupName'
+        id.group.parentInternal.displayNameInternal == 'rootGroupDisplayName'
+    }
+
+    def "create() rejects a parent group that Gradle did not create"() {
+        when:
+        ProblemGroup.create("name", "Display name", Mock(ProblemGroup))
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message.startsWith("Problem group of type ")
+        e.message.endsWith(" is not supported. Use a group from Problems.getGroups().")
+    }
+
+    def "create() rejects a group that Gradle did not create for an id"() {
+        when:
+        ProblemId.create("name", "Display name", Mock(ProblemGroup))
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message.startsWith("Problem group of type ")
+        e.message.endsWith(" is not supported. Use a group from Problems.getGroups().")
+    }
+
+    def "a group does not equal a group that Gradle did not create"() {
+        given:
+        def foreign = Mock(ProblemGroup) { getName() >> "name" }
+
+        expect:
+        !ProblemGroup.create("name", "Display name").equals(foreign)
     }
 }

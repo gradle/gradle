@@ -21,8 +21,8 @@ import org.gradle.api.internal.file.AbstractFileCollection
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.cache.internal.TestFileContentCacheFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.JarUtils
-import org.junit.Rule
 import spock.lang.Specification
 
 class JavaModuleDetectorTest extends Specification {

@@ -20,8 +20,8 @@ import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.AuthScheme
-import org.junit.Rule
 
 import static org.gradle.util.Matchers.containsText
 import static org.gradle.util.Matchers.matchesRegexp

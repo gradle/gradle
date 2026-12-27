@@ -32,10 +32,10 @@ import org.gradle.internal.state.Managed
 import org.gradle.problems.buildtree.ProblemStream
 import org.gradle.process.ExecOperations
 import org.gradle.process.ExecResult
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import javax.inject.Inject

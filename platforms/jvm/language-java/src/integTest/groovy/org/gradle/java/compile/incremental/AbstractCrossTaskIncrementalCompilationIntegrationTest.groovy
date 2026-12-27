@@ -164,7 +164,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
     def "the order of classpath items is unchanged"() {
         source api: ["class A {}"], impl: ["class B {}"]
         file("impl/build.gradle") << """
-            dependencies { implementation "org.mockito:mockito-core:1.9.5", "junit:junit:4.13" }
+            dependencies { implementation "org.mockito:mockito-core:1.9.5", "junit:junit:4.13.2" }
             tasks.named('${language.compileTaskName}') {
                 def classpathTxt = file("classpath.txt")
                 doFirst {
@@ -177,21 +177,21 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
         when:
         run("impl:${language.compileTaskName}") //initial run
         then:
-        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.jar, hamcrest-core-1.3.jar, objenesis-1.0.jar")
+        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.2.jar, hamcrest-core-1.3.jar, objenesis-1.0.jar")
 
         when: //project dependency changes
         source api: ["class A { String change; }"]
         run("impl:${language.compileTaskName}")
 
         then:
-        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.jar, hamcrest-core-1.3.jar, objenesis-1.0.jar")
+        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.2.jar, hamcrest-core-1.3.jar, objenesis-1.0.jar")
 
         when: //transitive dependency is excluded
         file("impl/build.gradle") << "configurations.implementation.exclude module: 'hamcrest-core' \n"
         run("impl:${language.compileTaskName}")
 
         then:
-        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.jar, objenesis-1.0.jar")
+        file("impl/classpath.txt").text == wrapClassDirs("mockito-core-1.9.5.jar, junit-4.13.2.jar, objenesis-1.0.jar")
 
         when: //direct dependency is excluded
         file("impl/build.gradle") << "configurations.implementation.exclude module: 'junit' \n"
@@ -237,7 +237,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
         file("impl/build.gradle") << """
             configurations.implementation.dependencies.clear()
             dependencies {
-                implementation 'junit:junit:4.13'
+                implementation 'junit:junit:4.13.2'
                 implementation localGroovy()
             }
         """
@@ -258,7 +258,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
         source impl: ["class A {}"]
         impl.snapshot { run("impl:${language.compileTaskName}") }
         when:
-        file("impl/build.gradle") << "dependencies { implementation 'junit:junit:4.13' }"
+        file("impl/build.gradle") << "dependencies { implementation 'junit:junit:4.13.2' }"
         run("impl:${language.compileTaskName}")
         then:
         impl.noneRecompiled()
@@ -267,7 +267,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
     def "changed jar with duplicate class appearing earlier on classpath must trigger compilation"() {
         source impl: ["class A extends org.junit.Assert {}"]
         file("impl/build.gradle") << """
-            dependencies { implementation 'junit:junit:4.13' }
+            dependencies { implementation 'junit:junit:4.13.2' }
         """
 
         impl.snapshot { run("impl:${language.compileTaskName}") }
@@ -287,7 +287,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
             impl: ["class A extends org.junit.Assert {}"]
         )
 
-        file("impl/build.gradle") << "dependencies { implementation 'junit:junit:4.13' }"
+        file("impl/build.gradle") << "dependencies { implementation 'junit:junit:4.13.2' }"
 
         impl.snapshot { run("impl:${language.compileTaskName}") }
 
@@ -295,7 +295,7 @@ abstract class AbstractCrossTaskIncrementalCompilationIntegrationTest extends Ab
         file("impl/build.gradle").text = """
             configurations.implementation.dependencies.clear()  //kill project dependency
             dependencies {
-                implementation 'junit:junit:4.11'
+                implementation 'junit:junit:4.13.2'
                 implementation localGroovy()
             }  //leave only junit
         """

@@ -1,5 +1,4 @@
 plugins {
-    id("gradlebuild.collect-failed-tasks")
     id("gradlebuild.ci-reporting")
 }
 

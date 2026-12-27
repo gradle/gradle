@@ -16,12 +16,11 @@
 package org.gradle.test.fixtures.file;
 
 import org.gradle.internal.os.OperatingSystem;
-import org.junit.runners.model.FrameworkMethod;
 
 import java.io.File;
 
 /**
- * A JUnit rule which provides a unique temporary folder for the test.
+ * A test fixture which provides a unique temporary folder for the test.
  */
 public class TestNameTestDirectoryProvider extends AbstractTestDirectoryProvider {
     public TestNameTestDirectoryProvider(Class<?> klass) {
@@ -52,12 +51,6 @@ public class TestNameTestDirectoryProvider extends AbstractTestDirectoryProvider
 
     public static TestNameTestDirectoryProvider newInstance(Class<?> testClass) {
         return new TestNameTestDirectoryProvider(testClass);
-    }
-
-    public static TestNameTestDirectoryProvider newInstance(FrameworkMethod method, Object target) {
-        TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(target.getClass());
-        testDirectoryProvider.init(method.getName());
-        return testDirectoryProvider;
     }
 
     public static final class UniquePerTestClassDirectoryProvider extends TestNameTestDirectoryProvider {

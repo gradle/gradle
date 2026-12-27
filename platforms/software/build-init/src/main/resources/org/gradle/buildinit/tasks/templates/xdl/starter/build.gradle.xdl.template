@@ -1,0 +1,3 @@
+${fileComment.raw}greetingApp {
+  recipient "world"
+}

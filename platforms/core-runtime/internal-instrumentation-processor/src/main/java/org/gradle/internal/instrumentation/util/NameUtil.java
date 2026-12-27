@@ -17,7 +17,7 @@
 package org.gradle.internal.instrumentation.util;
 
 import com.google.common.base.Strings;
-import com.squareup.javapoet.ClassName;
+import com.palantir.javapoet.ClassName;
 import org.gradle.internal.instrumentation.model.CallableInfo;
 import org.gradle.internal.instrumentation.model.CallableKindInfo;
 import org.objectweb.asm.Type;

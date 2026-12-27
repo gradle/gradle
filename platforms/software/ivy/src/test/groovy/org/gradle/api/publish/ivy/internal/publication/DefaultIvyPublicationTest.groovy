@@ -50,10 +50,10 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.internal.reflect.Instantiator
 import org.gradle.internal.typeconversion.NotationParser
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultIvyPublicationTest extends Specification {
@@ -367,7 +367,7 @@ class DefaultIvyPublicationTest extends Specification {
             it.add(PlatformSupport, DependencyManagementTestUtil.platformSupport())
             it.add(ImmutableModuleIdentifierFactory, new DefaultImmutableModuleIdentifierFactory())
             it.add(AttributesSchemaInternal, AttributeTestUtil.mutableSchema())
-            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory()))
+            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()))
             it.add(DefaultDependencyCoordinateResolverFactory)
         }.get(ObjectFactory)
 

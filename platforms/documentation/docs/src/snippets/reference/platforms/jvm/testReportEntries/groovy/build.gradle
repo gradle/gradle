@@ -1,0 +1,35 @@
+import com.example.OwnerContributor
+
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+testing {
+    suites {
+        test {
+            useJUnitJupiter()
+        }
+    }
+}
+
+// tag::test-report-entries[]
+tasks.named('test', Test) {
+    reports {
+        customHtmlReportEntries.register('owner', OwnerContributor) {
+            team = 'Team Testing'
+        }
+    }
+}
+
+tasks.register('testReport', TestReport) {
+    destinationDirectory = reporting.baseDirectory.dir('allTests')
+    testResults.from(tasks.named('test', Test).flatMap { it.binaryResultsDirectory })
+    customHtmlReportEntries.register('owner', OwnerContributor) {
+        team = 'Team Testing'
+    }
+}
+// end::test-report-entries[]

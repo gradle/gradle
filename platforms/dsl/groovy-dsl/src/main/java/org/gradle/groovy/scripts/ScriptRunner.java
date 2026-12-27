@@ -21,18 +21,13 @@ import org.gradle.internal.service.ServiceRegistry;
 /**
  * Executes a script of type T.
  */
-public interface ScriptRunner<T extends Script, M> {
+public interface ScriptRunner<T extends Script> {
     /**
      * Returns the script which will be executed by this runner. This method is relatively expensive.
      *
      * @return the script.
      */
     T getScript();
-
-    /**
-     * Returns the data extracted at compilation time.
-     */
-    M getData();
 
     /**
      * Returns true when the script will run some code when executed. Returns false for a script whose `run()` method is effectively empty.

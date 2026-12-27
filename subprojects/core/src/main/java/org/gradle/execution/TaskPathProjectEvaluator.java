@@ -68,7 +68,6 @@ public class TaskPathProjectEvaluator implements ProjectConfigurer {
         if (cancellationToken.isCancellationRequested()) {
             throw new BuildCancelledException();
         }
-        projectState.ensureTasksDiscovered();
     }
 
     @Override

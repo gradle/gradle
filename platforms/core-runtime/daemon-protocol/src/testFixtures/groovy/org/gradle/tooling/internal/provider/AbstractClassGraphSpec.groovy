@@ -18,8 +18,8 @@ package org.gradle.tooling.internal.provider
 
 import org.gradle.internal.classloader.ClasspathUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestClassLoader
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.zip.ZipEntry

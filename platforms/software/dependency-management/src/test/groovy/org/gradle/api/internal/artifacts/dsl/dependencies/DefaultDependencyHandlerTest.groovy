@@ -65,6 +65,7 @@ class DefaultDependencyHandlerTest extends Specification {
         _ * configurationContainer.getByName(TEST_CONF_NAME) >> configuration
         _ * configurationContainer.getByName(UNKNOWN_TEST_CONF_NAME) >> { throw new UnknownDomainObjectException("") }
         _ * configuration.dependencies >> dependencySet
+        _ * configuration.isCanBeDeclared() >> true
     }
 
     void "creates and adds a dependency from some notation"() {

@@ -24,22 +24,20 @@ import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class ProfilingIntegrationTest extends AbstractIntegrationSpec {
 
-    @ToBeFixedForIsolatedProjects(because = "profiling aggregates across projects")
     def "can generate profiling report"() {
         given:
         createDirs("a", "b", "c")
-        file('settings.gradle') << 'include "a", "b", "c"'
-        buildFile << '''
-allprojects {
-    apply plugin: 'java'
-    task fooTask
-    task barTask
-}
-'''
+        settingsFile '''
+            include "a", "b", "c"
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.tasks.register("fooTask")
+                project.tasks.register("barTask")
+            }
+        '''
         when:
         executer.withArgument("--profile")
         succeeds("build", "fooTask", "-x", "barTask")

@@ -16,7 +16,7 @@
 
 package org.gradle.kotlin.dsl.concurrent
 
-import org.awaitility.Duration.ONE_SECOND
+import org.awaitility.Durations.ONE_SECOND
 import org.awaitility.kotlin.atMost
 import org.awaitility.kotlin.await
 import org.awaitility.kotlin.untilNotNull

@@ -19,8 +19,8 @@ package org.gradle.nativeplatform.toolchain.internal.msvcpp.version
 import net.rubygrapefruit.platform.MissingRegistryEntryException
 import net.rubygrapefruit.platform.WindowsRegistry
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultVisualCppMetadataProviderTest extends Specification {

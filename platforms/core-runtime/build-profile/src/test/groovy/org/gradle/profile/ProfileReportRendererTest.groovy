@@ -20,7 +20,7 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.api.tasks.TaskState
 import org.gradle.internal.buildevents.BuildStartedTime
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.internal.TextUtil.toPlatformLineSeparators

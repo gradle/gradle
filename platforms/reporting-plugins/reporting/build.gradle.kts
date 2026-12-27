@@ -25,7 +25,7 @@ dependencies {
 
     testImplementation(projects.processServices)
     testImplementation(projects.baseServicesGroovy)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.jacoco))
 

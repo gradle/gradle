@@ -18,8 +18,8 @@ package org.gradle.api.internal
 
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 class DocumentationRegistryTest extends Specification {

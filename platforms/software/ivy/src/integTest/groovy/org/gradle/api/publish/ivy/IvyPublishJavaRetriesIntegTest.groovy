@@ -18,10 +18,10 @@ package org.gradle.api.publish.ivy
 
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpModule
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
-import org.junit.Rule
 
 class IvyPublishJavaRetriesIntegTest extends AbstractIvyPublishIntegTest {
 

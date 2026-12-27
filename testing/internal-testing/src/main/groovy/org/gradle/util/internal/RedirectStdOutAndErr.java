@@ -19,9 +19,9 @@ package org.gradle.util.internal;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.io.output.ProxyOutputStream;
 import org.apache.commons.io.output.TeeOutputStream;
-import org.junit.rules.MethodRule;
-import org.junit.runners.model.FrameworkMethod;
-import org.junit.runners.model.Statement;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
@@ -31,7 +31,7 @@ import java.io.PrintStream;
  * A JUnit rule which replaces stdout and stderr with mocks for the duration of the test, and restores them at the end
  * of the test.
  */
-public class RedirectStdOutAndErr implements MethodRule {
+public class RedirectStdOutAndErr implements JUnit4CompatibleFixture {
     private PrintStream originalStdOut;
     private PrintStream originalStdErr;
     private ByteArrayOutputStream stdoutContent = new ByteArrayOutputStream();
@@ -42,30 +42,25 @@ public class RedirectStdOutAndErr implements MethodRule {
     private PrintStream stdErrPrintStream = new PrintStream(new TeeOutputStream(stderrContent, stdErrRouter));
 
     @Override
-    public Statement apply(final Statement base, FrameworkMethod method, Object target) {
-        return new Statement() {
-            @Override
-            public void evaluate() throws Throwable {
-                originalStdOut = System.out;
-                originalStdErr = System.err;
-                stdOutRouter.setOut(originalStdOut);
-                stdErrRouter.setOut(originalStdErr);
-                try {
-                    System.setOut(stdOutPrintStream);
-                    System.setErr(stdErrPrintStream);
-                    base.evaluate();
-                } finally {
-                    System.setOut(originalStdOut);
-                    System.setErr(originalStdErr);
-                    stdOutRouter = null;
-                    stdErrRouter = null;
-                    stdOutPrintStream = null;
-                    stdErrPrintStream = null;
-                    stdoutContent = null;
-                    stderrContent = null;
-                }
-            }
-        };
+    public void before(FixtureContext context) {
+        originalStdOut = System.out;
+        originalStdErr = System.err;
+        stdOutRouter.setOut(originalStdOut);
+        stdErrRouter.setOut(originalStdErr);
+        System.setOut(stdOutPrintStream);
+        System.setErr(stdErrPrintStream);
+    }
+
+    @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        System.setOut(originalStdOut);
+        System.setErr(originalStdErr);
+        stdOutRouter = null;
+        stdErrRouter = null;
+        stdOutPrintStream = null;
+        stdErrPrintStream = null;
+        stdoutContent = null;
+        stderrContent = null;
     }
 
     public PrintStream getStdOutPrintStream() {

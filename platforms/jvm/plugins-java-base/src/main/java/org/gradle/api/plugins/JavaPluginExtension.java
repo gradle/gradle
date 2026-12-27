@@ -82,10 +82,13 @@ public interface JavaPluginExtension {
     /**
      * Registers a feature.
      * <p>
+     * The name of the feature is in kebab case, such as "my-feature".
+     * Names in camel case, such as "myFeature", are converted to kebab case.
+     * <p>
      * The new feature will have a default capability corresponding to the
-     * "group", "name" + feature name and version of this project. For example,
+     * "group", "name" + "-" + feature name and version of this project. For example,
      * if the group of the component is "org", that the project name is "lib"
-     * the version is "1.0" and the feature name is "myFeature", then a
+     * the version is "1.0" and the feature name is "my-feature", then a
      * capability named "org:lib-my-feature:1.0" is automatically added.
      * <p>
      * In order to consume this feature in another module add a dependency like
@@ -95,7 +98,7 @@ public interface JavaPluginExtension {
      *  dependencies {
      *      implementation(project(":lib")) {
      *          capabilities {
-     *              requireCapability("org:lib-my-feature:1.0")
+     *              requireFeature("my-feature")
      *          }
      *      }
      *  }

@@ -23,7 +23,7 @@ import org.gradle.internal.service.scopes.ServiceScope;
 import java.io.File;
 
 /**
- * Executes a closure against an isolated {@link org.gradle.api.AntBuilder} instance.
+ * Executes a closure against an isolated Ant builder instance.
  */
 @ServiceScope(Scope.Build.class)
 public interface IsolatedAntBuilder {

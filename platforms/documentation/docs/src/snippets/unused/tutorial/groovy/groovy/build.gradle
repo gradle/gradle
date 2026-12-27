@@ -50,7 +50,7 @@ repositories({ println "in a closure" })
 // tag::closureDelegates[]
 dependencies {
     assert delegate == project.dependencies
-    testImplementation('junit:junit:4.13')
-    delegate.testImplementation('junit:junit:4.13')
+    testImplementation('junit:junit:4.13.2')
+    delegate.testImplementation('junit:junit:4.13.2')
 }
 // end::closureDelegates[]

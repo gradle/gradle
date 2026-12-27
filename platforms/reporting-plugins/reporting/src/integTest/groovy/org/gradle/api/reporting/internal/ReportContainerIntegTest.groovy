@@ -171,4 +171,71 @@ class ReportContainerIntegTest extends AbstractIntegrationSpec {
         succeeds(task)
         executedAndNotSkipped(task)
     }
+
+    def "closure passed to configure resolves reports and container members"() {
+        given:
+        buildFile """
+            def reports = createReports.reports
+            def returned = reports.configure {
+                file1.required = false
+                file2 { required = false }
+                named("dir1") { required = false }
+                getByName("dir2").required = true
+                println "names: \${names}"
+                println "enabled: \${enabled*.name}"
+                println "enabledReports: \${enabledReports.keySet()}"
+                ext.custom = "custom value"
+            }
+            println "returned container: \${returned.is(reports)}"
+            println "custom: \${reports.custom}"
+            println "required: \${reports*.required*.get()}"
+        """
+
+        when:
+        succeeds("help")
+
+        then:
+        outputContains("names: [dir1, dir2, file1, file2]")
+        outputContains("enabled: [dir2]")
+        outputContains("enabledReports: [dir2]")
+        outputContains("returned container: true")
+        outputContains("custom: custom value")
+        outputContains("required: [false, true, false, false]")
+    }
+
+    def "closure passed to configure resolves members of the container type"() {
+        given:
+        file("buildSrc/src/main/groovy/TestReportContainer.groovy").replace("""
+            class TestReportContainer extends DelegatingReportContainer<Report> {
+""", """
+            class TestReportContainer extends DelegatingReportContainer<Report> {
+                String getCustomProperty() { "custom property" }
+""")
+        buildFile """
+            createReports.reports.configure {
+                println "custom property: \${customProperty}"
+            }
+        """
+
+        when:
+        succeeds("help")
+
+        then:
+        outputContains("custom property: custom property")
+    }
+
+    def "closure passed to configure fails on an unknown property"() {
+        given:
+        buildFile """
+            createReports.reports.configure {
+                println unknownProperty
+            }
+        """
+
+        when:
+        fails("help")
+
+        then:
+        failure.assertHasCause("Could not get unknown property 'unknownProperty' for object of type TestReportContainer.")
+    }
 }

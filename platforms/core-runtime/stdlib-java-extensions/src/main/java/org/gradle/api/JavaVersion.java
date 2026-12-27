@@ -26,42 +26,62 @@ import org.jspecify.annotations.Nullable;
  */
 public enum JavaVersion {
     /**
+     * Java 1.1 major version.
+     *
      * @since 0.7
      */
     VERSION_1_1,
     /**
+     * Java 1.2 major version.
+     *
      * @since 0.7
      */
     VERSION_1_2,
     /**
+     * Java 1.3 major version.
+     *
      * @since 0.7
      */
     VERSION_1_3,
     /**
+     * Java 1.4 major version.
+     *
      * @since 0.7
      */
     VERSION_1_4,
     /**
+     * Java 5 major version.
+     *
      * @since 0.7
      */
     VERSION_1_5,
     /**
+     * Java 6 major version.
+     *
      * @since 0.7
      */
     VERSION_1_6,
     /**
+     * Java 7 major version.
+     *
      * @since 1.0
      */
     VERSION_1_7,
     /**
+     * Java 8 major version.
+     *
      * @since 1.1
      */
     VERSION_1_8,
     /**
+     * Java 9 major version.
+     *
      * @since 1.11
      */
     VERSION_1_9,
     /**
+     * Java 10 major version.
+     *
      * @since 4.1
      */
     VERSION_1_10,

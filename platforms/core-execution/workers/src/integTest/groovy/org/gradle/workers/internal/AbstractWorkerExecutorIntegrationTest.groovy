@@ -17,6 +17,7 @@
 package org.gradle.workers.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.BuildGradleTestFile
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.workers.fixtures.WorkerExecutorFixture
 
@@ -47,8 +48,8 @@ abstract class AbstractWorkerExecutorIntegrationTest extends AbstractIntegration
     }
 
     @Override
-    TestFile getBuildFile() {
-        return fixture.getBuildFile()
+    BuildGradleTestFile getBuildFile() {
+        return new BuildGradleTestFile(temporaryFolder.testDirectory, "build.gradle")
     }
 
     protected TestFile getOutputFileDir() {

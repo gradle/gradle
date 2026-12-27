@@ -21,7 +21,6 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.nativeplatform.fixtures.app.CppHelloWorldApp
 
 import static org.apache.commons.io.FileUtils.copyFile
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class VisualStudioIncrementalIntegrationTest extends AbstractVisualStudioIntegrationSpec {
     def app = new CppHelloWorldApp()
@@ -240,7 +239,6 @@ class VisualStudioIncrementalIntegrationTest extends AbstractVisualStudioIntegra
         skipped getComponentTasks("app")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
     def "visual studio tasks re-execute when new component is added"() {
         app.writeSources(file("src/main"))
 
@@ -253,14 +251,12 @@ class VisualStudioIncrementalIntegrationTest extends AbstractVisualStudioIntegra
 
         when:
         app.writeSources(file("foo/src/main"))
-        settingsFile << """
+        settingsFile """
             include ':foo'
         """
-        buildFile << """
-            project(':foo') {
-                apply plugin: 'cpp-application'
-                apply plugin: 'visual-studio'
-            }
+        buildFile "foo/build.gradle", """
+            apply plugin: 'cpp-application'
+            apply plugin: 'visual-studio'
         """
         run "visualStudio"
 

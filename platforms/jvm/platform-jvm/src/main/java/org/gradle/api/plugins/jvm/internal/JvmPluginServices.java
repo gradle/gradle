@@ -31,8 +31,8 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 @HasInternalProtocol
 @ServiceScope(Scope.Project.class)
-@SuppressWarnings({"UnusedReturnValue", "deprecation"})
-public interface JvmPluginServices extends JvmEcosystemUtilities {
+@SuppressWarnings("UnusedReturnValue")
+public interface JvmPluginServices {
 
     /**
      * Registers a variant on {@code configuration} which exposes the resources defined by {@code sourceSet}.
@@ -56,6 +56,13 @@ public interface JvmPluginServices extends JvmEcosystemUtilities {
      * @param configuration the configuration to be configured
      */
     void configureAsCompileClasspath(HasConfigurableAttributes<?> configuration);
+
+    /**
+     * Configures a configuration with reasonable defaults to be resolved as a runtime classpath.
+     *
+     * @param configuration the configuration to be configured
+     */
+    void configureAsRuntimeClasspath(HasConfigurableAttributes<?> configuration);
 
     /**
      * Configures a consumable configuration to provide an API compile classpath.

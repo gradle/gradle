@@ -33,7 +33,7 @@ class GroovySecurityManagerIssuesIntegrationTest extends AbstractIntegrationSpec
             ${mavenCentralRepository()}
             dependencies{
                 compile localGroovy()
-                testCompile 'junit:junit:4.13'
+                testCompile 'junit:junit:4.13.2'
             }
             """
         executer.withArguments("-i")

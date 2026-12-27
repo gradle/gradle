@@ -16,7 +16,6 @@
 
 package org.gradle.api.problems.internal;
 
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.UndefinedProblemGroup;
 import org.gradle.problems.internal.rendering.ProblemGroupRenderer;
@@ -31,7 +30,7 @@ import java.io.Serializable;
 final class DefaultUndefinedProblemGroup extends UndefinedProblemGroup implements ResolvableProblemGroup, Serializable {
 
     private final String description;
-    private final ResolvableProblemGroup parent;
+    private final ResolvableProblemGroup parentInternal;
 
     /**
      * The synthetic {@code Undefined} child of {@code parent}. The parent's name is passed explicitly because the parent may
@@ -39,19 +38,12 @@ final class DefaultUndefinedProblemGroup extends UndefinedProblemGroup implement
      */
     DefaultUndefinedProblemGroup(ResolvableProblemGroup parent, String parentName) {
         this.description = PredefinedProblemGroupDescriptions.undefined(parentName);
-        this.parent = parent;
+        this.parentInternal = parent;
     }
 
     @Override
     public String getName() {
         return ProblemNames.UNDEFINED_NAME;
-    }
-
-    @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
     }
 
     @Override
@@ -65,22 +57,14 @@ final class DefaultUndefinedProblemGroup extends UndefinedProblemGroup implement
     }
 
     @Override
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        // every Gradle-owned implementation extends ProblemGroup
-        return (ProblemGroup) parent;
-    }
-
-    @Override
     public ProblemGroupInternal getParentInternal() {
-        return parent;
+        return parentInternal;
     }
 
     @Override
     public ProblemId problemId(String name) {
         String validated = ProblemNames.validateProblemName(name);
-        return new DefaultProblemId(validated, validated, this);
+        return ProblemIdentityFactory.problemId(validated, validated, this);
     }
 
     @Override

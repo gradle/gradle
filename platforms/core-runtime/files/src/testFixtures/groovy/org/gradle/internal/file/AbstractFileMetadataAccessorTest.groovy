@@ -18,12 +18,12 @@ package org.gradle.internal.file
 
 import org.gradle.internal.file.FileMetadata.AccessType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.file.FileMetadata.AccessType.DIRECT

@@ -22,7 +22,7 @@
             </tr>
             <tr>
                 <td>title</td>
-                <td><literal>project.reporting.apiDocTitle</literal></td>
+                <td>The project name and version, followed by <literal>API</literal>, such as <literal>my-lib 1.0 API</literal></td>
             </tr>
             <tr>
                 <td>classpath</td>

@@ -15,24 +15,33 @@
  */
 package org.gradle.initialization;
 
+import org.gradle.internal.scripts.ScriptResolutionResult;
+
 import java.io.File;
 import java.util.Collection;
+import java.util.function.Consumer;
 
 public class UserHomeInitScriptFinder extends DirectoryInitScriptFinder implements InitScriptFinder {
 
     private final File userHomeDir;
+    private final Consumer<ScriptResolutionResult> userInitScriptResolutionConsumer;
 
-    public UserHomeInitScriptFinder(File userHomeDir) {
+    /**
+     * @param userInitScriptResolutionConsumer receives the resolution of the {@code init} script in the Gradle User Home
+     */
+    public UserHomeInitScriptFinder(File userHomeDir, Consumer<ScriptResolutionResult> userInitScriptResolutionConsumer) {
         this.userHomeDir = userHomeDir;
+        this.userInitScriptResolutionConsumer = userInitScriptResolutionConsumer;
     }
 
     @Override
     public void findScripts(Collection<File> scripts) {
-        File userInitScript = resolveScriptFile(userHomeDir, "init");
+        ScriptResolutionResult userInitScriptResolution = resolveScript(userHomeDir, "init");
+        userInitScriptResolutionConsumer.accept(userInitScriptResolution);
+        File userInitScript = userInitScriptResolution.getSelectedCandidate();
         if (userInitScript != null) {
             scripts.add(userInitScript);
         }
         findScriptsInDir(new File(userHomeDir, "init.d"), scripts);
     }
 }
-

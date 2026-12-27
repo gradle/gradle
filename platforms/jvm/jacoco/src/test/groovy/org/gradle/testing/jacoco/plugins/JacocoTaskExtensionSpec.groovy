@@ -19,9 +19,9 @@ import org.gradle.api.Project
 import org.gradle.internal.jacoco.JacocoAgentJar
 import org.gradle.process.JavaForkOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class JacocoTaskExtensionSpec extends Specification {

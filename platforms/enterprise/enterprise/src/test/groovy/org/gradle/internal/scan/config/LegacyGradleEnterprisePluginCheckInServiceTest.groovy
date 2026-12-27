@@ -38,7 +38,7 @@ class LegacyGradleEnterprisePluginCheckInServiceTest extends Specification {
     def "conveys unsupported without failing"() {
         expect:
         with(config("3.13")) {
-            unsupportedMessage == "Gradle Enterprise plugin 3.13 has been disabled as it is incompatible with this version of Gradle. Upgrade to Gradle Enterprise plugin 3.13.1 or newer to restore functionality."
+            unsupportedMessage == "Develocity plugin 3.13 has been disabled as it is incompatible with this version of Gradle. Upgrade to Develocity plugin 4.0 or newer to restore functionality."
         }
     }
 

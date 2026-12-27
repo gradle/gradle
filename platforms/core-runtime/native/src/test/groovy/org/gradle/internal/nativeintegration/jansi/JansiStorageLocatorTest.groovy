@@ -17,7 +17,7 @@
 package org.gradle.internal.nativeintegration.jansi
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class JansiStorageLocatorTest extends Specification {

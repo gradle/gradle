@@ -1,0 +1,35 @@
+package org.gradle.jvm.dsl
+
+/// Capability contract shared by all JVM project types.
+trait JavaComponent {
+  /// JDK source/target version. e.g. 8, 17, 21.
+  javaVersion: Int = 17
+}
+
+/// Top-level Java library project type.
+root JavaLibrary with JavaComponent {
+  javaLib {
+    /// Human-readable library name.
+    name: String
+    /// Whether this library publishes Javadoc artifacts.
+    publishJavadoc: Bool = true
+  }
+}
+
+/// Top-level Java application project type.
+root JavaApplication with JavaComponent {
+  javaApp {
+    /// FQN of the main class to launch.
+    mainClassName: String
+  }
+}
+
+/// Project feature contributing dependency declarations to any JavaComponent.
+extension Dependencies for JavaComponent {
+  dependencies {
+    /// Dependencies on the public API surface (transitive consumers see them).
+    api: [String]?
+    /// Internal-only dependencies.
+    implementation: [String]?
+  }
+}

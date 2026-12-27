@@ -40,6 +40,7 @@ import org.gradle.api.internal.tasks.testing.detection.DefaultTestExecuter;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
 import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
 import org.gradle.api.internal.tasks.testing.worker.TestWorker;
@@ -70,7 +71,6 @@ import org.gradle.internal.Actions;
 import org.gradle.internal.Cast;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.concurrent.CompositeStoppable;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
@@ -90,6 +90,7 @@ import org.gradle.process.JavaForkOptions;
 import org.gradle.process.ProcessForkOptions;
 import org.gradle.process.internal.JavaForkOptionsFactory;
 import org.gradle.process.internal.worker.WorkerProcessFactory;
+import org.gradle.testretry.TestRetryTaskExtension;
 import org.gradle.util.internal.ConfigureUtil;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -214,6 +215,10 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         getJavaLauncher().convention(createJavaLauncherConvention());
         getJavaLauncher().finalizeValueOnRead();
         getDryRun().convention(false);
+        // TODO: Remove these conventions once the conventions of the retry configuration are set in one place for every test task.
+        //  They are set here because these properties are task inputs, and only JvmTestSuitePlugin sets the conventions otherwise.
+        getRetry().getFailOnPassedAfterRetry().convention(false);
+        getRetry().getFailOnSkippedAfterRetry().convention(true);
         testFramework = objectFactory.property(TestFramework.class).convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
     }
 
@@ -734,7 +739,10 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     }
 
     private Set<String> getPreviousFailedTestClasses() {
-        SerializableTestResultStore store = new SerializableTestResultStore(getBinaryResultsDirectory().getAsFile().get().toPath());
+        SerializableTestResultStore store = new SerializableTestResultStore(
+            getBinaryResultsDirectory().getAsFile().get().toPath(),
+            getServices().get(SerializableTestResult.Codec.class)
+        );
         // We ignore if we can't read the old results file, as this is just an optimization.
         if (store.hasResultsSafe()) {
             final Set<String> previousFailedTestClasses = new HashSet<>();
@@ -788,10 +796,30 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
                 getServices().get(WorkerLeaseService.class),
                 getServices().get(StartParameter.class).getMaxWorkerCount(),
                 getServices().get(Clock.class),
-                (DefaultTestFilter) getFilter());
+                (DefaultTestFilter) getFilter(),
+                getRetry());
         } else {
             return testExecuter;
         }
+    }
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.10.0
+     */
+    @Nested
+    @Incubating
+    public abstract TestRetryTaskExtension getRetry();
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.10.0
+     */
+    @Incubating
+    public void retry(Action<? super TestRetryTaskExtension> action) {
+        action.execute(getRetry());
     }
 
     @Override
@@ -1025,21 +1053,6 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     public TestFramework getTestFramework() {
         // TODO: Deprecate and remove this method
         return testFramework.get();
-    }
-
-    /**
-     * Do not call this method.
-     * @deprecated This will be removed in Gradle 10
-     * @since 0.7
-     */
-    @Deprecated
-    public TestFramework testFramework(@Nullable Closure testFrameworkConfigure) {
-        DeprecationLogger.deprecateMethod(Test.class, "testFramework(Closure)")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecated_test_methods")
-            .nagUser();
-        options(testFrameworkConfigure);
-        return getTestFramework();
     }
 
     /**

@@ -35,16 +35,22 @@ package org.gradle.api.artifacts.verification;
 public enum DependencyVerificationMode {
     // the default, fail as soon as possible
     /**
+     * Verifies dependencies and fails as soon as possible.
+     *
      * @since 6.2
      */
     STRICT,
     // do not fail, but report all verification failures on console
     /**
+     * Verifies dependencies and reports all failures on the console without failing.
+     *
      * @since 6.2
      */
     LENIENT,
     // verification is disabled
     /**
+     * Disables dependency verification.
+     *
      * @since 6.2
      */
     OFF

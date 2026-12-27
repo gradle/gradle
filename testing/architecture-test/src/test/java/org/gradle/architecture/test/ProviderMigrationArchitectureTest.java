@@ -74,7 +74,6 @@ import static org.gradle.architecture.test.ArchUnitFixture.freeze;
 import static org.gradle.architecture.test.ArchUnitFixture.public_api_methods;
 
 @AnalyzeClasses(packages = "org.gradle")
-@SuppressWarnings("deprecation") // references deprecated software-model API
 public class ProviderMigrationArchitectureTest {
 
     private static final DescribedPredicate<JavaClass> class_with_any_mutable_property = new DescribedPredicate<JavaClass>("class with any mutable property") {
@@ -173,8 +172,6 @@ public class ProviderMigrationArchitectureTest {
             not(declaredIn(resideInAPackage("org.gradle.api.artifacts..").and(not(assignableTo(UrlArtifactRepository.class)))))
         )
         .and(not(declaredIn(resideInAPackage("org.gradle.api.attributes"))))
-        // Software model
-        .and(not(declaredIn(assignableTo(org.gradle.model.ModelElement.class))))
         // IDE Plugins
         .and(not(declaredIn(resideInAPackage("org.gradle.ide.."))))
         .and(not(declaredIn(resideInAPackage("org.gradle.plugins.ide.."))))

@@ -1,0 +1,102 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+#
+# `unapplied` is a build of the build tree that is not on the settings plugin classpath of the root build, since
+# `build-logic` includes it and does not depend on it.
+- name: an included build whose plugin the root does not apply is collected but not folded into root
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject { name "unapplied-root" }
+          pluginManagement {
+            includedBuilds ["build-logic"]
+          }
+          plugins [
+            { id "local.build-logic" }
+          ]
+          thing {
+            label "The Thing"
+          }
+        }
+    - path: build-logic/settings.gradle.kts
+      content: |
+        rootProject.name = "build-logic"
+        includeBuild("../unapplied")
+    - path: build-logic/build.gradle.kts
+      content: |
+        plugins {
+          id("java-gradle-plugin")
+          id("xdl-gradle-plugin")
+        }
+        group = "build.logic"
+        gradlePlugin {
+          plugins {
+            create("buildLogicSettingsPlugin") {
+              id = "local.build-logic"
+              implementationClass = "build.logic.BuildLogicSettingsPlugin"
+            }
+          }
+        }
+    - path: build-logic/src/main/java/build/logic/BuildLogicSettingsPlugin.java
+      content: |
+        package build.logic;
+        import org.gradle.api.Plugin;
+        import org.gradle.api.initialization.Settings;
+        public class BuildLogicSettingsPlugin implements Plugin<Settings> {
+            @Override public void apply(Settings target) {}
+        }
+    - path: build-logic/src/main/xdl/build-logic.xdls
+      content: |
+        package build.logic
+
+        import xdl.gradle.bootstrap
+
+        extension Thing for Settings {
+          thing {
+            label: String
+          }
+        }
+    - path: unapplied/settings.gradle.kts
+      content: |
+        rootProject.name = "unapplied"
+    - path: unapplied/build.gradle.kts
+      content: |
+        plugins {
+          id("java-library")
+          id("xdl-gradle-plugin")
+        }
+        group = "unapplied.grp"
+    - path: unapplied/src/main/xdl/unapplied.xdls
+      content: |
+        package unapplied
+
+        trait Marker {
+          tag: String = "none"
+        }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe build-scripts build=:build-logic project=- rootDir=<buildDir>/build-logic
+      selector config-scripts <buildDir>/build-logic **/*.gradle.xdl role=config
+      selector config-scripts <buildDir>/build-logic build.gradle.xdl role=defaults
+      selector config-scripts <buildDir>/build-logic settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe build-scripts build=:unapplied project=- rootDir=<buildDir>/unapplied
+      selector config-scripts <buildDir>/unapplied **/*.gradle.xdl role=config
+      selector config-scripts <buildDir>/unapplied build.gradle.xdl role=defaults
+      selector config-scripts <buildDir>/unapplied settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:build-logic project=: rootDir=<buildDir>/build-logic
+      selector plugin-sources <buildDir>/build-logic/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:unapplied project=: rootDir=<buildDir>/unapplied
+      selector plugin-sources <buildDir>/unapplied/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/unapplied/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/unapplied/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls

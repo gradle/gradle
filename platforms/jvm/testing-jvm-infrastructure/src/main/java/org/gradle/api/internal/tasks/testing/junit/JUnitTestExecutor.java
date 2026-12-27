@@ -22,7 +22,7 @@ import org.gradle.api.internal.tasks.testing.TestDefinitionConsumer;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
 import org.gradle.api.internal.tasks.testing.filter.TestFilterSpec;
 import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
-import org.gradle.api.tasks.testing.TestFailure;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.exceptions.DefaultMultiCauseException;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.time.Clock;
@@ -41,8 +41,11 @@ import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 @NullMarked
 public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefinition> {
@@ -56,11 +59,12 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
         JUnitSpec spec,
         Clock clock,
         IdGenerator<?> idGenerator,
-        TestResultProcessor threadSafeResultProcessor
+        TestResultProcessor threadSafeResultProcessor,
+        TestRetrySelectorResolver retrySelectorResolver
     ) {
         this.applicationClassLoader = applicationClassLoader;
         this.spec = spec;
-        this.listener = new JUnitTestEventAdapter(threadSafeResultProcessor, clock, idGenerator);
+        this.listener = new JUnitTestEventAdapter(threadSafeResultProcessor, clock, idGenerator, retrySelectorResolver);
 
         if (spec.hasCategoryConfiguration()) {
             verifyJUnitCategorySupport(applicationClassLoader);
@@ -74,7 +78,7 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
         String testClassName = testDefinition.getTestClassName();
         boolean started = false;
         try {
-            Request request = shouldRunTestClass(testClassName);
+            Request request = shouldRunTestClass(testDefinition);
             if (request == null) {
                 return;
             }
@@ -88,7 +92,7 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
                 throw (Error) throwable;
             }
             if (started) {
-                listener.testExecutionFailure(testDefinition, TestFailure.fromTestFrameworkFailure(throwable));
+                listener.testExecutionFailure(testDefinition, throwable);
             } else {
                 // If we haven't even started to run the request, this is a Gradle problem, so propagate it
                 throw new GradleException("Failed to execute test class: '" + testClassName + "'.", throwable);
@@ -97,15 +101,16 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
     }
 
     @Nullable
-    private Request shouldRunTestClass(String testClassName) throws ClassNotFoundException {
-        final Class<?> testClass = Class.forName(testClassName, false, applicationClassLoader);
+    private Request shouldRunTestClass(ClassTestDefinition testDefinition) throws ClassNotFoundException {
+        final Class<?> testClass = Class.forName(testDefinition.getTestClassName(), false, applicationClassLoader);
         if (isNestedClassInsideEnclosedRunner(testClass)) {
             return null;
         }
+        listener.setRootClass(testClass);
 
         // See if there is anything left to run after applying filters, as we could filter
         // out every method on this class, or even the entire class itself.
-        Request filteredRequest = buildFilteredRequest(testClass);
+        Request filteredRequest = buildFilteredRequest(testClass, testDefinition.getIncludedTests());
         if (filteredRequest == null) {
             return null;
         }
@@ -120,14 +125,15 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
      * only one abstract method to implement on {@link Runner}, we can easily build an implementation.
      *
      * @param testClass the test class we're requesting to run
+     * @param includedTests the test name patterns of the test definition, which select the tests to run in addition to the filters of the spec
      * @return the filtered request ready to be run, or {@code null} if no tests should be run according to the filters
      */
     @Nullable
-    private Request buildFilteredRequest(Class<?> testClass) {
+    private Request buildFilteredRequest(Class<?> testClass, Set<String> includedTests) {
         Request originalRequest = Request.aClass(testClass);
         Runner runner = originalRequest.getRunner();
 
-        List<Filter> filters = buildFilters(testClass.getName(), runner);
+        List<Filter> filters = buildFilters(testClass.getName(), runner, includedTests);
         if (runner instanceof Filterable) {
             Filterable filterable = (Filterable) runner;
             for (Filter filter : filters) {
@@ -145,14 +151,20 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
         return new FilteredGradleRequest(runner);
     }
 
-    private List<Filter> buildFilters(String testClassName, Runner filteredRunner) {
+    private List<Filter> buildFilters(String testClassName, Runner filteredRunner, Set<String> includedTests) {
         List<Filter> filters = new ArrayList<>();
         Description description = filteredRunner.getDescription();
         if (categoryFilter != null && excludesAnything(description, categoryFilter)) {
             filters.add(categoryFilter);
         }
 
-        TestFilterSpec filterSpec = spec.getFilter();
+        addMethodNameFilter(filters, testClassName, description, spec.getFilter(), Collections.<String>emptySet());
+        // A pattern of the test definition that is the name of a class selects all tests of the class, also when the class is a suite inside the suite that is run
+        addMethodNameFilter(filters, testClassName, description, new TestFilterSpec(includedTests, Collections.<String>emptySet(), Collections.<String>emptySet()), includedTests);
+        return filters;
+    }
+
+    private static void addMethodNameFilter(List<Filter> filters, String testClassName, Description description, TestFilterSpec filterSpec, Set<String> wholeClassNames) {
         if (!filterSpec.getIncludedTests().isEmpty()
             || !filterSpec.getIncludedTestsCommandLine().isEmpty()
             || !filterSpec.getExcludedTests().isEmpty()) {
@@ -160,11 +172,9 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
             // For test suites (including suite-like custom Runners), if the test suite class
             // matches the filter, run the entire suite instead of filtering away its contents.
             if (!description.isSuite() || !matcher.matchesTest(testClassName, null)) {
-                filters.add(new MethodNameFilter(matcher));
+                filters.add(new MethodNameFilter(matcher, wholeClassNames));
             }
         }
-
-        return filters;
     }
 
     private void runRequest(Request request) {
@@ -270,13 +280,34 @@ public class JUnitTestExecutor implements TestDefinitionConsumer<ClassTestDefini
     private static class MethodNameFilter extends org.junit.runner.manipulation.Filter {
 
         private final TestSelectionMatcher matcher;
+        private final Set<String> wholeClassNames;
+        // The tests and suites of the classes that run as a whole
+        private final Set<Description> selectedWithClass = new HashSet<>();
 
-        public MethodNameFilter(TestSelectionMatcher matcher) {
+        /**
+         * @param wholeClassNames the names of the classes whose tests all run, including the tests of the classes of a suite
+         */
+        public MethodNameFilter(TestSelectionMatcher matcher, Set<String> wholeClassNames) {
             this.matcher = matcher;
+            this.wholeClassNames = wholeClassNames;
+        }
+
+        private void selectWithClass(Description description) {
+            if (selectedWithClass.add(description)) {
+                for (Description child : description.getChildren()) {
+                    selectWithClass(child);
+                }
+            }
         }
 
         @Override
         public boolean shouldRun(Description description) {
+            if (description.isSuite() && wholeClassNames.contains(JUnitTestEventAdapter.className(description))) {
+                selectWithClass(description);
+            }
+            if (selectedWithClass.contains(description)) {
+                return true;
+            }
             if (matcher.matchesTest(JUnitTestEventAdapter.className(description), JUnitTestEventAdapter.methodName(description))) {
                 return true;
             }

@@ -22,8 +22,8 @@ import org.gradle.api.internal.properties.GradleProperties
 import org.gradle.initialization.properties.DefaultGradleProperties
 import org.gradle.initialization.properties.DefaultSystemPropertiesInstaller
 import org.gradle.initialization.properties.SystemPropertiesInstaller
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import static java.util.Collections.emptyMap

@@ -16,7 +16,6 @@
 
 package org.gradle.api.problems.internal;
 
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.SecondLevelProblemGroup;
 import org.gradle.api.problems.TransformationProblemGroup;
 import org.gradle.api.problems.UndefinedProblemGroup;
@@ -44,13 +43,6 @@ final class PredefinedTransformationProblemGroup extends TransformationProblemGr
     }
 
     @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
-    }
-
-    @Override
     public String getDisplayNameInternal() {
         return NAME;
     }
@@ -58,14 +50,6 @@ final class PredefinedTransformationProblemGroup extends TransformationProblemGr
     @Override
     public String getDescription() {
         return PredefinedProblemGroupDescriptions.TRANSFORMATION;
-    }
-
-    @Override
-    @Nullable
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        return null;
     }
 
     @Override

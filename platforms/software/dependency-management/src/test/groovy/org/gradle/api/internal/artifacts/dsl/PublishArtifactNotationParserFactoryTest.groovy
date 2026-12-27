@@ -31,9 +31,9 @@ import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.awt.*

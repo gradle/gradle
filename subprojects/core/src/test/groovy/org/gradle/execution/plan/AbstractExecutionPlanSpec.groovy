@@ -39,9 +39,9 @@ import org.gradle.internal.code.UserCodeSource
 import org.gradle.internal.resources.DefaultResourceLockCoordinationService
 import org.gradle.internal.resources.ResourceLock
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 abstract class AbstractExecutionPlanSpec extends Specification {

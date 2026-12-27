@@ -18,7 +18,7 @@ package org.gradle.initialization.buildsrc
 
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static BuildSrcDetector.isValidBuildSrcBuild

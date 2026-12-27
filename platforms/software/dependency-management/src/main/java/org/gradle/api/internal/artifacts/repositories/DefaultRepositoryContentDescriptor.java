@@ -15,12 +15,14 @@
  */
 package org.gradle.api.internal.artifacts.repositories;
 
+import com.google.common.base.CharMatcher;
 import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.gradle.api.Action;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.attributes.Attribute;
@@ -48,6 +50,8 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
         REGEX,
         SUB_GROUP,
     }
+
+    private static final CharMatcher REGEX_META = CharMatcher.anyOf("\\^$|?*+()[]{}");
 
     private Set<String> includedConfigurations;
     private Set<String> excludedConfigurations;
@@ -157,7 +161,10 @@ class DefaultRepositoryContentDescriptor implements RepositoryContentDescriptorI
     public void includeModule(String group, String moduleName) {
         checkNotNull(group, "Group cannot be null");
         checkNotNull(moduleName, "Module name cannot be null");
-        addInclude(group, moduleName, null, MatcherKind.REGEX);
+        if (REGEX_META.matchesAnyOf(group) || REGEX_META.matchesAnyOf(moduleName)) {
+            throw new InvalidUserDataException("includeModule('" + group + "', '" + moduleName + "') matches the group and module name literally. Use includeModuleByRegex for a pattern.");
+        }
+        addInclude(group, moduleName, null, MatcherKind.SIMPLE);
     }
 
     @Override

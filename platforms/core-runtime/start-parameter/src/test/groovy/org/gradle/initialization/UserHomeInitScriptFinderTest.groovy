@@ -17,7 +17,7 @@ package org.gradle.initialization
 
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory
@@ -27,7 +27,7 @@ class UserHomeInitScriptFinderTest extends Specification {
     private UserHomeInitScriptFinder finder
 
     def setup() {
-        finder = new UserHomeInitScriptFinder(temporaryFolder.getTestDirectory())
+        finder = new UserHomeInitScriptFinder(temporaryFolder.getTestDirectory(), { })
     }
 
     def "adds user #initScriptName init script when it exits"() {

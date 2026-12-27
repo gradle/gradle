@@ -20,7 +20,7 @@ import org.gradle.internal.scan.UsedByScanPlugin;
 import java.io.File;
 
 /**
- * A legacy identifier for a project, used in some legacy software model implementations.
+ * A legacy identifier for a project.
  * <p>
  * Avoid this type if possible. Prefer {@link ProjectIdentity}.
  */

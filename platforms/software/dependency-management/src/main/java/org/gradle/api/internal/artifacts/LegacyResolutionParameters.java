@@ -16,8 +16,8 @@
 package org.gradle.api.internal.artifacts;
 
 import com.google.common.collect.ImmutableList;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.CapabilitiesResolutionInternal;
-import org.gradle.internal.ImmutableActionSet;
 
 /**
  * This is the legacy counterpart to {@link org.gradle.api.internal.artifacts.ivyservice.ResolutionParameters}.
@@ -36,7 +36,7 @@ public interface LegacyResolutionParameters {
     /**
      * Rules that may substitute user declared dependencies for other dependencies.
      */
-    ImmutableActionSet<DependencySubstitutionInternal> getDependencySubstitutionRules();
+    DependencySubstitutionRules getDependencySubstitutionRules();
 
     /**
      * Rules that may resolve capability conflicts.

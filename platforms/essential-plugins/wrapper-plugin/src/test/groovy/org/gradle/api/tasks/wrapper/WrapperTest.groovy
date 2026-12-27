@@ -21,13 +21,13 @@ import org.gradle.api.tasks.TaskPropertyTestUtils
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.GUtil
 import org.gradle.util.internal.WrapUtil
 import org.gradle.wrapper.GradleWrapperMain
 import org.gradle.wrapper.WrapperExecutor
-import org.junit.Rule
 import spock.lang.Issue
 import spock.util.environment.RestoreSystemProperties
 

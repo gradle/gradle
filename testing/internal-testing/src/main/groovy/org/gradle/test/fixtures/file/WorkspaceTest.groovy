@@ -16,7 +16,7 @@
 
 package org.gradle.test.fixtures.file
 
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory

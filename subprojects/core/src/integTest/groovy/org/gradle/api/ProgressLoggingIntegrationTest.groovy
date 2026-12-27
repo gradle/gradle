@@ -18,9 +18,10 @@ package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ProgressLoggingFixture
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class ProgressLoggingIntegrationTest extends AbstractIntegrationSpec {
-    @org.junit.Rule
+    @Rule
     ProgressLoggingFixture events = new ProgressLoggingFixture(executer, temporaryFolder)
 
     def "generates progress events during build"() {

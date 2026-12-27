@@ -30,15 +30,16 @@ import org.gradle.buildinit.plugins.internal.modifiers.Language
 import org.gradle.buildinit.plugins.internal.modifiers.ModularizationOption
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static java.util.Optional.empty
 import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitDsl.GROOVY
 import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitDsl.KOTLIN
+import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitDsl.XDL
 import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitTestFramework.JUNIT
 import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitTestFramework.NONE
 import static org.gradle.buildinit.plugins.internal.modifiers.BuildInitTestFramework.SPOCK
@@ -60,6 +61,7 @@ class InitBuildSpec extends Specification {
         init = TestUtil.create(testDir.testDirectory.file("project"), testDir.testDirectory.file("userHome")).task(InitBuild)
         projectLayoutRegistry = Mock()
         defaultGenerator = Mock()
+        defaultGenerator.forDsl(_) >> defaultGenerator
         buildConverter = Mock()
         init.projectLayoutRegistry = projectLayoutRegistry
         init.insecureProtocol.convention(InsecureProtocolOption.WARN)
@@ -147,6 +149,30 @@ class InitBuildSpec extends Specification {
         then:
         GradleException e = thrown()
         e.message == "The requested DSL 'kotlin' is not supported for 'some-type' build type"
+    }
+
+    def "continues with the initializer of the requested DSL"() {
+        given:
+        def typeGenerator = Mock(BuildGenerator)
+        def xdlGenerator = Mock(BuildGenerator)
+        projectLayoutRegistry.get("basic") >> typeGenerator
+        typeGenerator.dsls >> [KOTLIN, GROOVY, XDL]
+        typeGenerator.forDsl(XDL) >> xdlGenerator
+        xdlGenerator.supportsProjectName() >> true
+        xdlGenerator.modularizationOptions >> [ModularizationOption.SINGLE_PROJECT]
+        xdlGenerator.getTestFrameworks(_) >> [NONE]
+        xdlGenerator.getDefaultTestFramework(_) >> NONE
+        xdlGenerator.defaultProjectNames >> []
+        xdlGenerator.getFurtherReading(_ as InitSettings) >> empty()
+        init.type = "basic"
+        init.dsl = "xdl"
+
+        when:
+        init.setupProjectLayout()
+
+        then:
+        1 * xdlGenerator.generate({ it.dsl == XDL && it.testFramework == NONE })
+        0 * typeGenerator.generate(_)
     }
 
     def "should use project name as specified"() {

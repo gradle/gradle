@@ -23,7 +23,6 @@ dependencies {
     api(projects.persistentCache)
     api(projects.problemsApi)
     api(projects.scopedPersistentCache)
-    api(projects.serialization)
     api(projects.serviceLookup)
     api(projects.serviceProvider)
 
@@ -31,17 +30,15 @@ dependencies {
     api(libs.inject)
     api(libs.jspecify)
 
-    implementation(projects.configurationProblemsBase)
     implementation(projects.enterpriseOperations)
     implementation(projects.fileOperations)
     implementation(projects.functional)
-    implementation(projects.modelGroovy)
     implementation(projects.resources)
+    implementation(projects.serialization)
     implementation(projects.serviceRegistryBuilder)
     implementation(projects.time)
 
     implementation(libs.guava)
-    implementation(libs.kotlinStdlib)
     implementation(libs.slf4jApi)
 
     testImplementation(testFixtures(projects.core))

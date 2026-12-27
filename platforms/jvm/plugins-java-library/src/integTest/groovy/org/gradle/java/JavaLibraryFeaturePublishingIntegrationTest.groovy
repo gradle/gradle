@@ -75,7 +75,7 @@ class JavaLibraryFeaturePublishingIntegrationTest extends AbstractIntegrationSpe
             }
 
             java {
-                registerFeature("integTestFixtures") {
+                registerFeature("integ-test-fixtures") {
                     usingSourceSet sourceSets.integTestFixtures
                     if ($javadocs) { withJavadocJar() }
                     if ($sources) { withSourcesJar() }
@@ -188,7 +188,7 @@ class JavaLibraryFeaturePublishingIntegrationTest extends AbstractIntegrationSpe
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                     withJavadocJar()
                     withSourcesJar()

@@ -16,13 +16,12 @@
 
 package org.gradle.util
 
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
 import spock.lang.Specification
 
 class SetSystemPropertiesTest extends Specification {
     public static final String TEST_PROPERTY = 'org.gradle.foo'
-    def base = Mock(Statement)
+    def context = FixtureContext.forTest(SetSystemPropertiesTest, "test", null)
 
     def "can set system properties for the duration of a test"() {
         def properties = [:]
@@ -33,12 +32,15 @@ class SetSystemPropertiesTest extends Specification {
         SetSystemProperties setSystemProperties = new SetSystemProperties(properties)
 
         when:
-        setSystemProperties.apply(base, Stub(Description)).evaluate()
+        setSystemProperties.before(context)
 
         then:
-        1 * base.evaluate() >> { assert System.getProperty(TEST_PROPERTY) == "baz" }
+        System.getProperty(TEST_PROPERTY) == "baz"
 
-        and:
+        when:
+        setSystemProperties.after(context, null)
+
+        then:
         System.getProperty(TEST_PROPERTY) == "bar"
     }
 
@@ -47,7 +49,7 @@ class SetSystemPropertiesTest extends Specification {
         SetSystemProperties setSystemProperties = new SetSystemProperties(["java.io.tmpdir": "/some/path"])
 
         when:
-        setSystemProperties.apply(base, Stub(Description)).evaluate()
+        setSystemProperties.before(context)
 
         then:
         def e = thrown(IllegalArgumentException)

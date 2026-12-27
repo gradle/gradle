@@ -18,6 +18,7 @@ package org.gradle.internal.cc.impl.fixtures
 
 import groovy.transform.Canonical
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.test.fixtures.file.TestFile
 
 import static org.gradle.util.internal.GFileUtils.relativePathOf
@@ -319,6 +320,17 @@ class MissingScriptFixture {
 
     void addMissingScript() {
         missingScript = scenario.addMissingScript(dir, scriptLanguage)
+    }
+
+    /**
+     * Expects the deprecation that Gradle emits when the added Groovy DSL script runs instead of an existing Kotlin DSL script.
+     */
+    void expectKotlinScriptIgnoredDeprecation(KotlinScriptPrecedenceDeprecation spec) {
+        if (scenario instanceof MissingBuildTakesPrecedence) {
+            spec.expectKotlinScriptIgnoredDeprecation(dir.file("a"), "build")
+        } else if (scenario instanceof MissingSettingsTakesPrecedence) {
+            spec.expectKotlinScriptIgnoredDeprecation(dir, "settings")
+        }
     }
 
     String getExpectedCacheInvalidationMessage() {

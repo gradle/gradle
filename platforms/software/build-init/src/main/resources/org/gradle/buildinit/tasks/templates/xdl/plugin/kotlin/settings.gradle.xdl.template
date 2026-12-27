@@ -1,0 +1,12 @@
+${fileComment.raw}settings {
+  rootProject {
+    name "${projectName.raw}"
+  }
+  plugins [
+    { id "declarative-plugins" },
+    { id "embedded-kotlin" apply false },
+  ]
+  dependencyResolutionManagement {
+    repositories [:mavenCentral]
+  }
+}

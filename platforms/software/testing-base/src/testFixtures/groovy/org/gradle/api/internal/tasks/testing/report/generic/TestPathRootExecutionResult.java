@@ -56,6 +56,11 @@ public interface TestPathRootExecutionResult {
     TestPathRootExecutionResult assertChildCount(int tests, int failures);
 
     /**
+     * Asserts that the details tabs shown below the summary are exactly the given tabs, in order.
+     */
+    TestPathRootExecutionResult assertTabs(String... tabNames);
+
+    /**
      * Returns the number of child tests that were executed for the current test path.
      *
      * @return the number of executed child tests
@@ -99,6 +104,18 @@ public interface TestPathRootExecutionResult {
     TestPathRootExecutionResult assertStderr(Matcher<? super String> matcher);
 
     TestPathRootExecutionResult assertHasResult(TestResult.ResultType resultType);
+
+    /**
+     * Asserts whether this run of a leaf test is marked as executed by a retry of the built-in test retry.
+     */
+    TestPathRootExecutionResult assertRetried(boolean retried);
+
+    /**
+     * Asserts the names of the children that are marked as executed by a retry of the built-in test retry, once for each marked execution.
+     * <p>
+     * This method only works on direct children of the current test path.
+     */
+    TestPathRootExecutionResult assertChildrenRetried(String... testNames);
 
     TestPathRootExecutionResult assertDisplayName(Matcher<? super String> matcher);
 

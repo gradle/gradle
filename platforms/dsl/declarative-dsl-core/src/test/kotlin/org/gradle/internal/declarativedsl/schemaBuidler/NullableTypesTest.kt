@@ -25,8 +25,8 @@ import org.gradle.internal.declarativedsl.schemaBuilder.DeclarativeDslSchemaBuil
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.gradle.internal.declarativedsl.schemaUtils.functionFor
 import org.gradle.internal.declarativedsl.schemaUtils.propertyFor
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class NullableTypesTest {
@@ -34,14 +34,14 @@ class NullableTypesTest {
     fun `nullable read-write property is imported into the schema as a write-only property`() {
         val schema = schemaFromTypes(HasNullableReadWriteProperty::class)
         schema.propertyFor(HasNullableReadWriteProperty::nullableReadWriteProperty).run {
-            Assert.assertTrue(property.isWriteOnly)
-            Assert.assertEquals(DataTypeInternal.DefaultStringDataType, SchemaTypeRefContext(schema).resolveRef(property.valueType))
+            Assertions.assertTrue(property.isWriteOnly)
+            Assertions.assertEquals(DataTypeInternal.DefaultStringDataType, SchemaTypeRefContext(schema).resolveRef(property.valueType))
         }
 
-        Assert.assertTrue(schema.resolve("${HasNullableReadWriteProperty::nullableReadWriteProperty.name} = \"foo\"").errors.isEmpty())
+        Assertions.assertTrue(schema.resolve("${HasNullableReadWriteProperty::nullableReadWriteProperty.name} = \"foo\"").errors.isEmpty())
 
         schema.resolve("${HasNullableReadWriteProperty::nullableReadWriteProperty.name} = ${HasNullableReadWriteProperty::nestedNullableProp.name}.${Nested::value.name}()").run {
-            Assert.assertTrue(errors.any { it.errorReason is ErrorReason.NonReadableProperty })
+            Assertions.assertTrue(errors.any { it.errorReason is ErrorReason.NonReadableProperty })
         }
     }
 
@@ -50,14 +50,14 @@ class NullableTypesTest {
         val schema = schemaFromTypes(HasNullableFunctionParam::class)
 
         schema.functionFor(HasNullableFunctionParam::nullableParam).function.run {
-            Assert.assertEquals(DataTypeInternal.DefaultStringDataType, SchemaTypeRefContext(schema).resolveRef(parameters.single().type))
+            Assertions.assertEquals(DataTypeInternal.DefaultStringDataType, SchemaTypeRefContext(schema).resolveRef(parameters.single().type))
         }
     }
 
     @Test
     fun `functions cannot return nullable types`() {
         assertThrows<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasNullableFunctionReturnType::class) }.run {
-            Assert.assertEquals("""
+            Assertions.assertEquals("""
                 |Unsupported usage of a nullable type
                 |  in return value type 'kotlin.String?'
                 |  in member 'fun org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.HasNullableFunctionReturnType.nullableReturnType(kotlin.Int): kotlin.String?'
@@ -69,7 +69,7 @@ class NullableTypesTest {
     @Test
     fun `nullable read-only properties with nullable types are not supported`() {
         assertThrows<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasNullableReadOnlyProperty::class) }.run {
-            Assert.assertEquals("""
+            Assertions.assertEquals("""
                 |Unsupported property declaration: nullable read-only property
                 |  in member 'val org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.HasNullableReadOnlyProperty.nullableReadOnly: kotlin.String?'
                 |  in class 'org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.HasNullableReadOnlyProperty'
@@ -80,7 +80,7 @@ class NullableTypesTest {
     @Test
     fun `nullable type arguments are not supported`() {
         assertThrows<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasNullableTypeArg::class) }.run {
-            Assert.assertEquals("""
+            Assertions.assertEquals("""
                 |Unsupported usage of a nullable type
                 |  in type argument 'kotlin.String?'
                 |  in return value type 'org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.Box<kotlin.String?>'
@@ -93,7 +93,7 @@ class NullableTypesTest {
     @Test
     fun `nullable configured types are not supported`() {
         assertThrows<DeclarativeDslSchemaBuildingException> { schemaFromTypes(HasNullableConfiguredType::class) }.run {
-            Assert.assertEquals("""
+            Assertions.assertEquals("""
                 |Unsupported usage of a nullable type
                 |  in configured type 'org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.Nested?'
                 |  in member 'fun org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.HasNullableConfiguredType.configure(org.gradle.internal.declarativedsl.schemaBuidler.NullableTypesTest.Nested?.() -> kotlin.Unit): kotlin.Unit'

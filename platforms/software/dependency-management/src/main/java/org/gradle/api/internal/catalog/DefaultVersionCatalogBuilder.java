@@ -50,7 +50,6 @@ import org.gradle.api.provider.Property;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.classpath.Instrumented;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.management.VersionCatalogBuilderInternal;
 import org.jspecify.annotations.Nullable;
@@ -84,6 +83,7 @@ import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.T
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.UNDEFINED_ALIAS_REFERENCE;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.UNDEFINED_VERSION_REFERENCE;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.UNSUPPORTED_FILE_FORMAT;
+import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION;
 import static org.gradle.internal.RenderingUtils.quotedOxfordListOf;
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -211,24 +211,25 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         ImmutableMap.Builder<String, PluginModel> realizedPlugins = ImmutableMap.builderWithExpectedSize(plugins.size());
         for (Map.Entry<String, Supplier<PluginModel>> entry : plugins.entrySet()) {
             PluginModel plugin = entry.getValue().get();
-            maybeWarnAboutNonRequiredPluginVersion(entry.getKey(), plugin);
+            checkPluginVersionIsRequiredOnly(entry.getKey(), plugin);
             realizedPlugins.put(entry.getKey(), plugin);
         }
         return new DefaultVersionCatalog(name, description.getOrElse(""), realizedLibs.build(), ImmutableMap.copyOf(bundles), ImmutableMap.copyOf(versionConstraints), realizedPlugins.build());
     }
 
-    private void maybeWarnAboutNonRequiredPluginVersion(String alias, PluginModel plugin) {
+    private void checkPluginVersionIsRequiredOnly(String alias, PluginModel plugin) {
         ImmutableVersionConstraint version = plugin.getVersion();
         if (AbstractVersionConstraint.isRequiredOnly(version)) {
             return;
         }
-        DeprecationLogger.deprecateBehaviour("Declaring a plugin version in a version catalog with constraints other than a required version.")
-            .withContext("Plugin '" + alias + "' in catalog '" + name + "' declares version '" + version + "', but only the required version is used when resolving a plugin.")
-            .withAdvice("Declare the plugin version using only a required version.")
-            .withProblemName("Non-required plugin version in version catalog")
-            .willBecomeAnErrorInGradle10()
-            .withUpgradeGuideSection(9, "version_catalog_plugin_non_required_versions")
-            .nagUser();
+        String context = plugin.getContext();
+        String details = "Plugins are resolved using only a required version, so 'prefer', 'strictly' and 'reject' constraints are not supported"
+            + (context == null ? "." : ". The plugin is declared in " + context + ".");
+        throw throwVersionCatalogProblemException(getProblemsService(), getProblemsService().getInternalReporter().internalCreate(builder ->
+            configureVersionCatalogError(builder, "plugin '" + alias + "' declares version '" + version + "', but plugins only support a required version", UNSUPPORTED_PLUGIN_VERSION_NOTATION)
+                .details(details)
+                .solution("Declare the plugin version using only a required version")
+                .solution("If the plugin references a version that libraries also use, reference a separate version that has only a required version")));
     }
 
     private ProblemSpecInternal configureVersionCatalogError(ProblemSpecInternal builder, String message, VersionCatalogProblemId catalogProblemId) {

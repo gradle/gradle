@@ -17,7 +17,7 @@
 package org.gradle.plugins.ide.eclipse
 
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 
 import static org.gradle.plugins.ide.eclipse.internal.EclipsePluginConstants.DEFAULT_PROJECT_OUTPUT_PATH
@@ -38,7 +38,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
             dependencies {
                 implementation 'com.google.guava:guava:33.8.0-jre'
                 compileOnly 'commons-logging:commons-logging:1.2'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
 
@@ -50,7 +50,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
         EclipseClasspathFixture classpath = classpath('.')
         classpath.lib('guava-33.8.0-jre.jar').assertHasAttribute('gradle_used_by_scope', 'main,test')
         classpath.lib('commons-logging-1.2.jar').assertHasAttribute('gradle_used_by_scope', '')
-        classpath.lib('junit-4.13.jar').assertHasAttribute('gradle_used_by_scope', 'test')
+        classpath.lib('junit-4.13.2.jar').assertHasAttribute('gradle_used_by_scope', 'test')
     }
 
     def "Source sets defined on source folders"() {
@@ -82,7 +82,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
 
             dependencies {
                 implementation 'com.google.guava:guava:33.8.0-jre'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             eclipse.classpath.file.whenMerged {
@@ -101,7 +101,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
         then:
         EclipseClasspathFixture classpath = classpath('.')
         classpath.sourceDir('src/test/java').assertHasAttribute('gradle_used_by_scope', 'test,integTest')
-        classpath.lib('junit-4.13.jar').assertHasAttribute('gradle_used_by_scope', 'test')
+        classpath.lib('junit-4.13.2.jar').assertHasAttribute('gradle_used_by_scope', 'test')
         classpath.lib('guava-33.8.0-jre.jar').assertHasAttribute('gradle_used_by_scope', 'main,test,integTest')
     }
 

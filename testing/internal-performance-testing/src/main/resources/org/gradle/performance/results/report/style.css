@@ -1,0 +1,220 @@
+body {
+    font-family: sans-serif;
+    font-size: 12pt;
+    margin: 3em;
+    color: #444;
+}
+
+h2 {
+    font-size: 14pt;
+    margin-top: 2em;
+}
+
+h3 {
+    margin-top: 2em;
+    margin-bottom: 1.4em;
+}
+
+#footer {
+    margin-top: 4em;
+    font-size: 8pt;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+table.history, table.test-details {
+    margin-top: 20px;
+    font-size: 10pt;
+}
+
+th, td {
+    white-space: nowrap;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 12px;
+    padding-right: 12px;
+    text-align: left;
+    vertical-align: bottom;
+}
+
+th.numeric, td.numeric {
+    text-align: right;
+}
+
+.empty {
+    color: #a0a0a0;
+    font-size: 8pt;
+}
+
+.more-detail {
+    color: #a0a0a0;
+    font-size: 8pt;
+}
+
+td.more-detail {
+    text-align: left;
+    padding-left: 0;
+}
+
+.table-row-even {
+    background-color: #ecf4fa;
+}
+
+.min-value {
+    color: #008000;
+}
+
+.max-value {
+    color: red;
+}
+
+.details {
+    padding-top: 5px;
+    font-size: 10pt;
+}
+
+#controls {
+    float: right;
+    text-align: right;
+    font-size: 10pt;
+}
+
+#controls label {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+nav ul {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #f1f1f1;;
+}
+
+nav li {
+    float: left;
+}
+
+nav li a {
+    display: block;
+    text-align: center;
+    padding: 14px 16px;
+    text-decoration: none;
+}
+
+nav li a:hover {
+    background-color: #00c489;
+    color: white;
+}
+
+.charts {
+    display: inline-block;
+}
+
+.chart {
+    max-width: 1000px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 9pt;
+}
+
+.chart .axis .tick line {
+    stroke: #e5e5e5;
+}
+
+.chart .axis .domain {
+    stroke: #a0a0a0;
+}
+
+.series-line {
+    fill: none;
+    stroke-width: 2px;
+}
+
+.series-point {
+    fill: white;
+    stroke-width: 2px;
+}
+
+.hover-marker {
+    fill: none;
+    stroke-width: 3px;
+    stroke-opacity: 0.5;
+}
+
+.chart-legend-container {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    gap: 2px 12px;
+    font-size: 10pt;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+table.history tr.highlighted {
+    background-color: orange;
+}
+
+.chart p {
+    font-size: 8pt;
+    color: #a0a0a0;
+    text-align: center;
+}
+
+#tooltip {
+    position: absolute;
+    display: none;
+    font-size: 10pt;
+    background-color: #fee;
+    border: solid 1px #fdd;
+    opacity: 0.80;
+    padding: 3px;
+}
+
+a.commit-link {
+    text-decoration: none;
+    color: #444;
+    padding: 3px 5px;
+}
+
+a.compare-link {
+    text-decoration: none;
+    color: #a0a0a0;
+    font-size: 8pt;
+    padding: 3px 5px;
+}
+
+.chart-legend {
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: #444;
+    padding: 3px 5px;
+}
+
+.chart-legend.hidden-series {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+a:hover.commit-link, a:hover.compare-link, .chart-legend:hover {
+    background-color: #00c489;
+    color: white;
+}

@@ -16,15 +16,14 @@
 
 package org.gradle.internal.logging.console.taskgrouping
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.console.AbstractConsoleGroupedTaskFunctionalTest
 import org.gradle.integtests.fixtures.executer.GradleHandle
 import org.gradle.internal.logging.sink.GroupingProgressLogEventGenerator
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 
 abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractConsoleGroupedTaskFunctionalTest {
     private static long sleepTimeout = GroupingProgressLogEventGenerator.HIGH_WATERMARK_FLUSH_TIMEOUT / 2 * 3
@@ -32,16 +31,14 @@ abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractCon
     @Rule
     BlockingHttpServer server = new BlockingHttpServer()
 
-    @ToBeFixedForIsolatedProjects(because = "multi-project tests via BlockingHttpServer/parallel fail under IP")
     def "multi-project build tasks logs are grouped"() {
         server.start()
 
         given:
-        createDirs("1", "2", "3")
-        settingsFile << "include '1', '2', '3'"
+        settingsFile "include '1', '2', '3'"
 
-        buildFile << """
-            subprojects {
+        ['1', '2', '3'].each {
+            buildFile("$it/build.gradle", """
                 task log {
                     def projectName = project.name
                     doFirst {
@@ -52,8 +49,8 @@ abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractCon
                         logger.error "Done with " + projectName
                     }
                 }
-            }
-        """
+            """)
+        }
 
         when:
         server.expectConcurrent("log1", "log2", "log3")
@@ -145,41 +142,106 @@ abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractCon
         result.groupedOutput.task(':log').output =~ /First line of text\n{3,}Last line of text/
     }
 
+    def "output of task lifecycle listeners is grouped with the output of the task"() {
+        server.start()
+
+        given:
+        settingsFile "include '1', '2', '3'"
+
+        ['1', '2', '3'].each {
+            buildFile("$it/build.gradle", """
+                abstract class PrintingListener implements TaskLifecycleListener<Task> {
+                    void beforeExecution(Task task) {
+                        println "Before " + task.path
+                    }
+
+                    void afterExecution(Task task, TaskState state) {
+                        println "After " + task.path
+                    }
+                }
+
+                task log {
+                    addLifecycleListener(PrintingListener)
+                    def projectName = project.name
+                    doFirst {
+                        println "Output from " + projectName
+                        new java.net.URL("${server.uri}/log" + projectName).openConnection().getContentLength()
+                    }
+                }
+            """)
+        }
+
+        when:
+        server.expectConcurrent("log1", "log2", "log3")
+        executer.withArgument("--parallel")
+            .withArgument("--no-problems-report")
+        // run build in another process to avoid interference from logging from test fixtures
+        result = executer.withTasks("log").start().waitForFinish()
+
+        then:
+        result.groupedOutput.taskCount == 3
+        result.groupedOutput.task(':1:log').output == "Before :1:log\nOutput from 1\nAfter :1:log"
+        result.groupedOutput.task(':2:log').output == "Before :2:log\nOutput from 2\nAfter :2:log"
+        result.groupedOutput.task(':3:log').output == "Before :3:log\nOutput from 3\nAfter :3:log"
+    }
+
+    def "output of task lifecycle listeners is grouped with the output of a failed task"() {
+        given:
+        buildFile << """
+            abstract class FailureListener implements TaskLifecycleListener<Task> {
+                void afterExecution(Task task, TaskState state) {
+                    println "Failure: " + state.failure.cause.message
+                }
+            }
+
+            task log {
+                addLifecycleListener(FailureListener)
+                doFirst {
+                    println "Output from task"
+                    throw new GradleException('Forced failure')
+                }
+            }
+        """
+
+        when:
+        fails('log')
+
+        then:
+        result.groupedOutput.task(':log').output == "Output from task\nFailure: Forced failure"
+        result.groupedOutput.task(':log').outcome == 'FAILED'
+    }
+
     @Requires(TestExecutionPreconditions.NotParallelExecutor)
-    @ToBeFixedForIsolatedProjects(because = "multi-project tests via BlockingHttpServer/parallel fail under IP")
     def "long running task output correctly interleave with other tasks in parallel"() {
         given:
         server.start()
 
-        buildFile << """
-            project(":a") {
-                task log {
-                    doLast {
-                        logger.quiet 'Before'
-                        ${callFromBuild('a-waiting')}
-                        logger.quiet 'After'
-                        assert false
-                    }
+        buildFile("a/build.gradle", """
+            task log {
+                doLast {
+                    logger.quiet 'Before'
+                    ${callFromBuild('a-waiting')}
+                    logger.quiet 'After'
+                    assert false
                 }
             }
-
-            project(":b") {
-                task log {
-                    doLast {
-                        ${callFromBuild('b-waiting')}
-                        logger.quiet 'Interrupting output'
-                        ${callFromBuild('b-done')}
-                    }
+        """)
+        buildFile("b/build.gradle", """
+            task log {
+                doLast {
+                    ${callFromBuild('b-waiting')}
+                    logger.quiet 'Interrupting output'
+                    ${callFromBuild('b-done')}
                 }
             }
-
+        """)
+        buildFile """
             task run {
-                dependsOn project(':a').log, project(':b').log
+                dependsOn ':a:log', ':b:log'
             }
         """
 
-        createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             include 'a', 'b'
         """
 

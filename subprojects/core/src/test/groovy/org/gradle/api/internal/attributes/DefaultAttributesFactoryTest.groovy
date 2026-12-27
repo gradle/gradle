@@ -16,15 +16,17 @@
 
 package org.gradle.api.internal.attributes
 
+import org.gradle.api.Named
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.attributes.Usage
 import org.gradle.util.AttributeTestUtil
+import org.gradle.util.TestUtil
 import spock.lang.Specification
 
 import static org.gradle.api.internal.attributes.immutable.TestAttributes.BAR
 import static org.gradle.api.internal.attributes.immutable.TestAttributes.BAZ
 import static org.gradle.api.internal.attributes.immutable.TestAttributes.BOOLEAN_BAR
 import static org.gradle.api.internal.attributes.immutable.TestAttributes.FOO
-import static org.gradle.api.internal.attributes.immutable.TestAttributes.INTEGER_BAR
-import static org.gradle.api.internal.attributes.immutable.TestAttributes.NUMBER_BAR
 
 /**
  * Unit tests for {@link DefaultAttributesFactory}.
@@ -222,30 +224,37 @@ class DefaultAttributesFactoryTest extends Specification {
 
     def "safeConcat can detect incompatible attributes with different types when merging; different value and different compatible types"() {
         given:
-        def set1 = factory.concat(factory.of(FOO, "foo1"), factory.of(NUMBER_BAR, 1)) // Number-typed bar
-        def set2 = factory.concat(factory.of(FOO, "foo1"), factory.of(BAR, "bar2")) // String-typed bar
+        def namedBar = Attribute.of("bar", Named)
+        def usageBar = Attribute.of("bar", Usage)
+        def one = TestUtil.objectInstantiator().named(Usage, "one")
+        def two = TestUtil.objectInstantiator().named(Usage, "two")
+        def set1 = factory.concat(factory.of(FOO, "foo1"), factory.of(namedBar, one)) // Named-typed bar
+        def set2 = factory.concat(factory.of(FOO, "foo1"), factory.of(usageBar, two)) // Usage-typed bar
 
         when:
         factory.safeConcat(set1, set2)
 
         then:
         AttributeMergingException e = thrown()
-        e.attribute == NUMBER_BAR
-        e.leftValue == 1
-        e.rightValue == "bar2"
-        e.message == "An attribute named 'bar' of type 'java.lang.Number' already exists in this container"
+        e.attribute == namedBar
+        e.leftValue == one
+        e.rightValue == two
+        e.message == "An attribute named 'bar' of type 'org.gradle.api.Named' already exists in this container"
     }
 
     def "safeConcat can detect incompatible attributes with different types when merging; same value and different compatible types"() {
         given:
-        def set1 = factory.concat(factory.of(FOO, "foo1"), factory.of(NUMBER_BAR, 1)) // Number-typed bar
-        def set2 = factory.concat(factory.of(FOO, "foo1"), factory.of(INTEGER_BAR, 1)) // Integer-typed bar
+        def namedBar = Attribute.of("bar", Named)
+        def usageBar = Attribute.of("bar", Usage)
+        def value = TestUtil.objectInstantiator().named(Usage, "value")
+        def set1 = factory.concat(factory.of(FOO, "foo1"), factory.of(namedBar, value)) // Named-typed bar
+        def set2 = factory.concat(factory.of(FOO, "foo1"), factory.of(usageBar, value)) // Usage-typed bar
 
         when:
         factory.safeConcat(set1, set2)
 
         then:
         Exception e = thrown()
-        e.message == "Cannot have two attributes with the same name but different types. This container already has an attribute named 'bar' of type 'java.lang.Integer' and you are trying to store another one of type 'java.lang.Number'"
+        e.message == "Cannot have two attributes with the same name but different types. This container already has an attribute named 'bar' of type 'org.gradle.api.attributes.Usage' and you are trying to store another one of type 'org.gradle.api.Named'"
     }
 }

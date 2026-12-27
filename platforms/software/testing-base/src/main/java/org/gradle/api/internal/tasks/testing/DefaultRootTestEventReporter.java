@@ -23,7 +23,6 @@ import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTe
 import org.gradle.api.tasks.testing.TestFailure;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.id.IdGenerator;
-import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -96,22 +95,23 @@ class DefaultRootTestEventReporter extends DefaultGroupTestEventReporter {
             throw UncheckedException.throwAsUncheckedException(e);
         }
 
-        GeneratedTestReport report = testReportGenerator == null
-            ? null
-            : testReportGenerator.generate(Collections.singletonList(binaryResultsDir));
+        GeneratedTestReport report;
+        try {
+            report = testReportGenerator == null
+                ? null
+                : testReportGenerator.generate(Collections.singletonList(binaryResultsDir));
+        } catch (RuntimeException reportFailure) {
+            // The results are still available, just without a report. The report failure hides any test failures, as
+            // it's unexpected and must be fixed anyway.
+            executionResultsListener.executionResultsAvailable(createExecution(null));
+            throw reportFailure;
+        }
 
         // Notify aggregate listener of final results
         executionResultsListener.executionResultsAvailable(createExecution(report));
 
-        // Throw an exception with rendered test results, if necessary
-        boolean hasTestFailures = failureMessage != null;
-        if (hasTestFailures && closeThrowsOnTestFailures) {
-            if (report == null) {
-                // No report was requested, just fail with the message we have
-                throw new MarkedVerificationException(failureMessage);
-            }
-            String testResultsUrl = new ConsoleRenderer().asClickableFileUrl(report.location().toFile());
-            throw new MarkedVerificationException(failureMessage + " See the report at: " + testResultsUrl);
+        if (failureMessage != null && closeThrowsOnTestFailures) {
+            throw new MarkedVerificationException(failureMessage);
         }
     }
 

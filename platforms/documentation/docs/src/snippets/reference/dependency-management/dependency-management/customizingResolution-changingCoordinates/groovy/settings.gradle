@@ -1,0 +1,10 @@
+rootProject.name = "changing-coordinates"
+
+dependencyResolutionManagement {
+    repositories {
+        maven { url = layout.settingsDirectory.dir("repo") }
+    }
+}
+
+include("substitution")
+include("each-dependency")

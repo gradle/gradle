@@ -27,8 +27,8 @@ import org.gradle.internal.taskgraph.CalculateTaskGraphBuildOperationType
 import org.gradle.internal.taskgraph.CalculateTreeTaskGraphBuildOperationType
 import org.gradle.launcher.exec.RunBuildBuildOperationType
 import org.gradle.operations.lifecycle.RunRequestedWorkBuildOperationType
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 import static org.gradle.integtests.fixtures.TestableBuildOperationRecord.buildOp
 

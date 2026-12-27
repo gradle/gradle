@@ -20,17 +20,20 @@ import org.gradle.api.file.Directory;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
 import org.gradle.api.tasks.testing.TestEventReporterFactory;
 import org.gradle.internal.event.ListenerBroadcast;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.LongFunction;
 
 @NullMarked
+@ServiceScope(Scope.Build.class)
 public interface TestEventReporterFactoryInternal extends TestEventReporterFactory {
     /**
      * Returns an object that can be used to report test events.
      * <p>
-     * This method differs from {@link #createTestEventReporter(String, Directory, Directory, boolean)} in the following ways:
+     * This method differs from {@link #createTestEventReporter(String, Directory, Directory, org.gradle.api.Action)} in the following ways:
      * <ul>
      *     <li>The root descriptor can be provided.</li>
      *     <li>Only the result writer listener is used, added to {@code testListenerInternalBroadcaster}.</li>

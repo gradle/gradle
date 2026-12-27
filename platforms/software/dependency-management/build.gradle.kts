@@ -91,7 +91,7 @@ dependencies {
     testImplementation(testLibs.asmUtil)
     testImplementation(libs.commonsHttpclient)
     testImplementation(libs.groovyXml)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
 
     testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.baseServices))
@@ -171,6 +171,8 @@ gradleModule {
 }
 
 testFilesCleanup.reportOnly = true
+
+integTest.testJvmXmx = "1g"
 
 tasks.clean {
     val testFiles = layout.buildDirectory.dir("tmp/teŝt files")

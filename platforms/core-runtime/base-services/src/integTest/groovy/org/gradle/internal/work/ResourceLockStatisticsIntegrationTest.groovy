@@ -18,16 +18,13 @@ package org.gradle.internal.work
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.internal.operations.DefaultBuildOperationsParameters
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class ResourceLockStatisticsIntegrationTest extends AbstractIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "work resource tracking across projects")
     def "displays resource lock statistics after build finishes"() {
-        createDirs("child")
-        settingsFile << """
+        settingsFile """
             include ':child'
         """
-        buildFile << """
+        buildFile """
             apply plugin: "java"
 
             task wait {
@@ -35,24 +32,23 @@ class ResourceLockStatisticsIntegrationTest extends AbstractIntegrationSpec {
                     sleep 2000
                 }
             }
+        """
+        buildFile("child/build.gradle", """
+            configurations {
+                foo
+            }
 
-            project(':child') {
-                configurations {
-                    foo
-                }
+            dependencies {
+                foo project(':')
+            }
 
-                dependencies {
-                    foo project(':')
-                }
-
-                task blocked {
-                    def foo = configurations.foo
-                    doLast {
-                        println foo.files
-                    }
+            task blocked {
+                def foo = configurations.foo
+                doLast {
+                    println foo.files
                 }
             }
-        """
+        """)
 
         when:
         executer.withArguments("--parallel", "-D${DefaultBuildOperationsParameters.VERBOSE_LOCKING_OPERATIONS_OPTION.propertyName}=true")

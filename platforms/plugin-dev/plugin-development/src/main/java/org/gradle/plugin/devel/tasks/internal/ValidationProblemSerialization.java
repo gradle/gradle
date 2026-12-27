@@ -70,10 +70,12 @@ public class ValidationProblemSerialization {
     public static class SerializationResult {
         private final List<DefaultProblem> warnings;
         private final List<DefaultProblem> errors;
+        private final List<DefaultProblem> futureErrors;
 
-        public SerializationResult(List<DefaultProblem> warnings, List<DefaultProblem> errors) {
+        public SerializationResult(List<DefaultProblem> warnings, List<DefaultProblem> errors, List<DefaultProblem> futureErrors) {
             this.warnings = warnings;
             this.errors = errors;
+            this.futureErrors = futureErrors;
         }
 
         public List<DefaultProblem> getWarnings() {
@@ -82,6 +84,13 @@ public class ValidationProblemSerialization {
 
         public List<DefaultProblem> getErrors() {
             return errors;
+        }
+
+        /**
+         * The problems that only stricter validation reports as errors in Gradle 9, and that all validation reports as errors in Gradle 10.
+         */
+        public List<DefaultProblem> getFutureErrors() {
+            return futureErrors;
         }
     }
 
@@ -93,12 +102,12 @@ public class ValidationProblemSerialization {
         Gson gson = createGsonBuilder(groups).create();
         Type type = new TypeToken<List<List<DefaultProblem>>>() {}.getType();
         List<List<DefaultProblem>> lists = gson.fromJson(lines, type);
-        return new SerializationResult(lists.get(0), lists.get(1));
+        return new SerializationResult(lists.get(0), lists.get(1), lists.get(2));
     }
 
-    public static String serialize(List<Problem> warnings, List<Problem> errors, ProblemGroupsInternal groups) {
+    public static String serialize(List<Problem> warnings, List<Problem> errors, List<Problem> futureErrors, ProblemGroupsInternal groups) {
         Gson gson = createGsonBuilder(groups).create();
-        return gson.toJson(Arrays.asList(warnings, errors));
+        return gson.toJson(Arrays.asList(warnings, errors, futureErrors));
     }
 
     private static GsonBuilder createGsonBuilder(ProblemGroupsInternal groups) {

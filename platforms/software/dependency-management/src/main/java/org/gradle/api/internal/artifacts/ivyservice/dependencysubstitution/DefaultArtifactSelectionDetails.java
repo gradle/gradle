@@ -13,21 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import org.gradle.api.artifacts.ArtifactSelectionDetails;
 import org.gradle.api.artifacts.DependencyArtifactSelector;
 import org.gradle.internal.component.model.IvyArtifactName;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
-public class DefaultArtifactSelectionDetails implements ArtifactSelectionDetailsInternal {
+/**
+ * Records the artifacts a substitution rule selects for a requested dependency.
+ */
+public class DefaultArtifactSelectionDetails implements ArtifactSelectionDetails {
 
     private final ImmutableList<IvyArtifactName> requestedArtifacts;
-    private @Nullable List<DependencyArtifactSelector> targetSelectors;
+
+    private boolean replacesPrevious;
+    private ImmutableList.@Nullable Builder<DependencyArtifactSelector> selectors;
 
     public DefaultArtifactSelectionDetails(ImmutableList<IvyArtifactName> requestedArtifacts) {
         this.requestedArtifacts = requestedArtifacts;
@@ -47,7 +53,8 @@ public class DefaultArtifactSelectionDetails implements ArtifactSelectionDetails
 
     @Override
     public void withoutArtifactSelectors() {
-        targetSelectors = new ArrayList<>();
+        this.replacesPrevious = true;
+        this.selectors = ImmutableList.builder();
     }
 
     @Override
@@ -57,15 +64,20 @@ public class DefaultArtifactSelectionDetails implements ArtifactSelectionDetails
 
     @Override
     public void selectArtifact(DependencyArtifactSelector selector) {
-        if (targetSelectors == null) {
-            targetSelectors = new ArrayList<>();
+        if (selectors == null) {
+            this.selectors = ImmutableList.builder();
         }
-        targetSelectors.add(selector);
+        selectors.add(selector);
     }
 
-    @Override
-    public @Nullable ImmutableList<DependencyArtifactSelector> getConfiguredSelectors() {
-        return targetSelectors != null ? ImmutableList.copyOf(targetSelectors) : null;
+    /**
+     * The artifacts selected so far, or null if none were.
+     */
+    public DependencySubstitutionRule.@Nullable ArtifactSelection toSelection() {
+        if (selectors == null) {
+            return null;
+        }
+        return new DependencySubstitutionRule.ArtifactSelection(replacesPrevious, selectors.build());
     }
 
 }

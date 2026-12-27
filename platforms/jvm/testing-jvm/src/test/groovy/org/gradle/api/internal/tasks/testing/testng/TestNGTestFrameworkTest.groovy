@@ -17,6 +17,8 @@
 package org.gradle.api.internal.tasks.testing.testng
 
 import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.testng.TestNGOptions
 import org.gradle.internal.actor.ActorFactory
@@ -37,7 +39,7 @@ class TestNGTestFrameworkTest extends Specification {
     void "creates test class processor"() {
         when:
         def framework = createFramework()
-        def processor = framework.getProcessorFactory().create(Mock(IdGenerator), Mock(ActorFactory), FixedClock.create())
+        def processor = framework.getProcessorFactory().create(Mock(IdGenerator), Mock(ActorFactory), FixedClock.create(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
 
         then:
         processor instanceof TestNGTestDefinitionProcessor

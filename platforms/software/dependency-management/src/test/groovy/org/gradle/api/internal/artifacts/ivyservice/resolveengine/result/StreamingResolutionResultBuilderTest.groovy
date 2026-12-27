@@ -56,7 +56,7 @@ class StreamingResolutionResultBuilderTest extends Specification {
         new DummyBinaryStore(),
         new DummyStore(),
         new ThisBuildTreeOnlyGraphElementStore(),
-        new AttributeDesugaring(AttributeTestUtil.attributesFactory()),
+        new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()),
         new CapabilitySelectorSerializer(),
         DependencyManagementTestUtil.componentSelectionDescriptorFactory(),
         new DefaultImmutableModuleIdentifierFactory(),

@@ -16,9 +16,7 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
-@ToBeFixedForIsolatedProjects(because = "configure projects from root")
 class MixedJavaAndWebProjectIntegrationTest extends AbstractIntegrationSpec {
     def "project can use classes from WAR project"() {
         given:
@@ -26,18 +24,16 @@ class MixedJavaAndWebProjectIntegrationTest extends AbstractIntegrationSpec {
         file("settings.gradle") << 'include "a", "b"'
 
         and:
-        buildFile << """
-            project(":a") {
-                apply plugin: 'war'
+        buildFile "a/build.gradle", """
+            apply plugin: 'war'
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'java'
+            dependencies {
+                implementation project(":a")
             }
-            project(":b") {
-                apply plugin: 'java'
-                dependencies {
-                    implementation project(":a")
-                }
-                compileJava.doFirst {
-                    assert classpath.collect { it.name } == ['a.jar']
-                }
+            compileJava.doFirst {
+                assert classpath.collect { it.name } == ['a.jar']
             }
         """
 
@@ -63,36 +59,34 @@ class MixedJavaAndWebProjectIntegrationTest extends AbstractIntegrationSpec {
         file("settings.gradle") << 'include "a", "b", "c", "d", "e"'
 
         and:
-        buildFile << """
-            project(":a") {
-                apply plugin: 'war'
-                dependencies {
-                    implementation project(":b")
-                }
-                war.doFirst {
-                    assert classpath.collect { it.name }.containsAll(['b.jar', 'c.jar', 'd.jar'])
-                    assert !classpath.collect { it.name }.contains('e.jar')
-                }
+        buildFile "a/build.gradle", """
+            apply plugin: 'war'
+            dependencies {
+                implementation project(":b")
             }
-            project(":b") {
-                apply plugin: 'java'
-                dependencies {
-                    implementation project(':c')
-                    compileOnly project(':e')
-                }
+            war.doFirst {
+                assert classpath.collect { it.name }.containsAll(['b.jar', 'c.jar', 'd.jar'])
+                assert !classpath.collect { it.name }.contains('e.jar')
             }
-            project(":c") {
-                apply plugin: 'java-library'
-                dependencies {
-                    implementation project(':d')
-                }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'java'
+            dependencies {
+                implementation project(':c')
+                compileOnly project(':e')
             }
-            project(":d") {
-                apply plugin: 'java'
+        """
+        buildFile "c/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies {
+                implementation project(':d')
             }
-            project(":e") {
-                apply plugin: 'java'
-            }
+        """
+        buildFile "d/build.gradle", """
+            apply plugin: 'java'
+        """
+        buildFile "e/build.gradle", """
+            apply plugin: 'java'
         """
 
         expect:
@@ -105,36 +99,34 @@ class MixedJavaAndWebProjectIntegrationTest extends AbstractIntegrationSpec {
         file("settings.gradle") << 'include "a", "b", "c", "d", "e"'
 
         and:
-        buildFile << """
-            project(":a") {
-                apply plugin: 'war'
-                dependencies {
-                    implementation project(":b")
-                }
-                war.doFirst {
-                    assert classpath.collect { it.name }.containsAll(['b.jar', 'c.jar', 'd.jar'])
-                    assert !classpath.collect { it.name }.contains('e.jar')
-                }
+        buildFile "a/build.gradle", """
+            apply plugin: 'war'
+            dependencies {
+                implementation project(":b")
             }
-            project(":b") {
-                apply plugin: 'java-library'
-                dependencies {
-                    api project(':c')
-                    compileOnly project(':e')
-                }
+            war.doFirst {
+                assert classpath.collect { it.name }.containsAll(['b.jar', 'c.jar', 'd.jar'])
+                assert !classpath.collect { it.name }.contains('e.jar')
             }
-            project(":c") {
-                apply plugin: 'java'
-                dependencies {
-                    implementation project(':d')
-                }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies {
+                api project(':c')
+                compileOnly project(':e')
             }
-            project(":d") {
-                apply plugin: 'java-library'
+        """
+        buildFile "c/build.gradle", """
+            apply plugin: 'java'
+            dependencies {
+                implementation project(':d')
             }
-            project(":e") {
-                apply plugin: 'java-library'
-            }
+        """
+        buildFile "d/build.gradle", """
+            apply plugin: 'java-library'
+        """
+        buildFile "e/build.gradle", """
+            apply plugin: 'java-library'
         """
 
         expect:

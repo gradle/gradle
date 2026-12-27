@@ -21,7 +21,7 @@ class JavaModuleWhiteboxTestExcutionIntegrationTest extends AbstractJavaModuleTe
     def "runs whitebox tests on classpath"() {
         given:
         buildFile << """
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
         """
         consumingModuleInfo('exports consumer')
         consumingModuleClass()
@@ -39,7 +39,7 @@ class JavaModuleWhiteboxTestExcutionIntegrationTest extends AbstractJavaModuleTe
     def "runs whitebox test on module path by tweaking command line arguments"() {
         given:
         buildFile << """
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
             def patchArgs = ['--patch-module', "consumer=\${compileJava.destinationDirectory.getAsFile().get().path}"]
             compileTestJava {
                 options.compilerArgs = patchArgs

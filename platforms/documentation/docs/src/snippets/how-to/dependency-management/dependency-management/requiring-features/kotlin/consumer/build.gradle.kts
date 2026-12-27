@@ -14,7 +14,7 @@ dependencies {
     // But we also want to use its MySQL support
     runtimeOnly(project(":producer")) {
         capabilities {
-            requireCapability("org.gradle.demo:producer-mysql-support")
+            requireFeature("mysql-support")
         }
     }
 }

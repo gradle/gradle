@@ -226,7 +226,7 @@ public class BTreeIndexedCacheTest {
         assertThat(cacheFile.length(), equalTo(len));
 
         cache.put("key_new", "longer value");
-        // File may not grow visibly due to chunk-aligned file growth in FileBackedBlockStore,
+        // File may not grow visibly due to chunk-aligned file growth in BTreeFile,
         // but the BTree internally allocates a new block for the larger value.
         len = cacheFile.length();
 
@@ -378,7 +378,7 @@ public class BTreeIndexedCacheTest {
     @Test
     public void fileGrowsInChunksToReduceSystemCalls() {
         createCache();
-        long chunkSize = FileBackedBlockStore.FILE_GROWTH_CHUNK_SIZE;
+        long chunkSize = BTreeFile.FILE_GROWTH_CHUNK_SIZE;
         // Enough entries to force the file to grow past the first chunk
         int entryCount = 5000;
         for (int i = 0; i < entryCount; i++) {
@@ -404,7 +404,7 @@ public class BTreeIndexedCacheTest {
         cache.put("key_1", 1);
 
         // While open, file is chunk-aligned (padded)
-        long chunkSize = FileBackedBlockStore.FILE_GROWTH_CHUNK_SIZE;
+        long chunkSize = BTreeFile.FILE_GROWTH_CHUNK_SIZE;
         assertThat(cacheFile.length() % chunkSize, equalTo(0L));
         long paddedLength = cacheFile.length();
 
@@ -433,7 +433,7 @@ public class BTreeIndexedCacheTest {
 
         // Simulate a crashed daemon by re-padding the file to a chunk-aligned size larger than
         // the trimmed length, as if the daemon had grown the file but never trimmed it on close.
-        long chunkSize = FileBackedBlockStore.FILE_GROWTH_CHUNK_SIZE;
+        long chunkSize = BTreeFile.FILE_GROWTH_CHUNK_SIZE;
         long paddedLength = ((trimmedLength + chunkSize - 1) / chunkSize) * chunkSize + chunkSize;
         try (RandomAccessFile file = new RandomAccessFile(cacheFile, "rw")) {
             file.setLength(paddedLength);

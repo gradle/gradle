@@ -1,0 +1,75 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+- name: included build-logic plugin yields three universes with R3 source substitution
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject {
+            name "m2-root"
+          }
+          pluginManagement {
+            includedBuilds ["build-logic"]
+          }
+          plugins [
+            { id "build-logic-settings-plugin" }
+          ]
+        }
+    - path: build-logic/settings.gradle.xdl
+      content: |
+        settings {
+          rootProject {
+            name "build-logic"
+          }
+        }
+    - path: build-logic/build.gradle.kts
+      content: |
+        plugins {
+          id("java-gradle-plugin")
+          id("xdl-gradle-plugin")
+        }
+        gradlePlugin {
+          plugins {
+            create("buildLogicSettingsPlugin") {
+              id = "build-logic-settings-plugin"
+              implementationClass = "build.logic.BuildLogicSettingsPlugin"
+            }
+          }
+        }
+    - path: build-logic/src/main/java/build/logic/BuildLogicSettingsPlugin.java
+      content: |
+        package build.logic;
+
+        import org.gradle.api.Plugin;
+        import org.gradle.api.initialization.Settings;
+
+        public class BuildLogicSettingsPlugin implements Plugin<Settings> {
+            @Override
+            public void apply(Settings target) {
+            }
+        }
+    - path: build-logic/src/main/xdl/build-logic-schemas.xdls
+      content: |
+        package build.logic
+
+        /// A sample schema contributed by the build-logic plugin.
+        record Widget {
+          name: String
+          size: Int = 1
+        }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe build-scripts build=:build-logic project=- rootDir=<buildDir>/build-logic
+      selector config-scripts <buildDir>/build-logic **/*.gradle.xdl role=config
+      selector config-scripts <buildDir>/build-logic build.gradle.xdl role=defaults
+      selector config-scripts <buildDir>/build-logic settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:build-logic project=: rootDir=<buildDir>/build-logic
+      selector plugin-sources <buildDir>/build-logic/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls

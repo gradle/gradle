@@ -38,6 +38,7 @@ import org.gradle.internal.logging.LoggingConfigurationBuildOptions
 import org.gradle.internal.nativeintegration.services.NativeServices
 import org.gradle.internal.service.scopes.DefaultGradleUserHomeScopeServiceRegistry
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 import org.gradle.testkit.runner.fixtures.CustomDaemonDirectory
 import org.gradle.testkit.runner.fixtures.CustomEnvironmentVariables
@@ -57,7 +58,6 @@ import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
 import org.gradle.wrapper.GradleUserHomeLookup
 import org.junit.AssumptionViolatedException
-import org.junit.Rule
 import org.spockframework.runtime.extension.IMethodInvocation
 import spock.lang.Retry
 

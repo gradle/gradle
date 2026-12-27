@@ -128,6 +128,16 @@ class CompilationOutputsFixture {
         assert deleted == asSet(classNames)
     }
 
+    //asserts classes deleted since last snapshot. Class means fully qualified class name.
+    void deletedFqn(String... classNames) {
+        def dir = new File(new File(targetDir, lang), sourceSet)
+        def deleted = snapshot.findAll { !it.exists() }.collect {
+            String relative = dir.toPath().relativize(it.toPath()).toString()
+            TextUtil.normaliseFileSeparators(removeExtension(relative)).replace('/', '.')
+        } as Set
+        assert deleted == asSet(classNames)
+    }
+
     private Set<String> getChangedFileNames(boolean qualified = false) {
         // Get all of the files that do not have a zero last modified timestamp
         return getFiles(qualified) { it.lastModified() > 0 }

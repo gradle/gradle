@@ -21,8 +21,8 @@ import org.gradle.launcher.daemon.client.ReportDaemonStatusClient
 import org.gradle.launcher.daemon.logging.DaemonMessages
 import org.gradle.launcher.daemon.registry.DaemonStopEvent
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class DaemonReportStatusIntegrationSpec extends DaemonIntegrationSpec {
     @Rule BlockingHttpServer server = new BlockingHttpServer()

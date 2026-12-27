@@ -1,0 +1,3 @@
+${fileComment.raw}settings {
+  plugins [{ id "declarative-plugins" }]
+}

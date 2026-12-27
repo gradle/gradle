@@ -17,7 +17,6 @@
 package org.gradle.integtests.fixtures.problems
 
 import org.gradle.api.internal.catalog.problems.VersionCatalogProblemId
-import org.gradle.api.problems.ProblemGroup
 import org.gradle.internal.jvm.SupportedJavaVersions
 
 class KnownProblemIds {
@@ -41,7 +40,7 @@ class KnownProblemIds {
         }
     }
 
-    private static String fqidOf(ProblemGroup group) {
+    private static String fqidOf(ReceivedProblem.ReceivedProblemGroup group) {
         group.parent == null ? group.name : fqidOf(group.parent) + ':' + group.name
     }
 
@@ -77,6 +76,8 @@ class KnownProblemIds {
         'Provisioning:Tools and Toolchains': 'Tools and Toolchains',
         'Others:My plugin': 'My plugin',
         'Others:Undefined': 'Undefined',
+        'Verification': 'Verification',
+        'Verification:Testing': 'Testing',
 
         // groups from integration tests, all below Others
         'Others:Generic': 'Generic',
@@ -112,6 +113,11 @@ class KnownProblemIds {
         'Gradle:Build Definition:Reserved configuration name used': ['Reserved configuration name used'],
         'Gradle:Build Definition:Configuring project with invalid directory': ['Configuring project with invalid directory'],
         'Gradle:Build Logic:Configuration method call not allowed': ['Configuration method call not allowed'],
+        'Verification:Testing:Invalid custom test report entry name': ['Invalid custom test report entry name'],
+        'Verification:Testing:Duplicate custom test report entry name': ['Duplicate custom test report entry name'],
+        'Verification:Testing:Custom test report entry cannot be registered': ['Custom test report entry cannot be registered'],
+        'Verification:Testing:Custom test report entries cannot be used with a custom TestReporter': ['Custom test report entries cannot be used with a custom TestReporter'],
+        'Verification:Testing:Custom test report entry cannot be rendered': ['Custom test report entry cannot be rendered'],
         'Gradle:Build Logic:Detached configuration cannot extend other configurations': ['Detached configuration cannot extend other configurations'],
         'Gradle:Build Definition:Duplicate project feature registration': ['Duplicate project feature registration'],
         'Gradle:Build Logic:Project feature binds to BuildModel\\.None': ['Project feature binds to BuildModel\\.None'],
@@ -141,14 +147,14 @@ class KnownProblemIds {
         'Dependencies:Declaration:Importing multiple version catalog files is not supported': [VersionCatalogProblemId.TOO_MANY_IMPORT_FILES.name],
         "Dependencies:Declaration:Multiple 'from' invocations in version catalog": [VersionCatalogProblemId.TOO_MANY_IMPORT_INVOCATION.name],
         'Dependencies:Declaration:No version catalog files were resolved to be imported': [VersionCatalogProblemId.NO_IMPORT_FILES.name],
+        'Dependencies:Declaration:Unsupported plugin version notation in version catalog': [VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION.name],
         'Gradle:Deprecation:Implicit dependency between tasks in different builds': ['Implicit dependency between tasks in different builds'],
-        'Gradle:Deprecation:Implicit lookup of methods in parent projects': ['Implicit lookup of methods in parent projects'],
-        'Gradle:Deprecation:Implicit lookup of properties in parent projects': ['Implicit lookup of properties in parent projects'],
         'Gradle:Deprecation:BuildSrc script': ['BuildSrc script'],
         'Gradle:Deprecation:Custom Task action': ['Custom Task action'],
         'Gradle:Deprecation:Task usage': ['Task usage'],
         'Gradle:Deprecation:Executing Gradle on JVM versions \\d+ and lower': ['Executing Gradle on JVM versions ' + (SupportedJavaVersions.FUTURE_MINIMUM_DAEMON_JAVA_VERSION - 1) + ' and lower'],
         'Gradle:Deprecation:Included build script': ['Included build script'],
+        'Gradle:Deprecation:Groovy DSL script runs instead of Kotlin DSL script': ['Groovy DSL script runs instead of Kotlin DSL script'],
         'Gradle:Deprecation:Included build task': ['Included build task'],
         'Gradle:Deprecation:Init script': ['Init script'],
         'Gradle:Deprecation:Plugin': ['Plugin'],
@@ -158,9 +164,16 @@ class KnownProblemIds {
         'Gradle:Deprecation:Property set via the Gradle-generated \'propName value\' or \'propName\\(value\\)\' syntax in Groovy DSL': ['Property set via the Gradle-generated \'propName value\' or \'propName\\(value\\)\' syntax in Groovy DSL'],
         'Gradle:Deprecation:Querying the output of an artifact transform from a task action without declaring it as a task input': ['Querying the output of an artifact transform from a task action without declaring it as a task input'],
         'Gradle:Deprecation:Method usage': ['Method usage'],
+        'Gradle:Deprecation:Missing normalization': ['Missing normalization'],
+        'Gradle:Deprecation:Not cacheable without reason': ['Not cacheable without reason'],
         'Gradle:Deprecation:Subclassing ProblemGroup': ['Subclassing ProblemGroup'],
         'Gradle:Deprecation:Subclassing ProblemId': ['Subclassing ProblemId'],
-        'Gradle:Deprecation:Non-required plugin version in version catalog': ['Non-required plugin version in version catalog'],
+        'Gradle:Deprecation:Incorrect use of @InputDirectory annotation': ['Incorrect use of @InputDirectory annotation'],
+        'Gradle:Deprecation:Incorrect use of @InputFile annotation': ['Incorrect use of @InputFile annotation'],
+        'Gradle:Deprecation:Incorrect use of @OutputDirectories annotation': ['Incorrect use of @OutputDirectories annotation'],
+        'Gradle:Deprecation:Incorrect use of @OutputDirectory annotation': ['Incorrect use of @OutputDirectory annotation'],
+        'Gradle:Deprecation:Incorrect use of @OutputFile annotation': ['Incorrect use of @OutputFile annotation'],
+        'Gradle:Deprecation:Incorrect use of @OutputFiles annotation': ['Incorrect use of @OutputFiles annotation'],
         'Gradle:Plugin Validation:test problem': ['test problem'],
         'Gradle:Invocation:Task not found': ['Task not found'],
         'Gradle:Invocation:Project not found': ['Project not found'],
@@ -190,6 +203,12 @@ class KnownProblemIds {
         'Gradle:Plugin Validation:Incompatible annotations': ['Incompatible annotations'],
         'Gradle:Plugin Validation:Incorrect annotations on field': ['Incorrect annotations on field'],
         'Gradle:Plugin Validation:Incorrect use of @Input annotation': ['Incorrect use of @Input annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @InputDirectory annotation': ['Incorrect use of @InputDirectory annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @InputFile annotation': ['Incorrect use of @InputFile annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @OutputDirectories annotation': ['Incorrect use of @OutputDirectories annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @OutputDirectory annotation': ['Incorrect use of @OutputDirectory annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @OutputFile annotation': ['Incorrect use of @OutputFile annotation'],
+        'Gradle:Plugin Validation:Incorrect use of @OutputFiles annotation': ['Incorrect use of @OutputFiles annotation'],
         'Gradle:Plugin Validation:Incorrect use of type annotation': ['Incorrect use of type annotation'],
         'Gradle:Plugin Validation:Invalid annotation in context': ['Invalid annotation in context'],
         'Gradle:Plugin Validation:Missing annotation': ['Missing annotation'],
@@ -262,6 +281,9 @@ class KnownProblemIds {
         'Dependencies:Artifact Resolution:Multiple artifacts exist that would match the request': ['Multiple artifacts exist that would match the request'],
         'Dependencies:Artifact Resolution:Unknown artifact selection failure': ['Unknown artifact selection failure'],
 
+        'Dependencies:Graph Resolution:Resolution strategy disallows dynamic versions': ['Resolution strategy disallows dynamic versions'],
+        'Dependencies:Graph Resolution:Resolution strategy disallows changing versions': ['Resolution strategy disallows changing versions'],
+
         'Dependencies:Graph Resolution:Unknown resolution failure': ['Unknown resolution failure'],
 
 
@@ -291,5 +313,12 @@ class KnownProblemIds {
         'Others:Generic:outer': ['outer'],
         'Others:Sample Problems:Project is a prototype': ['Project is a prototype'],
         'Gradle:Build Definition:Multiple script files in one directory': ['Multiple script files in one directory'],
+        'Gradle:DSL Evaluation:XDL parse error': ['XDL parse error'],
+        'Gradle:DSL Evaluation:XDL evaluation error': ['XDL evaluation error'],
+        'Gradle:Build Logic:XDL schema registry error': ['XDL schema registry error'],
+        'Gradle:Build Definition:Project-local plugins are not supported in XDL': ['Project-local plugins are not supported in XDL'],
+        'Gradle:Build Definition:Conflicting XDL defaults': ['Conflicting XDL defaults'],
+        'Gradle:Build Logic:XDL plugin dependency cycle': ['XDL plugin dependency cycle'],
+        'Gradle:Build Logic:XDL declarative settings plugin applied outside the plugins block': ['XDL declarative settings plugin applied outside the plugins block'],
     ]
 }

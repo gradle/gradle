@@ -28,9 +28,9 @@ import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.internal.xml.XmlTransformer;
 import org.gradle.plugins.ide.api.XmlFileContentMerger;
-import org.gradle.plugins.ide.eclipse.model.internal.DefaultProjectModulePathResolver;
 import org.gradle.plugins.ide.eclipse.model.internal.EclipseClasspathResolver;
 import org.gradle.plugins.ide.eclipse.model.internal.FileReferenceFactory;
+import org.gradle.plugins.ide.eclipse.model.internal.ProjectStateModulePathResolver;
 import org.gradle.util.internal.ConfigureUtil;
 
 import javax.inject.Inject;
@@ -434,7 +434,7 @@ public abstract class EclipseClasspath {
      * @since 1.0
      */
     public List<ClasspathEntry> resolveDependencies() {
-        return EclipseClasspathResolver.resolveEntries(this, new DefaultProjectModulePathResolver());
+        return EclipseClasspathResolver.resolveEntries(this, ProjectStateModulePathResolver.forProject(getProject()));
     }
 
 
@@ -444,7 +444,7 @@ public abstract class EclipseClasspath {
      * @since 1.0
      */
     public void mergeXmlClasspath(Classpath xmlClasspath) {
-        EclipseClasspathResolver.mergeXmlClasspath(this, xmlClasspath, new DefaultProjectModulePathResolver());
+        EclipseClasspathResolver.mergeXmlClasspath(this, xmlClasspath, ProjectStateModulePathResolver.forProject(getProject()));
     }
 
     /**

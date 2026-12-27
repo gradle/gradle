@@ -18,7 +18,6 @@ package org.gradle.workers.internal
 
 import org.gradle.api.Project
 import org.gradle.api.file.ProjectLayout
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.internal.reflect.Instantiator
 
 import static org.gradle.workers.fixtures.WorkerExecutorFixture.ISOLATION_MODES
@@ -87,37 +86,40 @@ class WorkerExecutorServicesIntegrationTest extends AbstractWorkerExecutorIntegr
         isolationMode << ISOLATION_MODES
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def "workers with injected FileSystemOperations service always resolve files from the project directory using #isolationMode isolation"() {
         fixture.workActionThatCreatesFiles.extraFields += """
-            org.gradle.api.file.FileSystemOperations fileOperations
+            private final org.gradle.api.file.FileSystemOperations fileOperations;
         """
         fixture.workActionThatCreatesFiles.constructorArgs = "org.gradle.api.file.FileSystemOperations fileOperations"
-        fixture.workActionThatCreatesFiles.constructorAction = "this.fileOperations = fileOperations"
+        fixture.workActionThatCreatesFiles.constructorAction = "this.fileOperations = fileOperations;"
         fixture.workActionThatCreatesFiles.action += """
-            fileOperations.copy {
-                from "foo"
-                into "bar"
-            }
+            fileOperations.copy(spec -> {
+                spec.from("foo");
+                spec.into("bar");
+            });
         """
-        fixture.withWorkActionClassInBuildScript()
+        // Both projects use the work action from buildSrc, so that they can share a worker daemon
+        fixture.withWorkActionClassInBuildSrc()
 
-        settingsFile << """
+        settingsFile """
             include ":anotherProject"
         """
 
-        buildFile << """
-            def rootTask = tasks.create("runInWorker", WorkerTask) {
+        buildFile """
+            tasks.create("runInWorker", WorkerTask) {
                 isolationMode = $isolationMode
             }
-
-            project(":anotherProject") {
-                tasks.create("runInWorker2", WorkerTask) {
-                    dependsOn rootTask
-                    isolationMode = $isolationMode
-                }
-            }
         """
+        buildFile("anotherProject/build.gradle", """
+            import org.gradle.workers.*
+            import org.gradle.test.TestWorkAction
+            ${fixture.taskTypeUsingWorker}
+
+            tasks.create("runInWorker2", WorkerTask) {
+                dependsOn ":runInWorker"
+                isolationMode = $isolationMode
+            }
+        """)
 
         file("foo").text = "foo"
         file("anotherProject/foo").text = "foo2"

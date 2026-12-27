@@ -98,9 +98,9 @@ public interface FileSystemLocationSnapshot extends FileSystemSnapshot, FileSyst
     <T> T accept(FileSystemLocationSnapshotTransformer<T> transformer);
 
     interface FileSystemLocationSnapshotVisitor {
-        default void visitDirectory(DirectorySnapshot directorySnapshot) {};
-        default void visitRegularFile(RegularFileSnapshot fileSnapshot) {};
-        default void visitMissing(MissingFileSnapshot missingSnapshot) {};
+        default void visitDirectory(DirectorySnapshot directorySnapshot) {}
+        default void visitRegularFile(RegularFileSnapshot fileSnapshot) {}
+        default void visitMissing(MissingFileSnapshot missingSnapshot) {}
     }
 
     interface FileSystemLocationSnapshotTransformer<T> {

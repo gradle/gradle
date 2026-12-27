@@ -336,7 +336,7 @@ class BuildEventsIntegrationTest extends AbstractIntegrationSpec implements Veri
         file("build.gradle") << """
             plugins { id 'groovy-gradle-plugin' }
             repositories { ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()} }
-            dependencies { testImplementation("junit:junit:4.13") }
+            dependencies { testImplementation("junit:junit:4.13.2") }
         """
         def plugin = file('src/main/groovy/my-plugin.gradle')
         loggingListener(plugin)
@@ -382,7 +382,7 @@ class BuildEventsIntegrationTest extends AbstractIntegrationSpec implements Veri
         file("build.gradle") << """
             plugins { id 'groovy-gradle-plugin' }
             repositories { ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()} }
-            dependencies { testImplementation("junit:junit:4.13") }
+            dependencies { testImplementation("junit:junit:4.13.2") }
         """
 
         def testProjectDir = file("testTmp").tap { it.mkdirs() }

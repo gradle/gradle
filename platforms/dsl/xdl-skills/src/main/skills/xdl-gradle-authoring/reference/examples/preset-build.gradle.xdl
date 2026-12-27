@@ -1,0 +1,11 @@
+// A project script that INVOKES a plugin-shipped preset instead of writing the root head
+// directly. `friendlyGreeting` is a named defaults bundle the demo plugin ships in its descriptor
+// (`presets [ friendlyGreeting: greetingApp { greeting "Hello there" } ]`); invoking it here seeds
+// `greeting "Hello there"` and you supply the rest. See reference/defaults.md ("Presets").
+//
+// Precedence: the preset is invoked at the project layer, so it shadows the lower settings-layer
+// `greeting "Hi"` default — `effective` shows greeting = "Hello there" with `preset` provenance.
+// A value written here would still win over the preset (config › preset › ambient defaults).
+friendlyGreeting {
+  recipient "team"
+}

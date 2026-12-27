@@ -156,8 +156,8 @@ abstract class AbstractReadOnlyCacheDependencyResolutionTest extends AbstractHtt
     }
 
     def cleanup() {
-        checkIncubationMessage()
         makeCacheWritable()
+        checkIncubationMessage()
     }
 
     protected void checkIncubationMessage() {

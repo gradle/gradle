@@ -18,7 +18,6 @@ package org.gradle.testing.testsuites.dependencies
 
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.dsl.GradleDsl
 
 class TestSuitesKotlinDSLDependenciesIntegrationTest extends AbstractIntegrationSpec {
@@ -224,33 +223,34 @@ class TestSuitesKotlinDSLDependenciesIntegrationTest extends AbstractIntegration
         succeeds 'checkConfiguration'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def 'can add dependencies to other projects to #suiteDesc'() {
         given:
         settingsKotlinFile << """
             rootProject.name = "root"
 
             include("consumer", "util")
-        """
 
-        buildKotlinFile << """
-            allprojects {
+            gradle.lifecycle.beforeProject {
                 group = "org.test"
                 version = "1.0"
-            }
-
-            subprojects {
-                apply(plugin = "java-library")
             }
         """
 
         file('util/build.gradle.kts') << """
+            plugins {
+                `java-library`
+            }
+
             dependencies {
                 api("org.apache.commons:commons-lang3:3.11")
             }
         """
 
         file('consumer/build.gradle.kts') << """
+            plugins {
+                `java-library`
+            }
+
             ${mavenCentralRepository(GradleDsl.KOTLIN)}
 
             testing {

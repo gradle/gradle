@@ -18,6 +18,8 @@ package org.gradle.api.internal.tasks.testing.testng
 
 import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver
 import org.gradle.internal.id.IdGenerator
 import org.gradle.internal.time.FixedClock
 import org.testng.ITestClass
@@ -36,7 +38,7 @@ class TestNGTestResultProcessorAdapterTest extends Specification {
 
     @Subject
     private TestNGTestResultProcessorAdapter resultProcessorAdapter = new TestNGTestResultProcessorAdapter(
-        resultProcessor, idGenerator, FixedClock.create())
+        resultProcessor, idGenerator, FixedClock.create(), new TestRetrySelectorResolver(TestRetryClassCriteria.none()))
 
     @Issue("https://github.com/gradle/gradle/issues/3545")
     def "runs onAfterClass hook only once per test class"() {

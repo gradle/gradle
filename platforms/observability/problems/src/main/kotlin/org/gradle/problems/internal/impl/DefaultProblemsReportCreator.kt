@@ -26,22 +26,20 @@ import org.gradle.api.problems.LineInFileLocation
 import org.gradle.api.problems.ProblemGroup
 import org.gradle.api.problems.ProblemId
 import org.gradle.api.problems.ProblemLocation
-import org.gradle.api.problems.internal.DefaultProblemId
+import org.gradle.api.problems.internal.ProblemIdInternal
 import org.gradle.api.problems.internal.PluginIdLocation
 import org.gradle.api.problems.internal.ProblemGroupInternal
 import org.gradle.api.problems.internal.ProblemInternal
 import org.gradle.api.problems.internal.ProblemReportCreator
 import org.gradle.api.problems.internal.ProblemSummaryData
+import org.gradle.api.problems.internal.RootBuildDisplayNameProvider
 import org.gradle.api.problems.internal.StackTraceLocation
 import org.gradle.api.problems.internal.TaskLocation
-import org.gradle.internal.build.BuildStateRegistry
-import org.gradle.internal.buildoption.InternalOptions
 import org.gradle.internal.concurrent.ExecutorFactory
-import org.gradle.internal.configuration.problems.CommonReport
-import org.gradle.internal.configuration.problems.FailureDecorator
-import org.gradle.internal.configuration.problems.toJsError
 import org.gradle.internal.logging.ConsoleRenderer
 import org.gradle.internal.problems.failure.FailureFactory
+import org.gradle.internal.problems.report.html.HtmlReportSpooler
+import org.gradle.internal.problems.report.html.toJsError
 import org.gradle.problems.internal.report.model.JsLocation
 import org.gradle.problems.internal.report.model.JsProblem
 import org.gradle.problems.internal.report.model.JsProblemIdElement
@@ -54,34 +52,31 @@ private val logger: Logger = Logging.getLogger(DefaultProblemsReportCreator::cla
 class DefaultProblemsReportCreator(
     executorFactory: ExecutorFactory,
     temporaryFileProvider: TemporaryFileProvider,
-    internalOptions: InternalOptions,
     startParameter: StartParameterInternal,
     private val failureFactory: FailureFactory,
-    private val buildStateRegistry: BuildStateRegistry,
+    private val rootBuildDisplayNameProvider: RootBuildDisplayNameProvider,
     rootGroups: List<ProblemGroup>,
 ) : ProblemReportCreator {
 
-    private val report = CommonReport(
+    private val report = HtmlReportSpooler(
         executorFactory,
         temporaryFileProvider,
-        internalOptions,
         reportContext = "problems report",
         reportFileName = "problems-report",
         distinctReports = false
     )
     private val taskNames = startParameter.taskNames
-    private val failureDecorator = FailureDecorator()
     private val warningMode = startParameter.warningMode
     private val groups = ProblemGroupTable(rootGroups)
 
     override fun addProblem(problem: ProblemInternal) {
         groups.add(problem.definition.id)
-        report.onProblem(problem.toJsProblem())
+        report.onDiagnostic(problem.toJsProblem())
     }
 
     override fun createReportFile(reportDir: File, problemSummaries: List<ProblemSummaryData>) {
         val summary = JsProblemsSummary(
-            buildName = buildStateRegistry.rootBuild.displayName.displayName,
+            buildName = rootBuildDisplayNameProvider.rootBuildDisplayName,
             requestedTasks = taskNames.joinToString(" "),
             documentationLink = DocumentationRegistry().getDocumentationFor("reporting_problems"),
             summaries = problemSummaries.map { it.toJsProblemIdSummary() },
@@ -101,7 +96,7 @@ class DefaultProblemsReportCreator(
         problemId = definition.id.toJsProblemIdElements(),
         documentationLink = definition.documentationLink?.url,
         severity = definition.severity.toString().uppercase(),
-        error = exception?.let { failureDecorator.decorate(failureFactory.create(it)).toJsError() },
+        error = exception?.let { failureFactory.create(it).toJsError() },
         problemDetails = details,
         contextualLabel = contextualLabel,
         solutions = solutions.takeIf { it.isNotEmpty() },
@@ -113,7 +108,7 @@ private fun ProblemSummaryData.toJsProblemIdSummary(): JsProblemIdSummary =
     JsProblemIdSummary(problemId = problemId.toJsProblemIdElements(), count = count)
 
 private fun ProblemId.toJsProblemIdElements(): List<JsProblemIdElement> =
-    group.chainFromRoot().map { jsElement(it.name, it.displayNameInternal) } + jsElement(name, DefaultProblemId.displayNameOf(this))
+    group.chainFromRoot().map { jsElement(it.name, it.displayNameInternal) } + jsElement(name, ProblemIdInternal.displayNameOf(this))
 
 internal fun ProblemGroup.chainFromRoot(): List<ProblemGroupInternal> =
     generateSequence(ProblemGroupInternal.of(this)) { it.parentInternal }.toList().asReversed()

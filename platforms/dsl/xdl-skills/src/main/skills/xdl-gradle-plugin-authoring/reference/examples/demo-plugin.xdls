@@ -1,0 +1,55 @@
+// The demo plugin's schema — src/main/xdl/demo-plugin.xdls.
+// Declares every type the other example files reference. See reference/schema.md.
+package com.example.greeting
+
+import xdl.gradle.bootstrap
+
+/// Capability a component opts into.
+trait Documented {
+  publishDocs: Bool?
+}
+
+/// Extra config spliced into any [Documented] component.
+extension Linting for Documented {
+  linting {
+    strict: Bool = false
+  }
+}
+
+// A declared name Java cannot spell: `case` is an ordinary xdls identifier and a Java keyword, so
+// codegen emits the interface as `case_` (examples/case_.java) — the xdl name stays `case`
+// everywhere data is addressed. See reference/reactions.md §3.
+/// Letter case for the rendered greeting — the value of [GreetingApp.letterCase].
+record case {
+  /// Shout the [greeting][GreetingApp.greeting] word in upper case.
+  upper: Bool = false
+}
+
+/// The project-level root a build.gradle.xdl configures. It is [Documented], so
+/// [extension:linting] applies to it.
+/// `with Defaults` lets a build script host its own project-layer `defaults [ … ]`.
+root GreetingApp with Documented & Defaults {
+  greetingApp {
+    /// Who to greet.
+    recipient: String
+    /// The greeting word.
+    greeting: String = "Hello"
+    // A property name Java cannot spell either — the accessor comes out as `for_()`, while a build
+    // script still writes `for "…"`. XDLS's structural keywords are contextual, so `for` is a name.
+    /// What the greeting marks — named in the `greet` task's output.
+    for: String = "the build"
+    /// How the greeting word is cased — see [case], and [upper][case.upper] within it.
+    letterCase: case?
+    // A list property: a `defaults` rule in settings seeds it and a build script appends to it, so
+    // its effective value is COMPOSED across layers rather than replaced. See reference/defaults.md.
+    /// Hashtags appended to the rendered greeting.
+    tags: [String]?
+  }
+}
+
+/// A settings-level block this plugin contributes (spliced into `settings { }`).
+extension SiteInfo for Settings {
+  siteInfo {
+    url: String
+  }
+}

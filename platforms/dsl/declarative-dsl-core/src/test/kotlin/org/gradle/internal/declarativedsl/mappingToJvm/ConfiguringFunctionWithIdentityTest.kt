@@ -20,8 +20,8 @@ import org.gradle.internal.declarativedsl.analysis.ResolutionResult
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.kotlinFunctionAsConfigureLambda
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class ConfiguringFunctionWithIdentityTest {
     @Test
@@ -42,7 +42,7 @@ class ConfiguringFunctionWithIdentityTest {
             }
             """.trimIndent()
         )
-        Assert.assertEquals(setOf(Item("one", 1, 1), Item("two", 2, 2)), objectFrom(resolution).items.toSet())
+        Assertions.assertEquals(setOf(Item("one", 1, 1), Item("two", 2, 2)), objectFrom(resolution).items.toSet())
     }
 
     private fun objectFrom(resolution: ResolutionResult) =

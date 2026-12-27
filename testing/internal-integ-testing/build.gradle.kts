@@ -47,12 +47,11 @@ dependencies {
     api(testLibs.junit) {
         because("Part of the public API, used by spock AST transformer")
     }
+    api(testLibs.junit5JupiterApi)
     api(providedLibs.mavenResolverApi) {
         because("For ApiMavenResolver. API we interact with to resolve Maven graphs & artifacts")
     }
-    api(testLibs.samplesCheck) {
-        exclude(module = "groovy-all")
-    }
+    api(testLibs.samplesCheck)
     api(testLibs.samplesDiscovery)
     api(libs.slf4jApi)
     api(libs.sshdCommon)
@@ -106,19 +105,24 @@ dependencies {
     implementation(libs.configurationCacheReportFixtures) {
         because("The configuration cache report fixture reads the report data the library writes")
     }
+    testImplementation(testLibs.junitPlatform) {
+        because("Tests run Jupiter tests through the launcher")
+    }
     testImplementation(libs.configurationCacheReport) {
         because("The configuration cache report fixture is tested against reports the library writes")
     }
     implementation(libs.groovyJson)
     implementation(libs.guava)
     implementation(libs.inject)
-    implementation(testLibs.junit5JupiterApi)
     implementation(testLibs.littleproxy)
     implementation(testLibs.mavenResolverSupplier) {
         because("For ApiMavenResolver. Wires together implementation for maven-resolver-api")
     }
     implementation(testLibs.mavenResolverProvider) {
         because("For ApiMavenResolver. Provides MavenRepositorySystemUtils")
+    }
+    implementation(platform(testLibs.nettyBom)) {
+        because("LittleProxy's own Netty BOM would otherwise mix Netty versions")
     }
     implementation(testLibs.nettyCodecHttp)
     implementation(testLibs.nettyTransport)
@@ -145,11 +149,6 @@ dependencies {
     runtimeOnly(testLibs.mavenResolverTransportHttp) {
         because("For ApiMavenResolver. To resolve http:// URLs")
     }
-    runtimeOnly(testLibs.nettyCodecHaproxy) {
-        because("LittleProxy loads HAProxy classes at runtime but does not declare the dependency")
-    }
-    runtimeOnly(testLibs.nettyCommon)
-    runtimeOnly(testLibs.nettyHandler)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")

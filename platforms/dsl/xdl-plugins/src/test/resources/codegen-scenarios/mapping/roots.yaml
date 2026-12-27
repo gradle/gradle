@@ -1,0 +1,88 @@
+# See `JavaGenerator`.
+
+- name: root becomes an interface extending RootFacade
+  schema: |
+    package org.example
+
+    root JavaLibrary {
+      javaLib {
+        version: Int
+      }
+    }
+  java:
+    org/example/JavaLibrary.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface JavaLibrary extends RootFacade {
+          Provider<Integer> version();
+
+          static JavaLibrary from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new JavaLibrary.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements JavaLibrary {
+              private final Provider<Integer> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+          }
+      }
+
+- name: a block name shared with an imported root warns at the source-set declaration only
+  # See `sharedBlockNameWarnings` in `Codegen.kt`, and `checkBootstrapBlockNamesAreFree` for a block name of a
+  # bootstrap root.
+  schema: |
+    package org.example
+
+    root JavaLibrary {
+      javaLib {
+        version: Int
+      }
+    }
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      root LibraryOfJava {
+        javaLib {
+          name: String?
+        }
+      }
+  warnings:
+    - "schema.xdls:4:3:roots 'org.lib.LibraryOfJava' (at lib.xdls:4:3) and 'org.example.JavaLibrary' (at schema.xdls:4:3) both declare block name 'javaLib'; a top-level body must write it qualified, as 'org.example.javaLib' or 'org.lib.javaLib'"
+  java:
+    org/example/JavaLibrary.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface JavaLibrary extends RootFacade {
+          Provider<Integer> version();
+
+          static JavaLibrary from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new JavaLibrary.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements JavaLibrary {
+              private final Provider<Integer> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+          }
+      }

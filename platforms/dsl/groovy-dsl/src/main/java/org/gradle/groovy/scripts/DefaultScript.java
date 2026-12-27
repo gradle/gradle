@@ -38,6 +38,7 @@ import org.gradle.api.internal.plugins.DefaultObjectConfigurationAction;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.logging.LoggingManager;
+import org.gradle.api.plugins.ObjectConfigurationAction;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.resources.ResourceHandler;
@@ -110,6 +111,13 @@ public abstract class DefaultScript extends BasicScript {
     }
 
     @Override
+    public void apply(Action<? super ObjectConfigurationAction> configureAction) {
+        DefaultObjectConfigurationAction action = createObjectConfigurationAction();
+        configureAction.execute(action);
+        action.execute();
+    }
+
+    @Override
     public void apply(Map options) {
         DefaultObjectConfigurationAction action = createObjectConfigurationAction();
         ConfigureUtil.configureByMap(options, action);
@@ -124,6 +132,11 @@ public abstract class DefaultScript extends BasicScript {
     @Override
     public void buildscript(Closure configureClosure) {
         ConfigureUtil.configure(configureClosure, getBuildscript());
+    }
+
+    @Override
+    public void buildscript(Action<? super ScriptHandler> configureAction) {
+        configureAction.execute(getBuildscript());
     }
 
     @Override
@@ -152,6 +165,11 @@ public abstract class DefaultScript extends BasicScript {
     }
 
     @Override
+    public ConfigurableFileCollection files(Object paths, Action<? super ConfigurableFileCollection> configureAction) {
+        return Actions.with(files(paths), configureAction);
+    }
+
+    @Override
     public String relativePath(Object path) {
         return fileOperations.relativePath(path);
     }
@@ -169,6 +187,11 @@ public abstract class DefaultScript extends BasicScript {
     @Override
     public ConfigurableFileTree fileTree(Object baseDir, Closure configureClosure) {
         return ConfigureUtil.configure(configureClosure, fileOperations.fileTree(baseDir));
+    }
+
+    @Override
+    public ConfigurableFileTree fileTree(Object baseDir, Action<? super ConfigurableFileTree> configureAction) {
+        return Actions.with(fileOperations.fileTree(baseDir), configureAction);
     }
 
     @Override
@@ -191,6 +214,7 @@ public abstract class DefaultScript extends BasicScript {
         return copy(ConfigureUtil.configureUsing(closure));
     }
 
+    @Override
     public WorkResult copy(Action<? super CopySpec> action) {
         return fileOperations.copy(action);
     }
@@ -202,6 +226,11 @@ public abstract class DefaultScript extends BasicScript {
     @Override
     public CopySpec copySpec(Closure closure) {
         return Actions.with(copySpec(), ConfigureUtil.configureUsing(closure));
+    }
+
+    @Override
+    public CopySpec copySpec(Action<? super CopySpec> action) {
+        return Actions.with(copySpec(), action);
     }
 
     public CopySpec copySpec() {

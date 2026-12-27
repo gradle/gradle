@@ -138,14 +138,11 @@ class RepositoryUrlCredentialsIntegrationTest extends AbstractHttpDependencyReso
         def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
         def repo = repoType == "maven" ? mavenHttpRepo : ivyHttpRepo
         def module = repo.module('group', 'projectA', '1.2').publish()
-        def extraLocation = repoType == "maven" ? "artifactUrls" : "artifactPattern"
-        declareRepositoryWithUrlCredentials(repoType, repo.uri, "group:projectA:1.2", "${extraLocation} \"\${url}/extra\"")
+        def extraConfiguration = repoType == "ivy" ? "artifactPattern \"\${url}/extra\"" : ""
+        declareRepositoryWithUrlCredentials(repoType, repo.uri, "group:projectA:1.2", extraConfiguration)
 
         when:
         module.allowAll()
-        if (repoType == "maven") {
-            executer.expectDocumentedDeprecationWarning("The MavenArtifactRepository.artifactUrls(Object...) method has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_maven_artifact_urls")
-        }
         succeeds('resolve')
 
         then:
@@ -154,7 +151,7 @@ class RepositoryUrlCredentialsIntegrationTest extends AbstractHttpDependencyReso
         downloads*.displayName.contains("Download ${masked(module.artifact.uri)}".toString())
         def repositories = buildOperations.first(ResolveConfigurationDependenciesBuildOperationType).details.repositories
         repositories*.properties.URL == [masked(repo.uri)]
-        repositories*.properties[repoType == "maven" ? "ARTIFACT_URLS" : "ARTIFACT_PATTERNS"].flatten().contains("${masked(repo.uri)}/extra".toString())
+        repoType == "maven" || repositories*.properties.ARTIFACT_PATTERNS.flatten().contains("${masked(repo.uri)}/extra".toString())
 
         and:
         def trace = file("operations-log.txt").text

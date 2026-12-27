@@ -22,10 +22,14 @@ package org.gradle.plugins.ide.eclipse.model;
  */
 public enum ResourceFilterType {
     /**
+     * Only the resources matched by the filter are included.
+     *
      * @since 3.5
      */
     INCLUDE_ONLY,
     /**
+     * The resources matched by the filter are excluded.
+     *
      * @since 3.5
      */
     EXCLUDE_ALL;

@@ -306,28 +306,18 @@ public class DefaultProblemBuilder implements ProblemBuilderInternal {
 
     @Override
     public ProblemBuilderInternal id(ProblemId problemId) {
-        ProblemGroup group = cloneGroup(problemId.getGroup());
-        if (problemId instanceof DefaultProblemId && group == problemId.getGroup()) {
-            this.id = problemId;
-        } else {
-            this.id = new DefaultProblemId(problemId.getName(), DefaultProblemId.displayNameOf(problemId), group);
-        }
+        // fails here for an id that Gradle did not create, such as a mock; the code that reads a problem relies on it
+        ProblemIdInternal.of(problemId);
+        this.id = problemId;
         return this;
     }
 
     @Override
     public ProblemBuilderInternal id(String name, String displayName, ProblemGroup parent) {
-        this.id = new DefaultProblemId(name, displayName, cloneGroup(parent));
+        this.id = ProblemIdentityFactory.problemId(name, displayName, parent);
         return this;
     }
 
-    /**
-     * Groups owned by Gradle (including the predefined hierarchy) are kept as they are, so that descriptions and identity survive.
-     * Foreign implementations are copied into a Gradle-owned group, so that reported problems only carry known, serializable types.
-     */
-    private static ProblemGroup cloneGroup(ProblemGroup original) {
-        return DefaultProblemGroup.owned(original);
-    }
 
     @Override
     public ProblemBuilderInternal documentedAt(@Nullable String url) {

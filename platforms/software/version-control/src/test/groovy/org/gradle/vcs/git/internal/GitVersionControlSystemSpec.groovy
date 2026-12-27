@@ -20,14 +20,13 @@ package org.gradle.vcs.git.internal
 import org.eclipse.jgit.revwalk.RevCommit
 import org.gradle.api.GradleException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.gradle.vcs.git.GitVersionControlSpec
 import org.gradle.vcs.internal.VersionRef
-import org.junit.Rule
-import org.junit.rules.RuleChain
 import spock.lang.Issue;
 import spock.lang.Specification
 
@@ -38,15 +37,17 @@ class GitVersionControlSystemSpec extends Specification {
     private RevCommit c1
     private RevCommit c2
 
-    TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    GitFileRepository repo = new GitFileRepository(tmpDir.getTestDirectory())
-    GitFileRepository repo2 = new GitFileRepository(tmpDir.getTestDirectory().file('other'))
-    GitFileRepository submoduleRepo = new GitFileRepository("submodule", tmpDir.testDirectory)
-    GitFileRepository submoduleRepo2 = new GitFileRepository("submodule2", tmpDir.testDirectory)
-
-    // Directory clean up needs to happen after all of the repos have closed
     @Rule
-    RuleChain rules = RuleChain.outerRule(tmpDir).around(repo).around(repo2).around(submoduleRepo).around(submoduleRepo2)
+    TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    // Declared after tmpDir, so the repos close before the directory is cleaned up
+    @Rule
+    GitFileRepository repo = new GitFileRepository(tmpDir.getTestDirectory())
+    @Rule
+    GitFileRepository repo2 = new GitFileRepository(tmpDir.getTestDirectory().file('other'))
+    @Rule
+    GitFileRepository submoduleRepo = new GitFileRepository("submodule", tmpDir.testDirectory)
+    @Rule
+    GitFileRepository submoduleRepo2 = new GitFileRepository("submodule2", tmpDir.testDirectory)
 
     def setup() {
         gitVcs = new GitVersionControlSystem()

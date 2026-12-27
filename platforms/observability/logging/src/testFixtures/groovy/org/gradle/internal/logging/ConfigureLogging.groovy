@@ -20,13 +20,15 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.events.OutputEventListener
 import org.gradle.internal.logging.slf4j.OutputEventListenerBackedLogger
 import org.gradle.internal.logging.slf4j.OutputEventListenerBackedLoggerContext
-import org.junit.rules.ExternalResource
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.jspecify.annotations.Nullable
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 import java.util.logging.LogManager
 
-class ConfigureLogging extends ExternalResource {
+class ConfigureLogging implements JUnit4CompatibleFixture {
     private final OutputEventListener listener
     private final LogLevel level
     private final OutputEventListenerBackedLoggerContext context
@@ -46,7 +48,7 @@ class ConfigureLogging extends ExternalResource {
     }
 
     @Override
-    protected void before() {
+    void before(FixtureContext fixtureContext) {
         attachListener()
     }
 
@@ -60,7 +62,7 @@ class ConfigureLogging extends ExternalResource {
     }
 
     @Override
-    protected void after() {
+    void after(FixtureContext fixtureContext, @Nullable Throwable failure) {
         resetLogging()
     }
 

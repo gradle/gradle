@@ -38,7 +38,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
             assert configurations.custom.canBeDeclared
             assert !configurations.custom.deprecatedForConsumption
             assert !configurations.custom.deprecatedForResolution
-            assert !configurations.custom.deprecatedForDeclarationAgainst
+            assert !configurations.custom.deprecatedForDeclaration
         """
 
         expect:
@@ -55,7 +55,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
                     assert canBeDeclared
                     assert !deprecatedForConsumption
                     assert !deprecatedForResolution
-                    assert !deprecatedForDeclarationAgainst
+                    assert !deprecatedForDeclaration
                 }
             }
         """
@@ -131,7 +131,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         """
 
         expect:
-        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for resolution. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please resolve the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
+        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for resolution. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please resolve the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation.")
         succeeds 'resolve'
     }
 
@@ -549,7 +549,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
                 assert configurations.custom.canBeDeclared == $declarable
                 assert configurations.custom.deprecatedForConsumption == $consumptionDeprecated
                 assert configurations.custom.deprecatedForResolution == $resolutionDeprecated
-                assert configurations.custom.deprecatedForDeclarationAgainst == $declarationAgainstDeprecated
+                assert configurations.custom.deprecatedForDeclaration == $declarationAgainstDeprecated
             }
         """
 
@@ -707,7 +707,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
             }
         """
         expect:
-        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
+        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation.")
         succeeds 'help'
     }
     // endregion Migrating configurations

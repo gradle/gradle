@@ -22,9 +22,10 @@ dependencies {
     implementation(projects.baseServicesGroovy)
     implementation(projects.enterpriseOperations)
     implementation(projects.functional)
-    implementation(projects.logging)
 
     implementation(libs.fastutil)
+
+    runtimeOnly(projects.logging)
 
     testFixturesApi(testFixtures(projects.modelCore))
 

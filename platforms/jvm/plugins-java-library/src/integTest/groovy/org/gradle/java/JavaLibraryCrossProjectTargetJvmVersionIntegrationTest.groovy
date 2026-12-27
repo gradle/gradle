@@ -17,23 +17,21 @@
 package org.gradle.java
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 
-@ToBeFixedForIsolatedProjects(because = "allprojects")
 class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractIntegrationSpec {
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'producer'
-        """
-        buildFile << """
-            allprojects {
+
+            gradle.lifecycle.beforeProject {
                 apply plugin: 'java-library'
             }
-
+        """
+        buildFile """
             ${resolve.configureProject("compileClasspath")}
 
             dependencies {

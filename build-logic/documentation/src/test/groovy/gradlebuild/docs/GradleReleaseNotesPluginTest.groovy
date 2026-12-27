@@ -115,6 +115,26 @@ class GradleReleaseNotesPluginTest extends Specification {
         'milestone'         | ['-PmilestoneNumber=1']
     }
 
+    def "registers the #language language before highlight.js highlights the code blocks"() {
+        given:
+        write("src/docs/release/notes.md", "## Release notes\n\n```${language}\n${code}\n```\n")
+
+        when:
+        run(['releaseNotes']).build()
+
+        then:
+        def html = releaseNotesHtml.text
+        html.contains("<code class=\"language-${language}\">")
+        def registration = html.indexOf("hljs.registerLanguage(\"${language}\"")
+        registration > html.indexOf('highlight.min.js')
+        registration < html.indexOf('hljs.highlightAll();')
+
+        where:
+        language | code
+        'xdl'    | 'settings {}'
+        'xdls'   | 'root Settings {}'
+    }
+
     private GradleRunner run(List<String> args) {
         return GradleRunner.create()
             .withProjectDir(projectDir)

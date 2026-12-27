@@ -17,8 +17,8 @@
 package org.gradle.integtests.fixtures.daemon
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.charset.Charset

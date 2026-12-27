@@ -19,7 +19,7 @@ import org.gradle.api.plugins.scala.ScalaBasePlugin
 import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.ScalaCoverage
 import org.gradle.integtests.fixtures.TargetCoverage
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
@@ -46,14 +46,12 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/6558")
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "can build in parallel with lazy tasks"() {
         createDirs("a", "b", "c", "d")
-        settingsFile << """
+        settingsFile """
             include 'a', 'b', 'c', 'd'
-        """
-        buildFile << """
-            allprojects {
+
+            gradle.lifecycle.beforeProject {
                 tasks.withType(AbstractScalaCompile) {
                     options.fork = true
                 }
@@ -91,7 +89,7 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/6735")
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
+    @UnsupportedWithIsolatedProjects(because = "Tests depending on the source set output of another project, which Isolated Projects does not allow")
     def "can depend on the source set of another Java project"() {
         createDirs("java", "scala")
         settingsFile << """
@@ -125,38 +123,36 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/6750")
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "can depend on Scala project from other project"() {
         createDirs("other", "scala")
-        settingsFile << """
+        settingsFile """
             include 'other', 'scala'
-        """
-        buildFile << """
-            allprojects {
+
+            dependencyResolutionManagement {
                 ${mavenCentralRepository()}
             }
-            project(":other") {
-                apply plugin: 'base'
-                configurations {
-                    conf
-                }
-                dependencies {
-                    conf(project(":scala"))
-                }
-                task resolve {
-                    def conf = configurations.conf
-                    dependsOn conf
-                    doLast {
-                        println conf.files
-                    }
+        """
+        buildFile "other/build.gradle", """
+            apply plugin: 'base'
+            configurations {
+                conf
+            }
+            dependencies {
+                conf(project(":scala"))
+            }
+            task resolve {
+                def conf = configurations.conf
+                dependsOn conf
+                doLast {
+                    println conf.files
                 }
             }
-            project(":scala") {
-                apply plugin: 'scala'
+        """
+        buildFile "scala/build.gradle", """
+            apply plugin: 'scala'
 
-                dependencies {
-                    implementation("${scalaDependency(version.toString())}")
-                }
+            dependencies {
+                implementation("${scalaDependency(version.toString())}")
             }
         """
         file("scala/src/main/scala/Bar.scala") << """
@@ -168,14 +164,12 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/7014")
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "can use Scala with war and ear plugins"() {
         createDirs("war", "ear")
-        settingsFile << """
+        settingsFile """
             include 'war', 'ear'
-        """
-        buildFile << """
-            allprojects {
+
+            gradle.lifecycle.beforeProject {
                 ${mavenCentralRepository()}
                 apply plugin: 'scala'
 
@@ -183,14 +177,14 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
                     implementation("${scalaDependency(version.toString())}")
                 }
             }
-            project(":war") {
-                apply plugin: 'war'
-            }
-            project(":ear") {
-                apply plugin: 'ear'
-                dependencies {
-                    deploy project(path: ':war')
-                }
+        """
+        buildFile "war/build.gradle", """
+            apply plugin: 'war'
+        """
+        buildFile "ear/build.gradle", """
+            apply plugin: 'ear'
+            dependencies {
+                deploy project(path: ':war')
             }
         """
         file("war/src/main/scala/Bar.scala") << """
@@ -278,30 +272,28 @@ class ScalaPluginIntegrationTest extends MultiVersionIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/6854")
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "dependencies task does not show FAILED entries for incremental Scala analysis configurations"() {
         given:
         createDirs("producer", "consumer")
-        settingsFile << """
+        settingsFile """
             include 'producer', 'consumer'
-        """
-        buildFile << """
-            allprojects {
+
+            dependencyResolutionManagement {
                 ${mavenCentralRepository()}
             }
-            project(":producer") {
-                apply plugin: 'scala'
-                dependencies {
-                    implementation "${scalaDependency(version.toString())}"
-                }
+        """
+        buildFile "producer/build.gradle", """
+            apply plugin: 'scala'
+            dependencies {
+                implementation "${scalaDependency(version.toString())}"
             }
-            project(":consumer") {
-                apply plugin: 'scala'
-                dependencies {
-                    implementation "${scalaDependency(version.toString())}"
-                    implementation project(":producer")
-                    implementation "org.apache.commons:commons-lang3:3.12.0"
-                }
+        """
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'scala'
+            dependencies {
+                implementation "${scalaDependency(version.toString())}"
+                implementation project(":producer")
+                implementation "org.apache.commons:commons-lang3:3.12.0"
             }
         """
         file("producer/src/main/scala/Producer.scala") << 'class Producer'

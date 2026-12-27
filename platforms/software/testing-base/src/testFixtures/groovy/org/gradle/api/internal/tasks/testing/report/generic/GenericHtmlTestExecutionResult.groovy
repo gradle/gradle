@@ -95,11 +95,26 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
     }
 
     GenericTestExecutionResult assertHtml(String cssQuery, Action<Collection<?>> action) {
-        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve("index.html").toFile(), null)
+        return assertHtml("index.html", cssQuery, action)
+    }
+
+    /**
+     * Queries a page of the report, given by its path relative to the report directory.
+     */
+    GenericTestExecutionResult assertHtml(String pagePath, String cssQuery, Action<Collection<?>> action) {
+        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve(pagePath).toFile(), null)
         def matched = parsedHtml.select(cssQuery)
-        assert matched : "Queried HTML report for $cssQuery"
+        assert matched : "Queried HTML report page $pagePath for $cssQuery"
         action.execute(matched)
         return this
+    }
+
+    /**
+     * Returns the names of all tabs on a page of the report, at any nesting level, given by its path relative to the report directory.
+     */
+    List<String> getAllTabNames(String pagePath) {
+        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve(pagePath).toFile(), null)
+        return parsedHtml.select('.tabLinks > li').collect { it.text() }
     }
 
     private static TestPathSelector parseLiteralPath(String path) {
@@ -288,6 +303,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
                     }
 
                     @Override
+                    TestPathRootExecutionResult assertTabs(String... tabNames) {
+                        assert tabNames.length == 0
+                        return this
+                    }
+
+                    @Override
                     int getExecutedChildCount() {
                         return 0
                     }
@@ -340,6 +361,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
 
                     @Override
                     TestPathRootExecutionResult assertHasResult(TestResult.ResultType resultType) {
+                        return this
+                    }
+
+                    @Override
+                    TestPathRootExecutionResult assertRetried(boolean retried) {
+                        assert false
+                        return this
+                    }
+
+                    @Override
+                    TestPathRootExecutionResult assertChildrenRetried(String... testNames) {
+                        assert testNames.length == 0
                         return this
                     }
 
@@ -491,13 +524,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
             rootElements.forEach { name, content ->
                 rootNames.add(name)
                 rootDisplayNames.add(content.selectFirst('h1').text())
-                Map<String, Element> subTabs = getTabs(content)
-                if (subTabs.containsKey("summary")) {
-                    // Only a single run, these tabs are the run details tabs
-                    rootAndRunElements.put(name, content)
+                if (content.select('> .summary').isEmpty()) {
+                    // Multiple runs, each in its own tab
+                    rootAndRunElements.putAll(name, getTabs(content).values())
                 } else {
-                    // Multiple runs
-                    rootAndRunElements.putAll(name, subTabs.values())
+                    // Only a single run, the summary is directly below the root
+                    rootAndRunElements.put(name, content)
                 }
             }
         }
@@ -573,6 +605,7 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         private Multimap<String, TestInfo> testsSucceeded = LinkedListMultimap.create()
         private Multimap<String, TestInfo> testsFailures = LinkedListMultimap.create()
         private Multimap<String, TestInfo> testsSkipped = LinkedListMultimap.create()
+        private Multimap<String, TestInfo> testsRetried = LinkedListMultimap.create()
 
         HtmlTestPathRootExecutionResult(Element html, String displayName) {
             this.html = html
@@ -581,10 +614,14 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         }
 
         private void extractCases() {
-            def summarySection = getTabs(html).get("summary")
-            assertThat("no summary section found", summarySection, notNullValue())
-            def allSection = getTabs(summarySection).get("All")
-            def allTestsContainer = allSection == null ? summarySection : allSection
+            assertThat("no summary section found", html.selectFirst('> .summary'), notNullValue())
+            def childrenSection = getTabs(html).get("children")
+            if (childrenSection == null) {
+                // Leaf, no children
+                return
+            }
+            def allSection = getTabs(childrenSection).get("All")
+            def allTestsContainer = allSection == null ? childrenSection : allSection
             extractTestCaseTo(allTestsContainer, "tr > td.success:eq(0)", testsSucceeded)
             extractTestCaseTo(allTestsContainer, "tr > td.failures:eq(0)", testsFailures)
             extractTestCaseTo(allTestsContainer, "tr > td.skipped:eq(0)", testsSkipped)
@@ -593,11 +630,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         private extractTestCaseTo(Element element, String cssSelector, Multimap<String, TestInfo> target) {
             def hasNameColumn = hasNameColumn(element)
             element.select(cssSelector).each {
-                def testDisplayName = it.text().trim()
+                // The marker of a retried execution is not part of the name
+                def nameCell = it.clone()
+                def retriedMarkers = nameCell.select('span.retried')
+                retriedMarkers.remove()
+                def testDisplayName = nameCell.text().trim()
                 def testName = hasNameColumn ? it.nextElementSibling().text().trim() : testDisplayName
                 def testInfo = new TestInfo(testName, testDisplayName)
                 testsExecuted.put(testName, testInfo)
                 target.put(testName, testInfo)
+                if (!retriedMarkers.isEmpty()) {
+                    testsRetried.put(testName, testInfo)
+                }
             }
         }
 
@@ -623,6 +667,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         TestPathRootExecutionResult assertChildCount(int tests, int failures) {
             assertThat("in " + displayName, testsExecuted.size(), equalTo(tests))
             assertThat("in " + displayName, testsFailures.size(), equalTo(failures))
+            return this
+        }
+
+        @Override
+        TestPathRootExecutionResult assertTabs(String... tabNames) {
+            assertThat("in " + displayName, getTabs(html).keySet().toList(), equalTo(tabNames.toList()))
             return this
         }
 
@@ -671,7 +721,8 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
 
         @Override
         TestPathRootExecutionResult assertChildrenInTab(String tabName, String... testNames) {
-            def tab = getTabs(getTabs(html).get("summary")).get(tabName)
+            def childrenSection = getTabs(html).get("children")
+            def tab = childrenSection == null ? null : getTabs(childrenSection).get(tabName)
             def children = tab == null ? [] : tab.select('tbody > tr > td:eq(0)').collect { it.text().trim() }
             assertThat("in " + displayName, children, equalTo(testNames.toList()))
             return this
@@ -702,6 +753,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         @Override
         TestPathRootExecutionResult assertHasResult(TestResult.ResultType expectedResultType) {
             assert getResultType() == expectedResultType
+            return this
+        }
+
+        @Override
+        TestPathRootExecutionResult assertRetried(boolean retried) {
+            assertThat("retried marker in " + displayName, html.selectFirst('> .retried > span.retried') != null, equalTo(retried))
+            return this
+        }
+
+        @Override
+        TestPathRootExecutionResult assertChildrenRetried(String... testNames) {
+            assertThat("in " + displayName, testsRetried.keys(), equalTo(ImmutableMultiset.copyOf(testNames)))
             return this
         }
 

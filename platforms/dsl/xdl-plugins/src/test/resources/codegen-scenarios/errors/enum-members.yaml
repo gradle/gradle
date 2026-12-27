@@ -1,0 +1,43 @@
+# See `docs/specs/generated-java-names.md` §4.3. `mapping/refinements.yaml` holds a member written twice.
+
+- name: a dotted and an underscored member collide on one constant
+  schema: |
+    package org.example
+
+    type Policy = Symbol where it in [:a.b, :a_b]
+
+    root Cfg {
+      cfg {
+        policy: Policy
+      }
+    }
+  errors: |
+    schema.xdls:3:41:symbol ':a_b' maps to the Java enum constant 'a_b', which ':a.b' already maps to; the members of a Symbol set refinement must map to distinct constants
+
+- name: a hyphenated member collides with the camel-cased spelling of the same words
+  schema: |
+    package org.example
+
+    type Policy = Symbol where it in [:reject-all, :rejectAll]
+
+    root Cfg {
+      cfg {
+        policy: Policy
+      }
+    }
+  errors: |
+    schema.xdls:3:48:symbol ':rejectAll' maps to the Java enum constant 'rejectAll', which ':reject-all' already maps to; the members of a Symbol set refinement must map to distinct constants
+
+- name: a dash run collapses onto the single-dash spelling
+  schema: |
+    package org.example
+
+    type Policy = Symbol where it in [:a-b, :a--b, :a---b]
+
+    root Cfg {
+      cfg {
+        policy: Policy
+      }
+    }
+  errors: |
+    schema.xdls:3:41:symbol ':a--b' maps to the Java enum constant 'aB', which ':a-b' already maps to; the members of a Symbol set refinement must map to distinct constants

@@ -20,7 +20,7 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class SamplesDeclaringDependenciesIntegrationTest extends AbstractSampleIntegrationTest {
 
@@ -117,7 +117,7 @@ class SamplesDeclaringDependenciesIntegrationTest extends AbstractSampleIntegrat
         succeeds(COPY_LIBS_TASK_NAME)
 
         then:
-        assertSingleLib(dslDir, 'jquery-3.2.1.js')
+        assertSingleLib(dslDir, 'jquery-4.1.0.js')
 
         where:
         dsl << ['groovy', 'kotlin']
@@ -132,7 +132,7 @@ class SamplesDeclaringDependenciesIntegrationTest extends AbstractSampleIntegrat
         succeeds(COPY_LIBS_TASK_NAME)
 
         then:
-        assertSingleLib(dslDir, 'jquery-3.2.1-min.js')
+        assertSingleLib(dslDir, 'jquery-4.1.0-min.js')
 
         where:
         dsl << ['groovy', 'kotlin']

@@ -62,6 +62,7 @@ public class EnumValueSnapshot implements ValueSnapshot {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.ENUM.appendTo(hasher);
         hasher.putString(className);
         hasher.putString(name);
     }

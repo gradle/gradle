@@ -18,7 +18,7 @@ package org.gradle.buildinit.plugins.internal
 
 import org.gradle.api.file.Directory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.internal.TextUtil.toPlatformLineSeparators

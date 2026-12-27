@@ -26,8 +26,8 @@ import org.gradle.internal.declarativedsl.evaluationSchema.buildEvaluationAndCon
 import org.gradle.internal.declarativedsl.evaluationSchema.interpretWithConversion
 import org.gradle.internal.declarativedsl.schemaBuilder.DefaultImportsProvider
 import org.gradle.internal.declarativedsl.schemaBuilder.TopLevelFunctionDiscovery
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import kotlin.reflect.KFunction
 import kotlin.reflect.jvm.javaMethod
 
@@ -36,7 +36,7 @@ class StandardLibraryComponentTest {
     fun `can resolve and invoke mapOf with pairs produced by the 'to' infix function`() {
         val target = TopLevel()
         schema.interpretWithConversion(target, """myStrIntMap = mapOf("one" to 1, "two" to 2)""")
-        Assert.assertEquals(mapOf("one" to 1, "two" to 2), target.myStrIntMap)
+        Assertions.assertEquals(mapOf("one" to 1, "two" to 2), target.myStrIntMap)
     }
 
     @Test
@@ -44,7 +44,7 @@ class StandardLibraryComponentTest {
         val target = TopLevel().also { it.myStrIntMap = mapOf("one" to 1) }
 
         schema.interpretWithConversion(target, """myStrIntMap += mapOf("two" to 2, "three" to 3)""")
-        Assert.assertEquals(mapOf("one" to 1, "two" to 2, "three" to 3), target.myStrIntMap)
+        Assertions.assertEquals(mapOf("one" to 1, "two" to 2, "three" to 3), target.myStrIntMap)
     }
 
     @Test
@@ -54,14 +54,14 @@ class StandardLibraryComponentTest {
         schema.interpretWithConversion(target, """myIntSuperMap += mapOf(3 to sup(), 4 to sub())""")
         schema.interpretWithConversion(target, """myIntSuperMap += minusOneToSub()""")
 
-        Assert.assertEquals(mapOf(1 to target.sup(), 2 to target.sub(), 3 to target.sup(), 4 to target.sub(), -1 to target.sub()), target.myIntSuperMap)
+        Assertions.assertEquals(mapOf(1 to target.sup(), 2 to target.sub(), 3 to target.sup(), 4 to target.sub(), -1 to target.sub()), target.myIntSuperMap)
     }
 
     @Test
     fun `fails to resolve a mapOf factory with an incorrect key type`() {
         val code = """myStrIntMap = mapOf(1 to 1)"""
         val resolution = schema.analysisSchema.resolve(code)
-        Assert.assertTrue(resolution.errors.any {
+        Assertions.assertTrue(resolution.errors.any {
             it.errorReason is ErrorReason.UnresolvedFunctionCallSignature &&
                 it.element.sourceData.text() == """mapOf(1 to 1)"""
         })
@@ -71,7 +71,7 @@ class StandardLibraryComponentTest {
     fun `fails to resolve a mapOf factory with an incorrect value type`() {
         val code = """myStrIntMap = mapOf("one" to true)"""
         val resolution = schema.analysisSchema.resolve(code)
-        Assert.assertTrue(resolution.errors.any {
+        Assertions.assertTrue(resolution.errors.any {
             it.errorReason is ErrorReason.UnresolvedFunctionCallSignature &&
                 it.element.sourceData.text() == """mapOf("one" to true)"""
         })
@@ -81,7 +81,7 @@ class StandardLibraryComponentTest {
     fun `cannot use opaque value factories in map keys passed to the 'to' function`() {
         val code = """myStrIntMap = mapOf("one" to 1, opaqueString() to 2)"""
         val resolution = schema.analysisSchema.resolve(code)
-        Assert.assertTrue(resolution.errors.any {
+        Assertions.assertTrue(resolution.errors.any {
             it.element.sourceData.text() == "opaqueString() to 2" &&
                 (it.errorReason as? ErrorReason.OpaqueArgumentForIdentityParameter)
                     ?.argument?.originElement?.sourceData?.text() == "opaqueString()"

@@ -141,7 +141,7 @@ suspend fun ReadContext.readManaged(managedFactories: ManagedFactoryRegistry): A
     val factoryId = readSmallInt()
     val type = readClass()
     val state = read()
-    return managedFactories.lookup(factoryId).fromState(type, state).let {
+    return managedFactories.lookup(factoryId).fromState(type, Managed.NO_TYPE_ARGUMENTS, state).let {
         require(it != null) {
             "Failed to recreate managed value of type $type from state $state"
         }

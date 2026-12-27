@@ -18,8 +18,8 @@ package org.gradle.launcher
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ProjectLifecycleFixture
-import org.junit.Rule
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class ConfigurationOnDemandIntegrationTest extends AbstractIntegrationSpec {
 

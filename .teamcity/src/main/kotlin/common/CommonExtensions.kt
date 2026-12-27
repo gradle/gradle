@@ -117,6 +117,7 @@ fun BuildType.applyDefaultSettings(
         """
         *.psoutput => $HIDDEN_ARTIFACT_DESTINATION
         *.threaddump => $HIDDEN_ARTIFACT_DESTINATION
+        **/*.hprof => $HIDDEN_ARTIFACT_DESTINATION/heapdumps
         build/report-* => $HIDDEN_ARTIFACT_DESTINATION
         build/tmp/teŝt files/** => $HIDDEN_ARTIFACT_DESTINATION/teŝt-files
         build/errorLogs/** => $HIDDEN_ARTIFACT_DESTINATION/errorLogs

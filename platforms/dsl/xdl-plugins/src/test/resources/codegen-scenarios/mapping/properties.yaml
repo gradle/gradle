@@ -1,0 +1,161 @@
+# See `TypeRendering.property`.
+
+- name: all primitive property types map to Provider<boxed>
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        b: Bool
+        i: Int
+        f: Float
+        s: String
+        sym: Symbol
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Boolean> b();
+
+          Provider<Integer> i();
+
+          Provider<Double> f();
+
+          Provider<String> s();
+
+          Provider<String> sym();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Boolean> b$;
+              private final Provider<Integer> i$;
+              private final Provider<Double> f$;
+              private final Provider<String> s$;
+              private final Provider<String> sym$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Boolean b$Value = node$.field("b").asBool();
+                  this.b$ = providers$.provider(() -> b$Value);
+                  Integer i$Value = node$.field("i").asInt();
+                  this.i$ = providers$.provider(() -> i$Value);
+                  Double f$Value = node$.field("f").asFloat();
+                  this.f$ = providers$.provider(() -> f$Value);
+                  String s$Value = node$.field("s").asString();
+                  this.s$ = providers$.provider(() -> s$Value);
+                  String sym$Value = node$.field("sym").asString();
+                  this.sym$ = providers$.provider(() -> sym$Value);
+              }
+
+              @Override public Provider<Boolean> b() { return b$; }
+              @Override public Provider<Integer> i() { return i$; }
+              @Override public Provider<Double> f() { return f$; }
+              @Override public Provider<String> s() { return s$; }
+              @Override public Provider<String> sym() { return sym$; }
+          }
+      }
+
+- name: optional scalar property keeps the same Provider type (absence is !isPresent)
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        x: Int?
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Integer> x();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer x$Value = node$.findField("x").map(ConfigurationNode::asInt).orElse(null);
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+
+- name: schema-declared defaults are not echoed into the read-only facade
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        version: Int = 8
+        debug: Bool = true
+        name: String = "lib"
+        kind: Symbol = :default
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Integer> version();
+
+          Provider<Boolean> debug();
+
+          Provider<String> name();
+
+          Provider<String> kind();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Integer> version$;
+              private final Provider<Boolean> debug$;
+              private final Provider<String> name$;
+              private final Provider<String> kind$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  Boolean debug$Value = node$.field("debug").asBool();
+                  this.debug$ = providers$.provider(() -> debug$Value);
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  String kind$Value = node$.field("kind").asString();
+                  this.kind$ = providers$.provider(() -> kind$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<Boolean> debug() { return debug$; }
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<String> kind() { return kind$; }
+          }
+      }

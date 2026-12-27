@@ -20,6 +20,7 @@ import org.gradle.api.GradleException;
 import org.gradle.api.internal.tasks.testing.ClassTestDefinition;
 import org.gradle.api.internal.tasks.testing.RequiresTestFrameworkTestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.actor.Actor;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.id.IdGenerator;
@@ -34,7 +35,7 @@ import java.util.Objects;
 
 @NullMarked
 public class TestNGTestDefinitionProcessor implements RequiresTestFrameworkTestDefinitionProcessor<ClassTestDefinition> {
-    private final List<Class<?>> testClasses = new ArrayList<>();
+    private final List<ClassTestDefinition> testDefinitions = new ArrayList<>();
     private final File testReportDir;
     private final TestNGSpec spec;
     private final List<File> suiteFiles;
@@ -48,8 +49,10 @@ public class TestNGTestDefinitionProcessor implements RequiresTestFrameworkTestD
     @Nullable
     private TestResultProcessor resultProcessor;
     private boolean startedProcessing;
+    private final TestRetrySelectorResolver retrySelectorResolver;
 
-    public TestNGTestDefinitionProcessor(File testReportDir, TestNGSpec spec, List<File> suiteFiles, IdGenerator<?> idGenerator, Clock clock, ActorFactory actorFactory) {
+    public TestNGTestDefinitionProcessor(File testReportDir, TestNGSpec spec, List<File> suiteFiles, IdGenerator<?> idGenerator, Clock clock, ActorFactory actorFactory, TestRetrySelectorResolver retrySelectorResolver) {
+        this.retrySelectorResolver = retrySelectorResolver;
         this.testReportDir = testReportDir;
         this.spec = spec;
         this.suiteFiles = suiteFiles;
@@ -87,7 +90,9 @@ public class TestNGTestDefinitionProcessor implements RequiresTestFrameworkTestD
         if (startedProcessing) {
             // TODO - do this inside some 'testng' suite, so that failures and logging are attached to 'testng' rather than some 'test worker'
             try {
-                testClasses.add(Objects.requireNonNull(applicationClassLoader).loadClass(testDefinition.getTestClassName()));
+                // Fail early for a class that cannot be loaded. TestNG runs the tests of all definitions together when processing stops.
+                Objects.requireNonNull(applicationClassLoader).loadClass(testDefinition.getTestClassName());
+                testDefinitions.add(testDefinition);
             } catch (Throwable e) {
                 throw new GradleException(String.format("Could not load %s.", testDefinition.getDisplayName()), e);
             }
@@ -106,7 +111,8 @@ public class TestNGTestDefinitionProcessor implements RequiresTestFrameworkTestD
                     resultProcessor,
                     applicationClassLoader,
                     spec,
-                    testClasses
+                    testDefinitions,
+                    retrySelectorResolver
                 ).runTests();
             } finally {
                 Actor actor = resultProcessorActor;

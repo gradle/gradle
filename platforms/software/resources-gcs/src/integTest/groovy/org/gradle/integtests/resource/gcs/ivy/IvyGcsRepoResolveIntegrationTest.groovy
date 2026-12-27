@@ -20,8 +20,8 @@ package org.gradle.integtests.resource.gcs.ivy
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.integtests.resolve.ivy.AbstractIvyRemoteRepoResolveIntegrationTest
 import org.gradle.integtests.resource.gcs.fixtures.GcsServer
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.RepositoryServer
-import org.junit.Rule
 
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_DISABLE_AUTH_PROPERTY
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_ENDPOINT_PROPERTY

@@ -22,6 +22,7 @@ import org.gradle.internal.jvm.Jvm;
 import org.gradle.internal.os.OperatingSystem;
 import org.gradle.util.internal.DefaultGradleVersion;
 import org.gradle.util.internal.KotlinDslVersion;
+import org.gradle.util.internal.XdlVersion;
 import org.jspecify.annotations.NullMarked;
 
 import java.io.PrintWriter;
@@ -57,6 +58,7 @@ public class VersionInfoRenderer {
         printAligned(out, "Build time", currentVersion.getBuildTimestamp(), maxKey);
         printAligned(out, "Revision", currentVersion.getGitRevision(), maxKey);
         out.println();
+        printAligned(out, "XDL", XdlVersion.current().getXdlVersion(), maxKey);
         printAligned(out, "Kotlin", KotlinDslVersion.current().getKotlinVersion(), maxKey);
         printAligned(out, "Groovy", ReleaseInfo.getVersion(), maxKey);
         printAligned(out, "Ant", Main.getAntVersion(), maxKey);

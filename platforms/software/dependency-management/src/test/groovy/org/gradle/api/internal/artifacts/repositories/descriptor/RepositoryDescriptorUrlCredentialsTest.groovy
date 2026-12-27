@@ -25,16 +25,16 @@ class RepositoryDescriptorUrlCredentialsTest extends Specification {
 
     def "credentials embedded in the URL of a Maven repository stay part of its id"() {
         when:
-        def descriptor = maven(url, extraUrl)
+        def descriptor = maven(url)
 
         then:
         // The id identifies the repository in the dependency cache, it has to stay the same across Gradle versions
-        descriptor.id == "9b38b6675ef7625e64f73848723d5329"
-        descriptor.id != maven(new URI("https://repo.example.com/repo"), new URI("https://repo.example.com/extra")).id
+        descriptor.id == "306a6f3b532f71ec3dc8efde8cd2903c"
+        descriptor.id != maven(new URI("https://repo.example.com/repo")).id
 
         and:
         descriptor.properties.URL == new URI("https://***@repo.example.com/repo")
-        descriptor.properties.ARTIFACT_URLS == [new URI("https://***@repo.example.com/extra")]
+        descriptor.properties.ARTIFACT_URLS == []
     }
 
     def "credentials embedded in the URL of an Ivy repository stay part of its id"() {
@@ -52,9 +52,8 @@ class RepositoryDescriptorUrlCredentialsTest extends Specification {
         descriptor.properties.ARTIFACT_PATTERNS == ["https://***@repo.example.com/extra/[module]/[artifact].[ext]"]
     }
 
-    private static MavenRepositoryDescriptor maven(URI url, URI artifactUrl) {
+    private static MavenRepositoryDescriptor maven(URI url) {
         new MavenRepositoryDescriptor.Builder("repo", url)
-            .setArtifactUrls([artifactUrl])
             .setMetadataSources(["mavenPom"])
             .setAuthenticated(false)
             .setAuthenticationSchemes([])

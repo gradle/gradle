@@ -17,10 +17,10 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Issue
 
 class PropertiesLoaderIntegrationTest extends AbstractIntegrationSpec {

@@ -22,8 +22,8 @@ import org.gradle.swiftpm.internal.DefaultExecutableProduct
 import org.gradle.swiftpm.internal.DefaultLibraryProduct
 import org.gradle.swiftpm.tasks.GenerateSwiftPackageManagerManifest
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.Rule
 import spock.lang.Specification
 
 class SwiftPackageManagerExportPluginTest extends Specification {

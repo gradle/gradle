@@ -20,13 +20,13 @@ import org.gradle.api.provider.Provider
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.UsesNativeServices
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.concurrent.Callable

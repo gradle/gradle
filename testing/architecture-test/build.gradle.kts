@@ -53,6 +53,7 @@ dependencies {
     testImplementation(projects.modelCore)
     testImplementation(projects.fileTemp)
     testImplementation(projects.core)
+    testImplementation(projects.testingBase)
     testImplementation(libs.kotlinStdlib)
     testImplementation(libs.inject)
 
@@ -159,6 +160,14 @@ tasks {
         }
 
         finalizedBy(reorderRuleStore)
+    }
+
+    named<gradlebuild.binarycompatibility.JapicmpTaskWithKotlin>("checkSinceForNonPublicApi") {
+        // The API classpath holds only the `api` dependencies of an implementation module, while the Kotlin source
+        // queries of the check load the types in the signature of each new member. The runtime classpath of the
+        // distribution holds every type that a module references. The classes that the check reads stay those of the
+        // distribution's jars on the API classpath (`newArchives`).
+        newClasspath.from(distributionRuntime)
     }
 }
 

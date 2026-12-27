@@ -4,7 +4,7 @@ plugins {
     id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
-description = "Implementation of configuration model types and annotation metadata handling (Providers, software model, conventions)"
+description = "Implementation of configuration model types and annotation metadata handling (Providers, conventions)"
 
 dependencies {
     api(projects.baseServices)

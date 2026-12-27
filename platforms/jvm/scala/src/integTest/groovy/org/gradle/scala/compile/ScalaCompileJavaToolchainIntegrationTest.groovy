@@ -115,7 +115,7 @@ class ScalaCompileJavaToolchainIntegrationTest1 extends AbstractScalaCompileJava
             }
 
             dependencies {
-               testImplementation "junit:junit:4.13"
+               testImplementation "junit:junit:4.13.2"
             }
 
             test {

@@ -20,6 +20,7 @@ import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
+import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.process.ExecOperations
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
@@ -474,6 +475,136 @@ class FlowScopeIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         failure.assertHasDescription('flow action failed on purpose')
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40207")
+    @ToBeFixedForConfigurationCache(because = "flow actions of an included build without scheduled work run after its projects are discarded", issue = "https://github.com/gradle/gradle/issues/40207")
+    def "flow action of an included build without scheduled work can query its project state"() {
+        given:
+        includedBuildWithoutScheduledWork()
+        buildFile "lib/app/build.gradle", """
+            import org.gradle.api.flow.*
+
+            plugins {
+                id 'java-library'
+            }
+
+            group = 'org.test'
+            version = '1.0'
+
+            class PrintAction implements FlowAction<Parameters> {
+                interface Parameters extends FlowParameters {
+                    @Input Property<String> getText()
+                }
+
+                void execute(Parameters parameters) {
+                    println("Flow action text: " + parameters.text.get())
+                }
+            }
+
+            class FlowActionPlugin implements Plugin<Project> {
+                final FlowScope flowScope
+
+                @Inject
+                FlowActionPlugin(FlowScope flowScope) {
+                    this.flowScope = flowScope
+                }
+
+                void apply(Project target) {
+                    def classpath = target.configurations.runtimeClasspath
+                    flowScope.always(PrintAction) {
+                        // The configuration is only resolved when the flow action parameter is queried.
+                        parameters.text = target.provider { classpath.incoming.resolutionResult.allComponents*.id.toString() }
+                    }
+                }
+            }
+
+            apply type: FlowActionPlugin
+        """
+
+        when:
+        succeeds 'help'
+
+        then:
+        outputContains("Resolved: [root project 'root', project ':lib:app']")
+        outputContains("Flow action text: [project ':lib:app']")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40207")
+    @ToBeFixedForConfigurationCache(because = "flow actions of an included build without scheduled work are not stored in the configuration cache entry", issue = "https://github.com/gradle/gradle/issues/40207")
+    def "flow action of an included build without scheduled work runs in every build"() {
+        given:
+        includedBuildWithoutScheduledWork()
+        buildFile "lib/app/build.gradle", """
+            import org.gradle.api.flow.*
+
+            plugins {
+                id 'java-library'
+            }
+
+            group = 'org.test'
+            version = '1.0'
+
+            class PrintAction implements FlowAction<FlowParameters.None> {
+                void execute(FlowParameters.None parameters) {
+                    println("Flow action in lib ran")
+                }
+            }
+
+            class FlowActionPlugin implements Plugin<Project> {
+                final FlowScope flowScope
+
+                @Inject
+                FlowActionPlugin(FlowScope flowScope) {
+                    this.flowScope = flowScope
+                }
+
+                void apply(Project target) {
+                    flowScope.always(PrintAction) {}
+                }
+            }
+
+            apply type: FlowActionPlugin
+        """
+
+        when:
+        succeeds 'help'
+
+        then:
+        outputContains("Flow action in lib ran")
+
+        when:
+        succeeds 'help'
+
+        then:
+        outputContains("Flow action in lib ran")
+    }
+
+    /**
+     * Sets up an included build 'lib' that is configured by the root build, but has none of its tasks scheduled.
+     * The build script of its 'lib:app' project must apply 'java-library' and declare the 'org.test:app:1.0' coordinates.
+     */
+    private void includedBuildWithoutScheduledWork() {
+        settingsFile """
+            rootProject.name = 'root'
+            includeBuild 'lib'
+        """
+        buildFile """
+            plugins {
+                id 'java-library'
+            }
+
+            dependencies {
+                implementation 'org.test:app:1.0'
+            }
+
+            // Resolve the graph (but not the artifacts) at configuration time to have 'lib' configured without scheduling any of its tasks.
+            println("Resolved: " + configurations.compileClasspath.incoming.resolutionResult.allComponents*.id)
+        """
+        settingsFile "lib/settings.gradle", """
+            rootProject.name = 'lib'
+            include 'app'
+        """
     }
 
     enum ScriptTarget {

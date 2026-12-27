@@ -25,6 +25,8 @@ import org.gradle.api.internal.tasks.testing.TestStartEvent;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.gradle.api.tasks.testing.TestOutputEvent;
 import org.gradle.api.tasks.testing.TestResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +34,8 @@ import java.util.List;
 import java.util.Map;
 
 public class StateTrackingTestResultProcessor implements TestResultProcessor {
+    private static final Logger LOGGER = LoggerFactory.getLogger(StateTrackingTestResultProcessor.class);
+
     private final Map<Object, TestState> executing = new HashMap<Object, TestState>();
     private TestDescriptorInternal currentParent;
     private final TestListenerInternal listener;
@@ -133,7 +137,14 @@ public class StateTrackingTestResultProcessor implements TestResultProcessor {
     }
 
     @Override
-    public void published(Object testId, TestMetadataEvent keyValueEvent) {
-        listener.metadata(findDescriptor(testId), keyValueEvent);
+    public void published(Object testId, TestMetadataEvent event) {
+        TestState state = executing.get(testId);
+        if (state == null) {
+            // JUnit Platform engines can publish entries before a test starts or after it completes, e.g. from another
+            // thread
+            LOGGER.info("Ignoring test metadata published while its test was not running: {}", event);
+            return;
+        }
+        listener.metadata(state.test, event);
     }
 }

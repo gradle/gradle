@@ -39,7 +39,7 @@ import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.problems.ProblemId;
-import org.gradle.api.problems.internal.DefaultProblemId;
+import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.api.problems.internal.ProblemGroupInternal;
 import org.gradle.internal.Cast;
 import org.gradle.internal.IoActions;
@@ -618,8 +618,7 @@ public class BuildOperationTrace implements Stoppable {
 
     /**
      * Problem groups form a tree: a group knows its parent, and predefined groups also expose their children through getters.
-     * Serializing them as beans would recurse forever, so only write the identity of a group and its parent chain. Applies to
-     * Gradle-owned groups; a foreign {@code ProblemGroup} subclass has no child getters and is serialized as a plain bean.
+     * Serializing them as beans would recurse forever, so only write the identity of a group and its parent chain.
      */
     private static class JsonProblemGroupSerializer extends JsonSerializer<ProblemGroupInternal> {
         @Override
@@ -638,15 +637,15 @@ public class BuildOperationTrace implements Stoppable {
     }
 
     /**
-     * {@link ProblemId#getDisplayName()} is deprecated, so the bean serialization would skip it. Write it explicitly, as the
-     * display name of a legacy id can differ from its name until Gradle 10.
+     * Writes the display name of an id under the {@code displayName} key. The display name of an id created with the
+     * deprecated {@code ProblemId.create} can differ from its name.
      */
     private static class JsonProblemIdSerializer extends JsonSerializer<ProblemId> {
         @Override
         public void serialize(ProblemId id, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
             jsonGenerator.writeStartObject();
             jsonGenerator.writeStringField("name", id.getName());
-            jsonGenerator.writeStringField("displayName", DefaultProblemId.displayNameOf(id));
+            jsonGenerator.writeStringField("displayName", ProblemIdInternal.displayNameOf(id));
             jsonGenerator.writeFieldName("group");
             serializerProvider.defaultSerializeValue(id.getGroup(), jsonGenerator);
             jsonGenerator.writeEndObject();

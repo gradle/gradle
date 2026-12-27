@@ -17,17 +17,17 @@ sourceSets {
 
 // tag::producer[]
 java {
-    registerFeature("mysqlSupport") {
+    registerFeature("mysql-support") {
         usingSourceSet(sourceSets["mysqlSupport"])
         capability("org.gradle.demo", "producer-db-support", "1.0")
         capability("org.gradle.demo", "producer-mysql-support", "1.0")
     }
-    registerFeature("postgresSupport") {
+    registerFeature("postgres-support") {
         usingSourceSet(sourceSets["postgresSupport"])
         capability("org.gradle.demo", "producer-db-support", "1.0")
         capability("org.gradle.demo", "producer-postgres-support", "1.0")
     }
-    registerFeature("mongoSupport") {
+    registerFeature("mongo-support") {
         usingSourceSet(sourceSets["mongoSupport"])
         capability("org.gradle.demo", "producer-db-support", "1.0")
         capability("org.gradle.demo", "producer-mongo-support", "1.0")

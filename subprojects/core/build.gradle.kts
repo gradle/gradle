@@ -7,8 +7,6 @@ plugins {
 description = "Public and internal 'core' Gradle APIs with implementation"
 
 dependencies {
-    api(projects.ant)
-    api(projects.antApi)
     api(projects.baseAsm)
     api(projects.baseServices)
     api(projects.baseServicesGroovy)
@@ -88,7 +86,6 @@ dependencies {
     implementation(projects.buildDiscoveryReporting)
     implementation(projects.buildOperationsTrace)
     implementation(projects.daemonLogging)
-    implementation(projects.modelGroovy)
     implementation(projects.problemsRendering)
     implementation(projects.processMemoryServices)
     implementation(projects.serviceRegistryBuilder)
@@ -131,7 +128,7 @@ dependencies {
     testImplementation(projects.platformNative)
     testImplementation(projects.io)
     testImplementation(projects.testingBase)
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(libs.log4jToSlf4j)
     testImplementation(libs.jclToSlf4j)
 
@@ -260,9 +257,6 @@ dependencies {
     }
 
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(testLibs.spockJUnit4) {
-        because("Required for @org.junit.Rule")
-    }
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
 

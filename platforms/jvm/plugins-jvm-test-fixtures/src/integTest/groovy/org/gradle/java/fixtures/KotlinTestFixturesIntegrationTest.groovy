@@ -53,7 +53,7 @@ class KotlinTestFixturesIntegrationTest extends AbstractTestFixturesIntegrationT
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation('junit:junit:4.13')
+                testImplementation('junit:junit:4.13.2')
                 testImplementation(testFixtures(project(":sub")))
             }
         """

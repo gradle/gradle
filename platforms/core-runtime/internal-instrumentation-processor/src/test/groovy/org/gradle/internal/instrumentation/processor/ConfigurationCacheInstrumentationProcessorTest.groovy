@@ -18,8 +18,8 @@ package org.gradle.internal.instrumentation.processor
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.intellij.lang.annotations.Language
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.tools.Diagnostic

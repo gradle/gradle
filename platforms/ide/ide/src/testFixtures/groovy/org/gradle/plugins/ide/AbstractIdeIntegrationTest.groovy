@@ -19,6 +19,8 @@ package org.gradle.plugins.ide
 
 import groovy.xml.XmlSlurper
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
+import org.gradle.integtests.fixtures.CommonTestFilesFixture
+import org.gradle.integtests.fixtures.LanguageSpecificTestFileFixture
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.plugins.ide.fixtures.ExpectedIdeDeprecations
 import org.gradle.plugins.ide.fixtures.IdeaFixtures
@@ -27,10 +29,15 @@ import org.gradle.plugins.ide.fixtures.IdeaProjectFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.junit.Before
 
-abstract class AbstractIdeIntegrationTest extends AbstractIntegrationTest implements ExpectedIdeDeprecations {
+abstract class AbstractIdeIntegrationTest extends AbstractIntegrationTest implements ExpectedIdeDeprecations, CommonTestFilesFixture, LanguageSpecificTestFileFixture {
     @Before
     void setUp() {
         executer.withRepositoryMirrors()
+    }
+
+    @Override
+    TestFile getUserActionRootDir() {
+        testDirectory
     }
 
     protected ExecutionResult runTask(taskName, settingsScript = "rootProject.name = 'root'", buildScript) {

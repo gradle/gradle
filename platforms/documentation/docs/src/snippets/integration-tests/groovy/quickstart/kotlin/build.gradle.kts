@@ -19,7 +19,7 @@ dependencies {
     implementation("org.codehaus.groovy:groovy-all:2.4.15")
 // end::groovy-dependency[]
 // end::all[]
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
 // tag::all[]
 // tag::groovy-dependency[]
 }

@@ -16,21 +16,10 @@
 
 package org.gradle.api.publish.ivy
 
-import org.gradle.test.fixtures.file.TestFile
 
 import javax.xml.namespace.QName
 
 class IvyPublishDescriptorCustomizationKotlinDslIntegTest extends AbstractIvyPublishIntegTest {
-
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
-    @Override
-    TestFile getSettingsFile() {
-        return super.getSettingsKotlinFile()
-    }
 
     def setup() {
         requireOwnGradleUserHomeDir("need to isolate Kotlin DSL extensions API jar")
@@ -38,8 +27,8 @@ class IvyPublishDescriptorCustomizationKotlinDslIntegTest extends AbstractIvyPub
 
     def "can customize Ivy descriptor using Kotlin DSL"() {
         given:
-        settingsFile << 'rootProject.name = "customizeIvy"'
-        buildFile << """
+        settingsKotlinFile << 'rootProject.name = "customizeIvy"'
+        buildKotlinFile << """
             plugins {
                 `ivy-publish`
             }

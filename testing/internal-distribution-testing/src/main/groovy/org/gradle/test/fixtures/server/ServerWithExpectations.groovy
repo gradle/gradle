@@ -17,7 +17,9 @@
 package org.gradle.test.fixtures.server
 
 import org.gradle.test.fixtures.ResettableExpectations
-import org.junit.rules.ExternalResource
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.jspecify.annotations.Nullable
 import org.slf4j.Logger
 
 /**
@@ -27,7 +29,7 @@ import org.slf4j.Logger
  * - but handlers, as well as failures, need to be thread-safe
  *
  */
-abstract class ServerWithExpectations extends ExternalResource implements ResettableExpectations {
+abstract class ServerWithExpectations implements JUnit4CompatibleFixture, ResettableExpectations {
 
     protected Throwable failure
 
@@ -47,6 +49,25 @@ abstract class ServerWithExpectations extends ExternalResource implements Resett
     }
 
     @Override
+    void before(FixtureContext context) throws Throwable {
+        before()
+    }
+
+    @Override
+    void after(FixtureContext context, @Nullable Throwable failure) throws Throwable {
+        try {
+            after()
+        } catch (Throwable t) {
+            if (failure == null) {
+                throw t
+            }
+            failure.addSuppressed(t)
+        }
+    }
+
+    protected void before() throws Throwable {
+    }
+
     protected void after() {
         stop()
         resetExpectations()

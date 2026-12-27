@@ -29,7 +29,6 @@ dependencies {
     api(projects.buildOperations)
     api(projects.buildOption)
     api(projects.concurrent)
-    api(projects.core)
     api(projects.fileTemp)
     api(projects.problemsApi)
     api(projects.serviceProvider)
@@ -40,21 +39,21 @@ dependencies {
     api(libs.kotlinStdlib)
 
     implementation(projects.baseServices)
-    implementation(projects.configurationProblemsBase)
     implementation(projects.logging)
     implementation(projects.loggingApi)
     implementation(projects.messaging)
-    implementation(projects.modelCore)
     implementation(projects.problemsRendering)
+    implementation(projects.problemsReportHtml)
     implementation(projects.problemsReporting)
     implementation(projects.serialization)
-    implementation(projects.serviceLookup)
     implementation(projects.snapshots)
 
     implementation(libs.configurationCacheReport)
     implementation(libs.fastutil)
     implementation(libs.guava)
     implementation(libs.slf4jApi)
+
+    runtimeOnly(projects.coreApi)
 
     testImplementation(projects.stdlibKotlinExtensions)
     testImplementation(testFixtures(projects.core))

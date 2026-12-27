@@ -18,6 +18,8 @@ package org.gradle.api.internal.tasks.testing.failure.mappers
 
 import spock.lang.Specification
 
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector
+
 class JUnitComparisonTestFailureMapperTest extends Specification {
 
     def "can correctly map custom comparison exceptions"() {
@@ -31,7 +33,7 @@ class JUnitComparisonTestFailureMapperTest extends Specification {
         supports
 
         when:
-        def failure = mapper.map(comparisonFailure, null)
+        def failure = mapper.map(comparisonFailure, null, TestRetrySelector.notRetryable())
         then:
         failure.details.expected == "expected"
         failure.details.actual == "actual"

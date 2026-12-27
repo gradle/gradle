@@ -26,6 +26,7 @@ import org.gradle.api.internal.tasks.testing.results.AttachParentTestResultProce
 import org.gradle.api.tasks.testing.TestFailure;
 import org.gradle.internal.time.Clock;
 import org.gradle.internal.work.WorkerLeaseService;
+import org.jspecify.annotations.NullMarked;
 
 public class TestMainAction implements Runnable {
     private final TestDetector detector;
@@ -39,7 +40,7 @@ public class TestMainAction implements Runnable {
     public TestMainAction(TestDetector detector, TestDefinitionProcessor<?> processor, TestResultProcessor resultProcessor, WorkerLeaseService workerLeaseService, Clock clock, Object rootTestSuiteId, String displayName) {
         this.detector = detector;
         this.processor = processor;
-        this.resultProcessor = new AttachParentTestResultProcessor(resultProcessor);
+        this.resultProcessor = resultProcessor;
         this.workerLeaseService = workerLeaseService;
         this.clock = clock;
         this.rootTestSuiteId = rootTestSuiteId;
@@ -48,22 +49,57 @@ public class TestMainAction implements Runnable {
 
     @Override
     public void run() {
+        runAsRootSuite(resultProcessor, clock, rootTestSuiteId, displayName, rootResultProcessor -> {
+            processTests(detector, processor, rootResultProcessor, workerLeaseService);
+            return false;
+        });
+    }
+
+    /**
+     * The tests of a root test suite.
+     */
+    @NullMarked
+    public interface RootSuiteTests {
+        /**
+         * Runs the tests and reports their results to the given processor, which makes the tests part of the root test suite.
+         *
+         * @return whether the failures of the tests are resolved, so that they do not fail the root test suite, see {@link TestCompleteEvent#withChildFailuresResolved(long)}
+         */
+        boolean run(TestResultProcessor rootResultProcessor);
+    }
+
+    /**
+     * Runs the given tests as the tests of one root test suite. The tests may be detected and processed several times, see {@link #processTests}.
+     *
+     * @return whether the failures of the tests are resolved
+     */
+    public static boolean runAsRootSuite(TestResultProcessor resultProcessor, Clock clock, Object rootTestSuiteId, String displayName, RootSuiteTests tests) {
+        TestResultProcessor rootResultProcessor = new AttachParentTestResultProcessor(resultProcessor);
         TestDescriptorInternal suite = new RootTestSuiteDescriptor(rootTestSuiteId, displayName);
-        resultProcessor.started(suite, new TestStartEvent(clock.getCurrentTime()));
+        rootResultProcessor.started(suite, new TestStartEvent(clock.getCurrentTime()));
 
+        boolean failuresResolved = false;
         try {
-            processor.startProcessing(resultProcessor);
-
-            try {
-                detector.detect();
-            } finally {
-                // Release worker lease while waiting for tests to complete
-                workerLeaseService.blocking(processor::stop);
-            }
+            failuresResolved = tests.run(rootResultProcessor);
         } catch (Throwable ex) {
-            resultProcessor.failure(suite.getId(), TestFailure.fromTestFrameworkFailure(ex));
+            rootResultProcessor.failure(suite.getId(), TestFailure.fromTestFrameworkFailure(ex));
         } finally {
-            resultProcessor.completed(suite.getId(), new TestCompleteEvent(clock.getCurrentTime()));
+            long endTime = clock.getCurrentTime();
+            rootResultProcessor.completed(suite.getId(), failuresResolved ? TestCompleteEvent.withChildFailuresResolved(endTime) : new TestCompleteEvent(endTime));
+        }
+        return failuresResolved;
+    }
+
+    /**
+     * Detects tests and processes them with the given processor, and waits for the tests to complete.
+     */
+    public static void processTests(TestDetector detector, TestDefinitionProcessor<?> processor, TestResultProcessor resultProcessor, WorkerLeaseService workerLeaseService) {
+        processor.startProcessing(resultProcessor);
+        try {
+            detector.detect();
+        } finally {
+            // Release worker lease while waiting for tests to complete
+            workerLeaseService.blocking(processor::stop);
         }
     }
 }

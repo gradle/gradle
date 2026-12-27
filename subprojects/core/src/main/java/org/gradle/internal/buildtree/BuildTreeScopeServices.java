@@ -43,7 +43,10 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.logging.configuration.LoggingConfiguration;
 import org.gradle.api.logging.configuration.ShowStacktrace;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.problems.internal.ProblemsInstantiator;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
+import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.configuration.project.BuiltInCommand;
 import org.gradle.execution.DefaultTaskSelector;
@@ -86,6 +89,9 @@ import org.gradle.internal.instrumentation.reporting.MethodInterceptionReportCol
 import org.gradle.internal.instrumentation.reporting.PropertyUpgradeReportConfig;
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.problems.DefaultProblemDiagnosticsFactory;
+import org.gradle.internal.problems.services.DefaultProblemsInstantiator;
+import org.gradle.internal.problems.services.DefaultRootBuildDisplayNameProvider;
+import org.gradle.internal.problems.services.DefaultTaskIdentityProvider;
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId;
 import org.gradle.internal.service.PrivateService;
 import org.gradle.internal.service.Provides;
@@ -144,6 +150,8 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
         registration.add(TaskIdentityFactory.class);
         registration.add(BuildLogicBuildQueue.class, DefaultBuildLogicBuildQueue.class);
         registration.add(NodeValidator.class, DefaultNodeValidator.class);
+        registration.add(TaskIdentityProvider.class, DefaultTaskIdentityProvider.class);
+        registration.add(RootBuildDisplayNameProvider.class, DefaultRootBuildDisplayNameProvider.class);
     }
 
     @Provides
@@ -198,6 +206,11 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
     @Provides
     protected BuildTaskSelector createBuildTaskSelector(BuildStateRegistry buildRegistry, TaskSelector taskSelector, List<BuiltInCommand> commands, ProblemsInternal problemsService) {
         return new DefaultBuildTaskSelector(buildRegistry, taskSelector, commands, problemsService);
+    }
+
+    @Provides
+    protected ProblemsInstantiator createProblemsInstantiator(InstantiatorFactory instantiatorFactory, ServiceRegistry serviceRegistry) {
+        return new DefaultProblemsInstantiator(instantiatorFactory.decorateLenient(serviceRegistry));
     }
 
     @Provides

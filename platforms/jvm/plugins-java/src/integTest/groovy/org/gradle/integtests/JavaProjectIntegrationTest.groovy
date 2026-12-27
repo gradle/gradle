@@ -19,7 +19,7 @@ package org.gradle.integtests
 import org.gradle.api.internal.tasks.compile.CompilationFailedException
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestFile
 import org.junit.Test
@@ -155,7 +155,7 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
+    @UnsupportedWithIsolatedProjects(because = "buildDependents looks up tasks of every project through the root project, which Isolated Projects does not allow; the task is deprecated for removal")
     @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
     void "can recursively build dependent and dependee projects"() {
         createDirs("a", "b", "c")
@@ -242,25 +242,23 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
     void "project dependency does not drag in source jar from target project"() {
-        createDirs("a", "b")
-        testFile("settings.gradle") << "include 'a', 'b'"
-        testFile("build.gradle") << """
-            allprojects {
+        testFile("settings.gradle") << """
+            include 'a', 'b'
+
+            gradle.lifecycle.beforeProject {
                 apply plugin: 'java-library'
 
                 java {
                     withSourcesJar()
                 }
             }
-
-            project(':a') {
-                dependencies { implementation project(':b') }
-                compileJava.doFirst {
-                    assert classpath.collect { it.name } == ['main']
-                }
+        """
+        testFile("a/build.gradle") << """
+            dependencies { implementation project(':b') }
+            compileJava.doFirst {
+                assert classpath.collect { it.name } == ['main']
             }
         """
         testFile("a/src/main/java/org/gradle/test/PersonImpl.java") << """

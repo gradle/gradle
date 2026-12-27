@@ -1,0 +1,26 @@
+// The demo plugin's descriptor — src/main/xdl/com.example.greeting.xdl.
+// A config file (block name `plugin`), filename = the plugin id. Validated by xdlCodegen.
+// See reference/plugin-descriptor.md.
+plugin {
+  displayName "Greeting"
+  description "Adds a greeting to your build."
+  // No `implementationClass` here, so the generated carrier is the applied plugin — which means the
+  // `reactions` list below binds via codegen's @BindReaction, and the `defaults`/`presets` below
+  // reach consumers via the carrier's @PluginDefaults. (With a custom implementationClass, that
+  // class must apply the generated carrier — see reference/reactions.md.)
+  reactions [:com.example.greeting.GreetingReaction]
+  // `defaults` is a list of scope-headed rules; the head is just a name (no `for`/`extension`
+  // keyword), bare or qualified as `pkg.Name`.
+  defaults [
+    greetingApp { greeting "Hi" }   // root-block name rule
+    Documented { publishDocs true } // single-trait rule
+    linting { strict true }         // extension-block name rule
+  ]
+  // `presets` ships NAMED, opt-in defaults bundles a consuming build invokes by name
+  // (`friendlyGreeting {}`). A head names a root/extension/record — or another preset, which
+  // refines it, inheriting its kind and its leaves. The name is API.
+  // See reference/plugin-descriptor.md §4 and the xdl-gradle-authoring skill's defaults.md.
+  presets [
+    friendlyGreeting: greetingApp { greeting "Hello there" }   // name: Head { body }
+  ]
+}

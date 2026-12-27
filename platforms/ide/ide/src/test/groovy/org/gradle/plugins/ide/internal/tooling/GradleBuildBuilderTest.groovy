@@ -28,10 +28,10 @@ import org.gradle.internal.composite.IncludedBuildInternal
 import org.gradle.internal.problems.failure.FailureFactory
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -40,7 +40,7 @@ import java.util.function.Consumer
 @CleanupTestDirectory
 class GradleBuildBuilderTest extends Specification {
     @Shared
-    @ClassRule
+    @Rule
     public TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
     @Shared
     def project = TestUtil.builder(temporaryFolder).withName("root").build()

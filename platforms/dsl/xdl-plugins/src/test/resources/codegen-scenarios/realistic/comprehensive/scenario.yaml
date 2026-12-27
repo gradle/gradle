@@ -1,0 +1,3 @@
+name: comprehensive — every facade kind + impl (trait/root/extension/record/union/refinement, list/map/optional/symbol)
+schemaFiles: [schemas/comprehensive.xdls]
+expectedJavaDir: expected/java

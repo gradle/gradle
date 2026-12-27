@@ -21,6 +21,9 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * A test definition which denotes a directory containing non-class-based tests.
@@ -28,9 +31,31 @@ import java.io.File;
 @NullMarked
 public final class DirectoryBasedTestDefinition implements TestDefinition {
     private final File dir;
+    private final Set<String> includedTests;
 
+    /**
+     * Creates a definition that runs the tests in the directory that the test filter of the test framework selects.
+     */
     public DirectoryBasedTestDefinition(File dir) {
+        this(dir, Collections.<String>emptySet());
+    }
+
+    /**
+     * Creates a definition that runs some tests in the directory, to run failed tests again.
+     *
+     * @param includedTests the test name patterns that select the tests to run, in addition to the test filter of the test framework. All tests when empty.
+     */
+    public DirectoryBasedTestDefinition(File dir, Set<String> includedTests) {
         this.dir = dir.getAbsoluteFile();
+        this.includedTests = Collections.unmodifiableSet(new LinkedHashSet<String>(includedTests));
+    }
+
+    /**
+     * The test name patterns that select the tests in the directory to run, in addition to the test filter of the test framework.
+     * Empty when no further tests are filtered out.
+     */
+    public Set<String> getIncludedTests() {
+        return includedTests;
     }
 
     public File getTestDefinitionsDir() {
@@ -71,7 +96,7 @@ public final class DirectoryBasedTestDefinition implements TestDefinition {
 
         DirectoryBasedTestDefinition that = (DirectoryBasedTestDefinition) o;
 
-        return dir.equals(that.dir);
+        return dir.equals(that.dir) && includedTests.equals(that.includedTests);
     }
 
     @Override

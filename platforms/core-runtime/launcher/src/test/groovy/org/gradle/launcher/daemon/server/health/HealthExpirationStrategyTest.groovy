@@ -19,8 +19,8 @@ package org.gradle.launcher.daemon.server.health
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationResult
 import org.gradle.launcher.daemon.server.health.gc.GarbageCollectionStats
 import org.gradle.launcher.daemon.server.health.gc.GarbageCollectorMonitoringStrategy
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import org.slf4j.Logger
 import spock.lang.Specification
 

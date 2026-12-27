@@ -19,5 +19,5 @@ dependencies {
 // end::bundled-groovy-dependency[]
 
 dependencies {
-    testImplementation("junit:junit:4.13")
+    testImplementation("junit:junit:4.13.2")
 }

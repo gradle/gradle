@@ -23,7 +23,7 @@ import org.gradle.internal.execution.Identity
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.spockframework.mock.EmptyOrDummyResponse
 import org.spockframework.mock.IDefaultResponse
 import org.spockframework.mock.IMockInvocation

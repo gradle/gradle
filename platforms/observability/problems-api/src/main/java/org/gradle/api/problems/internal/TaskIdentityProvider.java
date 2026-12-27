@@ -17,11 +17,14 @@
 package org.gradle.api.problems.internal;
 
 import org.gradle.internal.operations.OperationIdentifier;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Supplies task execution information.
  */
+@ServiceScope(Scope.BuildTree.class)
 public interface TaskIdentityProvider {
 
     /**

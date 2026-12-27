@@ -121,7 +121,7 @@ class PluginDetectionIntegrationTest extends AbstractIntegrationSpec {
         run("verify")
     }
 
-    def "plugin manager with id is fired after the plugin is applied for imperative plugins"() {
+    def "plugin manager with id is fired after the plugin is applied for plugins"() {
         when:
         buildFile """
             pluginManager.withPlugin("java") {

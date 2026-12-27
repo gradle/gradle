@@ -203,8 +203,8 @@ trait ValidationMessageChecker {
         def config = display(MissingAnnotation, 'missing_annotation', spec)
         config.description("is missing ${config.kind}")
             .reason("Properties must be annotated so that Gradle knows how to handle them during up-to-date checking")
-            .solution("Add ${config.kind}")
-            .solution("Mark it as @Internal")
+        config.missingAnnotationSolutions.each { config.solution(it) }
+        config
     }
 
     String ignoredAnnotationOnField(@DelegatesTo(value = IgnoredAnnotationOnField, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
@@ -246,6 +246,13 @@ trait ValidationMessageChecker {
                 .solution("If you want to track the path, return File.absolutePath as a String and keep @Input")
         }
         incorrectUseOfInputAnnotation
+    }
+
+    String incorrectUseOfFileAnnotation(@DelegatesTo(value = IncorrectUseOfFileAnnotation, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
+        def config = display(IncorrectUseOfFileAnnotation, 'incorrect_use_of_file_annotation', spec)
+        config.description("has @${config.annotation} annotation used on property of type '${config.propertyType}'")
+            .reason("A property of type '${config.propertyType}' represents ${config.representedKind}, but @${config.annotation} expects ${config.expectedKind}")
+            .render()
     }
 
     String serviceReferenceMustBeABuildService(@DelegatesTo(value = UnsupportedServiceReferenceType, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
@@ -726,6 +733,31 @@ trait ValidationMessageChecker {
         }
     }
 
+    static class IncorrectUseOfFileAnnotation extends ValidationMessageDisplayConfiguration<IncorrectUseOfFileAnnotation> {
+        String annotation
+        String representedKind
+        String expectedKind
+
+        IncorrectUseOfFileAnnotation(ValidationMessageChecker checker) {
+            super(checker)
+        }
+
+        IncorrectUseOfFileAnnotation annotation(String name) {
+            annotation = name
+            this
+        }
+
+        IncorrectUseOfFileAnnotation represents(String kind) {
+            representedKind = kind
+            this
+        }
+
+        IncorrectUseOfFileAnnotation expects(String kind) {
+            expectedKind = kind
+            this
+        }
+    }
+
     static class IncompatibleAnnotations extends ValidationMessageDisplayConfiguration<IncompatibleAnnotations> {
         String annotatedWith
         String incompatibleWith
@@ -747,6 +779,7 @@ trait ValidationMessageChecker {
 
     static class MissingAnnotation extends ValidationMessageDisplayConfiguration<MissingAnnotation> {
         String kind
+        List<String> missingAnnotationSolutions = ["Add ${-> kind}", "Mark it as @Internal"]
 
         MissingAnnotation(ValidationMessageChecker checker) {
             super(checker)
@@ -762,6 +795,11 @@ trait ValidationMessageChecker {
 
         MissingAnnotation kind(String kind) {
             this.kind = kind
+            this
+        }
+
+        MissingAnnotation solutions(String... solutions) {
+            this.missingAnnotationSolutions = solutions.toList()
             this
         }
     }

@@ -24,7 +24,7 @@ import org.gradle.internal.file.FileModeMutator
 import org.gradle.internal.file.StatStatistics
 import org.gradle.internal.nativeintegration.filesystem.Symlink
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class GenericFileSystemTest extends Specification {

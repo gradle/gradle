@@ -22,7 +22,7 @@ import org.gradle.internal.execution.history.ImmutableWorkspaceMetadata
 import org.gradle.internal.hash.HashCode
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import java.time.Duration

@@ -18,9 +18,9 @@ package org.gradle.integtests.resource.s3.ivy
 
 import org.gradle.api.publish.ivy.AbstractIvyPublishIntegTest
 import org.gradle.integtests.resource.s3.fixtures.S3Server
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 
 @Requires(TestExecutionPreconditions.CanPublishToS3)
 class IvyPublishS3IntegrationTest extends AbstractIvyPublishIntegTest {

@@ -28,15 +28,12 @@ import org.gradle.groovy.scripts.ScriptCompiler;
 import org.gradle.groovy.scripts.ScriptCompilerFactory;
 import org.gradle.groovy.scripts.ScriptRunner;
 import org.gradle.groovy.scripts.ScriptSource;
-import org.gradle.groovy.scripts.internal.BuildScriptData;
 import org.gradle.groovy.scripts.internal.CompileOperation;
-import org.gradle.internal.Actions;
 import org.gradle.internal.logging.LoggingManagerFactory;
 import org.gradle.internal.logging.LoggingManagerInternal;
 import org.gradle.internal.service.ManagedServiceRegistry;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.ServiceRegistryBuilder;
-import org.gradle.model.dsl.internal.transform.ClosureCreationInterceptingVerifier;
 import org.gradle.plugin.management.internal.PluginHandler;
 import org.gradle.plugin.management.internal.PluginRequests;
 import org.gradle.plugin.use.internal.PluginRequestApplicator;
@@ -115,9 +112,9 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
             ScriptCompiler compiler = scriptCompilerFactory.createCompiler(scriptSource);
 
             // Pass 1, extract plugin requests and plugin repositories and execute buildscript {}, ignoring (i.e. not even compiling) anything else
-            CompileOperation<?> initialOperation = compileOperationFactory.getPluginsBlockCompileOperation(initialPassScriptTarget);
+            CompileOperation initialOperation = compileOperationFactory.getPluginsBlockCompileOperation(initialPassScriptTarget);
             Class<? extends BasicScript> scriptType = initialPassScriptTarget.getScriptClass();
-            ScriptRunner<? extends BasicScript, ?> initialRunner = compiler.compile(scriptType, target, baseScope, initialOperation, Actions.doNothing());
+            ScriptRunner<? extends BasicScript> initialRunner = compiler.compile(scriptType, target, baseScope, initialOperation);
             initialRunner.run(target, services);
 
             PluginManagerInternal pluginManager = topLevelScript ? initialPassScriptTarget.getPluginManager() : null;
@@ -129,22 +126,17 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
             final ScriptTarget scriptTarget = secondPassTarget(target);
             scriptType = scriptTarget.getScriptClass();
 
-            CompileOperation<BuildScriptData> operation = compileOperationFactory.getScriptCompileOperation(scriptSource, scriptTarget);
+            CompileOperation operation = compileOperationFactory.getScriptCompileOperation(scriptSource, scriptTarget);
 
-            final ScriptRunner<? extends BasicScript, BuildScriptData> runner = compiler.compile(scriptType, target, targetScope, operation, ClosureCreationInterceptingVerifier.INSTANCE);
+            ScriptRunner<? extends BasicScript> runner = compiler.compile(scriptType, target, targetScope, operation);
             if (scriptTarget.getSupportsMethodInheritance() && runner.getHasMethods()) {
                 BasicScript script = runner.getScript();
                 script.init(scriptTarget, scriptServices);
                 scriptTarget.attachScript(script);
             }
-            if (!runner.getRunDoesSomething()) {
-                return;
+            if (runner.getRunDoesSomething()) {
+                runner.run(target, services);
             }
-
-            Runnable buildScriptRunner = () -> runner.run(target, services);
-
-            boolean hasImperativeStatements = runner.getData().getHasImperativeStatements();
-            scriptTarget.addConfiguration(buildScriptRunner, !hasImperativeStatements);
         }
 
         private ScriptTarget initialPassTarget(Object target) {
@@ -178,7 +170,7 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
     }
 
     // TODO This is not nice: work out a better way to collect the plugin requests from invoking the plugins block.
-    private PluginRequests getInitialPluginRequests(ScriptRunner<? extends BasicScript, ?> initialRunner) {
+    private PluginRequests getInitialPluginRequests(ScriptRunner<? extends BasicScript> initialRunner) {
         if (initialRunner.getRunDoesSomething()) {
             BasicScript script = initialRunner.getScript();
             if (script instanceof PluginsAwareScript) {

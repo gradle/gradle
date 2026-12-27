@@ -26,6 +26,7 @@ import org.gradle.api.internal.tasks.compile.JavaCompileSpec;
 import org.gradle.api.internal.tasks.compile.incremental.compilerapi.deps.DependentsSet;
 import org.gradle.api.internal.tasks.compile.incremental.compilerapi.deps.GeneratedResource;
 import org.gradle.api.internal.tasks.compile.incremental.transaction.CompileTransaction;
+import org.gradle.api.internal.tasks.compile.incremental.transaction.ExactRelativePathsSpec;
 import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.internal.file.Deleter;
 import org.gradle.work.ChangeType;
@@ -258,14 +259,19 @@ abstract class AbstractRecompilationSpecProvider implements RecompilationSpecPro
     }
 
     private static void prepareFilePatterns(Collection<String> staleClasses, Collection<String> sourcePaths, PatternSet filesToDelete, PatternSet sourceToCompile) {
+        // The paths are matched as a set instead of as one include pattern per path, since there can be a lot of them and each pattern is checked for each visited file.
+        ExactRelativePathsSpec pathsToDelete = new ExactRelativePathsSpec();
+        ExactRelativePathsSpec sourcePathsToCompile = new ExactRelativePathsSpec();
         for (String sourcePath : sourcePaths) {
-            filesToDelete.include(sourcePath);
-            sourceToCompile.include(sourcePath);
+            pathsToDelete.add(sourcePath);
+            sourcePathsToCompile.add(sourcePath);
         }
         for (String staleClass : staleClasses) {
-            filesToDelete.include(staleClass.replaceAll("\\.", "/").concat(".class"));
-            filesToDelete.include(staleClass.replaceAll("[.$]", "_").concat(".h"));
+            pathsToDelete.add(staleClass.replace('.', '/').concat(".class"));
+            pathsToDelete.add(staleClass.replaceAll("[.$]", "_").concat(".h"));
         }
+        pathsToDelete.includeIn(filesToDelete);
+        sourcePathsToCompile.includeIn(sourceToCompile);
     }
 
     private static void addClassesToProcess(JavaCompileSpec spec, RecompilationSpec recompilationSpec) {

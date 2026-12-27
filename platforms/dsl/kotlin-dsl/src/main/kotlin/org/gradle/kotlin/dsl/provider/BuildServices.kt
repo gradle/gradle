@@ -22,6 +22,7 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.api.internal.classpath.ModuleRegistry
 import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.initialization.loadercache.DefaultClasspathHasher
+import org.gradle.api.internal.plugins.CorePluginRegistryProvider
 import org.gradle.api.internal.properties.GradleProperties
 import org.gradle.groovy.scripts.internal.ScriptSourceHasher
 import org.gradle.initialization.ClassLoaderScopeRegistry
@@ -123,7 +124,8 @@ object BuildServices : ServiceRegistrationProvider {
         propertyUpgradeReportConfig: PropertyUpgradeReportConfig,
         fileSystemAccess: FileSystemAccess,
         classpathSnapshotCache: KotlinDslClasspathEntrySnapshotCache,
-        incrementalCompilationCache: KotlinDslIncrementalCompilationCache
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+        corePluginRegistryProvider: CorePluginRegistryProvider
     ): KotlinScriptEvaluator =
 
         StandardKotlinScriptEvaluator(
@@ -154,7 +156,8 @@ object BuildServices : ServiceRegistrationProvider {
             propertyUpgradeReportConfig,
             fileSystemAccess,
             classpathSnapshotCache,
-            incrementalCompilationCache
+            incrementalCompilationCache,
+            corePluginRegistryProvider.corePluginRegistry
         )
 
     // project.gradle.root.settings may not be available when we compile scripts,

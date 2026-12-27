@@ -2,10 +2,13 @@ package com.example;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.api.tasks.testing.CustomHtmlReportEntries;
 import org.gradle.api.tasks.testing.GroupTestEventReporter;
 import org.gradle.api.tasks.testing.TestEventReporter;
 import org.gradle.api.tasks.testing.TestEventReporterFactory;
+import org.gradle.work.DisableCachingByDefault;
 import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
@@ -23,6 +26,7 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass
 /**
  * A custom task that demonstrates the {@code TestEventReporter} API.
  */
+@DisableCachingByDefault(because = "Not worth caching")
 public abstract class CustomTest extends DefaultTask {
 
     @Inject
@@ -31,13 +35,16 @@ public abstract class CustomTest extends DefaultTask {
     @Inject
     protected abstract TestEventReporterFactory getTestEventReporterFactory();
 
+    @Nested
+    public abstract CustomHtmlReportEntries getCustomHtmlReportEntries();
 
     @TaskAction
     void runTests() {
         try (GroupTestEventReporter root = getTestEventReporterFactory().createTestEventReporter(
             "root",
             getLayout().getBuildDirectory().dir("test-results/custom-test").get(),
-            getLayout().getBuildDirectory().dir("reports/tests/custom-test").get()
+            getLayout().getBuildDirectory().dir("reports/tests/custom-test").get(),
+            spec -> spec.getCustomHtmlReportEntries().set(getCustomHtmlReportEntries())
         )) {
             root.started(Instant.now());
 

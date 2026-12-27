@@ -17,7 +17,9 @@
 package org.gradle.internal.problems.impl
 
 import acme.StackCapturerCaller
-import org.gradle.initialization.ClassLoaderScopeOrigin
+import org.gradle.internal.Describables
+import org.gradle.internal.problems.RegisteredScript
+import org.gradle.internal.problems.RegisteredScripts
 import spock.lang.Specification
 
 import java.lang.StackWalker.StackFrame
@@ -26,7 +28,7 @@ class DefaultBoundedCallerStackCapturerTest extends Specification {
 
     // Checks.groovy and Helper.groovy stand in for compiled helpers (not registered scripts); everything else is a script.
     def scripts = Stub(RegisteredScripts) {
-        scriptFor(_) >> { String fileName -> fileName in ['Checks.groovy', 'Helper.groovy'] ? null : Stub(ClassLoaderScopeOrigin.Script) }
+        scriptFor(_) >> { String fileName -> fileName in ['Checks.groovy', 'Helper.groovy'] ? null : new RegisteredScript(fileName, Describables.of(fileName), Describables.of(fileName)) }
     }
     def capturer = new DefaultBoundedCallerStackCapturer(scripts)
 

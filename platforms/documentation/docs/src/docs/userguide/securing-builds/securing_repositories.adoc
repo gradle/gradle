@@ -176,7 +176,7 @@ Prefer this pattern only when option 1 is not feasible, and revisit whenever you
 ==== 3. Reuse Maven `settings.xml` Mirrors
 
 Organizations already invested in Maven often maintain their mirror configuration in `~/.m2/settings.xml`.
-Since 8.13, Gradle can read those same mirrors instead of requiring the configuration to be duplicated (see <<centralizing_repositories.adoc#sec:reusing-maven-mirror-settings,Reusing mirror settings from Maven>> for the full behavior, including `mirrorOf` matching rules and unsupported features):
+Starting with Gradle 9.8.0, Gradle can read those same mirrors instead of requiring the configuration to be duplicated (see <<centralizing_repositories.adoc#sec:reusing-maven-mirror-settings,Reusing mirror settings from Maven>> for the full behavior, including `mirrorOf` matching rules and unsupported features):
 
 [source,properties]
 .gradle.properties

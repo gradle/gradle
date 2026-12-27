@@ -26,9 +26,9 @@ import org.gradle.api.reflect.TypeOf
 import org.gradle.declarative.dsl.model.annotations.VisibleInDefinition
 import org.gradle.declarative.dsl.schema.DataClass
 import org.gradle.internal.declarativedsl.settings.settingsEvaluationSchema
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 
 class SettingsExtensionsSchemaTest {

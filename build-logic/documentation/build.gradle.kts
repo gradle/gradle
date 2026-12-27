@@ -13,9 +13,6 @@ dependencies {
 
     implementation(buildLibs.javaParserCore)
     implementation(buildLibs.guava)
-    implementation(buildLibs.jhighlight) {
-        exclude(module = "servlet-api")
-    }
     implementation(buildLibs.flexmark)
     implementation(buildLibs.flexmarkAnchorLink)
     implementation(buildLibs.flexmarkTables)

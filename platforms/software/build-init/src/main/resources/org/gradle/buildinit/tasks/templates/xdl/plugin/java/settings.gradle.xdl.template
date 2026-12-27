@@ -1,0 +1,6 @@
+${fileComment.raw}settings {
+  rootProject {
+    name "${projectName.raw}"
+  }
+  plugins [{ id "declarative-plugins" }]
+}

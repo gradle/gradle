@@ -68,9 +68,9 @@ class TasksFromProjectDependenciesTest extends AbstractProjectBuilderSpec {
         tasks.visitDependencies(context)
 
         then:
-        1 * project1State.ensureTasksDiscovered()
+        1 * project1State.ensureConfigured()
         1 * tasks1.findByName("buildNeeded") >> task
-        1 * project2State.ensureTasksDiscovered()
+        1 * project2State.ensureConfigured()
         1 * tasks2.findByName("buildNeeded") >> null
         1 * context.add(task)
         1 * context.getTask()

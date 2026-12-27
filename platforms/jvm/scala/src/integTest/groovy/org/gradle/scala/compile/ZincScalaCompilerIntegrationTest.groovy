@@ -18,7 +18,6 @@ package org.gradle.scala.compile
 import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.ScalaCoverage
 import org.gradle.integtests.fixtures.TargetCoverage
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.junit.Assume
@@ -177,22 +176,22 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
         other.lastModified() == old(other.lastModified())
     }
 
-    @ToBeFixedForIsolatedProjects(because = "subprojects, configure projects from root")
     def "compiles Scala incrementally across project boundaries"() {
-        file("settings.gradle") << """include 'a', 'b'"""
-        // overwrite the build file from setup
-        file("build.gradle").text = """
-            subprojects {
+        settingsFile "include 'a', 'b'"
+        // discard the root build file from setup: each project configures itself
+        buildFile.text = ""
+        ["a", "b"].each {
+            buildFile "$it/build.gradle", """
                 apply plugin: 'scala'
                 ${mavenCentralRepository()}
                 dependencies {
                     implementation "${scalaDependency(version.toString())}"
                 }
-            }
-            project(":b") {
-                dependencies {
-                    implementation project(":a")
-                }
+            """
+        }
+        buildFile "b/build.gradle", """
+            dependencies {
+                implementation project(":a")
             }
         """
         file("a/src/main/scala/Person.scala") << """class Person(val name: String = "foo", val age: Int = 1)"""

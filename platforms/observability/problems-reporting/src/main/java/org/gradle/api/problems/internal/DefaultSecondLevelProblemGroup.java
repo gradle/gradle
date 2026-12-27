@@ -16,7 +16,6 @@
 
 package org.gradle.api.problems.internal;
 
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.SecondLevelProblemGroup;
 import org.gradle.api.problems.ThirdLevelProblemGroup;
@@ -35,7 +34,7 @@ final class DefaultSecondLevelProblemGroup extends SecondLevelProblemGroup imple
     private final String name;
     @Nullable
     private final String description;
-    private final ResolvableProblemGroup parent;
+    private final ResolvableProblemGroup parentInternal;
     /**
      * Only predefined sub-groups (the ones with a description) keep a canonical Undefined instance. User groups are created
      * afresh on every {@code group(name)} call, so their Undefined group is created on demand; equality is structural anyway.
@@ -46,20 +45,13 @@ final class DefaultSecondLevelProblemGroup extends SecondLevelProblemGroup imple
     DefaultSecondLevelProblemGroup(String name, @Nullable String description, ResolvableProblemGroup parent) {
         this.name = name;
         this.description = description;
-        this.parent = parent;
+        this.parentInternal = parent;
         this.undefined = description == null ? null : new DefaultUndefinedProblemGroup(this, name);
     }
 
     @Override
     public String getName() {
         return name;
-    }
-
-    @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
     }
 
     @Override
@@ -74,16 +66,8 @@ final class DefaultSecondLevelProblemGroup extends SecondLevelProblemGroup imple
     }
 
     @Override
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        // every Gradle-owned implementation extends ProblemGroup
-        return (ProblemGroup) parent;
-    }
-
-    @Override
     public ProblemGroupInternal getParentInternal() {
-        return parent;
+        return parentInternal;
     }
 
     @Override
@@ -94,7 +78,7 @@ final class DefaultSecondLevelProblemGroup extends SecondLevelProblemGroup imple
     @Override
     public ProblemId problemId(String name) {
         String validated = ProblemNames.validateProblemName(name);
-        return new DefaultProblemId(validated, validated, this);
+        return ProblemIdentityFactory.problemId(validated, validated, this);
     }
 
     @Override

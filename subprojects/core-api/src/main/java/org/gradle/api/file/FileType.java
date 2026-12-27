@@ -23,10 +23,14 @@ package org.gradle.api.file;
  */
 public enum FileType {
     /**
+     * Element of an input property pointing to a regular file.
+     *
      * @since 5.4
      */
     FILE,
     /**
+     * Element of an input property pointing to a directory.
+     *
      * @since 5.4
      */
     DIRECTORY,

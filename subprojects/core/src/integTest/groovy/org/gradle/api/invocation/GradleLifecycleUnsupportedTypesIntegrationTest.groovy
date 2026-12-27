@@ -19,7 +19,9 @@ package org.gradle.api.invocation
 import org.gradle.api.JavaVersion
 import org.gradle.api.initialization.Settings
 import org.gradle.api.services.BuildService
+import org.gradle.api.provider.Provider
 import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.services.internal.RegisteredBuildServiceProvider
 import org.gradle.groovy.scripts.internal.DefaultScriptCompilationHandler.ScriptClassLoader
 import org.gradle.initialization.DefaultSettings
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
@@ -90,6 +92,8 @@ class GradleLifecycleUnsupportedTypesIntegrationTest extends AbstractIntegration
 
         // direct BuildService reference, build services must always be referenced via their providers
         'SomeBuildService'                | BuildService     | "gradle.sharedServices.registerIfAbsent('service', SomeBuildService) {}.get()"
+        // build service providers would share mutable state between projects
+        RegisteredBuildServiceProvider    | Provider         | "gradle.sharedServices.registerIfAbsent('service', SomeBuildService) {}"
 
         concreteTypeName = concreteType instanceof Class ? concreteType.name : concreteType
     }

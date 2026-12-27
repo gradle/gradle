@@ -17,30 +17,21 @@
 package org.gradle.internal.enterprise.core
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.enterprise.BaseBuildScanPluginCheckInFixture
 import org.gradle.internal.enterprise.DevelocityPluginCheckInFixture
 import org.gradle.internal.enterprise.GradleEnterprisePluginCheckInFixture
-import org.junit.Assume
 
-import static org.gradle.internal.enterprise.impl.legacy.DevelocityPluginCompatibility.MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER
+import static org.gradle.internal.enterprise.impl.legacy.DevelocityPluginCompatibility.MINIMUM_SUPPORTED_PLUGIN_VERSION
 
 abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegrationSpec {
 
     protected final DevelocityPluginCheckInFixture autoAppliedPluginFixture = new DevelocityPluginCheckInFixture(testDirectory, mavenRepo, createExecuter())
-
-    abstract boolean isIsolatedProjectsCompatible()
 
     abstract BaseBuildScanPluginCheckInFixture getTransitivePluginFixture()
 
     abstract void assertNotAutoApplied(String output)
 
     static class DevelocityAutoApplyClasspathIntegrationTest extends BuildScanAutoApplyClasspathIntegrationTest {
-
-        @Override
-        boolean isIsolatedProjectsCompatible() {
-            return false
-        }
 
         @Override
         BaseBuildScanPluginCheckInFixture getTransitivePluginFixture() {
@@ -59,11 +50,6 @@ abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegr
         private final GradleEnterprisePluginCheckInFixture gradleEnterpriseFixture = new GradleEnterprisePluginCheckInFixture(testDirectory, mavenRepo, createExecuter())
 
         @Override
-        boolean isIsolatedProjectsCompatible() {
-            return true
-        }
-
-        @Override
         BaseBuildScanPluginCheckInFixture getTransitivePluginFixture() {
             // Develocity plugin is auto-applied but the Gradle Enterprise plugin is a transitive dependency
             gradleEnterpriseFixture
@@ -77,13 +63,11 @@ abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegr
     }
 
     def setup() {
-        Assume.assumeTrue(GradleContextualExecuter.notIsolatedProjects || isIsolatedProjectsCompatible())
-
         autoAppliedPluginFixture.publishDummyPlugin(executer)
 
         transitivePluginFixture.publishDummyPlugin(executer)
-        transitivePluginFixture.runtimeVersion = MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER
-        transitivePluginFixture.artifactVersion = MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER
+        transitivePluginFixture.runtimeVersion = MINIMUM_SUPPORTED_PLUGIN_VERSION
+        transitivePluginFixture.artifactVersion = MINIMUM_SUPPORTED_PLUGIN_VERSION
 
         file("build-src/my-plugin/build.gradle") << """
             plugins {
@@ -165,9 +149,6 @@ abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegr
     }
 
     def "transitively applied Develocity plugin disables auto-application"() {
-        given:
-        transitivePluginFixture.expectParentPropertyLookupDeprecation(executer, MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER.toString())
-
         when:
         succeeds "cacheableTask", "--scan"
 
@@ -177,9 +158,6 @@ abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegr
     }
 
     def "task is up-to-date when using --scan"() {
-        given:
-        transitivePluginFixture.expectParentPropertyLookupDeprecation(executer, MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER.toString())
-
         when:
         succeeds "cacheableTask"
 
@@ -189,7 +167,6 @@ abstract class BuildScanAutoApplyClasspathIntegrationTest extends AbstractIntegr
         executedAndNotSkipped(":cacheableTask")
 
         when:
-        transitivePluginFixture.expectParentPropertyLookupDeprecation(executer, MINIMUM_SUPPORTED_PLUGIN_VERSION_NUMBER.toString())
         succeeds "cacheableTask", "--scan"
 
         then:

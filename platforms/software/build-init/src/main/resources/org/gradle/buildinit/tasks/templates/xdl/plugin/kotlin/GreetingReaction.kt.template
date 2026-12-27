@@ -1,0 +1,16 @@
+${fileComment.multilineComment}package com.example.greeting
+
+import org.gradle.api.Project
+import org.gradle.api.xdl.Reaction
+import org.gradle.api.xdl.ReactionScope
+
+class GreetingReaction : Reaction<GreetingApp, Project> {
+
+    override fun on(data: GreetingApp, context: Project, scope: ReactionScope) {
+        val greeting = data.greeting().get()
+        val recipient = data.recipient().get()
+        context.tasks.register("greet") { task ->
+            task.doLast { println("\$greeting, \$recipient!") }
+        }
+    }
+}

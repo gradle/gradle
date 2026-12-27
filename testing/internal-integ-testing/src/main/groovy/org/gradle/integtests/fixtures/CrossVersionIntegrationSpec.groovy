@@ -25,8 +25,8 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.maven.MavenFileRepository
-import org.junit.Rule
 import spock.lang.Retry
 import spock.lang.Specification
 
@@ -69,12 +69,12 @@ abstract class CrossVersionIntegrationSpec extends Specification {
         return previous.version.baseVersion.version
     }
 
-    protected TestFile getBuildFile() {
-        testDirectory.file('build.gradle')
+    protected BuildGradleTestFile getBuildFile() {
+        new BuildGradleTestFile(testDirectory, 'build.gradle')
     }
 
-    protected TestFile getSettingsFile() {
-        testDirectory.file('settings.gradle')
+    protected SettingsGradleTestFile getSettingsFile() {
+        new SettingsGradleTestFile(testDirectory, 'settings.gradle')
     }
 
     TestFile getTestDirectory() {

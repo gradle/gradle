@@ -8,7 +8,7 @@ format.version = "1.1"
 lib = "1.1"
 
 [libraries]
-junit4 = {group = "junit", name = "junit", version = { prefer = "4.13.1", require = "[4.13.1, 5[" } }
+junit4 = {group = "junit", name = "junit", version = { prefer = "4.13.2", require = "[4.13.2, 5[" } }
 my-lib = {group = "org", name = "foo", version = "1.0" }
 other = {group = "org", name = "bar", version.ref = "lib" }
 

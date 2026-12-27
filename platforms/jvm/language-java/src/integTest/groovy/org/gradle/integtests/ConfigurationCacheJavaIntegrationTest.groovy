@@ -403,7 +403,7 @@ class ConfigurationCacheJavaIntegrationTest extends AbstractIntegrationSpec {
         buildWithSingleSourceFile()
         buildFile << """
             ${mavenCentralRepository()}
-            dependencies { testImplementation "junit:junit:4.13" }
+            dependencies { testImplementation "junit:junit:4.13.2" }
         """
         file("src/test/java/ThingTest.java") << """
             import ${Test.name};

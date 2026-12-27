@@ -16,8 +16,9 @@
 
 package org.gradle.api.internal.tasks.testing.report.generic;
 
+import com.google.common.base.Predicates;
 import com.google.common.collect.ArrayListMultimap;
-import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.Multimaps;
@@ -33,10 +34,14 @@ import org.gradle.api.internal.tasks.testing.results.serializable.TestOutputRead
 import org.gradle.api.internal.tasks.testing.worker.TestEventSerializer;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
+import org.gradle.api.problems.Problem;
+import org.gradle.api.problems.Problems;
 import org.gradle.api.tasks.testing.TestOutputEvent;
+import org.gradle.api.tasks.testing.TestReportEntryContext;
 import org.gradle.internal.SafeFileLocationUtils;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.CompositeStoppable;
+import org.gradle.internal.exceptions.MultiCauseException;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
@@ -57,7 +62,11 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -74,7 +83,10 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
     private final BuildOperationExecutor buildOperationExecutor;
     private final Deleter deleter;
     private final FileCollectionFactory fileCollectionFactory;
+    private final SerializableTestResult.Codec resultCodec;
+    private final Problems problems;
     private final Path reportsDirectory;
+    private final List<IsolatedCustomEntry> customEntries;
 
     @Inject
     public GenericHtmlTestReportGenerator(
@@ -82,20 +94,26 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
         BuildOperationExecutor buildOperationExecutor,
         Deleter deleter,
         FileCollectionFactory fileCollectionFactory,
-        Path reportsDirectory
+        SerializableTestResult.Codec resultCodec,
+        Problems problems,
+        Path reportsDirectory,
+        List<IsolatedCustomEntry> customEntries
     ) {
         this.buildOperationRunner = buildOperationRunner;
         this.buildOperationExecutor = buildOperationExecutor;
         this.deleter = deleter;
         this.fileCollectionFactory = fileCollectionFactory;
+        this.resultCodec = resultCodec;
+        this.problems = problems;
         this.reportsDirectory = reportsDirectory;
+        this.customEntries = customEntries;
     }
 
     @Override
     public GeneratedTestReport generate(List<Path> resultsDirectories) {
         List<SerializableTestResultStore> stores = resultsDirectories.stream()
             .distinct()
-            .map(SerializableTestResultStore::new)
+            .map(resultsDir -> new SerializableTestResultStore(resultsDir, resultCodec))
             .filter(SerializableTestResultStore::hasResults)
             .collect(Collectors.toList());
 
@@ -163,32 +181,52 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
                 }
 
                 private void queueTree(BuildOperationQueue<RunnableBuildOperation> queue, TestTreeModel tree, HtmlReportBuilder output) {
-                    ImmutableList.Builder<TestTreeModel> requestsBuilder = ImmutableList.builder();
-                    requestsBuilder.add(tree);
-
                     for (TestTreeModel childTree : tree.getChildren()) {
-                        // A container also emits all of its leaf children
-                        if (childTree.getChildren().isEmpty()) {
-                            // Skip generating separate HTML files for leaves that don't need them
-                            if (childTree.hasUsefulDetails()) {
-                                requestsBuilder.add(childTree);
-                            }
-                        } else {
+                        if (!childTree.getChildren().isEmpty()) {
                             queueTree(queue, childTree, output);
                         }
                     }
                     // This is mostly I/O, so run it unconstrained to allow more parallelism
                     queue.addUnconstrained(new HtmlReportFileGenerator(
                         shrink,
-                        requestsBuilder.build(),
+                        tree,
                         output,
                         outputReaders,
-                        rootDisplayNames
+                        rootDisplayNames,
+                        customEntries
                     ));
                 }
             }, reportsDirectory.toFile());
         } catch (Exception e) {
-            throw new GenericHtmlReportGenerationException(String.format("Could not generate test report to '%s'.", reportsDirectory), e);
+            GenericHtmlReportGenerationException failure = new GenericHtmlReportGenerationException(
+                String.format("Could not generate test report to '%s'.", reportsDirectory),
+                e
+            );
+            List<Problem> renderProblems = new ArrayList<>();
+            collectCustomEntryRenderProblems(e, renderProblems);
+            if (!renderProblems.isEmpty()) {
+                throw problems.getReporter().throwing(failure, renderProblems);
+            }
+            throw failure;
+        }
+    }
+
+    private void collectCustomEntryRenderProblems(Throwable failure, List<Problem> renderProblems) {
+        if (failure instanceof CustomEntryRenderException renderFailure) {
+            renderProblems.add(CustomEntryProblems.createProblem(
+                problems,
+                CustomEntryProblems.RENDERING_FAILED,
+                renderFailure.getMessage(),
+                renderFailure.getSolutions()
+            ));
+            return;
+        }
+        if (failure instanceof MultiCauseException multiCauseFailure) {
+            for (Throwable cause : multiCauseFailure.getCauses()) {
+                collectCustomEntryRenderProblems(cause, renderProblems);
+            }
+        } else if (failure.getCause() != null) {
+            collectCustomEntryRenderProblems(failure.getCause(), renderProblems);
         }
     }
 
@@ -205,40 +243,88 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
 
     private static final class HtmlReportFileGenerator implements RunnableBuildOperation {
         private final boolean shrink;
-        private final List<TestTreeModel> requests;
+        private final TestTreeModel container;
         private final HtmlReportBuilder output;
         private final List<TestOutputReader> outputReaders;
         private final List<String> rootDisplayNames;
+        private final List<IsolatedCustomEntry> customEntries;
 
         HtmlReportFileGenerator(
             boolean shrink,
-            List<TestTreeModel> requests,
+            TestTreeModel container,
             HtmlReportBuilder output,
             List<TestOutputReader> outputReaders,
-            List<String> rootDisplayNames
+            List<String> rootDisplayNames,
+            List<IsolatedCustomEntry> customEntries
         ) {
             this.shrink = shrink;
-            this.requests = requests;
+            this.container = container;
             this.output = output;
             this.outputReaders = outputReaders;
             this.rootDisplayNames = rootDisplayNames;
+            this.customEntries = customEntries;
         }
 
         @Override
         public BuildOperationDescriptor.Builder description() {
-            return BuildOperationDescriptor.displayName(
-                "Generate generic HTML test report for " + requests.stream()
-                    .map(r -> r.getPath().toString())
-                    .collect(Collectors.joining(", "))
-            );
+            return BuildOperationDescriptor.displayName("Generate generic HTML test report for " + container.getPath());
         }
 
         @Override
         public void run(BuildOperationContext context) {
-            GenericPageRenderer renderer = new GenericPageRenderer(shrink, outputReaders, rootDisplayNames);
-            for (TestTreeModel request : requests) {
-                output.renderHtmlPage(HtmlTestReportPathBuilder.buildFilePathForModel(shrink, request), request, renderer);
+            // A leaf is only linked from the page of its container, so rendering the leaves first is enough to know which
+            // of them have a page when rendering the container
+            Set<TestTreeModel> leavesWithPages = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (TestTreeModel child : container.getChildren()) {
+                if (child.getChildren().isEmpty()) {
+                    ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> renderersByRun = collectCustomEntryRenderers(child);
+                    // Skip generating separate HTML files for leaves that don't need them
+                    if (child.hasUsefulDetails() || !renderersByRun.isEmpty()) {
+                        // Leaves have no children to link to
+                        renderPage(child, renderersByRun, Predicates.alwaysFalse());
+                        leavesWithPages.add(child);
+                    }
+                }
             }
+            renderPage(
+                container,
+                collectCustomEntryRenderers(container),
+                model -> !model.getChildren().isEmpty() || leavesWithPages.contains(model)
+            );
+        }
+
+        /**
+         * Returns the renderers of the custom entries for each run of the test, in the order the entries were registered.
+         */
+        private ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> collectCustomEntryRenderers(TestTreeModel model) {
+            if (customEntries.isEmpty()) {
+                return ImmutableListMultimap.of();
+            }
+            ImmutableListMultimap.Builder<PerRootInfo, IsolatedCustomEntry.Renderer> renderersByRun = ImmutableListMultimap.builder();
+            for (List<PerRootInfo> infos : model.getPerRootInfo()) {
+                for (PerRootInfo info : infos) {
+                    TestReportEntryContext context = DefaultTestReportEntryContext.create(info, info.getOverallResultType());
+                    for (IsolatedCustomEntry entry : customEntries) {
+                        IsolatedCustomEntry.Renderer renderer = entry.rendererFor(context);
+                        if (renderer != null) {
+                            renderersByRun.put(info, renderer);
+                        }
+                    }
+                }
+            }
+            return renderersByRun.build();
+        }
+
+        private void renderPage(
+            TestTreeModel model,
+            ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> customEntryRenderers,
+            Predicate<TestTreeModel> hasPage
+        ) {
+            output.renderHtmlPage(
+                HtmlTestReportPathBuilder.buildFilePathForModel(shrink, model),
+                model,
+                new GenericPageRenderer(shrink, outputReaders, rootDisplayNames, customEntryRenderers, hasPage)
+            );
         }
     }
 

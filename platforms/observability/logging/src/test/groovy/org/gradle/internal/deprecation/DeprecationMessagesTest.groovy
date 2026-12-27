@@ -24,10 +24,10 @@ import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.TestProblems
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.DocumentationRegistry.RECOMMENDATION
@@ -71,7 +71,7 @@ class DeprecationMessagesTest extends Specification {
         then:
         expectMessage "$summary This is scheduled to be removed in Gradle ${NEXT_GRADLE_VERSION}. For more information, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/feature_lifecycle.html#sec:deprecated in the Gradle documentation."
 
-        problemsService.singleEmittedProblem().definition.id.displayName == 'Summary is deprecated.'
+        problemsService.singleEmittedProblem().definition.id.displayNameInternal == 'Summary is deprecated.'
     }
 
     def "logs deprecation message scheduled for removal in Gradle 11"() {
@@ -99,7 +99,7 @@ class DeprecationMessagesTest extends Specification {
         then:
         expectMessage "$summary This is scheduled to be removed in Gradle ${NEXT_GRADLE_VERSION}. For more information, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/feature_lifecycle.html#sec:deprecated in the Gradle documentation."
 
-        problemsService.singleEmittedProblem().definition.id.displayName == 'summary deprecation'
+        problemsService.singleEmittedProblem().definition.id.displayNameInternal == 'summary deprecation'
     }
 
     def "problem name leaves out data of the build"() {

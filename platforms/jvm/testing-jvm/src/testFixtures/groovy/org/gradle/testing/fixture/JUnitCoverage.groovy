@@ -16,7 +16,7 @@
 
 package org.gradle.testing.fixture
 /**
- * JUNIT_4 is JUnit 4 series, i.e. junit:junit:4.13
+ * JUNIT_4 is JUnit 4 series, i.e. junit:junit:4.13.2
  * JUNIT_JUPITER is JUnit Jupiter engine, i.e. org.junit.jupiter:junit-jupiter:5.7.1
  * JUNIT_VINTAGE is JUnit Vintage engine which supports JUnit 4 tests on top of JUnit Platform, i.e. org.junit.vintage:junit-vintage-engine:5.7.1
  */

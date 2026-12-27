@@ -56,7 +56,8 @@ enum class ProgramTarget {
 internal
 class PartialEvaluator(
     private val programKind: ProgramKind,
-    private val programTarget: ProgramTarget
+    private val programTarget: ProgramTarget,
+    private val corePluginIds: CorePluginIds
 ) {
 
     fun reduce(program: Program): ResidualProgram = when (program) {
@@ -213,7 +214,7 @@ class PartialEvaluator(
 
     private
     fun optimize(program: Program.Plugins): ApplyPluginRequests? =
-        when (val interpretation = interpret(program)) {
+        when (val interpretation = interpret(program, corePluginIds)) {
             is PluginsBlockInterpretation.Static -> {
                 ApplyPluginRequests(interpretation.plugins, program)
             }

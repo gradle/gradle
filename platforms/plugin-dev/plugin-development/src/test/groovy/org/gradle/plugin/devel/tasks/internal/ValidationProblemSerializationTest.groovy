@@ -72,7 +72,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.definition.id.group.is(problems.groups.gradle.pluginValidation)
 
         deserialized.originLocations.isEmpty()
@@ -80,6 +80,21 @@ class ValidationProblemSerializationTest extends Specification {
 
         where:
         asWarning << [false, true]
+    }
+
+    def "can serialize and deserialize a future error"() {
+        given:
+        def problem = problemReporter.create(problemId, {})
+
+        when:
+        def json = ValidationProblemSerialization.serialize([], [], [problem], problems.groups)
+        def deserialized = ValidationProblemSerialization.deserialize(json, problems.groups)
+
+        then:
+        deserialized.warnings.isEmpty()
+        deserialized.errors.isEmpty()
+        deserialized.futureErrors.size() == 1
+        deserialized.futureErrors[0].definition.id.name == "id"
     }
 
     def "can serialize and deserialize a validation problem with a location"(boolean asWarning) {
@@ -93,7 +108,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations[0].path == "location"
         deserialized.originLocations[0].line == 1
         deserialized.originLocations[0].column == 2
@@ -116,7 +131,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations[0].path == "location"
         deserialized.originLocations[0].line == 1
         deserialized.originLocations[0].column == 1
@@ -138,7 +153,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         deserialized.exception.message == "cause"
@@ -159,7 +174,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         deserialized.solutions[0] == "solution 0"
@@ -186,7 +201,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         (deserialized.additionalData as TypeValidationData).propertyName == 'property'
@@ -212,7 +227,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.additionalData instanceof GeneralData
         (deserialized.additionalData as GeneralData).asMap == ['foo' : 'bar']
 
@@ -234,7 +249,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.additionalData instanceof DeprecationData
         (deserialized.additionalData as DeprecationData).type == DeprecationData.Type.BUILD_INVOCATION
 
@@ -251,7 +266,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id == id
-        deserialized.definition.id.group.parent.is(problems.groups.transformation)
+        deserialized.definition.id.group.parentInternal.is(problems.groups.transformation)
     }
 
     def "refuses to write a problem whose group is #description"() {
@@ -259,7 +274,7 @@ class ValidationProblemSerializationTest extends Specification {
         def problem = problemReporter.create(ProblemId.create("id", "label", group), {})
 
         when:
-        ValidationProblemSerialization.serialize([problem], [], problems.groups)
+        ValidationProblemSerialization.serialize([problem], [], [], problems.groups)
 
         then:
         def e = thrown(IllegalArgumentException)
@@ -275,7 +290,7 @@ class ValidationProblemSerializationTest extends Specification {
 
     def "fails to read a problem whose group is not part of the predefined hierarchy"() {
         given:
-        def json = ValidationProblemSerialization.serialize([problemReporter.create(problemId, {})], [], problems.groups)
+        def json = ValidationProblemSerialization.serialize([problemReporter.create(problemId, {})], [], [], problems.groups)
             .replace('"Plugin Validation"', '"Plugins"')
 
         when:
@@ -287,7 +302,7 @@ class ValidationProblemSerializationTest extends Specification {
     }
 
     private ProblemInternal serializeAndDeserialize(ProblemInternal problem, boolean asWarning) {
-        def json = asWarning ? ValidationProblemSerialization.serialize([problem], [], problems.groups) : ValidationProblemSerialization.serialize([], [problem], problems.groups)
+        def json = asWarning ? ValidationProblemSerialization.serialize([problem], [], [], problems.groups) : ValidationProblemSerialization.serialize([], [problem], [], problems.groups)
         def deserialized = ValidationProblemSerialization.deserialize(json, problems.groups)
         def problems = asWarning ? deserialized.warnings : deserialized.errors
         assert problems.size() == 1

@@ -16,9 +16,10 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy
 
+import com.google.common.collect.ImmutableList
 import org.gradle.api.artifacts.ModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRule
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
 import spock.lang.Specification
@@ -32,22 +33,21 @@ class ModuleForcingResolveRuleSpec extends Specification {
     }
 
     def "forces modules"() {
-        given:
-        def details = Mock(DependencySubstitutionInternal)
-
         when:
-        new ModuleForcingResolveRule([
+        def selection = new ModuleForcingResolveRule([
             newSelector(mid("org", "module1"), "1.0"),
             newSelector(mid("org", "module2"), "2.0"),
             //exotic module with colon in the name
             newSelector(mid("org", "module:with:colon"), "3.0"),
             newSelector(mid("org:with:colon", "module2"), "4.0")
-        ]).execute(details)
+        ]).apply(requested, ImmutableList.of(), requested)
 
         then:
-        _ * details.requested >> requested
-        1 * details.useTarget(DefaultModuleComponentSelector.newSelector(requested.moduleIdentifier, forcedVersion), ComponentSelectionReasons.FORCED)
-        0 * details._
+        selection == new DependencySubstitutionRule.Selection(
+            DefaultModuleComponentSelector.newSelector(requested.moduleIdentifier, forcedVersion),
+            ComponentSelectionReasons.FORCED,
+            null
+        )
 
         where:
         requested                                            | forcedVersion
@@ -58,20 +58,16 @@ class ModuleForcingResolveRuleSpec extends Specification {
     }
 
     def "does not force modules if they dont match"() {
-        given:
-        def details = Mock(DependencySubstitutionInternal)
-
         when:
-        new ModuleForcingResolveRule([
+        def selection = new ModuleForcingResolveRule([
             newSelector(mid("org", "module1"), "1.0"),
             newSelector(mid("org", "module2"), "2.0"),
             newSelector(mid("org", "module:with:colon"), "3.0"),
             newSelector(mid("org:with:colon", "module2"), "4.0")
-        ]).execute(details)
+        ]).apply(requested, ImmutableList.of(), requested)
 
         then:
-        _ * details.getRequested() >> requested
-        0 * details._
+        selection == null
 
         where:
         requested << [
@@ -85,13 +81,14 @@ class ModuleForcingResolveRuleSpec extends Specification {
     }
 
     def "does not force anything when input empty"() {
-        def details = Mock(DependencySubstitutionInternal)
+        def requested = newComponentSelector("org", "module1", "1.0")
 
         when:
-        new ModuleForcingResolveRule([]).execute(details)
+        def selection = new ModuleForcingResolveRule([])
+            .apply(requested, ImmutableList.of(), requested)
 
         then:
-        0 * details._
+        selection == null
     }
 
     static newComponentSelector(String group, String name, String version) {

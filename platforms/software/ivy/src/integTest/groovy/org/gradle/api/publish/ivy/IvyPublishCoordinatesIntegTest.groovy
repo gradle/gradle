@@ -17,8 +17,6 @@
 
 package org.gradle.api.publish.ivy
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
-
 class IvyPublishCoordinatesIntegTest extends AbstractIvyPublishIntegTest {
 
     def "can publish single jar with specified coordinates"() {
@@ -191,35 +189,33 @@ class IvyPublishCoordinatesIntegTest extends AbstractIvyPublishIntegTest {
         outputContains("Multiple publications with coordinates 'org.example:duplicate-publications:1.0' are published to repository 'ivy'. The publications 'main' in root project 'duplicate-publications' and 'other' in root project 'duplicate-publications' will overwrite each other!")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "warns when publications in different projects share the same coordinates"() {
         given:
-        createDirs("projectA", "projectB")
-        settingsFile << """
-include 'projectA'
-include 'projectB'
-"""
-        buildFile << """
-        subprojects {
-            apply plugin: 'ivy-publish'
-            apply plugin: 'java'
+        settingsFile """
+            include 'projectA'
+            include 'projectB'
+        """
+        ["projectA", "projectB"].each {
+            buildFile "$it/build.gradle", """
+                apply plugin: 'ivy-publish'
+                apply plugin: 'java'
 
-            group = 'org.example'
-            version = '1.0'
+                group = 'org.example'
+                version = '1.0'
 
-            publishing {
-                repositories {
-                    ivy { url = "${ivyRepo.uri}" }
-                }
-                publications {
-                    main(IvyPublication) {
-                        from components.java
-                        module = "duplicate"
+                publishing {
+                    repositories {
+                        ivy { url = "${ivyRepo.uri}" }
+                    }
+                    publications {
+                        main(IvyPublication) {
+                            from components.java
+                            module = "duplicate"
+                        }
                     }
                 }
-            }
+            """
         }
-        """
 
         when:
         succeeds 'publish'

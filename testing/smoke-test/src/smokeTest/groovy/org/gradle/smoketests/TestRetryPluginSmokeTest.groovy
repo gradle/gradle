@@ -25,6 +25,19 @@ import org.gradle.testkit.runner.TaskOutcome
 import spock.lang.Issue
 
 class TestRetryPluginSmokeTest extends AbstractSmokeTest {
+
+    static final String PLUGIN_DEPRECATION = "Applying the 'org.gradle.test-retry' plugin has been deprecated. " +
+        "This will fail with an error in Gradle 11. " +
+        "Test retry is now built into Gradle. Remove the plugin and keep the 'retry { }' configuration of your Test tasks. " +
+        "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#test_retry_plugin_deprecated"
+    static final String PLUGIN_DEPRECATION_FOLLOWUP = "The plugin is superseded by the test retry built into Gradle, builds are expected to remove it"
+
+    /**
+     * Logged by the test retry that is built into Gradle when failed tests passed on retry.
+     * Other test retry implementations, such as the one of the Develocity plugin, do not log this.
+     */
+    static final String BUILT_IN_RETRY_RESOLVED_FAILURES = "There were failing tests in :test that passed when they were retried."
+
     def setup() {
         sourceFile()
         testSourceFile()
@@ -61,7 +74,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectDeprecationWarning(PLUGIN_DEPRECATION, PLUGIN_DEPRECATION_FOLLOWUP).buildAndFail()
         then:
         assertTaskFailed(result, ":test")
         assertTestResults()
@@ -94,7 +107,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectDeprecationWarning(PLUGIN_DEPRECATION, PLUGIN_DEPRECATION_FOLLOWUP).buildAndFail()
         then:
         assertTaskFailed(result, ":test")
         assertTestResults()
@@ -140,7 +153,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectDeprecationWarning(PLUGIN_DEPRECATION, PLUGIN_DEPRECATION_FOLLOWUP).buildAndFail()
 
         then:
         assertTaskFailed(result, ":test")

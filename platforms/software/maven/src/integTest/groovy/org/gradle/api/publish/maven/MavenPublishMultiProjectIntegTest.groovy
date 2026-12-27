@@ -18,14 +18,12 @@ package org.gradle.api.publish.maven
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MavenPublishMultiProjectIntegTest extends AbstractMavenPublishIntegTest {
     def project1 = javaLibrary(mavenRepo.module("org.gradle.test", "project1", "1.0"))
     def project2 = javaLibrary(mavenRepo.module("org.gradle.test", "project2", "2.0"))
     def project3 = javaLibrary(mavenRepo.module("org.gradle.test", "project3", "3.0"))
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "project dependency correctly reflected in POM"() {
         createBuildScripts()
 
@@ -36,35 +34,30 @@ class MavenPublishMultiProjectIntegTest extends AbstractMavenPublishIntegTest {
         projectsCorrectlyPublished()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "project dependencies reference publication identity of dependent project (version mapping: #mapping)"() {
         def project3 = javaLibrary(mavenRepo.module("changed.group", "changed-artifact-id", "changed"))
 
-        def extra = """
-project(":project3") {
-    publishing {
-        publications.maven {
-            groupId = "changed.group"
-            artifactId = "changed-artifact-id"
-            version = "changed"
-        }
-    }
-}
-"""
-        if (mapping) {
-            extra = """
-project(":project1") {
-    publishing {
-        publications.maven {
-            versionMapping {
-                usage(Usage.JAVA_API) {
-                    fromResolutionResult()
+        def extra = [project3: """
+            publishing {
+                publications.maven {
+                    groupId = "changed.group"
+                    artifactId = "changed-artifact-id"
+                    version = "changed"
                 }
             }
-        }
-    }
-}
-""" + extra
+        """]
+        if (mapping) {
+            extra.project1 = """
+                publishing {
+                    publications.maven {
+                        versionMapping {
+                            usage(Usage.JAVA_API) {
+                                fromResolutionResult()
+                            }
+                        }
+                    }
+                }
+            """
         }
         createBuildScripts(extra)
 
@@ -90,27 +83,24 @@ project(":project1") {
         mapping << [false, true]
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "reports failure when project dependency references a project with multiple conflicting publications"() {
-        createBuildScripts("""
-project(":project2") {
-    publishing {
-        publications {
-            extraComp(MavenPublication) {
-                from components.java
-                groupId = "extra.group"
-                artifactId = "extra-comp"
-                version = "extra"
+        createBuildScripts(project2: """
+            publishing {
+                publications {
+                    extraComp(MavenPublication) {
+                        from components.java
+                        groupId = "extra.group"
+                        artifactId = "extra-comp"
+                        version = "extra"
+                    }
+                    extra(MavenPublication) {
+                        groupId = "extra.group"
+                        artifactId = "extra"
+                        version = "extra"
+                    }
+                }
             }
-            extra(MavenPublication) {
-                groupId = "extra.group"
-                artifactId = "extra"
-                version = "extra"
-            }
-        }
-    }
-}
-""")
+        """)
 
         when:
         fails "publish"
@@ -123,57 +113,51 @@ Found the following publications in project ':project2':
   - Maven publication 'extra' with coordinates extra.group:extra:extra"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "referenced project can have additional non-component publications"() {
-        createBuildScripts("""
-project(":project3") {
-    publishing {
-        publications {
-            extra(MavenPublication) {
-                groupId = "extra.group"
-                artifactId = "extra"
-                version = "extra"
+        createBuildScripts(project3: """
+            publishing {
+                publications {
+                    extra(MavenPublication) {
+                        groupId = "extra.group"
+                        artifactId = "extra"
+                        version = "extra"
+                    }
+                }
             }
-        }
-    }
-}
-""")
+        """)
 
         expect:
         succeeds "publish"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "referenced project can have multiple additional publications that contain a child of some other publication"() {
-        createBuildScripts("""
-// TODO - replace this with a public API when available
-class ExtraComp implements org.gradle.api.internal.component.SoftwareComponentInternal, ComponentWithVariants {
-    String name = 'extra'
-    Set usages = []
-    Set variants = []
-}
+        createBuildScripts(project3: """
+            // TODO - replace this with a public API when available
+            class ExtraComp implements org.gradle.api.internal.component.SoftwareComponentInternal, ComponentWithVariants {
+                String name = 'extra'
+                Set usages = []
+                Set variants = []
+            }
 
-project(":project3") {
-    def c1 = new ExtraComp(variants: [components.java])
-    def c2 = new ExtraComp(variants: [c1, components.java])
-    publishing {
-        publications {
-            extra1(MavenPublication) {
-                from c1
-                groupId = "extra.group"
-                artifactId = "extra1"
-                version = "extra"
+            def c1 = new ExtraComp(variants: [components.java])
+            def c2 = new ExtraComp(variants: [c1, components.java])
+            publishing {
+                publications {
+                    extra1(MavenPublication) {
+                        from c1
+                        groupId = "extra.group"
+                        artifactId = "extra1"
+                        version = "extra"
+                    }
+                    extra2(MavenPublication) {
+                        from c2
+                        groupId = "custom"
+                        artifactId = "custom3"
+                        version = "456"
+                    }
+                }
             }
-            extra2(MavenPublication) {
-                from c2
-                groupId = "custom"
-                artifactId = "custom3"
-                version = "456"
-            }
-        }
-    }
-}
-""")
+        """)
 
         when:
         succeeds "publish"
@@ -182,14 +166,11 @@ project(":project3") {
         project1.assertApiDependencies("org.gradle.test:project2:2.0", "custom:custom3:456")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "maven-publish plugin does not take archivesBaseName into account when publishing"() {
-        createBuildScripts("""
-project(":project2") {
-    base {
-        archivesName = "changed"
-    }
-}
+        createBuildScripts(project2: """
+            base {
+                archivesName = "changed"
+            }
         """)
 
         when:
@@ -301,67 +282,66 @@ project(":project2") {
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "publish and resolve java-library with dependency on java-platform (named #platformName)"() {
         given:
         javaLibrary(mavenRepo.module("org.test", "foo", "1.0")).withModuleMetadata().publish()
         javaLibrary(mavenRepo.module("org.test", "bar", "1.1")).withModuleMetadata().publish()
 
-        createDirs(platformName, "library")
-        settingsFile << """
-include "$platformName", "library"
-"""
+        settingsFile """
+            include "$platformName", "library"
+        """
 
-        buildFile << """
-allprojects {
-    apply plugin: 'maven-publish'
+        buildFile "${platformName}/build.gradle", """
+            apply plugin: 'maven-publish'
+            apply plugin: 'java-platform'
 
-    group = "org.test"
-    version = "1.0"
+            group = "org.test"
+            version = "1.0"
 
-    ${mavenTestRepository()}
-}
+            ${mavenTestRepository()}
 
-project(":$platformName") {
-    apply plugin: 'java-platform'
+            javaPlatform {
+                allowDependencies()
+            }
 
-    javaPlatform {
-        allowDependencies()
-    }
+            dependencies {
+                api "org.test:foo:1.0"
+                constraints {
+                    api "org.test:bar:1.1"
+                }
+            }
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    maven(MavenPublication) { from components.javaPlatform }
+                }
+            }
+        """
 
-    dependencies {
-        api "org.test:foo:1.0"
-        constraints {
-            api "org.test:bar:1.1"
-        }
-    }
-    publishing {
-        repositories {
-            maven { url = "${mavenRepo.uri}" }
-        }
-        publications {
-            maven(MavenPublication) { from components.javaPlatform }
-        }
-    }
-}
+        buildFile "library/build.gradle", """
+            apply plugin: 'maven-publish'
+            apply plugin: 'java-library'
 
-project(":library") {
-    apply plugin: 'java-library'
+            group = "org.test"
+            version = "1.0"
 
-    dependencies {
-        api platform(project(":$platformName"))
-        api "org.test:bar"
-    }
-    publishing {
-        repositories {
-            maven { url = "${mavenRepo.uri}" }
-        }
-        publications {
-            maven(MavenPublication) { from components.java }
-        }
-    }
-}
-"""
+            ${mavenTestRepository()}
+
+            dependencies {
+                api platform(project(":$platformName"))
+                api "org.test:bar"
+            }
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    maven(MavenPublication) { from components.java }
+                }
+            }
+        """
         when:
         run "publish"
 
@@ -405,49 +385,55 @@ project(":library") {
         platformName << ['platform', 'aplatform']
     }
 
-    private void createBuildScripts(String append = "") {
-        createDirs("project1", "project2", "project3")
-        settingsFile << """
-include "project1", "project2", "project3"
+    private void createBuildScripts(Map<String, String> extra = [:]) {
+        settingsFile """
+            include "project1", "project2", "project3"
         """
 
-        buildFile << """
-subprojects {
-    apply plugin: "java-library"
-    apply plugin: "maven-publish"
+        buildFile "project1/build.gradle", """
+            ${publishedJavaLibrary("1.0")}
 
-    publishing {
-        repositories {
-            maven { url = "${mavenRepo.uri}" }
-        }
-        publications {
-            maven(MavenPublication) {
-                from components.java
+            dependencies {
+                api project(":project2")
+                api project(":project3")
             }
-        }
-    }
-}
 
-allprojects {
-    group = "org.gradle.test"
-    version = "3.0"
-}
+            ${extra.project1 ?: ""}
+        """
+        buildFile "project2/build.gradle", """
+            ${publishedJavaLibrary("2.0")}
 
-project(":project1") {
-    version = "1.0"
-    dependencies {
-        api project(":project2")
-        api project(":project3")
-    }
-}
-project(":project2") {
-    version = "2.0"
-    dependencies {
-        api project(":project3")
-    }
-}
+            dependencies {
+                api project(":project3")
+            }
 
-$append
+            ${extra.project2 ?: ""}
+        """
+        buildFile "project3/build.gradle", """
+            ${publishedJavaLibrary("3.0")}
+
+            ${extra.project3 ?: ""}
+        """
+    }
+
+    private String publishedJavaLibrary(String version) {
+        """
+            apply plugin: "java-library"
+            apply plugin: "maven-publish"
+
+            group = "org.gradle.test"
+            version = "${version}"
+
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    maven(MavenPublication) {
+                        from components.java
+                    }
+                }
+            }
         """
     }
 }

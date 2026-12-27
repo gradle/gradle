@@ -53,7 +53,9 @@ public class DefaultPluginId implements PluginId {
     }
 
     public static void validate(String value) throws InvalidPluginIdException {
-        if (value.startsWith(SEPARATOR) || value.endsWith(SEPARATOR)) {
+        if (value.isEmpty()) {
+            throw new InvalidPluginIdException(value, PluginRequestCollector.EMPTY_VALUE);
+        } else if (value.startsWith(SEPARATOR) || value.endsWith(SEPARATOR)) {
             throw new InvalidPluginIdException(value, ID_SEPARATOR_ON_START_OR_END);
         } else if (value.contains(SEPARATOR + SEPARATOR)) {
             throw new InvalidPluginIdException(value, DOUBLE_SEPARATOR);

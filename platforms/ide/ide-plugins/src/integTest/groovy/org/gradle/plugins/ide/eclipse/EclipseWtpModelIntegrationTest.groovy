@@ -17,7 +17,6 @@
 package org.gradle.plugins.ide.eclipse
 
 import org.gradle.integtests.fixtures.TestResources
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.junit.Rule
 import org.junit.Test
 import spock.lang.Issue
@@ -293,34 +292,29 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         classpath.lib('baz.txt').assertIsExcludedFromDeployment()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     @Test
     @Issue("GRADLE-1881")
     void "uses eclipse project name for wtp module dependencies"() {
         //given
-        createDirs("impl", "contrib")
         def settings = file('settings.gradle')
         settings << "include 'impl', 'contrib'"
 
-        def build = file('build.gradle')
-        build << """
-            project(':impl') {
-              apply plugin: 'java'
-              apply plugin: 'war'
-              apply plugin: 'eclipse-wtp'
+        buildFile "impl/build.gradle", """
+            apply plugin: 'java'
+            apply plugin: 'war'
+            apply plugin: 'eclipse-wtp'
 
-              dependencies { implementation project(':contrib') }
+            dependencies { implementation project(':contrib') }
 
-              eclipse.project.name = 'cool-impl'
-            }
+            eclipse.project.name = 'cool-impl'
+        """
 
-            project(':contrib') {
-              apply plugin: 'java'
-              apply plugin: 'eclipse-wtp'
-              //should not have war nor ear applied
+        buildFile "contrib/build.gradle", """
+            apply plugin: 'java'
+            apply plugin: 'eclipse-wtp'
+            //should not have war nor ear applied
 
-              eclipse.project.name = 'cool-contrib'
-            }
+            eclipse.project.name = 'cool-contrib'
         """
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
@@ -335,30 +329,25 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         assert contribComponent.deployName == 'cool-contrib'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     @Issue("GRADLE-1881")
     void "does not explode if dependent project does not have eclipse plugin"() {
         //given
-        createDirs("impl", "contrib")
         def settings = file('settings.gradle')
         settings << "include 'impl', 'contrib'"
 
-        def build = file('build.gradle')
-        build << """
-            project(':impl') {
-              apply plugin: 'java'
-              apply plugin: 'war'
-              apply plugin: 'eclipse-wtp'
+        buildFile "impl/build.gradle", """
+            apply plugin: 'java'
+            apply plugin: 'war'
+            apply plugin: 'eclipse-wtp'
 
-              dependencies { implementation project(':contrib') }
+            dependencies { implementation project(':contrib') }
 
-              eclipse.project.name = 'cool-impl'
-            }
+            eclipse.project.name = 'cool-impl'
+        """
 
-            project(':contrib') {
-              apply plugin: 'java'
-            }
+        buildFile "contrib/build.gradle", """
+            apply plugin: 'java'
         """
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
@@ -453,24 +442,22 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         assert component.contains('coolAppDir')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     @Issue("GRADLE-1974")
     void "may use web libraries container"() {
         //given
         //adding a little bit more stress with a subproject and some web resources:
         file("src/main/webapp/index.jsp") << "<html>Hey!</html>"
-        createDirs("someCoolLib")
         file("settings.gradle") << "include 'someCoolLib'"
+
+        buildFile "someCoolLib/build.gradle", """
+            apply plugin: 'java'
+            apply plugin: 'eclipse-wtp'
+        """
 
         file("build.gradle") << """
             apply plugin: 'war'
             apply plugin: 'eclipse-wtp'
-
-            project(':someCoolLib') {
-              apply plugin: 'java'
-              apply plugin: 'eclipse-wtp'
-            }
 
             ${mavenCentralRepository()}
 

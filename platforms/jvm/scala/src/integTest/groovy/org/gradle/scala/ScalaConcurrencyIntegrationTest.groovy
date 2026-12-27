@@ -18,8 +18,8 @@ package org.gradle.scala
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ScalaCoverage
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 
@@ -51,7 +51,7 @@ class ScalaConcurrencyIntegrationTest extends AbstractIntegrationSpec {
                 dependencies {
                     implementation 'org.scala-lang:scala-library:${latestScala2}'
 
-                    testImplementation 'junit:junit:4.12'
+                    testImplementation 'junit:junit:4.13.2'
                     testImplementation 'org.scalatest:scalatest_2.13:3.2.0'
                     testImplementation 'org.scalatestplus:junit-4-12_2.13:3.2.0.0'
                 }

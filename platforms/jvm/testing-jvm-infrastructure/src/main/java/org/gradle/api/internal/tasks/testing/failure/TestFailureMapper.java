@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.tasks.testing.failure;
 
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -73,10 +74,11 @@ public abstract class TestFailureMapper {
      *
      * @param throwable the {@link Throwable} to be mapped
      * @param rootMapper the {@link ThrowableToTestFailureMapper} to be used to recursively map inner failures.
+     * @param retrySelector how the failed test is selected when it is retried, which the returned failure is created with
      * @return a {@link TestFailure} representing the given {@link Throwable}
      * @throws Exception if an error occurs while mapping the {@link Throwable}
      */
-    public abstract TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper) throws Exception;
+    public abstract TestFailure map(Throwable throwable, ThrowableToTestFailureMapper rootMapper, TestRetrySelector retrySelector) throws Exception;
 
     /**
      * Utility method to invoke a method on an object by reflective means.

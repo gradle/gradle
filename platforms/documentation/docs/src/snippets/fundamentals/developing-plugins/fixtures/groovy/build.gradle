@@ -15,7 +15,7 @@ repositories {
 dependencies {
     implementation(project(":lib"))
 
-    testImplementation 'junit:junit:4.13'
+    testImplementation 'junit:junit:4.13.2'
     testImplementation(testFixtures(project(":lib")))
 }
 // end::consumer_dependencies[]

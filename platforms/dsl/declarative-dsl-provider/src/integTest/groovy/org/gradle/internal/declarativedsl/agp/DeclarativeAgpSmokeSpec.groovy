@@ -19,9 +19,9 @@ package org.gradle.internal.declarativedsl.agp
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.versions.AndroidGradlePluginVersions
-import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.dsl.GradleDsl
-import org.junit.Assume
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import spock.lang.Ignore
 
 @Ignore("AGP does not yet support the binding API")
@@ -30,9 +30,8 @@ class DeclarativeAgpSmokeSpec extends AbstractIntegrationSpec {
     private final AndroidGradlePluginVersions agpVersions = new AndroidGradlePluginVersions()
 
     @ToBeFixedForConfigurationCache
+    @Requires(value = JdkVersionTestPreconditions.Jdk11OrLater, reason = "AGP dependencies require Java 11")
     def 'a declarative project configures successfully with AGP'() {
-        Assume.assumeTrue("Java version >= 11 required by AGP dependencies", Jvm.current().javaVersionMajor >= 11)
-
         executer.usingInitScript(agpVersions.createAgpNightlyRepositoryInitScript())
         // Declarative settings scripts only accept the named repository calls, so the mirrors are applied by init script
         executer.withRepositoryMirrors()

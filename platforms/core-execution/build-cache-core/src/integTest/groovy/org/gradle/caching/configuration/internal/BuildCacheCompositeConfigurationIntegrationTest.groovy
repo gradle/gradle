@@ -20,7 +20,6 @@ import org.gradle.caching.internal.FinalizeBuildCacheConfigurationBuildOperation
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.TestBuildCache
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import spock.lang.Issue
 
 import static org.gradle.integtests.fixtures.executer.GradleContextualExecuter.isConfigCache
@@ -150,7 +149,6 @@ class BuildCacheCompositeConfigurationIntegrationTest extends AbstractIntegratio
     }
 
     @Issue("https://github.com/gradle/gradle/issues/4216")
-    @ToBeFixedForIsolatedProjects(because = "allprojects")
     def "build cache service is closed only after all included builds are finished"() {
         executer.beforeExecute { it.withBuildCacheEnabled() }
         def localCache = new TestBuildCache(file("local-cache"))
@@ -158,21 +156,25 @@ class BuildCacheCompositeConfigurationIntegrationTest extends AbstractIntegratio
 
         buildTestFixture.withBuildInSubDir()
         multiProjectBuild('included', ['first', 'second']) {
-            buildFile << """
-                allprojects {
-                    apply plugin: 'java-library'
+            settingsFile(settingsFile, """
+                dependencyResolutionManagement {
+                    ${mavenCentralRepository()}
+                }
+                gradle.lifecycle.beforeProject { project ->
+                    project.apply plugin: 'java-library'
 
-                    tasks.withType(Jar) {
+                    project.tasks.withType(Jar).configureEach {
                         doFirst {
                             // this makes it more probable that tasks from the included build finish after the root build
                             Thread.sleep(1000)
                         }
                     }
-                    ${mavenCentralRepository()}
-                    testing.suites.test.useJUnitJupiter()
+                    project.testing.suites.test.useJUnitJupiter()
                 }
-                tasks.build.dependsOn(subprojects.tasks.build)
-                tasks.clean.dependsOn(subprojects.tasks.clean)
+            """)
+            buildFile """
+                tasks.build.dependsOn(':first:build', ':second:build')
+                tasks.clean.dependsOn(':first:clean', ':second:clean')
             """
             file("src/test/java/Test.java") <<
                 """

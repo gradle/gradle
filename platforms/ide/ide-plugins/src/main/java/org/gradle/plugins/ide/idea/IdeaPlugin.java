@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea;
 
-import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
@@ -84,6 +83,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 /**
  * Adds a GenerateIdeaModule task. When applied to a root project, also adds a GenerateIdeaProject task. For projects that have the Java plugin applied, the tasks receive additional Java-specific
@@ -97,28 +97,6 @@ public abstract class IdeaPlugin extends IdePlugin {
         @Override
         public boolean apply(Project project) {
             return project.getPlugins().hasPlugin(IdeaPlugin.class) && project.getPlugins().hasPlugin(JavaBasePlugin.class);
-        }
-    };
-    /**
-     * The source compatibility.
-     *
-     * @since 3.2
-     */
-    public static final Function<Project, JavaVersion> SOURCE_COMPATIBILITY = new Function<Project, JavaVersion>() {
-        @Override
-        public JavaVersion apply(Project p) {
-            return p.getExtensions().getByType(JavaPluginExtension.class).getSourceCompatibility();
-        }
-    };
-    /**
-     * The target compatibility.
-     *
-     * @since 3.2
-     */
-    public static final Function<Project, JavaVersion> TARGET_COMPATIBILITY = new Function<Project, JavaVersion>() {
-        @Override
-        public JavaVersion apply(Project p) {
-            return p.getExtensions().getByType(JavaPluginExtension.class).getTargetCompatibility();
         }
     };
 
@@ -231,7 +209,7 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("languageLevel", new Callable<IdeaLanguageLevel>() {
                 @Override
                 public IdeaLanguageLevel call() {
-                    JavaVersion maxSourceCompatibility = getMaxJavaModuleCompatibilityVersionFor(SOURCE_COMPATIBILITY);
+                    JavaVersion maxSourceCompatibility = getMaxJavaModuleCompatibilityVersionFor(JavaPluginExtension::getSourceCompatibility);
                     return new IdeaLanguageLevel(maxSourceCompatibility);
                 }
 
@@ -239,7 +217,7 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("targetBytecodeVersion", new Callable<JavaVersion>() {
                 @Override
                 public JavaVersion call() {
-                    return getMaxJavaModuleCompatibilityVersionFor(TARGET_COMPATIBILITY);
+                    return getMaxJavaModuleCompatibilityVersionFor(JavaPluginExtension::getTargetCompatibility);
                 }
 
             });
@@ -254,12 +232,7 @@ public abstract class IdeaPlugin extends IdePlugin {
                             return p.getPlugins().hasPlugin(IdeaPlugin.class);
                         }
 
-                    }), new Function<Project, IdeaModule>() {
-                        @Override
-                        public IdeaModule apply(Project p) {
-                            return ideaModelFor(p).getModule();
-                        }
-                    }));
+                    }), p -> ideaModelFor(p).getModule()));
                 }
             });
 
@@ -280,12 +253,12 @@ public abstract class IdeaPlugin extends IdePlugin {
         return project.getExtensions().getByType(IdeaModel.class);
     }
 
-    private JavaVersion getMaxJavaModuleCompatibilityVersionFor(Function<Project, JavaVersion> toJavaVersion) {
+    private JavaVersion getMaxJavaModuleCompatibilityVersionFor(Function<JavaPluginExtension, JavaVersion> toJavaVersion) {
         List<Project> allJavaProjects = getAllJavaProjects();
         if (allJavaProjects.isEmpty()) {
             return IdeaModuleSupport.FALLBACK_MODULE_JAVA_COMPATIBILITY_VERSION;
         } else {
-            return Collections.max(Lists.transform(allJavaProjects, toJavaVersion));
+            return Collections.max(Lists.transform(allJavaProjects, p -> toJavaVersion.apply(p.getExtensions().getByType(JavaPluginExtension.class))));
         }
     }
 

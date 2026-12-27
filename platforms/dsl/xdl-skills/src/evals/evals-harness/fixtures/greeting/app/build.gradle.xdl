@@ -1,0 +1,5 @@
+// Scenario overlay: app configures greetingApp but sets NO greeting, so greeting resolves from the
+// settings-layer default (`greeting "Hi"`). Also the build whose available extensions a catalog lists.
+greetingApp {
+  recipient "world"
+}

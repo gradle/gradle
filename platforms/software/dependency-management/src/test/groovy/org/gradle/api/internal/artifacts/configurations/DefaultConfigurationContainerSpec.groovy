@@ -84,7 +84,7 @@ class DefaultConfigurationContainerSpec extends Specification {
         TestUtil.domainObjectCollectionFactory(),
         CollectionCallbackActionDecorator.NOOP,
         TestUtil.problemsService(),
-        new AttributeDesugaring(AttributeTestUtil.attributesFactory()),
+        new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()),
         new ResolveExceptionMapper(domainObjectContext, new DocumentationRegistry()),
         TestUtil.providerFactory(),
         new TestWorkerLeaseService(),

@@ -25,9 +25,8 @@ div.tab table.test-results th {
 }
 
 .infoBox {
-    width: 110px;
-    padding-top: 15px;
-    padding-bottom: 15px;
+    min-width: 110px;
+    padding: 15px 10px;
     text-align: center;
 }
 
@@ -42,7 +41,7 @@ div.tab table.test-results th {
 }
 
 .duration {
-    width: 125px;
+    min-width: 125px;
 }
 
 .successRate, .summaryGroup {
@@ -75,6 +74,14 @@ div.success, .successRate.success {
 
 .skipped, .skipped a {
     color: #c09853;
+}
+
+span.retried {
+    cursor: help;
+}
+
+div.retried {
+    font-size: 180%;
 }
 
 div.failures, .successRate.failures {
@@ -154,4 +161,11 @@ div.metadata td {
     margin-right: 8px;
     color: #c09853;
     display: inline-block;
+}
+
+.custom-entry {
+    /* Keep the layout and paint of custom entries from leaking into the page, without size containment so it keeps its natural size */
+    contain: content;
+    /* Paint containment clips overflow, ensure it scrolls instead */
+    overflow: auto;
 }

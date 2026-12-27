@@ -23,8 +23,8 @@ import org.gradle.launcher.configuration.BuildLayoutResult
 import org.gradle.launcher.configuration.InitialProperties
 import org.gradle.launcher.daemon.configuration.DaemonBuildOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class LayoutToPropertiesConverterTest extends Specification {

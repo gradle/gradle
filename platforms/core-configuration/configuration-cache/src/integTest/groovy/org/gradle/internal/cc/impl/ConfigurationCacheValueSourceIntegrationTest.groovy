@@ -18,7 +18,6 @@ package org.gradle.internal.cc.impl
 
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import spock.lang.Issue
 
 class ConfigurationCacheValueSourceIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
@@ -787,7 +786,6 @@ class ConfigurationCacheValueSourceIntegrationTest extends AbstractConfiguration
         outputContains '2001'
     }
 
-    @ToBeFixedForIsolatedProjects(because = 'ValueSource instances cannot be shared across projects')
     def "value source can be shared across projects"() {
         given:
         createDirs 'foo', 'bar'

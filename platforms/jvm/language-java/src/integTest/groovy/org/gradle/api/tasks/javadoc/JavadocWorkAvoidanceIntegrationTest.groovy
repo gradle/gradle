@@ -21,17 +21,17 @@ import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 @Requires(TestExecutionPreconditions.NotParallelExecutor)
 class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
     def setup() {
-        settingsFile << "include 'a', 'b'"
-        buildFile << '''
-            allprojects {
+        settingsFile """
+            include 'a', 'b'
+
+            gradle.lifecycle.beforeProject {
                 apply plugin: 'java'
             }
-        '''
+        """
 
         file('a/build.gradle') << '''
             dependencies {
@@ -59,7 +59,6 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
         '''
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project task configuration")
     def "does not regenerate javadoc when the upstream jar is just rebuilt without changes"() {
         given:
         succeeds(":a:javadoc")
@@ -77,14 +76,9 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
         result.assertTasksSkipped(":a:compileJava", ":a:processResources", ":a:classes", ":a:javadoc")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project task configuration")
     def "order of upstream jar entries does not matter"() {
         given:
-        file("a/build.gradle") << '''
-            dependencies {
-                implementation rootProject.orderedJar.outputs.files
-            }
-        '''
+        projectADependsOnExternalJarBuiltBy("orderedJar")
         buildFile << """
             task orderedJar(type: Jar) {
                 def reverse = Boolean.getBoolean("reverse")
@@ -110,6 +104,7 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
         // Generate external jar with entries in alphabetical order
         def externalJar = file('build/libs/external.jar')
         succeeds(":a:javadoc", "-Dreverse=false")
+        outputContains("external jar: $externalJar")
         new ZipTestFixture(externalJar).hasDescendantsInOrder('META-INF/MANIFEST.MF', 'a', 'b', 'c', 'd')
 
         when:
@@ -122,14 +117,9 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
             ":a:compileJava", ":a:processResources", ":a:classes", ":a:javadoc")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project task configuration")
     def "timestamp of upstream jar entries does not matter"() {
         given:
-        file("a/build.gradle") << '''
-            dependencies {
-                implementation rootProject.timedJar.outputs.files
-            }
-        '''
+        projectADependsOnExternalJarBuiltBy("timedJar")
         buildFile << """
             task timedJar(type: Jar) {
                 from("external/a")
@@ -147,6 +137,7 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
         }
         // Generate external jar with entries with a current timestamp
         succeeds(":a:javadoc", "-DoldTime=false")
+        outputContains("external jar: $externalJar")
         def oldHash = externalJar.md5Hash
         when:
         // Re-generate external jar with entries with a different/fixed timestamp
@@ -158,14 +149,9 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
             ":a:compileJava", ":a:processResources", ":a:classes", ":a:javadoc")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project task configuration")
     def "duplicates in an upstream jar are not ignored"() {
         given:
-        file("a/build.gradle") << '''
-            dependencies {
-                implementation rootProject.duplicate.outputs.files
-            }
-        '''
+        projectADependsOnExternalJarBuiltBy("duplicate")
         buildFile << """
             task duplicate(type: Jar) {
                 duplicatesStrategy = DuplicatesStrategy.INCLUDE
@@ -187,6 +173,7 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
 
         // Generate external jar with entries with a duplicate 'a' file
         succeeds("duplicate", ":a:javadoc")
+        outputContains("external jar: $externalJar")
         def oldHash = externalJar.md5Hash
 
         when:
@@ -220,7 +207,6 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/6168")
-    @ToBeFixedForIsolatedProjects(because = "cross-project task configuration")
     def "removes stale outputs from last execution"() {
         def aaJava = file('a/src/main/java/AA.java')
         aaJava << '''
@@ -243,5 +229,22 @@ class JavadocWorkAvoidanceIntegrationTest extends AbstractIntegrationSpec {
         executedAndNotSkipped(":a:javadoc")
         file("a/build/docs/javadoc/A.html").isFile()
         !file("a/build/docs/javadoc/AA.html").isFile()
+    }
+
+    private void projectADependsOnExternalJarBuiltBy(String jarTaskName) {
+        buildFile "a/build.gradle", """
+            dependencies {
+                implementation files(isolated.rootProject.projectDirectory.file('build/libs/external.jar')) {
+                    builtBy ':${jarTaskName}'
+                }
+            }
+        """
+        buildFile """
+            tasks.named { it == '${jarTaskName}' }.configureEach {
+                doFirst {
+                    println "external jar: \${archiveFile.get().asFile}"
+                }
+            }
+        """
     }
 }

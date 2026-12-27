@@ -783,7 +783,6 @@ class DefaultConfigurationSpec extends Specification {
         ]
     }
 
-    @ExpectDeprecation("The conf configuration has been deprecated for dependency declaration")
     void "deprecations are passed to copies when role deprecates declaration"() {
         expect:
         deprecationsArePassedToCopies(ConfigurationRolesForMigration.RESOLVABLE_DEPENDENCY_SCOPE_TO_RESOLVABLE)
@@ -818,7 +817,7 @@ class DefaultConfigurationSpec extends Specification {
         assert copy.resolutionAlternatives == ["resolution"]
         assert !copy.deprecatedForConsumption
         assert !copy.deprecatedForResolution
-        assert !copy.deprecatedForDeclarationAgainst
+        assert !copy.deprecatedForDeclaration
     }
 
     void "fails to copy non-resolvable configuration (#role)"() {
@@ -1921,7 +1920,7 @@ This method is only meant to be called on configurations which allow the (non-de
             TestUtil.domainObjectCollectionFactory(),
             CollectionCallbackActionDecorator.NOOP,
             TestUtil.problemsService(),
-            new AttributeDesugaring(attributesFactory),
+            new AttributeDesugaring(attributesFactory, TestUtil.inMemoryCacheFactory()),
             new ResolveExceptionMapper(domainObjectContext, new DocumentationRegistry()),
             TestUtil.providerFactory(),
             new TestWorkerLeaseService(),

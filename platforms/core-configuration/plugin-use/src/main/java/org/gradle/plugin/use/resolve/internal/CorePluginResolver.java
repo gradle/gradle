@@ -16,12 +16,18 @@
 
 package org.gradle.plugin.use.resolve.internal;
 
+import com.google.common.collect.ImmutableList;
+import org.gradle.api.artifacts.Dependency;
+import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.internal.plugins.PluginImplementation;
 import org.gradle.api.internal.plugins.PluginRegistry;
 import org.gradle.plugin.management.internal.InvalidPluginRequestException;
 import org.gradle.plugin.management.internal.PluginRequestInternal;
 import org.gradle.plugin.use.PluginId;
+import org.gradle.util.GradleVersion;
+
+import java.util.List;
 
 import static java.lang.String.format;
 import static org.gradle.api.internal.plugins.DefaultPluginManager.CORE_PLUGIN_NAMESPACE;
@@ -30,10 +36,19 @@ public class CorePluginResolver implements PluginResolver {
 
     private final DocumentationRegistry documentationRegistry;
     private final PluginRegistry pluginRegistry;
+    private final DistributionCompanionModules distributionCompanionModules;
+    private final DependencyFactory dependencyFactory;
 
-    public CorePluginResolver(DocumentationRegistry documentationRegistry, PluginRegistry pluginRegistry) {
+    public CorePluginResolver(
+        DocumentationRegistry documentationRegistry,
+        PluginRegistry pluginRegistry,
+        DistributionCompanionModules distributionCompanionModules,
+        DependencyFactory dependencyFactory
+    ) {
         this.documentationRegistry = documentationRegistry;
         this.pluginRegistry = pluginRegistry;
+        this.distributionCompanionModules = distributionCompanionModules;
+        this.dependencyFactory = dependencyFactory;
     }
 
     @Override
@@ -49,7 +64,28 @@ public class CorePluginResolver implements PluginResolver {
         }
 
         validate(pluginRequest);
-        return PluginResolutionResult.found(new SimplePluginResolution(plugin));
+        return PluginResolutionResult.found(new SimplePluginResolution(plugin, companionDependenciesOf(plugin)));
+    }
+
+    /**
+     * The companion modules of the plugin ({@link DistributionCompanionModules}), as dependencies at
+     * the running distribution's version: a distribution plugin is versioned as part of Gradle, and
+     * its companions are served by the distribution's embedded repository at that same version. The
+     * resolution visits them as ordinary plugin dependencies, so the request applicator adds them to
+     * the still-unresolved script classpath exactly like a repository-resolved plugin's jars.
+     */
+    private List<Dependency> companionDependenciesOf(PluginImplementation<?> plugin) {
+        PluginId pluginId = plugin.getPluginId();
+        List<DistributionCompanionModules.Module> modules = pluginId == null ? ImmutableList.of() : distributionCompanionModules.of(pluginId);
+        if (modules.isEmpty()) {
+            return ImmutableList.of();
+        }
+        String version = GradleVersion.current().getVersion();
+        ImmutableList.Builder<Dependency> dependencies = ImmutableList.builderWithExpectedSize(modules.size());
+        for (DistributionCompanionModules.Module module : modules) {
+            dependencies.add(dependencyFactory.create(module.getGroup(), module.getName(), version));
+        }
+        return dependencies.build();
     }
 
     private static void validate(PluginRequestInternal pluginRequest) {

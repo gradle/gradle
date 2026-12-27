@@ -133,7 +133,7 @@ import java.util.concurrent.Callable;
  * script clearer in some cases. For example, you could use <code>project.name</code> rather than <code>name</code> to
  * access the project's name.</p>
  *
- * <p>A project has 5 property 'scopes', which it searches for properties. You can access these properties by name in
+ * <p>A project has 4 property 'scopes', which it searches for properties. You can access these properties by name in
  * your build file, or by calling the project's {@link #property(String)} method. The scopes are:</p>
  *
  * <ul>
@@ -155,9 +155,6 @@ import java.util.concurrent.Callable;
  * <li>The tasks of the project.  A task is accessible by using its name as a property name.  The properties of this
  * scope are read-only. For example, a task called <code>compile</code> is accessible as the <code>compile</code>
  * property.</li>
- *
- * <li>The extra properties and extensions of ancestor projects, starting with the parent project and continuing to
- * the root project. The properties of this scope are read-only.</li>
  *
  * </ul>
  *
@@ -207,8 +204,6 @@ import java.util.concurrent.Callable;
  * taking a single closure or {@link org.gradle.api.Action} parameter. The method calls the {@link Task#configure(groovy.lang.Closure)} method for the
  * associated task with the provided closure. For example, if the project has a task called <code>compile</code>, then a
  * method is added with the following signature: <code>void compile(Closure configureClosure)</code>.</li>
- *
- * <li>The methods of the parent project, recursively up to the root project.</li>
  *
  * <li>A property of the project whose value is a closure. The closure is treated as a method and called with the provided parameters.
  * The property is located as described above.</li>
@@ -1246,102 +1241,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     String relativeProjectPath(String path);
 
     /**
-     * <p>Returns the <code>AntBuilder</code> for this project. You can use this in your build file to execute ant
-     * tasks. See example below.</p>
-     * <pre class='autoTested'>
-     * task printChecksum {
-     *   doLast {
-     *     ant {
-     *       //using ant checksum task to store the file checksum in the checksumOut ant property
-     *       checksum(property: 'checksumOut', file: 'someFile.txt')
-     *
-     *       //we can refer to the ant property created by checksum task:
-     *       println "The checksum is: " + checksumOut
-     *     }
-     *
-     *     //we can refer to the ant property later as well:
-     *     println "I just love to print checksums: " + ant.checksumOut
-     *   }
-     * }
-     * </pre>
-     *
-     * Consider following example of ant target:
-     * <pre>
-     * &lt;target name='printChecksum'&gt;
-     *   &lt;checksum property='checksumOut'&gt;
-     *     &lt;fileset dir='.'&gt;
-     *       &lt;include name='agile.txt'/&gt;
-     *     &lt;/fileset&gt;
-     *   &lt;/checksum&gt;
-     *   &lt;echo&gt;The checksum is: ${checksumOut}&lt;/echo&gt;
-     * &lt;/target&gt;
-     * </pre>
-     *
-     * Here's how it would look like in gradle. Observe how the ant XML is represented in groovy by the ant builder
-     * <pre class='autoTested'>
-     * task printChecksum {
-     *   doLast {
-     *     ant {
-     *       checksum(property: 'checksumOut') {
-     *         fileset(dir: '.') {
-     *           include name: 'agile1.txt'
-     *         }
-     *       }
-     *     }
-     *     logger.lifecycle("The checksum is $ant.checksumOut")
-     *   }
-     * }
-     * </pre>
-     *
-     * @return The <code>AntBuilder</code> for this project. Never returns null.
-     * @since 0.7
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    @HiddenInDefinition
-    AntBuilder getAnt();
-
-    /**
-     * <p>Creates an additional <code>AntBuilder</code> for this project. You can use this in your build file to execute
-     * ant tasks.</p>
-     *
-     * @return Creates an <code>AntBuilder</code> for this project. Never returns null.
-     * @see #getAnt()
-     * @since 0.7
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    @HiddenInDefinition
-    AntBuilder createAntBuilder();
-
-    /**
-     * <p>Executes the given closure against the <code>AntBuilder</code> for this project. You can use this in your
-     * build file to execute ant tasks. The <code>AntBuild</code> is passed to the closure as the closure's
-     * delegate. See example in javadoc for {@link #getAnt()}</p>
-     *
-     * @param configureClosure The closure to execute against the <code>AntBuilder</code>.
-     * @return The <code>AntBuilder</code>. Never returns null.
-     * @since 0.7
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    @HiddenInDefinition
-    AntBuilder ant(@DelegatesTo(AntBuilder.class) Closure configureClosure);
-
-    /**
-     * <p>Executes the given action against the <code>AntBuilder</code> for this project. You can use this in your
-     * build file to execute ant tasks. See example in javadoc for {@link #getAnt()}</p>
-     *
-     * @param configureAction The action to execute against the <code>AntBuilder</code>.
-     * @return The <code>AntBuilder</code>. Never returns null.
-     * @since 3.5
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    @HiddenInDefinition
-    AntBuilder ant(Action<? super AntBuilder> configureAction);
-
-    /**
      * Returns the configurations of this project.
      * <p>
      * Examples: See docs for {@link ConfigurationContainer}
@@ -1582,20 +1481,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     boolean hasProperty(String propertyName);
 
     /**
-     * <p>Returns the properties of this project. See <a href="#properties">here</a> for details of the properties which
-     * are available for a project.</p>
-     *
-     * @return A map from property name to value.
-     * @deprecated This method will be removed in Gradle 10.0.0. Use {@link #findProperty(String)} or
-     * {@link org.gradle.api.provider.ProviderFactory#gradleProperty(String)} instead.
-     * See the <a href="https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_get_properties">upgrade guide</a> for more details.
-     * @since 0.7
-     */
-    @Deprecated
-    @HiddenInDefinition
-    Map<String, ? extends @Nullable Object> getProperties();
-
-    /**
      * <p>Returns the value of the given property.  This method locates a property as follows:</p>
      *
      * <ol>
@@ -1607,9 +1492,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      * <li>If this project has an extension with the given name, return the extension.</li>
      *
      * <li>If this project has a task with the given name, return the task.</li>
-     *
-     * <li>Search up through this project's ancestor projects, starting with the parent project, for an extra property
-     * or extension with the given name.</li>
      *
      * <li>If not found, a {@link MissingPropertyException} is thrown.</li>
      *
@@ -1638,9 +1520,6 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      * <li>If this project has an extension with the given name, return the extension.</li>
      *
      * <li>If this project has a task with the given name, return the task.</li>
-     *
-     * <li>Search up through this project's ancestor projects, starting with the parent project, for an extra property
-     * or extension with the given name.</li>
      *
      * <li>If not found, null value is returned.</li>
      *
@@ -1833,7 +1712,7 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      *    exclude '**&#47;.svn/**'
      *    from('src/main/webapp') {
      *       include '**&#47;*.jsp'
-     *       filter(ReplaceTokens, tokens:[copyright:'2009', version:'2.3.1'])
+     *       expand(copyright: '2009', version: '2.3.1')
      *    }
      *    from('src/main/js') {
      *       include '**&#47;*.js'

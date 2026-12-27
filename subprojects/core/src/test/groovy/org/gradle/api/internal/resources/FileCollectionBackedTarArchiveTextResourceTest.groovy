@@ -20,6 +20,7 @@ import com.google.common.base.Charsets
 import org.gradle.api.internal.file.FileOperations
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.api.internal.tasks.TaskDependencyFactory
+import org.gradle.test.fixtures.file.TestFile
 
 class FileCollectionBackedTarArchiveTextResourceTest extends AbstractTextResourceTest {
     def setup() {
@@ -27,7 +28,7 @@ class FileCollectionBackedTarArchiveTextResourceTest extends AbstractTextResourc
         def archiveEntry = project.file("archive/path/to/text")
         archiveEntry.parentFile.mkdirs()
         archiveEntry.text = "contents"
-        project.ant.tar(basedir: project.file("archive"), destfile: archive, compression: "gzip")
+        new TestFile(project.file("archive")).tgzTo(new TestFile(archive))
         resource = new FileCollectionBackedArchiveTextResource(project.services.get(FileOperations), project.services.get(TaskDependencyFactory),
             project.services.get(TemporaryFileProvider), project.layout.files(archive), "path/to/text", Charsets.UTF_8)
     }

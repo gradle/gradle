@@ -16,14 +16,13 @@
 
 package org.gradle.util.ports
 
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 
 /**
  * A TestRule that releases any assigned ports after the test executes.
  */
-class ReleasingPortAllocator implements PortAllocator, TestRule {
+class ReleasingPortAllocator implements PortAllocator, JUnit4CompatibleFixture {
     final PortAllocator delegate
     List<Integer> portsAllocated = new ArrayList<>()
 
@@ -49,16 +48,12 @@ class ReleasingPortAllocator implements PortAllocator, TestRule {
     }
 
     @Override
-    Statement apply(Statement base, Description description) {
-        return new Statement() {
-            @Override
-            void evaluate() throws Throwable {
-                base.evaluate()
-                for (int port : portsAllocated) {
-                    delegate.releasePort(port)
-                }
-                portsAllocated.clear()
+    void after(FixtureContext context, Throwable failure) {
+        if (failure == null) {
+            for (int port : portsAllocated) {
+                delegate.releasePort(port)
             }
+            portsAllocated.clear()
         }
     }
 }

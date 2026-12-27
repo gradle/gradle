@@ -42,10 +42,14 @@ public class Facet {
     @SuppressWarnings("FieldName")
     public enum FacetType {
         /**
+         * A facet that is present on the Eclipse project.
+         *
          * @since 1.0
          */
         installed,
         /**
+         * A facet that is locked and cannot simply be removed.
+         *
          * @since 1.0
          */
         fixed

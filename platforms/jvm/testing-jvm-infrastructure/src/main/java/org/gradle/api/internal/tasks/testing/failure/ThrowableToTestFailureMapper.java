@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.tasks.testing.failure;
 
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.jspecify.annotations.NullMarked;
 
@@ -26,8 +27,11 @@ import org.jspecify.annotations.NullMarked;
  */
 @NullMarked
 public interface ThrowableToTestFailureMapper {
+    /**
+     * Creates a {@link TestFailure} from the given {@link Throwable}, for a failure that is not itself the failure of a test, such as the cause of a failure.
+     */
     default TestFailure createFailure(Throwable throwable) {
-        return createFailure(throwable, true);
+        return createFailure(throwable, true, TestRetrySelector.notRetryable());
     }
 
     /**
@@ -35,7 +39,8 @@ public interface ThrowableToTestFailureMapper {
      *
      * @param throwable the throwable to create a {@link TestFailure} from
      * @param isFailureDuringTest whether the throwable was thrown while executing a test (vs. other testing framework failures)
+     * @param retrySelector how the failed test is selected when it is retried
      * @return the resulting failure
      */
-    TestFailure createFailure(Throwable throwable, boolean isFailureDuringTest);
+    TestFailure createFailure(Throwable throwable, boolean isFailureDuringTest, TestRetrySelector retrySelector);
 }

@@ -17,7 +17,6 @@
 package org.gradle.java.dependencies
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class JavaConfigurationSetupIntegrationTest extends AbstractIntegrationSpec {
 
@@ -89,13 +88,11 @@ class JavaConfigurationSetupIntegrationTest extends AbstractIntegrationSpec {
         'java-library' | 'compileOnlyApi'               | VALID
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Configure projects from root")
     def "the #configuration configuration is setup correctly for consumption in the #plugin plugin"() {
         when:
-        createDirs("sub")
-        settingsFile.text = "include 'sub'"
-        buildFile.text = """
-            project(':sub') { apply plugin: '$plugin' }
+        settingsFile "include 'sub'"
+        buildFile "sub/build.gradle", "apply plugin: '$plugin'"
+        buildFile """
             configurations { root { attributes.attribute Attribute.of('artifactType', String), 'jar' } }
             dependencies {
                 root project(path: ':sub', configuration: '$configuration')

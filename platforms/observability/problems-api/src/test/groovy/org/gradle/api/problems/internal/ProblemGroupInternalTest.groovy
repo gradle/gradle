@@ -21,13 +21,12 @@ import spock.lang.Specification
 
 class ProblemGroupInternalTest extends Specification {
 
-    def "equality is structural on name and parent, across implementations"() {
+    def "equality is structural on name and parent"() {
         def root = ProblemGroup.create("Root", "Root display")
         def sameRoot = ProblemGroup.create("Root", "different display")
         def otherRoot = ProblemGroup.create("Other", "Root display")
         def child = ProblemGroup.create("Child", "Child", root)
         def sameChild = ProblemGroup.create("Child", "Child", sameRoot)
-        def foreign = new ForeignGroup("Child", root)
 
         expect:
         root == sameRoot
@@ -36,9 +35,6 @@ class ProblemGroupInternalTest extends Specification {
         child == sameChild
         child.hashCode() == sameChild.hashCode()
         child != root
-        // the same structural rules apply to other implementations that delegate to ProblemGroupInternal
-        child == foreign
-        ProblemGroupInternal.structurallyEquals(foreign, child)
         !ProblemGroupInternal.structurallyEquals(root, "Root")
         !ProblemGroupInternal.structurallyEquals(root, null)
         !root.equals("Root")
@@ -47,21 +43,5 @@ class ProblemGroupInternalTest extends Specification {
     def "groups created through the legacy API have no description"() {
         expect:
         ((ProblemGroupInternal) ProblemGroup.create("Root", "Root")).description == null
-    }
-
-    private static class ForeignGroup extends ProblemGroup {
-        private final String name
-        private final ProblemGroup parent
-
-        ForeignGroup(String name, ProblemGroup parent) {
-            this.name = name
-            this.parent = parent
-        }
-
-        String getName() { name }
-
-        String getDisplayName() { name }
-
-        ProblemGroup getParent() { parent }
     }
 }

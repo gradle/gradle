@@ -20,7 +20,7 @@ import org.gradle.api.internal.file.TestFiles
 import org.gradle.cache.internal.BinaryStore
 import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 

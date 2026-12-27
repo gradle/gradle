@@ -18,9 +18,16 @@ package org.gradle.integtests.resolve.reproducibility
 
 import groovy.transform.CompileStatic
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.resolve.AbstractModuleDependencyResolveTest
 
+import static org.gradle.integtests.fixtures.SuggestionsMessages.GET_HELP
+import static org.gradle.integtests.fixtures.SuggestionsMessages.INFO_DEBUG
+import static org.gradle.integtests.fixtures.SuggestionsMessages.SCAN
+import static org.gradle.integtests.fixtures.SuggestionsMessages.STACKTRACE_MESSAGE
+
 class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependencyResolveTest {
+    private static final String DYNAMIC_VERSIONS_DOCS = "Dynamic versions are explained in more detail at https://docs.gradle.org/current/userguide/dependency_versions.html#sec:declaring-dependency-with-dynamic-version."
 
     String getNotation() {
         "failOnDynamicVersions"
@@ -73,6 +80,7 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
     }
 
     def "fails to resolve a direct dependency using a dynamic version"() {
+        enableProblemsApiCheck()
         buildFile << """
             dependencies {
                 conf 'org:test:1.+'
@@ -95,7 +103,30 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:test:1.+: Resolution strategy disallows usage of dynamic versions")
+        failure.assertHasCause("Could not resolve org:test:1.+.")
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:test:1.0 was selected using dynamic versions:
+   - org:test:1.+""")
+        failure.assertHasResolutions(
+            "Replace the dynamic versions with a static version, such as the currently selected version: 'org:test:1.0'.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows dynamic versions'
+            definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/dependency_versions.html#sec:declaring-dependency-with-dynamic-version"
+        }
+        if (GradleContextualExecuter.configCache) {
+            // The configuration cache store resolves the graph again, then fails to write the unresolvable file collection
+            verifyAll(receivedProblem(1)) {
+                fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows dynamic versions'
+            }
+            verifyAll(receivedProblem(2)) {
+                fqid == 'Gradle:Configuration Cache:Error writing value'
+            }
+        }
     }
 
     def "fails to resolve a transitive dependency which uses a dynamic version"() {
@@ -128,7 +159,17 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:transitive:1.+: Resolution strategy disallows usage of dynamic versions")
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:transitive:1.0 was selected using dynamic versions:
+   - org:transitive:1.+""")
+        failure.assertHasResolutions(
+            "org:transitive:1.+ is selected transitively via org:test:1.0. Modify the resolution using a component metadata rule.",
+            "Exclude the transitive dependency and declare a direct dependency on the static version org:transitive:1.0.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
     }
 
     def "fails if a transitive dynamic selector participates in selection"() {
@@ -167,7 +208,17 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:transitive:1.+: Resolution strategy disallows usage of dynamic versions")
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:transitive:1.0 was selected using dynamic versions:
+   - org:transitive:1.+""")
+        failure.assertHasResolutions(
+            "org:transitive:1.+ is selected transitively via org:test:1.0. Modify the resolution using a component metadata rule.",
+            "Exclude the transitive dependency and declare a direct dependency on the static version org:transitive:1.0.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
     }
 
     def "passes if a transitive dynamic selector doesn't participate in selection"() {
@@ -309,7 +360,95 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:test:[1.2, 2.0[: Resolution strategy disallows usage of dynamic versions")
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:test:1.2 was selected using dynamic versions:
+   - org:test:[1.2, 2.0[""")
+        failure.assertHasResolutions(
+            "Declare a static version for org:test, such as the currently selected version '1.2'.",
+            "Add a dependency constraint with a static version of org:test that the version ranges accept, such as '1.2'.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
+    }
+
+    def "does not suggest a static version when one already selects the component"() {
+        buildFile << """
+            dependencies {
+               conf 'org:test:1.1'
+               conf 'org:test:1.+'
+            }
+        """
+        repository {
+            'org:test' {
+                '1.0'()
+                '1.1'()
+            }
+        }
+        when:
+        repositoryInteractions {
+            'org:test' {
+                expectVersionListing()
+                '1.0' {
+                    allowAll()
+                }
+                '1.1' {
+                    expectGetMetadata()
+                }
+            }
+        }
+        fails ':checkDeps'
+
+        then:
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:test:1.1 was selected using dynamic versions:
+   - org:test:1.+""")
+        failure.assertHasResolutions(
+            "Replace the dynamic versions with a static version, such as the currently selected version: 'org:test:1.1'.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
+    }
+
+    def "does not suggest a static version for a strict range"() {
+        buildFile << """
+            dependencies {
+               conf('org:test') {
+                   version {
+                       strictly '[1.0, 2.0['
+                   }
+               }
+               conf 'org:test:1.1'
+            }
+        """
+        repository {
+            'org:test' {
+                '1.0'()
+                '1.1'()
+            }
+        }
+        when:
+        repositoryInteractions {
+            'org:test:1.1' {
+                expectGetMetadata()
+            }
+        }
+        fails ':checkDeps'
+
+        then:
+        failure.assertHasCause("""The resolution strategy disallows dynamic versions, but org:test:1.1 was selected using dynamic versions:
+   - org:test:{strictly [1.0, 2.0[}""")
+        failure.assertHasResolutions(
+            "Replace the dynamic versions with a static version, such as the currently selected version: 'org:test:1.1'.",
+            DYNAMIC_VERSIONS_DOCS,
+            STACKTRACE_MESSAGE,
+            INFO_DEBUG,
+            SCAN,
+            GET_HELP
+        )
     }
 
     def "fails with combination of selectors (#selector1 and #selector2)"() {
@@ -350,19 +489,19 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("Could not resolve org:test:$selector1: Resolution strategy disallows usage of dynamic versions")
-        failure.assertHasCause("Could not resolve org:test:$selector2: Resolution strategy disallows usage of dynamic versions")
+        failure.assertHasCause("Could not resolve org:test:$selector1.")
+        failure.assertHasCause("The resolution strategy disallows dynamic versions, but org:test:1.2 was selected using dynamic versions:\n" + dynamicSelectors.collect { "   - org:test:$it" }.join("\n"))
 
         where:
-        selector1        | selector2
-        '[1.0, 2.0['     | '[1.0, 1.5['
-        latestNotation() | '1.1'
-        '1.+'            | '[1.0, 1.5'
-        '[1.0, 1.5['     | '[1.0, 2.0['
-        '1.1'            | latestNotation()
-        '[1.0, 1.5['     | '1.+'
-        latestNotation() | latestNotation()
-        '1.+'            | '+'
+        selector1        | selector2        | dynamicSelectors
+        '[1.0, 2.0['     | '[1.0, 1.5['     | ['[1.0, 2.0[', '[1.0, 1.5[']
+        latestNotation() | '1.1'            | [latestNotation()]
+        '1.+'            | '[1.0, 1.5'      | ['1.+']
+        '[1.0, 1.5['     | '[1.0, 2.0['     | ['[1.0, 1.5[', '[1.0, 2.0[']
+        '1.1'            | latestNotation() | [latestNotation()]
+        '[1.0, 1.5['     | '1.+'            | ['[1.0, 1.5[', '1.+']
+        latestNotation() | latestNotation() | [latestNotation()]
+        '1.+'            | '+'              | ['1.+', '+']
     }
 
     @CompileStatic

@@ -18,7 +18,6 @@
 
 package org.gradle.integtests.fixtures.executer
 
-import org.gradle.integtests.fixtures.logging.ArtifactResolutionOmittingOutputNormalizer
 import org.gradle.internal.SystemProperties
 import org.gradle.util.internal.TextUtil
 import org.junit.Assert
@@ -29,7 +28,7 @@ class SequentialOutputMatcher {
     private static final String NL = SystemProperties.instance.lineSeparator
 
     public void assertOutputMatches(String expected, String actual, boolean ignoreExtraLines) {
-        List actualLines = new ArtifactResolutionOmittingOutputNormalizer().normalize(actual).readLines().findAll { !it.isEmpty() }
+        List actualLines = actual.readLines().findAll { !it.isEmpty() && !it.matches('Download .+') }
         List expectedLines = expected.readLines().findAll { !it.isEmpty() }
         assertOutputLinesMatch(expectedLines, actualLines, ignoreExtraLines, actual)
     }

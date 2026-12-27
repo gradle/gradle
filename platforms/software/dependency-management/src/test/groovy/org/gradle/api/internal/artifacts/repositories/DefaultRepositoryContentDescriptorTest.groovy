@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts.repositories
 
 
+import org.gradle.api.InvalidUserDataException
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier
@@ -323,6 +324,59 @@ class DefaultRepositoryContentDescriptorTest extends Specification {
         'ModuleByRegex' | 'bar'   | 'org' | 'foo'  | '1.0'   | false
         'ModuleByRegex' | 'f[o]+' | 'org' | 'foo'  | '1.0'   | true
         'ModuleByRegex' | 'f[o]+' | 'org' | 'bar'  | '1.0'   | false
+    }
+
+    def "includeModule(#filterGroup, #filterModule) matches #group:#module literally (included = #included)"() {
+        def mod = DefaultModuleIdentifier.newId(group, module)
+        def details = Mock(ArtifactResolutionDetails)
+        def descriptor = new DefaultRepositoryContentDescriptor({ "my-repo" }, new VersionParser())
+
+        given:
+        descriptor.includeModule(filterGroup, filterModule)
+
+        when:
+        def action = descriptor.toContentFilter()
+        details.moduleId >> mod
+        details.componentId >> DefaultModuleComponentIdentifier.newId(mod, '1.0')
+        action.execute(details)
+
+        then:
+        if (included) {
+            0 * details.notFound()
+        } else {
+            1 * details.notFound()
+        }
+
+        where:
+        filterGroup    | filterModule                 | group          | module                       | included
+        'com.acme.foo' | 'com.acme.foo.gradle.plugin' | 'com.acme.foo' | 'com.acme.foo.gradle.plugin' | true
+        'com.acme.foo' | 'com.acme.foo.gradle.plugin' | 'com.acme-foo' | 'com.acme-foo.gradle.plugin' | false
+        'com.acme.foo' | 'lib'                        | 'com.acme-foo' | 'lib'                        | false
+        'com.acme.foo' | 'lib'                        | 'comXacmeXfoo' | 'lib'                        | false
+        'org'          | 'foo.bar'                    | 'org'          | 'foo-bar'                    | false
+    }
+
+    def "includeModule(#filterGroup, #filterModule) rejects a pattern"() {
+        def descriptor = new DefaultRepositoryContentDescriptor({ "my-repo" }, new VersionParser())
+
+        when:
+        descriptor.includeModule(filterGroup, filterModule)
+
+        then:
+        def ex = thrown(InvalidUserDataException)
+        ex.message == "includeModule('$filterGroup', '$filterModule') matches the group and module name literally. Use includeModuleByRegex for a pattern."
+
+        where:
+        filterGroup   | filterModule
+        'org'         | 'foo.*'
+        'org'         | 'foo[bar]+'
+        'or[g]'       | 'foo'
+        'com\\.acme'  | 'foo'
+        'org'         | '^foo$'
+        'org'         | 'foo|bar'
+        'org'         | 'fo?'
+        'org'         | '(foo)'
+        'org'         | 'fo{2}'
     }
 
     def "can exclude or include specific versions using #method(#expr)"() {

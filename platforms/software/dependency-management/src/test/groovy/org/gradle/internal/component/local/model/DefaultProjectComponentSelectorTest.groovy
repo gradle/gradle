@@ -20,7 +20,7 @@ import org.gradle.api.artifacts.component.ProjectComponentSelector
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultProjectComponentIdentifier
 import org.gradle.api.internal.artifacts.capability.DefaultFeatureCapabilitySelector
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.internal.component.external.model.DefaultImmutableCapability
@@ -92,9 +92,9 @@ class DefaultProjectComponentSelectorTest extends Specification {
         !selector.matchesStrictly(differentIdPath)
     }
 
-    def "specific capability selectors are exposed as a selector and a requested capability"() {
+    def "module capability selectors are exposed as a selector and a requested capability"() {
         def capabilities = ImmutableSet.of(
-            new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "blah", "1"))
+            new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("org", "blah", "1"))
         )
         def identity = ProjectIdentity.forRootProject(Path.ROOT, "foo")
         ProjectComponentSelector selector = new DefaultProjectComponentSelector(identity, ImmutableAttributes.EMPTY, capabilities)
@@ -103,7 +103,7 @@ class DefaultProjectComponentSelectorTest extends Specification {
         selector.capabilitySelectors == capabilities
 
         selector.requestedCapabilities.size() == 1
-        selector.requestedCapabilities[0] == ((DefaultSpecificCapabilitySelector) capabilities[0]).backingCapability
+        selector.requestedCapabilities[0] == ((DefaultModuleCapabilitySelector) capabilities[0]).backingCapability
     }
 
     def "feature capability selectors are exposed as selectors but not requested capabilities"() {

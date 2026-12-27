@@ -31,8 +31,8 @@ import org.gradle.internal.logging.events.OutputEventListener
 import org.gradle.internal.nativeintegration.console.ConsoleMetaData
 import org.gradle.internal.operations.BuildOperationCategory
 import org.gradle.internal.time.FixedClock
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.TempDir
 import spock.lang.Unroll
 

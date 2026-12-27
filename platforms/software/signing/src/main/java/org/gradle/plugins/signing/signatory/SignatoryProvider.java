@@ -16,6 +16,7 @@
 package org.gradle.plugins.signing.signatory;
 
 import groovy.lang.Closure;
+import org.gradle.api.Action;
 import org.gradle.api.Project;
 import org.gradle.plugins.signing.SigningExtension;
 
@@ -34,6 +35,24 @@ public interface SignatoryProvider<T extends Signatory> {
      * @since 1.0
      */
     void configure(SigningExtension settings, Closure closure);
+
+    /**
+     * Configures this signatory provider with the given action.
+     *
+     * <p>The action receives this signatory provider. Unlike {@link #configure(SigningExtension, Closure)}, the action
+     * does not declare signatories by calling methods named after them. Instead, it uses the methods of the concrete
+     * provider type to create or look up signatories.</p>
+     *
+     * <p>The default implementation executes the action against this provider.</p>
+     *
+     * @param settings The signing settings for the project the configure is happening for
+     * @param action The action to configure this signatory provider
+     * @see SigningExtension#signatories(Action)
+     * @since 9.10.0
+     */
+    default void configure(SigningExtension settings, Action<? super SignatoryProvider<T>> action) {
+        action.execute(this);
+    }
 
     /**
      * <p>Attempts to create a signatory for the project that will be used everywhere something is to be signed and an explicit signatory has not been set (for the task/operation).</p>

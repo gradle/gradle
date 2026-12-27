@@ -20,7 +20,6 @@ import org.gradle.integtests.fixtures.AbstractDependencyResolutionTest
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import org.gradle.test.fixtures.archive.JarTestFixture
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyResolutionTest {
 
@@ -120,10 +119,10 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
         'java'         | 'implementation' | false             | true                      | "jar"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Groovy plugin cross-project configuration")
     def "selects classes when #consumerPlugin plugin adds a project dependency to #consumerConf and producer has java-library=#groovyWithJavaLib (runtime classes variant)"() {
         given:
-        multiProjectBuild('issue7398', ['groovyLib', 'javaLib']) {
+        def subprojects = ['groovyLib', 'javaLib']
+        multiProjectBuild('issue7398', subprojects) {
             file('groovyLib').with {
                 file('src/main/groovy/GroovyClass.groovy') << "public class GroovyClass {}"
                 file('build.gradle') << """
@@ -147,9 +146,8 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
             }
         }
 
-        buildFile << """
-            subprojects {
-
+        subprojects.each {
+            buildFile "$it/build.gradle", """
                 ${mavenCentralRepository()}
 
                 afterEvaluate {
@@ -158,8 +156,8 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
                         attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
                     }
                 }
-            }
-        """
+            """
+        }
 
         when:
         succeeds 'javaLib:checkDeps'

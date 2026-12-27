@@ -26,13 +26,8 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 
 class CachedKotlinTaskExecutionIntegrationTest extends AbstractIntegrationSpec implements DirectoryBuildCacheFixture {
 
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
     def setup() {
-        settingsFile << "rootProject.buildFileName = '${buildFile.name}'"
+        settingsFile << "rootProject.buildFileName = '${buildKotlinFile.name}'"
 
         file("buildSrc/settings.gradle.kts") << """
             buildCache {
@@ -50,7 +45,7 @@ class CachedKotlinTaskExecutionIntegrationTest extends AbstractIntegrationSpec i
         withKotlinBuildSrc()
         file("buildSrc/src/main/kotlin/CustomTask.kt") << customKotlinTask()
         file("input.txt") << "input"
-        buildFile << """
+        buildKotlinFile << """
             tasks.register<CustomTask>("customTask") {
                 inputFile = project.file("input.txt")
                 outputFile = project.file("build/output.txt")
@@ -78,7 +73,7 @@ class CachedKotlinTaskExecutionIntegrationTest extends AbstractIntegrationSpec i
         def taskSourceFile = file("buildSrc/src/main/kotlin/CustomTask.kt")
         taskSourceFile << customKotlinTask()
         file("input.txt") << "input"
-        buildFile << """
+        buildKotlinFile << """
             tasks.register<CustomTask>("customTask") {
                 inputFile = project.file("input.txt")
                 outputFile = project.file("build/output.txt")

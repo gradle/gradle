@@ -12,7 +12,6 @@ plugins {
 description = "Kotlin DSL Provider"
 
 dependencies {
-    api(projects.antApi)
     api(projects.baseServices)
     api(projects.buildProcessServices)
     api(projects.classloaders)
@@ -105,9 +104,6 @@ dependencies {
     runtimeOnly(libs.kotlinBuildToolsImpl) {
         isTransitive = false
     }
-    runtimeOnly(libs.kotlinToolingCore) {
-        isTransitive = false
-    }
     runtimeOnly(libs.kotlinScriptingJvm) {
         isTransitive = false
     }
@@ -129,6 +125,7 @@ dependencies {
     testImplementation(testLibs.archunit)
     testImplementation(libs.kotlinxCoroutinesJvm)
     testImplementation(testLibs.awaitility)
+    testImplementation(testLibs.kotlinTestJunit)
 
     integTestImplementation(projects.buildOption) {
         because("KotlinSettingsScriptIntegrationTest makes uses of FeatureFlag")

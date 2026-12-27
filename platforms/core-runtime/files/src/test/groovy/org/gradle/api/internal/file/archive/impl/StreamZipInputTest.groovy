@@ -17,7 +17,7 @@
 package org.gradle.api.internal.file.archive.impl
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class StreamZipInputTest extends Specification implements ZipFileFixture {

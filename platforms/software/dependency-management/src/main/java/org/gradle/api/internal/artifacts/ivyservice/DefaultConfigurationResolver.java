@@ -25,7 +25,6 @@ import org.gradle.api.internal.FeaturePreviews;
 import org.gradle.api.internal.artifacts.ComponentModuleMetadataHandlerInternal;
 import org.gradle.api.internal.artifacts.ComponentSelectionRulesInternal;
 import org.gradle.api.internal.artifacts.ConfigurationResolver;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
 import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory;
 import org.gradle.api.internal.artifacts.LegacyResolutionParameters;
 import org.gradle.api.internal.artifacts.RepositoriesSupplier;
@@ -37,6 +36,7 @@ import org.gradle.api.internal.artifacts.configurations.ResolutionStrategyIntern
 import org.gradle.api.internal.artifacts.dsl.ComponentMetadataHandlerInternal;
 import org.gradle.api.internal.artifacts.dsl.ComponentMetadataRulesSupplier;
 import org.gradle.api.internal.artifacts.dsl.ImmutableModuleReplacements;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
 import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.AdhocRootComponentProvider;
 import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.ProjectRootComponentProvider;
 import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.RootComponentProvider;
@@ -54,7 +54,6 @@ import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchemaFac
 import org.gradle.api.internal.attributes.immutable.artifact.ImmutableArtifactTypeRegistry;
 import org.gradle.api.internal.project.ProjectDomainObjectContext;
 import org.gradle.api.internal.project.ProjectIdentity;
-import org.gradle.internal.ImmutableActionSet;
 import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveStateFactory;
@@ -218,8 +217,8 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         }
 
         @Override
-        public ImmutableActionSet<DependencySubstitutionInternal> getDependencySubstitutionRules() {
-            return resolutionStrategy.getDependencySubstitutionRule();
+        public DependencySubstitutionRules getDependencySubstitutionRules() {
+            return resolutionStrategy.getDependencySubstitutionRules();
         }
 
         @Override

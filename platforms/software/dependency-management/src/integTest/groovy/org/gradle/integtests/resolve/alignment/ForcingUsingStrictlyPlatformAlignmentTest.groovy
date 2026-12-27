@@ -52,7 +52,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -114,7 +114,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -155,7 +155,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -206,7 +206,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -247,7 +247,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()
@@ -280,7 +280,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()

@@ -56,7 +56,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
             conf lazyDep
         }
 
-        lazyDep.set("junit:junit:4.12")
+        lazyDep.set("junit:junit:4.13.2")
 
         """
 
@@ -66,7 +66,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
         then:
         resolve.expectGraph {
             root(":", "org:provider:1.0") {
-                module("junit:junit:4.12") {
+                module("junit:junit:4.13.2") {
                     module('org.hamcrest:hamcrest-core:1.3')
                 }
             }

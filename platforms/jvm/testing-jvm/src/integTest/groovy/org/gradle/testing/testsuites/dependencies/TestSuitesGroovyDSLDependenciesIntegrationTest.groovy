@@ -17,7 +17,6 @@
 package org.gradle.testing.testsuites.dependencies
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegrationSpec {
     // region basic functionality
@@ -212,19 +211,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
         succeeds 'checkConfiguration'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def 'can add dependencies to other projects to #suiteDesc'() {
         given:
-        multiProjectBuild('root', ['consumer', 'util']) {
-            buildFile << """
-                subprojects { apply plugin: 'java-library'}
-                project(':util') {
-                    dependencies { api 'org.apache.commons:commons-lang3:3.11' }
-                }
-            """
-        }
+        multiProjectBuild('root', ['consumer', 'util'])
 
-        file('consumer/build.gradle') << """
+        buildFile "util/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies { api 'org.apache.commons:commons-lang3:3.11' }
+        """
+
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'java-library'
+
             ${mavenCentralRepository()}
 
             testing {

@@ -32,6 +32,7 @@ import org.gradle.initialization.layout.BuildLayoutFactory;
 import org.gradle.internal.Actions;
 import org.gradle.internal.buildevents.BuildExceptionReporter;
 import org.gradle.internal.installation.CurrentGradleInstallation;
+import org.gradle.internal.installation.GradleInstallation;
 import org.gradle.internal.logging.DefaultLoggingConfiguration;
 import org.gradle.internal.logging.LoggingConfigurationBuildOptions;
 import org.gradle.internal.logging.LoggingManagerFactory;
@@ -58,9 +59,17 @@ import org.gradle.launcher.configuration.BuildLayoutResult;
 import org.gradle.launcher.configuration.InitialProperties;
 import org.jspecify.annotations.Nullable;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * <p>Responsible for converting a set of command-line arguments into a {@link Runnable} action.</p>
@@ -69,6 +78,7 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
     private static final String HELP = "h";
     private static final String VERSION = "v";
     private static final String VERSION_CONTINUE = "V";
+    private static final String PRINT_TOOLS_PATH = "print-tools-path";
 
     /**
      * <p>Converts the given command-line arguments to an {@link Action} which performs the action requested by the
@@ -109,7 +119,12 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
      */
     @VisibleForTesting
     protected void createBuildActionFactoryActionCreator(ServiceRegistry loggingServices, ServiceRegistry basicServices, List<CommandLineActionCreator> actionCreators) {
-        actionCreators.add(new BuildActionsFactory(loggingServices, basicServices, CurrentGradleInstallation.locate()));
+        actionCreators.add(new BuildActionsFactory(loggingServices, basicServices, currentGradleInstallation()));
+    }
+
+    @VisibleForTesting
+    CurrentGradleInstallation currentGradleInstallation() {
+        return CurrentGradleInstallation.locate();
     }
 
     /**
@@ -123,11 +138,18 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
     }
 
     private static class BuiltInActionCreator implements CommandLineActionCreator {
+        private final Supplier<CurrentGradleInstallation> currentGradleInstallation;
+
+        BuiltInActionCreator(Supplier<CurrentGradleInstallation> currentGradleInstallation) {
+            this.currentGradleInstallation = currentGradleInstallation;
+        }
+
         @Override
         public void configureCommandLineParser(CommandLineParser parser) {
             parser.option(HELP, "?", "help").hasDescription("Shows this help message.").hasCategory(OptionCategory.HELP);
             parser.option(VERSION, "version").hasDescription("Prints version information and exits.").hasCategory(OptionCategory.HELP);
             parser.option(VERSION_CONTINUE, "show-version").hasDescription("Prints version information and continues.").hasCategory(OptionCategory.HELP);
+            parser.option(PRINT_TOOLS_PATH).hasDescription("Prints the path of the tools directory of the Gradle installation and exits.").hasCategory(OptionCategory.HELP).incubating();
         }
 
         @Override
@@ -138,6 +160,9 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             }
             if (commandLine.hasOption(VERSION)) {
                 return new ShowVersionAction(parameters);
+            }
+            if (commandLine.hasOption(PRINT_TOOLS_PATH)) {
+                return new PrintToolsPathAction(currentGradleInstallation.get());
             }
             return null;
         }
@@ -229,6 +254,72 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
     }
 
     /**
+     * Prints the absolute path of the {@code tools} directory of the Gradle installation, on one line of standard output,
+     * through which editors and agents find the programs that the distribution ships there. Without such a directory, it
+     * prints one line on standard error and fails.
+     */
+    private static class PrintToolsPathAction implements Action<ExecutionListener> {
+        /**
+         * The permissions that the wrapper gives a start script when it installs a distribution, with {@code chmod 755}.
+         */
+        private static final Set<PosixFilePermission> START_SCRIPT_PERMISSIONS = Collections.unmodifiableSet(PosixFilePermissions.fromString("rwxr-xr-x"));
+
+        private final CurrentGradleInstallation currentGradleInstallation;
+
+        PrintToolsPathAction(CurrentGradleInstallation currentGradleInstallation) {
+            this.currentGradleInstallation = currentGradleInstallation;
+        }
+
+        @Override
+        public void execute(ExecutionListener executionListener) {
+            GradleInstallation installation = currentGradleInstallation.getInstallation();
+            if (installation == null) {
+                fail(executionListener, "the Gradle installation could not be located.");
+                return;
+            }
+            File toolsDir = installation.getToolsDir();
+            if (!toolsDir.isDirectory()) {
+                fail(executionListener, "the Gradle installation in '" + installation.getGradleHome().getAbsolutePath() + "' has no 'tools' directory.");
+                return;
+            }
+            makeStartScriptsExecutable(toolsDir);
+            System.out.println(toolsDir.getAbsolutePath());
+        }
+
+        /**
+         * Makes the start scripts of {@code tools/bin} executable where they are not, with the permissions that the
+         * wrapper gives them. A wrapper older than the {@code tools} directory installs them without that permission,
+         * and sets it for {@code bin/gradle} only.
+         *
+         * <p>Deliberate: a script that cannot be changed, as in an installation that the user cannot write, is left as
+         * it is, and the path is printed. The path is correct, and the program that runs the script reports the
+         * permission.
+         */
+        private static void makeStartScriptsExecutable(File toolsDir) {
+            File[] scripts = new File(toolsDir, "bin").listFiles();
+            if (scripts == null) {
+                return;
+            }
+            for (File script : scripts) {
+                // A `.bat` file is the start script for Windows, where every file can be executed.
+                if (script.isFile() && !script.getName().endsWith(".bat") && !script.canExecute()) {
+                    try {
+                        Files.setPosixFilePermissions(script.toPath(), START_SCRIPT_PERMISSIONS);
+                    } catch (IOException | UnsupportedOperationException ignored) {
+                        // The script stays as it is.
+                    }
+                }
+            }
+        }
+
+        private static void fail(ExecutionListener executionListener, String reason) {
+            String message = "Cannot print the tools path: " + reason;
+            System.err.println(message);
+            executionListener.onFailure(new IllegalStateException(message));
+        }
+    }
+
+    /**
      * This {@link Action} will create new {@link Action}s that will be immediately executed.
      *
      * This class accomplishes this be maintaining a list of {@link CommandLineActionCreator}s which can each attempt to
@@ -248,7 +339,7 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             this.args = args;
 
             actionCreators = new ArrayList<>();
-            actionCreators.add(new BuiltInActionCreator());
+            actionCreators.add(new BuiltInActionCreator(DefaultCommandLineActionFactory.this::currentGradleInstallation));
             actionCreators.add(new ContinuingActionCreator());
         }
 
@@ -352,6 +443,7 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             propertiesConverter.configure(parser);
             buildLayoutConverter.configure(parser);
             loggingBuildOptions.configure(parser);
+            parser.option(PRINT_TOOLS_PATH);
 
             parser.allowUnknownOptions();
             parser.allowMixedSubcommandsAndOptions();
@@ -373,6 +465,10 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
 
                 // Get configuration for showing the welcome message
                 welcomeMessageConverter.convert(parsedCommandLine, properties.getProperties(), environmentVariables, welcomeMessageConfiguration);
+                if (parsedCommandLine.hasOption(PRINT_TOOLS_PATH)) {
+                    // Programs read the output of --print-tools-path, which is the path and nothing else. The welcome message shows at the next run.
+                    welcomeMessageConfiguration.setWelcomeMessageDisplayMode(WelcomeMessageDisplayMode.NEVER);
+                }
             } catch (CommandLineArgumentException e) {
                 // Ignore, deal with this problem later
             }

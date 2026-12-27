@@ -237,7 +237,7 @@ To publish a link:https://scans.gradle.com[Build Scan®] for every CI build, app
 [source,kotlin]
 ----
 plugins {
-    id("com.gradle.develocity") version "3.18.1"
+    id("com.gradle.develocity") version "4.6.2"
 }
 
 develocity {

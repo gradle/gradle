@@ -41,7 +41,7 @@ class JavaProjectUnderTest {
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         this

@@ -17,10 +17,8 @@
 package org.gradle.api.internal.plugins;
 
 import org.gradle.api.Plugin;
-import org.gradle.internal.Cast;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
-import org.gradle.model.internal.inspect.ModelRuleSourceDetector;
 
 import javax.annotation.concurrent.ThreadSafe;
 
@@ -28,40 +26,18 @@ import javax.annotation.concurrent.ThreadSafe;
 @ThreadSafe
 public class PluginInspector {
 
-    private final ModelRuleSourceDetector modelRuleSourceDetector;
-
-    public PluginInspector(ModelRuleSourceDetector modelRuleSourceDetector) {
-        this.modelRuleSourceDetector = modelRuleSourceDetector;
-    }
-
     public <T> PotentialPlugin<T> inspect(Class<T> type) {
-        boolean implementsInterface = Plugin.class.isAssignableFrom(type);
-        boolean hasRules = this.modelRuleSourceDetector.hasRules(type);
-
-        if (implementsInterface) {
-            @SuppressWarnings("unchecked") Class<? extends Plugin<?>> cast = (Class<? extends Plugin<?>>) type;
-            return Cast.uncheckedCast(toImperative(cast, hasRules));
-        } else if (hasRules) {
-            return new PotentialPureRuleSourceClassPlugin<T>(type);
-        } else {
-            return new PotentialUnknownTypePlugin<T>(type);
-        }
+        return new ClassPotentialPlugin<>(type, Plugin.class.isAssignableFrom(type));
     }
 
-    private <T extends Plugin<?>> PotentialPlugin<T> toImperative(Class<T> type, boolean hasRules) {
-        if (hasRules) {
-            return new PotentialHybridImperativeAndRulesPlugin<T>(type);
-        } else {
-            return new PotentialImperativeClassPlugin<T>(type);
-        }
-    }
-
-    private static class PotentialImperativeClassPlugin<T extends Plugin<?>> implements PotentialPlugin<T> {
+    private static class ClassPotentialPlugin<T> implements PotentialPlugin<T> {
 
         private final Class<T> clazz;
+        private final boolean isPlugin;
 
-        public PotentialImperativeClassPlugin(Class<T> clazz) {
+        public ClassPotentialPlugin(Class<T> clazz, boolean isPlugin) {
             this.clazz = clazz;
+            this.isPlugin = isPlugin;
         }
 
         @Override
@@ -70,107 +46,8 @@ public class PluginInspector {
         }
 
         @Override
-        public boolean isImperative() {
-            return true;
+        public boolean isPlugin() {
+            return isPlugin;
         }
-
-        @Override
-        public Type getType() {
-            return Type.IMPERATIVE_CLASS;
-        }
-
-        @Override
-        public boolean isHasRules() {
-            return false;
-        }
-    }
-
-    private static class PotentialHybridImperativeAndRulesPlugin<T extends Plugin<?>> implements PotentialPlugin<T> {
-
-        private final Class<T> clazz;
-
-        public PotentialHybridImperativeAndRulesPlugin(Class<T> clazz) {
-            this.clazz = clazz;
-        }
-
-        @Override
-        public Class<T> asClass() {
-            return clazz;
-        }
-
-        @Override
-        public boolean isImperative() {
-            return true;
-        }
-
-        @Override
-        public boolean isHasRules() {
-            return true;
-        }
-
-        @Override
-        public Type getType() {
-            return Type.HYBRID_IMPERATIVE_AND_RULES_CLASS;
-        }
-
-    }
-
-    private static class PotentialPureRuleSourceClassPlugin<T> implements PotentialPlugin<T> {
-
-        private final Class<T> clazz;
-
-        public PotentialPureRuleSourceClassPlugin(Class<T> clazz) {
-            this.clazz = clazz;
-        }
-
-        @Override
-        public Class<T> asClass() {
-            return clazz;
-        }
-
-        @Override
-        public boolean isImperative() {
-            return false;
-        }
-
-        @Override
-        public Type getType() {
-            return Type.PURE_RULE_SOURCE_CLASS;
-        }
-
-        @Override
-        public boolean isHasRules() {
-            return false;
-        }
-    }
-
-    private static class PotentialUnknownTypePlugin<T> implements PotentialPlugin<T> {
-
-        private final Class<T> clazz;
-
-        public PotentialUnknownTypePlugin(Class<T> clazz) {
-            this.clazz = clazz;
-        }
-
-        @Override
-        public Class<T> asClass() {
-            return clazz;
-        }
-
-        @Override
-        public boolean isImperative() {
-            return false;
-        }
-
-        @Override
-        public boolean isHasRules() {
-            return false;
-        }
-
-        @Override
-        public Type getType() {
-            return Type.UNKNOWN;
-        }
-
     }
 }

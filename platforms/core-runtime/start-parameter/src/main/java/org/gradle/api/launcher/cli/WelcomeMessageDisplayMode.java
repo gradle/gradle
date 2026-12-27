@@ -27,11 +27,15 @@ import org.gradle.api.Incubating;
 public enum WelcomeMessageDisplayMode {
     // the default, show the welcome message once per Gradle version
     /**
+     * Shows the welcome message once per Gradle version.
+     *
      * @since 7.5
      */
     ONCE,
     // suppress the welcome message
     /**
+     * Never shows the welcome message.
+     *
      * @since 7.5
      */
     NEVER

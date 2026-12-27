@@ -20,10 +20,10 @@ import org.gradle.cache.CleanupProgressMonitor
 import org.gradle.internal.versionedcache.UsedGradleVersions
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.JarUtils
 import org.gradle.util.internal.DefaultGradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 

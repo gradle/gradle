@@ -22,9 +22,11 @@ import org.codehaus.groovy.runtime.InvokerInvocationException;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.DefaultExecutorFactory;
 import org.gradle.internal.concurrent.ExecutorFactory;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.hamcrest.Matcher;
+import org.jspecify.annotations.Nullable;
 import org.junit.After;
-import org.junit.rules.ExternalResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,7 +62,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p>You can use {@link #syncAt(int)} and {@link #expectBlocksUntil(int, groovy.lang.Closure)} to synchronise between
  * test threads.</p>
  */
-public class MultithreadedTestRule extends ExternalResource {
+public class MultithreadedTestRule implements JUnit4CompatibleFixture {
     private static final Logger LOGGER = LoggerFactory.getLogger(MultithreadedTestRule.class);
     private static final int MAX_WAIT_TIME = 5000;
     private ExecutorImpl executor;
@@ -271,8 +273,15 @@ public class MultithreadedTestRule extends ExternalResource {
     }
 
     @Override
-    protected void after() {
-        waitForStop();
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        try {
+            waitForStop();
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e;
+            }
+            failure.addSuppressed(e);
+        }
     }
 
     /**

@@ -152,6 +152,10 @@ class ValidationMessageDisplayConfiguration<T extends ValidationMessageDisplayCo
         endLineWithDot(entry.capitalize())
     }
 
+    static String formatSolution(String solution) {
+        endLineWithDot(solution)
+    }
+
     String render(boolean renderSolutions = true) {
         def newLine = "\n${checker.messageIndent}"
         def sb = label(newLine)
@@ -168,12 +172,12 @@ class ValidationMessageDisplayConfiguration<T extends ValidationMessageDisplayCo
                     sb.append("  ")
                         .append(i + 1)
                         .append(". ")
-                        .append(formatEntry(solution))
+                        .append(formatSolution(solution))
                         .append(newLine)
                 }
             } else {
                 sb.append("Possible solution: ")
-                    .append(formatEntry(solutions[0]))
+                    .append(formatSolution(solutions[0]))
                     .append(newLine)
             }
             sb.append(newLine)

@@ -63,7 +63,7 @@ class NamedObjectInstantiatorTest extends ConcurrentSpec {
         def state = n1.unpackState()
         state == "a"
 
-        def n2 = factory.fromState(Named, state)
+        def n2 = factory.fromState(Named, Managed.NO_TYPE_ARGUMENTS, state)
         n2.is(n1)
     }
 
@@ -106,7 +106,7 @@ class NamedObjectInstantiatorTest extends ConcurrentSpec {
         def state = n1.unpackState()
         state == "a"
 
-        def n2 = factory.fromState(CustomNamed, state)
+        def n2 = factory.fromState(CustomNamed, Managed.NO_TYPE_ARGUMENTS, state)
         n2.is(n1)
     }
 
@@ -190,7 +190,7 @@ class NamedObjectInstantiatorTest extends ConcurrentSpec {
         def state = n1.unpackState()
         state == "a"
 
-        def n2 = factory.fromState(AbstractNamed, state)
+        def n2 = factory.fromState(AbstractNamed, Managed.NO_TYPE_ARGUMENTS, state)
         n2.is(n1)
     }
 

@@ -20,9 +20,10 @@ package org.gradle.test.fixtures.server.http
 import org.bbottema.javasocksproxyserver.RunningSocksServer
 import org.bbottema.javasocksproxyserver.SyncSocksServer
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.rules.ExternalResource
 
 /**
  * A SOCKS proxy Server used for testing that proxies are correctly supported.
@@ -38,11 +39,22 @@ import org.junit.rules.ExternalResource
  *
  */
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Socks proxy for localhost breaks things")
-class SocksProxyServer extends ExternalResource {
+class SocksProxyServer implements JUnit4CompatibleFixture {
     private RunningSocksServer socksServer
     private RecordingServerSocketFactory recordingServerSocketFactory
 
     @Override
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            after()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
+            }
+            failure.addSuppressed(e)
+        }
+    }
+
     protected void after() {
         stop()
     }

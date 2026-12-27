@@ -18,6 +18,8 @@ style:
     active: false
   SerialVersionUIDInSerializableClass:
     active: false
+  StringShouldBeRawString:
+    active: false                         # enabled by default since 2.0.0-alpha.7
   UnusedImport:
     active: true
 

@@ -2176,8 +2176,6 @@ Second: 1.1"""
                         plugin('greeter', 'com.acme.greeter').version('1.4')
                         plugin('greeter2', 'com.acme.greeter2').version {
                             require "1.0.0"
-                            prefer "1.1.0"
-                            reject "1.0.5"
                         }
                     }
                 }
@@ -2214,14 +2212,6 @@ Second: 1.1"""
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(
-            "Declaring a plugin version in a version catalog with constraints other than a required version. " +
-                "This behavior has been deprecated. " +
-                "This will fail with an error in Gradle 10. " +
-                "Plugin 'greeter2' in catalog 'libs' declares version '{require 1.0.0; prefer 1.1.0; reject 1.0.5}', but only the required version is used when resolving a plugin. " +
-                "Declare the plugin version using only a required version. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#version_catalog_plugin_non_required_versions"
-        )
         run 'printCatalog'
 
         then:
@@ -2231,12 +2221,7 @@ Second: 1.1"""
         outputContains "Found dependency: 'org:test3'."
         outputContains "Found bundle: '[org:test:1.0, org:test2:{require 1.0.0; prefer 1.1.0; reject 1.0.5}]'."
         outputContains "Found plugin: 'com.acme.greeter:1.4'."
-        outputContains "Found plugin: 'com.acme.greeter2:{require 1.0.0; prefer 1.1.0; reject 1.0.5}'."
-        verifyAll(receivedProblem) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Non-required plugin version in version catalog'
-            definition.id.displayName == 'Non-required plugin version in version catalog'
-        }
+        outputContains "Found plugin: 'com.acme.greeter2:1.0.0'."
     }
 
     @Issue("https://github.com/gradle/gradle/issues/17874")

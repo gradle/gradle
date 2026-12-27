@@ -143,6 +143,55 @@ class DeprecationInAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
         }
     }
 
+    @Test
+    fun `dependency declaration accessors of non-declarable configurations are deprecated at compile time`() {
+        withBuildScript(
+            """
+            plugins {
+                id("java-library")
+            }
+
+            dependencies {
+                implementation(provider { "org:foo:1.0" })
+                runtimeClasspath(provider { "org:foo:1.0" })
+                constraints {
+                    runtimeElements(provider { "org:foo:1.0" })
+                }
+            }
+            """
+        )
+
+        // Declaring a provider at configuration time also triggers the runtime deprecation warning.
+        for ((kind, configuration) in listOf(
+            "dependency" to "runtimeClasspath",
+            "dependency constraint" to "runtimeElements"
+        )) {
+            executer.expectDocumentedDeprecationWarning(
+                "Declaring a $kind provider against a non-declarable configuration has been deprecated. " +
+                    "This will fail with an error in Gradle 10. " +
+                    "The `$configuration` configuration is not declarable. " +
+                    "Declare it against a dependency scope configuration that `$configuration` extends from. " +
+                    "Consult the upgrading guide for further information: " +
+                    "https://docs.gradle.org/current/userguide/upgrading_version_9.html#declaring_dependency_providers_against_non_declarable_configurations"
+            )
+        }
+
+        build("help").apply {
+            val warnings = output.lines().filter { it.startsWith("w: ") && it.contains("build.gradle.kts:") }
+            for (configuration in listOf("runtimeClasspath", "runtimeElements")) {
+                assertTrue("Expected a compile-time deprecation warning on the '$configuration' accessor, output was:\n$output") {
+                    warnings.any {
+                        it.contains(configuration) &&
+                            it.endsWith("is deprecated. The '$configuration' configuration is not declarable. Please use a dependency scope configuration that '$configuration' extends from instead.")
+                    }
+                }
+            }
+            assertTrue("Expected no compile-time deprecation warning on the 'implementation' accessor, output was:\n$output") {
+                warnings.none { it.contains("implementation") }
+            }
+        }
+    }
+
     private fun deprecatedKotlinScriptPlugin(deprecationLevel: DeprecationLevel): String {
         val level = deprecationLevel.name
         val suppression = when (deprecationLevel) {

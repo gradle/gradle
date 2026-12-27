@@ -27,6 +27,9 @@ import org.gradle.api.internal.tasks.testing.DefaultTestSuiteDescriptor;
 import org.gradle.api.internal.tasks.testing.TestCompleteEvent;
 import org.gradle.api.internal.tasks.testing.TestDescriptorInternal;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.api.internal.tasks.testing.TestStartEvent;
 import org.gradle.api.internal.tasks.testing.failure.DefaultThrowableToTestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.TestFailureMapper;
@@ -44,6 +47,7 @@ import org.gradle.api.internal.tasks.testing.source.DefaultMethodSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultNoSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultOtherSource;
 import org.gradle.api.tasks.testing.TestFailure;
+import org.gradle.api.tasks.testing.TestMetadataEvent;
 import org.gradle.api.tasks.testing.TestResult.ResultType;
 import org.gradle.api.tasks.testing.source.FilePosition;
 import org.gradle.api.tasks.testing.source.TestSource;
@@ -71,11 +75,13 @@ import org.junit.platform.launcher.TestPlan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -143,7 +149,16 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
         return "engine".equals(lastSegmentType);
     }
 
-    private final ConcurrentMap<String, TestDescriptorInternal> descriptorsByUniqueId = new ConcurrentHashMap<>();
+    private static final class TestNode {
+        private final TestDescriptorInternal descriptor;
+        private volatile boolean running;
+
+        private TestNode(TestDescriptorInternal descriptor) {
+            this.descriptor = descriptor;
+        }
+    }
+
+    private final ConcurrentMap<String, TestNode> nodesByUniqueId = new ConcurrentHashMap<>();
     private final Set<Throwable> fatalExceptions = ConcurrentHashMap.newKeySet();
     private final TestResultProcessor resultProcessor;
     private final Clock clock;
@@ -151,9 +166,12 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     private final Collection<Path> testDefinitionDirs;
 
     @Nullable
-    private TestPlan currentTestPlan;
+    private volatile TestPlan currentTestPlan;
 
-    public JUnitPlatformTestExecutionListener(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator, Collection<Path> testDefinitionDirs) {
+    private final TestRetrySelectorResolver retrySelectorResolver;
+
+    public JUnitPlatformTestExecutionListener(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator, Collection<Path> testDefinitionDirs, TestRetrySelectorResolver retrySelectorResolver) {
+        this.retrySelectorResolver = retrySelectorResolver;
         this.resultProcessor = resultProcessor;
         this.clock = clock;
         this.idGenerator = idGenerator;
@@ -173,18 +191,7 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
 
     @Override
     public void reportingEntryPublished(TestIdentifier testIdentifier, ReportEntry entry) {
-        // JUnit Platform will emit ReportEntry before a test starts if the ReportEntry is published from the class constructor.
-        if (wasStarted(testIdentifier)) {
-            resultProcessor.published(getId(testIdentifier), new DefaultTestKeyValueDataEvent(convertToInstant(entry.getTimestamp()), entry.getKeyValuePairs()));
-        } else {
-            // The test has not started yet, so see if we can find a close ancestor and associate the ReportEntry with it
-            Object closestStartedAncestor = getIdOfClosestStartedAncestor(testIdentifier);
-            if (closestStartedAncestor != null) {
-                resultProcessor.published(closestStartedAncestor, new DefaultTestKeyValueDataEvent(convertToInstant(entry.getTimestamp()), entry.getKeyValuePairs()));
-            }
-            // otherwise, we don't know what to associate this ReportEntry with
-            LOGGER.debug("report entry published for unknown test identifier {}", testIdentifier);
-        }
+        publish(testIdentifier, "report entry", new DefaultTestKeyValueDataEvent(convertToInstant(entry.getTimestamp()), entry.getKeyValuePairs()));
     }
 
     private static Instant convertToInstant(LocalDateTime dateTime) {
@@ -195,17 +202,59 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     public void fileEntryPublished(TestIdentifier testIdentifier, FileEntry entry) {
         // media type can be null if the file is a directory
         String mediaType = entry.getMediaType().orElse(null);
+        publish(testIdentifier, "file entry", new DefaultTestFileAttachmentDataEvent(convertToInstant(entry.getTimestamp()), entry.getPath().toAbsolutePath(), mediaType));
+    }
 
-        // JUnit Platform will emit FileEntry before a test starts if the FileEntry is published from the class constructor.
-        if (wasStarted(testIdentifier)) {
-            resultProcessor.published(getId(testIdentifier), new DefaultTestFileAttachmentDataEvent(convertToInstant(entry.getTimestamp()), entry.getPath().toAbsolutePath(), mediaType));
+    private void publish(TestIdentifier testIdentifier, String entryKind, TestMetadataEvent event) {
+        TestDescriptorInternal descriptor = getRunningDescriptor(testIdentifier);
+        if (descriptor != null) {
+            resultProcessor.published(descriptor.getId(), event);
+            return;
+        }
+        // Entries published before a test starts (e.g. from a Jupiter test class constructor) or after it finishes go
+        // to the closest running ancestor, usually the class
+        TestDescriptorInternal closestRunningAncestor = findClosestRunningAncestor(testIdentifier);
+        if (closestRunningAncestor != null) {
+            resultProcessor.published(closestRunningAncestor.getId(), event);
         } else {
-            // The test has not started yet, so see if we can find a close ancestor and associate the FileEntry with it
-            Object closestStartedAncestor = getIdOfClosestStartedAncestor(testIdentifier);
-            if (closestStartedAncestor != null) {
-                resultProcessor.published(closestStartedAncestor, new DefaultTestFileAttachmentDataEvent(convertToInstant(entry.getTimestamp()), entry.getPath().toAbsolutePath(), mediaType));
+            LOGGER.info("Ignoring {} published for '{}' as neither it nor any of its ancestors were running: {}", entryKind, testIdentifier.getDisplayName(), event);
+        }
+    }
+
+    @Nullable
+    private TestDescriptorInternal findClosestRunningAncestor(TestIdentifier testIdentifier) {
+        // An engine thread can publish while testPlanExecutionFinished clears the plan, so read it once
+        TestPlan testPlan = currentTestPlan;
+        if (testPlan == null) {
+            return null;
+        }
+        Optional<TestIdentifier> ancestor = testPlan.getParent(testIdentifier);
+        while (ancestor.isPresent()) {
+            TestDescriptorInternal descriptor = getRunningDescriptor(ancestor.get());
+            if (descriptor != null) {
+                return descriptor;
             }
-            // otherwise, we don't know what to associate this FileEntry with
+            ancestor = testPlan.getParent(ancestor.get());
+        }
+        return null;
+    }
+
+    @Nullable
+    private TestDescriptorInternal getRunningDescriptor(TestIdentifier testIdentifier) {
+        TestNode node = nodesByUniqueId.get(testIdentifier.getUniqueId());
+        return node != null && node.running ? node.descriptor : null;
+    }
+
+    @Nullable
+    private TestDescriptorInternal getDescriptor(String uniqueId) {
+        TestNode node = nodesByUniqueId.get(uniqueId);
+        return node != null ? node.descriptor : null;
+    }
+
+    private void markNotRunning(TestIdentifier testIdentifier) {
+        TestNode node = nodesByUniqueId.get(testIdentifier.getUniqueId());
+        if (node != null) {
+            node.running = false;
         }
     }
 
@@ -217,7 +266,7 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     @Override
     public void testPlanExecutionFinished(TestPlan testPlan) {
         this.currentTestPlan = null;
-        this.descriptorsByUniqueId.clear();
+        this.nodesByUniqueId.clear();
     }
 
     @Override
@@ -262,26 +311,74 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
                 // JUnitTestExecutor.accept emits the analogous JUnit 4 failure.
                 TestDescriptorInternal syntheticTestDescriptor = createSyntheticTestDescriptorForContainer(testIdentifier);
                 resultProcessor.started(syntheticTestDescriptor, startEvent(getId(testIdentifier)));
-                resultProcessor.failure(syntheticTestDescriptor.getId(), TestFailure.fromTestFrameworkFailure(failure));
+                TestRetrySelector retrySelector = retrySelectorFor(testIdentifier, syntheticTestDescriptor);
+                resultProcessor.failure(syntheticTestDescriptor.getId(), DefaultTestFailure.fromTestFrameworkFailure(failure, null, retrySelector));
                 resultProcessor.completed(syntheticTestDescriptor.getId(), completeEvent());
             }
         }
         if (wasStarted(testIdentifier)) {
+            markNotRunning(testIdentifier);
             resultProcessor.completed(getId(testIdentifier), completeEvent());
         }
     }
 
+    /**
+     * Tells the test retry how to select the given failed test.
+     */
+    private TestRetrySelector retrySelectorFor(TestIdentifier testIdentifier, TestDescriptorInternal descriptor) {
+        // The classes that the test engine has loaded for the test and for the containers that the test is part of, starting with the outermost.
+        // The outermost class is what a test worker processes when it runs the test.
+        List<Class<?>> testClasses = new ArrayList<>();
+        File file = null;
+        Optional<TestIdentifier> current = Optional.of(testIdentifier);
+        while (current.isPresent()) {
+            Optional<ClassSource> classSource = getClassSource(current.get());
+            if (classSource.isPresent()) {
+                try {
+                    Class<?> testClass = classSource.get().getJavaClass();
+                    if (!testClasses.contains(testClass)) {
+                        testClasses.add(0, testClass);
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    // The test engine names a class that cannot be loaded, so the class is only known by its name
+                }
+            }
+            if (file == null) {
+                file = getFileSource(current.get()).map(FileSource::getFile).orElse(null);
+            }
+            current = getParent(current.get());
+        }
+
+        if (!testIdentifier.isTest()) {
+            // The tests of the container may not have run, so all of them run again
+            return retrySelectorResolver.selectClass(descriptor.getClassName(), testClasses);
+        }
+        if (testClasses.isEmpty() && file != null) {
+            // A test worker processes a directory of test definitions as a whole, and a test filter cannot select a part of a file.
+            // So all tests of the file run again.
+            Optional<String> fileName = TestSelectionMatcher.nameForFile(file, testDefinitionDirs);
+            if (fileName.isPresent()) {
+                return retrySelectorResolver.selectFile(descriptor.getClassName(), fileName.get());
+            }
+        }
+        return retrySelectorResolver.selectTestByUniqueId(testIdentifier.getUniqueId(), descriptor.getClassName(), descriptor.getName(), testClasses);
+    }
+
     private void reportTestFailure(TestIdentifier testIdentifier, Throwable failure) {
-        TestFailure testFailure = FAILURE_MAPPER.createFailure(failure, testIdentifier.isTest());
-        resultProcessor.failure(getId(testIdentifier), testFailure);
+        Object testId = getId(testIdentifier);
+        TestDescriptorInternal descriptor = Objects.requireNonNull(getDescriptor(testIdentifier.getUniqueId()));
+        TestRetrySelector retrySelector = retrySelectorFor(testIdentifier, descriptor);
+        resultProcessor.failure(testId, FAILURE_MAPPER.createFailure(failure, testIdentifier.isTest(), retrySelector));
     }
 
     private void reportStartedUnlessAlreadyStarted(TestIdentifier testIdentifier) {
         boolean wasNotAlreadyStarted = createDescriptorIfAbsent(testIdentifier);
         // guard against edge cases (e.g. JUnit 4 classes with custom runners that report the class as ignored after reporting it as started)
         if (wasNotAlreadyStarted) {
-            TestDescriptorInternal descriptor = descriptorsByUniqueId.get(testIdentifier.getUniqueId());
-            resultProcessor.started(descriptor, startEvent(testIdentifier));
+            TestNode node = Objects.requireNonNull(nodesByUniqueId.get(testIdentifier.getUniqueId()));
+            resultProcessor.started(node.descriptor, startEvent(testIdentifier));
+            // Set only once started is fully dispatched, as the daemon drops entries for a test it hasn't seen start
+            node.running = true;
         }
     }
 
@@ -290,6 +387,7 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
         currentTestPlan.getChildren(testIdentifier).stream()
             .filter(child -> !wasStarted(child))
             .forEach(this::executionSkipped);
+        markNotRunning(testIdentifier);
         if (testIdentifier.isTest()) {
             resultProcessor.completed(getId(testIdentifier), completeEvent(SKIPPED));
         } else if (hasClassSource(testIdentifier)) {
@@ -298,39 +396,31 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     }
 
     private TestStartEvent startEvent(TestIdentifier testIdentifier) {
-        TestDescriptorInternal closestStartedAncestor = getClosestStartedAncestor(testIdentifier).orElse(null);
-        if (closestStartedAncestor == null) {
+        TestDescriptorInternal closestRegisteredAncestor = getClosestRegisteredAncestor(testIdentifier).orElse(null);
+        if (closestRegisteredAncestor == null) {
             return startEvent((Object) null);
         }
-        if (!closestStartedAncestor.isComposite()) {
+        if (!closestRegisteredAncestor.isComposite()) {
             List<String> allEngines = getUniqueIdObject(testIdentifier).getSegments().stream()
                 .filter(s -> s.getType().equals("engine"))
                 .map(UniqueId.Segment::getValue)
                 .collect(Collectors.toList());
             String closestEngine = allEngines.isEmpty() ? "<unknown>" : allEngines.get(allEngines.size() - 1);
             fatalExceptions.add(new IllegalStateException(
-                "Closest started ancestor '" + closestStartedAncestor + "' is not a container." +
+                "Closest ancestor '" + closestRegisteredAncestor + "' is not a container." +
                     " This likely means the JUnit Platform TestEngine '" + closestEngine + "' tried to start a test under a non-container parent."
             ));
             // Start it under the root instead to try and avoid causing further issues down the line
             return startEvent((Object) null);
         }
-        return startEvent(closestStartedAncestor.getId());
+        return startEvent(closestRegisteredAncestor.getId());
     }
 
-    @Nullable
-    private Object getIdOfClosestStartedAncestor(TestIdentifier testIdentifier) {
-        return getClosestStartedAncestor(testIdentifier)
-            .map(TestDescriptorInternal::getId)
-            .orElse(null);
-    }
-
-    private Optional<TestDescriptorInternal> getClosestStartedAncestor(TestIdentifier testIdentifier) {
+    private Optional<TestDescriptorInternal> getClosestRegisteredAncestor(TestIdentifier testIdentifier) {
         return getAncestors(testIdentifier).stream()
-            .map(TestIdentifier::getUniqueId)
-            .filter(descriptorsByUniqueId::containsKey)
-            .findFirst()
-            .map(descriptorsByUniqueId::get);
+            .map(ancestor -> getDescriptor(ancestor.getUniqueId()))
+            .filter(Objects::nonNull)
+            .findFirst();
     }
 
     private TestStartEvent startEvent(@Nullable Object parentId) {
@@ -346,39 +436,42 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     }
 
     private boolean wasStarted(TestIdentifier testIdentifier) {
-        return descriptorsByUniqueId.containsKey(testIdentifier.getUniqueId());
+        return nodesByUniqueId.containsKey(testIdentifier.getUniqueId());
     }
 
     private boolean createDescriptorIfAbsent(TestIdentifier node) {
         MutableBoolean wasCreated = new MutableBoolean(false);
-        descriptorsByUniqueId.computeIfAbsent(node.getUniqueId(), uniqueId -> {
+        nodesByUniqueId.computeIfAbsent(node.getUniqueId(), uniqueId -> {
             wasCreated.set(true);
-
-            // Check for isContainer first
-            // Some nodes may be CONTAINER_AND_TEST, and we need to treat them as containers
-            if (node.getType().isContainer()) {
-                boolean isTestClassId = isTestClassIdentifier(node);
-                if (!isTestClassId) {
-                    // If this isn't obviously a test class, try to create a nested test suite node.
-                    String displayName = node.getDisplayName();
-                    Optional<TestDescriptorInternal> parentId = node.getParentId().map(descriptorsByUniqueId::get);
-                    if (parentId.isPresent()) {
-                        Object candidateId = parentId.get().getId();
-                        if (candidateId instanceof CompositeIdGenerator.CompositeId) {
-                            return createNestedTestSuite(node, displayName, (CompositeIdGenerator.CompositeId) candidateId);
-                        }
-                    }
-                }
-                return createTestContainerDescriptor(node);
-            }
-
-            if (node.getType().isTest()) {
-                return createTestDescriptor(node, node.getLegacyReportingName(), node.getDisplayName());
-            }
-
-            throw new IllegalStateException("Unknown TestIdentifier type: " + node.getType());
+            return new TestNode(createDescriptor(node));
         });
         return wasCreated.get();
+    }
+
+    private TestDescriptorInternal createDescriptor(TestIdentifier node) {
+        // Check for isContainer first
+        // Some nodes may be CONTAINER_AND_TEST, and we need to treat them as containers
+        if (node.getType().isContainer()) {
+            boolean isTestClassId = isTestClassIdentifier(node);
+            if (!isTestClassId) {
+                // If this isn't obviously a test class, try to create a nested test suite node.
+                String displayName = node.getDisplayName();
+                Optional<TestDescriptorInternal> parentId = node.getParentId().map(this::getDescriptor);
+                if (parentId.isPresent()) {
+                    Object candidateId = parentId.get().getId();
+                    if (candidateId instanceof CompositeIdGenerator.CompositeId) {
+                        return createNestedTestSuite(node, displayName, (CompositeIdGenerator.CompositeId) candidateId);
+                    }
+                }
+            }
+            return createTestContainerDescriptor(node);
+        }
+
+        if (node.getType().isTest()) {
+            return createTestDescriptor(node, node.getLegacyReportingName(), node.getDisplayName());
+        }
+
+        throw new IllegalStateException("Unknown TestIdentifier type: " + node.getType());
     }
 
     private DefaultTestSuiteDescriptor createNestedTestSuite(TestIdentifier node, String displayName, CompositeIdGenerator.CompositeId candidateId) {
@@ -473,7 +566,7 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
     }
 
     private Object getId(TestIdentifier testIdentifier) {
-        return descriptorsByUniqueId.get(testIdentifier.getUniqueId()).getId();
+        return Objects.requireNonNull(getDescriptor(testIdentifier.getUniqueId())).getId();
     }
 
     private Set<TestIdentifier> getAncestors(TestIdentifier testIdentifier) {
@@ -502,12 +595,12 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
         // First do a search for test classes, to match old behavior
         TestIdentifier classIdentifier = findTestClassIdentifier(testIdentifier);
         if (classIdentifier != null) {
-            return descriptorsByUniqueId.get(classIdentifier.getUniqueId());
+            return getDescriptor(classIdentifier.getUniqueId());
         }
         // Otherwise just return the first existing ancestor descriptor
         return findInAncestors(
             testIdentifier,
-            identifier -> descriptorsByUniqueId.get(identifier.getUniqueId())
+            identifier -> getDescriptor(identifier.getUniqueId())
         );
     }
 

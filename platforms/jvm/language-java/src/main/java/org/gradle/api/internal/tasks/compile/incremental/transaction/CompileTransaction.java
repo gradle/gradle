@@ -190,22 +190,24 @@ public class CompileTransaction {
     }
 
     private PatternSet getNewGeneratedClasses(ApiCompilerResult result) {
-        PatternSet filesToDelete = fileOperations.patternSet();
+        ExactRelativePathsSpec pathsToDelete = new ExactRelativePathsSpec();
         result.getSourceClassesMapping().values().stream()
             .flatMap(Collection::stream)
             .forEach(className -> {
-                filesToDelete.include(className.replace(".", "/").concat(".class"));
-                filesToDelete.include(className.replaceAll("[.$]", "_").concat(".h"));
+                pathsToDelete.add(className.replace('.', '/').concat(".class"));
+                pathsToDelete.add(className.replaceAll("[.$]", "_").concat(".h"));
             });
         Set<String> annotationProcessorTypes = new HashSet<>(result.getAnnotationProcessingResult().getGeneratedAggregatingTypes());
         result.getAnnotationProcessingResult().getGeneratedTypesWithIsolatedOrigin().values().stream()
             .flatMap(Collection::stream)
             .forEach(annotationProcessorTypes::add);
         annotationProcessorTypes.forEach(className -> {
-            filesToDelete.include(className.replace(".", "/").concat(".class"));
-            filesToDelete.include(className.replaceAll("[.$]", "_").concat(".h"));
-            filesToDelete.include(className.replace(".", "/").concat(".java"));
+            pathsToDelete.add(className.replace('.', '/').concat(".class"));
+            pathsToDelete.add(className.replaceAll("[.$]", "_").concat(".h"));
+            pathsToDelete.add(className.replace('.', '/').concat(".java"));
         });
+        PatternSet filesToDelete = fileOperations.patternSet();
+        pathsToDelete.includeIn(filesToDelete);
         return filesToDelete;
     }
 

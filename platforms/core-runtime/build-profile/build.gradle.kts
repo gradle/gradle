@@ -24,7 +24,7 @@ dependencies {
 
     testImplementation(projects.internalTesting)
 
-    integTestImplementation(libs.jsoup)
+    integTestImplementation(testLibs.jsoup)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }

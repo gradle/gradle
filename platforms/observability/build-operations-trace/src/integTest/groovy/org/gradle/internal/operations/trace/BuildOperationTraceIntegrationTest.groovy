@@ -20,7 +20,7 @@ package org.gradle.internal.operations.trace
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationTreeFixture
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class BuildOperationTraceIntegrationTest extends AbstractIntegrationSpec {
 

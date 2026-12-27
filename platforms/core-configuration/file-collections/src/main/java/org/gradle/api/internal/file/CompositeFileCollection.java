@@ -70,14 +70,6 @@ public abstract class CompositeFileCollection extends AbstractFileCollection imp
     }
 
     @Override
-    @Deprecated
-    protected void addAsResourceCollection(Object builder, String nodeName) {
-        for (FileCollection fileCollection : getSourceCollections()) {
-            fileCollection.addToAntBuilder(builder, nodeName, AntType.ResourceCollection);
-        }
-    }
-
-    @Override
     public FileCollectionInternal filter(final Spec<? super File> filterSpec) {
         return new FilteredFileCollection(this, filterSpec) {
             @Override

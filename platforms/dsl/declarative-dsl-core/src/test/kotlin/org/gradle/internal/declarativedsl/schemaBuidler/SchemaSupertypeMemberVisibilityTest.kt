@@ -21,41 +21,41 @@ import org.gradle.declarative.dsl.model.annotations.VisibleInDefinition
 import org.gradle.internal.declarativedsl.schemaBuilder.DeclarativeDslSchemaBuildingException
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.gradle.internal.declarativedsl.schemaUtils.typeFor
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class SchemaSupertypeMemberVisibilityTest {
     @Test
     fun `hidden supertypes do not contribute members`() {
         val schema = schemaFromTypes(Sub::class, listOf(Sub::class, HiddenSup::class))
 
-        Assert.assertNotNull(schema.typeFor<Sub>().memberFunctions.find { it.simpleName == Sub::sub.name })
-        Assert.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == HiddenSup::hiddenSup.name })
-        Assert.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == SupSup::supSup.name })
-        Assert.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == HiddenSupSup::hiddenSupSup.name })
+        Assertions.assertNotNull(schema.typeFor<Sub>().memberFunctions.find { it.simpleName == Sub::sub.name })
+        Assertions.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == HiddenSup::hiddenSup.name })
+        Assertions.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == SupSup::supSup.name })
+        Assertions.assertTrue(schema.typeFor<Sub>().memberFunctions.none { it.simpleName == HiddenSupSup::hiddenSupSup.name })
     }
 
     @Test
     fun `a supertype is visible as long as reachable via non-hidden supertypes`() {
         val schema = schemaFromTypes(OtherSub::class, listOf(OtherSub::class, HiddenSup::class))
 
-        Assert.assertTrue(schema.typeFor<OtherSub>().memberFunctions.none { it.simpleName == HiddenSup::hiddenSup.name })
-        Assert.assertTrue(schema.typeFor<OtherSub>().memberFunctions.any { it.simpleName == SupSup::supSup.name })
+        Assertions.assertTrue(schema.typeFor<OtherSub>().memberFunctions.none { it.simpleName == HiddenSup::hiddenSup.name })
+        Assertions.assertTrue(schema.typeFor<OtherSub>().memberFunctions.any { it.simpleName == SupSup::supSup.name })
     }
 
     @Test
     fun `a supertype is visible if annotated, even if only reachable via hidden supertypes`() {
         val schema = schemaFromTypes(SubWithVisibleOtherSup::class, listOf(SubWithVisibleOtherSup::class))
 
-        Assert.assertTrue(schema.typeFor<SubWithVisibleOtherSup>().memberFunctions.none { it.simpleName == HiddenSupWithVisibleOtherSup::hiddenSupWithVisibleOtherSup.name })
-        Assert.assertTrue(schema.typeFor<SubWithVisibleOtherSup>().memberFunctions.any { it.simpleName == VisibleOtherSup::visibleOtherSup.name })
+        Assertions.assertTrue(schema.typeFor<SubWithVisibleOtherSup>().memberFunctions.none { it.simpleName == HiddenSupWithVisibleOtherSup::hiddenSupWithVisibleOtherSup.name })
+        Assertions.assertTrue(schema.typeFor<SubWithVisibleOtherSup>().memberFunctions.any { it.simpleName == VisibleOtherSup::visibleOtherSup.name })
     }
 
     @Test
     fun `annotating a type as both visible and hidden leads to an error`() {
-        val error = Assert.assertThrows(DeclarativeDslSchemaBuildingException::class.java) { schemaFromTypes(VisibleHiddenSub::class) }
+        val error = Assertions.assertThrows(DeclarativeDslSchemaBuildingException::class.java) { schemaFromTypes(VisibleHiddenSub::class) }
 
-        Assert.assertEquals(
+        Assertions.assertEquals(
             """
             |Multiple failures in building the declarative schema:
             |
@@ -71,9 +71,9 @@ class SchemaSupertypeMemberVisibilityTest {
 
     @Test
     fun `annotating a member as both visible and hidden leads to an error`() {
-        val error = Assert.assertThrows(DeclarativeDslSchemaBuildingException::class.java) { schemaFromTypes(VisibleHiddenMember::class, listOf(VisibleHiddenMember::class)) }
+        val error = Assertions.assertThrows(DeclarativeDslSchemaBuildingException::class.java) { schemaFromTypes(VisibleHiddenMember::class, listOf(VisibleHiddenMember::class)) }
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
             error.message!!.contains(VisibleInDefinition::class.simpleName!!)
                 && error.message!!.contains(HiddenInDefinition::class.simpleName!!)
                 && error.message!!.contains(VisibleHiddenMember::class.qualifiedName!!)
@@ -84,50 +84,50 @@ class SchemaSupertypeMemberVisibilityTest {
     fun `a member from a hidden supertype can be exposed with @VisibleInDefinition`() {
         val schema = schemaFromTypes(Sub::class, listOf(Sub::class, HiddenSup::class))
 
-        Assert.assertNotNull(schema.typeFor<Sub>().memberFunctions.find { it.simpleName == HiddenSup::visibleInHiddenSup.name })
+        Assertions.assertNotNull(schema.typeFor<Sub>().memberFunctions.find { it.simpleName == HiddenSup::visibleInHiddenSup.name })
     }
 
     @Test
     fun `a hidden member from a visible type is not included in the schema`() {
         val schema = schemaFromTypes(OtherSub::class, listOf(OtherSub::class))
 
-        Assert.assertNotNull(schema.typeFor<OtherSub>().memberFunctions.find { it.simpleName == OtherSub::otherSub.name })
-        Assert.assertNull(schema.typeFor<OtherSub>().memberFunctions.find { it.simpleName == OtherSub::hiddenInOtherSub.name })
+        Assertions.assertNotNull(schema.typeFor<OtherSub>().memberFunctions.find { it.simpleName == OtherSub::otherSub.name })
+        Assertions.assertNull(schema.typeFor<OtherSub>().memberFunctions.find { it.simpleName == OtherSub::hiddenInOtherSub.name })
     }
 
     @Test
     fun `directly using a hidden type is not allowed`() {
-        val exception = Assert.assertThrows(DeclarativeDslSchemaBuildingException::class.java) {
+        val exception = Assertions.assertThrows(DeclarativeDslSchemaBuildingException::class.java) {
             schemaFromTypes(UsesHiddenType::class)
         }
 
-        Assert.assertEquals("""
+        Assertions.assertEquals("""
             |Type '${HiddenSup::class.qualifiedName}' is a hidden type and cannot be directly used.
             |  Appears as hidden:
             |    - in the supertypes of '${UsesHiddenType::class.qualifiedName}'
             |    - type '${HiddenSup::class.qualifiedName}' is annotated as hidden
             |  Illegal usages:
-            |    - referenced from member '${UsesHiddenType::hidden}'
             |    - referenced from member '${UsesHiddenType::boxOfHidden}'
             |    - referenced from member '${UsesHiddenType::moreHidden}'
+            |    - referenced from member '${UsesHiddenType::hidden}'
         """.trimMargin(), exception.message)
     }
 
     @Test
     fun `using a type that appears as a hidden supertype is not allowed`() {
-        val exception = Assert.assertThrows(DeclarativeDslSchemaBuildingException::class.java) {
+        val exception = Assertions.assertThrows(DeclarativeDslSchemaBuildingException::class.java) {
             schemaFromTypes(UsesHiddenUnannotatedSupertypeType::class)
         }
 
-        Assert.assertEquals("""
+        Assertions.assertEquals("""
             |Type '${UnannotatedSupSupSup::class.qualifiedName}' is a hidden type and cannot be directly used.
             |  Appears as hidden:
             |    - in the supertypes of '${OtherSub::class.qualifiedName}'
             |    - in the supertypes of '${Sub::class.qualifiedName}'
             |  Illegal usages:
-            |    - referenced from member '${UsesHiddenUnannotatedSupertypeType::unannotatedSupSupSup}'
             |    - in the supertypes of '${UnannotatedBoxOfSupSup::class.qualifiedName}'
             |    - in the supertypes of '${UnannotatedSupSup::class.qualifiedName}'
+            |    - referenced from member '${UsesHiddenUnannotatedSupertypeType::unannotatedSupSupSup}'
         """.trimMargin(), exception.message)
     }
 }

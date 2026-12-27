@@ -1,0 +1,126 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+#
+# The `library` selector of `plugin-project-a`'s universe comes from `UniverseModel.projectDependencies` in
+# `:xdl-tooling-models`, since `plugin-project-b` ships a descriptor and no schema.
+#
+# The root build applies `plugin-a`, so that the sources of both projects fold into the root build's universe. To
+# resolve `plugin-a`, Gradle builds `plugin-project-a` and runs its `xdlCodegen` task. The task checks the reference
+# of `plugin-a.xdl` to the preset `depRequest` of `plugin-b` (`docs/specs/presets-spec.md` §15.1). It reads that
+# preset from the descriptor that the jar of `plugin-project-b` packs.
+- name: sibling plugin projects with a dependency edge and live descriptors on both sides
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject { name "sib-root" }
+          pluginManagement {
+            includedBuilds ["build-logic"]
+          }
+          plugins [
+            { id "plugin-a" }
+          ]
+        }
+    - path: build-logic/settings.gradle.kts
+      content: |
+        rootProject.name = "build-logic"
+        include("plugin-project-a")
+        include("plugin-project-b")
+    - path: build-logic/plugin-project-a/build.gradle.kts
+      content: |
+        plugins {
+          id("java-gradle-plugin")
+          id("xdl-gradle-plugin")
+        }
+        group = "plugin.a"
+        dependencies { implementation(project(":plugin-project-b")) }
+        gradlePlugin {
+          plugins {
+            create("pluginA") {
+              id = "plugin-a"
+              implementationClass = "plugin.a.PluginASettingsPlugin"
+            }
+          }
+        }
+    - path: build-logic/plugin-project-a/src/main/java/plugin/a/PluginASettingsPlugin.java
+      content: |
+        package plugin.a;
+        import org.gradle.api.Plugin;
+        import org.gradle.api.initialization.Settings;
+        public class PluginASettingsPlugin implements Plugin<Settings> {
+            @Override public void apply(Settings target) {}
+        }
+    - path: build-logic/plugin-project-a/src/main/xdl/plugin-a-types.xdls
+      content: |
+        package plugin.a
+
+        root Greeting {
+          greeting {
+            label: String
+          }
+        }
+    - path: build-logic/plugin-project-a/src/main/xdl/plugin-a.xdl
+      content: |
+        plugin {
+          plugins ["plugin-b"]
+          presets [
+            mine: Settings {
+              plugins [ depRequest {} ]
+            }
+          ]
+        }
+    - path: build-logic/plugin-project-b/build.gradle.kts
+      content: |
+        plugins {
+          id("java-gradle-plugin")
+          id("xdl-gradle-plugin")
+        }
+        group = "plugin.b"
+        gradlePlugin {
+          plugins {
+            create("pluginB") {
+              id = "plugin-b"
+              implementationClass = "plugin.b.PluginBSettingsPlugin"
+            }
+          }
+        }
+    - path: build-logic/plugin-project-b/src/main/java/plugin/b/PluginBSettingsPlugin.java
+      content: |
+        package plugin.b;
+        import org.gradle.api.Plugin;
+        import org.gradle.api.initialization.Settings;
+        public class PluginBSettingsPlugin implements Plugin<Settings> {
+            @Override public void apply(Settings target) {}
+        }
+    - path: build-logic/plugin-project-b/src/main/xdl/plugin-b.xdl
+      content: |
+        plugin {
+          presets [
+            depRequest: PluginRequest {
+              id "plugin-b"
+            }
+          ]
+        }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      selector plugin-sources <buildDir>/build-logic/plugin-project-a/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:plugin-project-a
+      selector plugin-sources <buildDir>/build-logic/plugin-project-b/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:plugin-project-b
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe build-scripts build=:build-logic project=- rootDir=<buildDir>/build-logic
+      selector config-scripts <buildDir>/build-logic **/*.gradle.xdl role=config
+      selector config-scripts <buildDir>/build-logic build.gradle.xdl role=defaults
+      selector config-scripts <buildDir>/build-logic settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:build-logic project=:plugin-project-a rootDir=<buildDir>/build-logic
+      selector plugin-sources <buildDir>/build-logic/plugin-project-a/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/plugin-project-a/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/plugin-project-a/src/main/xdl *.xdls,*.xdl role=source
+      selector plugin-sources <buildDir>/build-logic/plugin-project-b/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:plugin-project-b
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:build-logic project=:plugin-project-b rootDir=<buildDir>/build-logic
+      selector plugin-sources <buildDir>/build-logic/plugin-project-b/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/plugin-project-b/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/plugin-project-b/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls

@@ -22,7 +22,7 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory
 import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.provider.ProviderTestUtil.withNoValue

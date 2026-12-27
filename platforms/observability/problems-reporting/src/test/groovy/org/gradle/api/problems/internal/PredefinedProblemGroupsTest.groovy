@@ -43,7 +43,7 @@ class PredefinedProblemGroupsTest extends Specification {
             "Gradle", "Dependencies", "Transformation", "Compilation", "External Processes",
             "Packaging", "Verification", "Documentation", "Provisioning", "Delivery", "Others"
         ]
-        DefaultProblemGroups.INSTANCE.roots.every { it.parent == null && it.description && it.displayName == it.name }
+        DefaultProblemGroups.INSTANCE.roots.every { it.parentInternal == null && it.description && it.displayNameInternal == it.name }
         DefaultProblemGroups.INSTANCE.roots.every { it instanceof ProblemGroupInternal }
         DefaultProblemGroups.INSTANCE.roots.every { it instanceof RootProblemGroup || it.is(groups.gradle) }
         DefaultProblemGroups.INSTANCE.findRoot("Compilation").is(groups.compilation)
@@ -54,9 +54,9 @@ class PredefinedProblemGroupsTest extends Specification {
         expect:
         for (root in DefaultProblemGroups.INSTANCE.roots) {
             for (child in allPredefinedChildrenOf(root)) {
-                assert child.parent.is(root)
+                assert child.parentInternal.is(root)
                 assert child.description
-                assert child.displayName == child.name
+                assert child.displayNameInternal == child.name
                 assert child instanceof ProblemGroupInternal
                 assert child.name == ProblemNames.validateGroupName(child.name)
             }
@@ -87,13 +87,13 @@ class PredefinedProblemGroupsTest extends Specification {
         for (root in DefaultProblemGroups.INSTANCE.roots) {
             def undefined = root.undefined
             assert undefined.name == "Undefined"
-            assert undefined.parent.is(root)
+            assert undefined.parentInternal.is(root)
             assert undefined.description == "Problems without an explicitly defined ${root.name} sub-group"
             assert undefined instanceof UndefinedProblemGroup
         }
         groups.compilation.java.undefined.description == "Problems without an explicitly defined Java sub-group"
         groups.compilation.java.undefined.is(groups.compilation.java.undefined)
-        groups.compilation.java.undefined.parent.is(groups.compilation.java)
+        groups.compilation.java.undefined.parentInternal.is(groups.compilation.java)
         groups.transformation.group("KMP").undefined.description == "Problems without an explicitly defined KMP sub-group"
         // user groups are not memoized, so neither is their Undefined group; equality is structural
         groups.transformation.group("KMP").undefined == groups.transformation.group("KMP").undefined
@@ -174,14 +174,14 @@ class PredefinedProblemGroupsTest extends Specification {
         then:
         kmp instanceof SecondLevelProblemGroup
         kmp.name == "KMP"
-        kmp.displayName == "KMP"
+        kmp.displayNameInternal == "KMP"
         kmp.description == null
-        kmp.parent.is(groups.transformation)
+        kmp.parentInternal.is(groups.transformation)
         kmp == kmpAgain
         kmp.hashCode() == kmpAgain.hashCode()
         !kmp.is(kmpAgain)
         js instanceof ThirdLevelProblemGroup
-        js.parent == kmp
+        js.parentInternal == kmp
         js.description == null
         js.toString() == "Transformation > KMP > JavaScript"
         // user siblings are not guarded against case differences
@@ -197,12 +197,12 @@ class PredefinedProblemGroupsTest extends Specification {
         lombok instanceof ThirdLevelProblemGroup
         lombok.name == "Lombok"
         lombok.description == null
-        lombok.parent.is(groups.compilation.java)
+        lombok.parentInternal.is(groups.compilation.java)
         lombok == groups.compilation.java.group("Lombok")
         id.group.is(lombok)
         id.toString() == "Annotation processing failed (in Compilation > Java > Lombok)"
         roundTrip(lombok) == lombok
-        roundTrip(lombok).parent.is(groups.compilation.java)
+        roundTrip(lombok).parentInternal.is(groups.compilation.java)
     }
 
     def "each kind of closed group has its own type, so a level can be opened later without opening the others"() {
@@ -215,7 +215,7 @@ class PredefinedProblemGroupsTest extends Specification {
         !(gradleSub instanceof SecondLevelProblemGroup)
         !(gradleSub instanceof ThirdLevelProblemGroup)
         !(gradleSub instanceof UndefinedProblemGroup)
-        gradleSub.parent.is(groups.gradle)
+        gradleSub.parentInternal.is(groups.gradle)
 
         thirdLevel instanceof ThirdLevelProblemGroup
         !(thirdLevel instanceof GradleSecondLevelProblemGroup)
@@ -258,9 +258,9 @@ class PredefinedProblemGroupsTest extends Specification {
         def gradleId = groups.gradle.buildLogic.problemId("Configuration used after resolution")
 
         then:
-        id instanceof DefaultProblemId
+        id instanceof ProblemIdInternal
         id.name == "Unused import"
-        id.displayName == "Unused import"
+        id.displayNameInternal == "Unused import"
         id.group.is(groups.compilation.java)
         id.toString() == "Unused import (in Compilation > Java)"
         leafId.toString() == "Something failed (in Transformation > KMP > JavaScript)"
@@ -275,7 +275,7 @@ class PredefinedProblemGroupsTest extends Specification {
 
         expect: "reachable internally, with its description, below the Gradle root"
         deprecation.name == "Deprecation"
-        deprecation.parent.is(groups.gradle)
+        deprecation.parentInternal.is(groups.gradle)
         deprecation.description == PredefinedProblemGroupDescriptions.GRADLE_DEPRECATION
         deprecation instanceof GradleSecondLevelProblemGroup
 
@@ -341,10 +341,10 @@ class PredefinedProblemGroupsTest extends Specification {
 
         then:
         kmpCopy == kmp
-        kmpCopy.parent.is(groups.transformation)
+        kmpCopy.parentInternal.is(groups.transformation)
         kmpCopy.description == null
         jsCopy == js
-        jsCopy.parent == kmp
+        jsCopy.parentInternal == kmp
         jsCopy instanceof ThirdLevelProblemGroup
         undefinedCopy == kmp.undefined
         undefinedCopy.description == "Problems without an explicitly defined KMP sub-group"
@@ -396,7 +396,7 @@ class PredefinedProblemGroupsTest extends Specification {
 
         def userDefined = DefaultProblemGroups.INSTANCE.problemId(["Transformation", "KMP", "Bundling"], "Bundle failed")
         userDefined == groups.transformation.group("KMP").group("Bundling").problemId("Bundle failed")
-        userDefined.group.parent.parent.is(groups.transformation)
+        userDefined.group.parentInternal.parentInternal.is(groups.transformation)
     }
 
     def "resolving a problem id fails for the path #path"() {
@@ -442,7 +442,7 @@ class PredefinedProblemGroupsTest extends Specification {
 
         then:
         copy == legacy
-        copy.parent.is(groups.compilation)
+        copy.parentInternal.is(groups.compilation)
     }
 
     def "problem ids created from predefined groups survive serialization"() {

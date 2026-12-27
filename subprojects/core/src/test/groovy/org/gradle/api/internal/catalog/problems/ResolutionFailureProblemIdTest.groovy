@@ -37,7 +37,7 @@ class ResolutionFailureProblemIdTest extends Specification {
         then:
         problemId.group == groups.dependencies.artifactResolution
         problemId.name == id.displayName
-        problemId.displayName == id.displayName
+        problemId.displayNameInternal == id.displayName
 
         where:
         id << ARTIFACT_SELECTION_FAILURES
@@ -50,7 +50,7 @@ class ResolutionFailureProblemIdTest extends Specification {
         then:
         problemId.group == groups.dependencies.graphResolution
         problemId.name == id.displayName
-        problemId.displayName == id.displayName
+        problemId.displayNameInternal == id.displayName
 
         where:
         id << (ResolutionFailureProblemId.values() - ARTIFACT_SELECTION_FAILURES)

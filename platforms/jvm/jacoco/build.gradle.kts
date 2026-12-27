@@ -38,7 +38,7 @@ dependencies {
     testFixturesImplementation(projects.core)
     testFixturesImplementation(projects.internalIntegTesting)
 
-    testFixturesImplementation(libs.jsoup)
+    testFixturesImplementation(testLibs.jsoup)
     testFixturesImplementation(libs.groovyXml)
 
     testImplementation(projects.internalTesting)

@@ -16,6 +16,8 @@
 
 package org.gradle.api.internal.tasks.testing.failure;
 
+import org.gradle.api.internal.tasks.testing.DefaultTestFailure;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
 import org.gradle.api.tasks.testing.TestFailure;
 import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
@@ -36,15 +38,15 @@ public class DefaultThrowableToTestFailureMapper implements ThrowableToTestFailu
     }
 
     @Override
-    public TestFailure createFailure(Throwable throwable, boolean isFailureDuringTest) {
+    public TestFailure createFailure(Throwable throwable, boolean isFailureDuringTest, TestRetrySelector retrySelector) {
         if (isFailureDuringTest) {
-            return tryMapFailure(throwable).orElse(TestFailure.fromTestMethodFailure(throwable));
+            return tryMapFailure(throwable, retrySelector).orElseGet(() -> DefaultTestFailure.fromTestMethodFailure(throwable, retrySelector));
         } else {
-            return TestFailure.fromTestFrameworkFailure(throwable);
+            return DefaultTestFailure.fromTestFrameworkFailure(throwable, null, retrySelector);
         }
     }
 
-    private Optional<TestFailure> tryMapFailure(Throwable throwable) {
+    private Optional<TestFailure> tryMapFailure(Throwable throwable, TestRetrySelector retrySelector) {
         Throwable currentThrowable = throwable;
 
         // We recursively dig down through the chain of causes, trying to find a Throwable which we can map to a proper test failure
@@ -52,7 +54,7 @@ public class DefaultThrowableToTestFailureMapper implements ThrowableToTestFailu
             for (TestFailureMapper mapper : mappers) {
                 if (mapper.supports(currentThrowable.getClass())) {
                     try {
-                        return Optional.of(mapper.map(currentThrowable, this));
+                        return Optional.of(mapper.map(currentThrowable, this, retrySelector));
                     } catch (Exception ex) {
                         LOGGER.error("Failed to map supported failure '{}' with mapper '{}': {}", currentThrowable, mapper, ex.getMessage());
                     }

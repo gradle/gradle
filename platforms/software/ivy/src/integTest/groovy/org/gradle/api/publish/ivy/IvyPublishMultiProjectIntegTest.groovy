@@ -16,16 +16,13 @@
 
 package org.gradle.api.publish.ivy
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
-
 class IvyPublishMultiProjectIntegTest extends AbstractIvyPublishIntegTest {
     def project1 = javaLibrary(ivyRepo.module("org.gradle.test", "project1", "1.0"))
     def project2 = javaLibrary(ivyRepo.module("org.gradle.test", "project2", "2.0"))
     def project3 = javaLibrary(ivyRepo.module("org.gradle.test", "project3", "3.0"))
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "project dependencies are correctly bound to published project"() {
-        createBuildScripts("")
+        createBuildScripts()
 
         when:
         run "publish"
@@ -44,21 +41,18 @@ class IvyPublishMultiProjectIntegTest extends AbstractIvyPublishIntegTest {
         resolveArtifacts(project1) { expectFiles 'project1-1.0.jar', 'project2-2.0.jar', 'project3-3.0.jar' }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "project dependencies reference publication identity of dependent project"() {
         def project3 = javaLibrary(ivyRepo.module("changed.org", "changed-module", "changed"))
 
-        createBuildScripts("""
-project(":project3") {
-    publishing {
-        publications.ivy {
-            organisation = "changed.org"
-            module = "changed-module"
-            revision = "changed"
-        }
-    }
-}
-""")
+        createBuildScripts(project3: """
+            publishing {
+                publications.ivy {
+                    organisation = "changed.org"
+                    module = "changed-module"
+                    revision = "changed"
+                }
+            }
+        """)
 
         when:
         run "publish"
@@ -77,27 +71,24 @@ project(":project3") {
         resolveArtifacts(project1) { expectFiles 'changed-module-changed.jar', 'project1-1.0.jar', 'project2-2.0.jar' }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "reports failure when project dependency references a project with multiple conflicting publications"() {
-        createBuildScripts("""
-project(":project2") {
-    publishing {
-        publications {
-            extraComponent(IvyPublication) {
-                from components.java
-                organisation = "extra.org"
-                module = "extra-module"
-                revision = "extra"
+        createBuildScripts(project2: """
+            publishing {
+                publications {
+                    extraComponent(IvyPublication) {
+                        from components.java
+                        organisation = "extra.org"
+                        module = "extra-module"
+                        revision = "extra"
+                    }
+                    extra(IvyPublication) {
+                        organisation = "extra.org"
+                        module = "extra-module-2"
+                        revision = "extra"
+                    }
+                }
             }
-            extra(IvyPublication) {
-                organisation = "extra.org"
-                module = "extra-module-2"
-                revision = "extra"
-            }
-        }
-    }
-}
-""")
+        """)
 
         when:
         fails "publish"
@@ -110,58 +101,52 @@ Found the following publications in project ':project2':
   - Ivy publication 'extra' with coordinates extra.org:extra-module-2:extra"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "referenced project can have additional non-component publications"() {
-        createBuildScripts("""
-project(":project3") {
-    publishing {
-        publications {
-            extra(IvyPublication) {
-                organisation = "extra.org"
-                module = "extra-module-2"
-                revision = "extra"
+        createBuildScripts(project3: """
+            publishing {
+                publications {
+                    extra(IvyPublication) {
+                        organisation = "extra.org"
+                        module = "extra-module-2"
+                        revision = "extra"
+                    }
+                }
             }
-        }
-    }
-}
-""")
+        """)
 
         expect:
         succeeds "publish"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "referenced project can have multiple additional publications that contain a child of some other publication"() {
-        createBuildScripts("""
-// TODO - replace this with a public API when available
-class ExtraComp implements org.gradle.api.internal.component.SoftwareComponentInternal, ComponentWithVariants {
-    String name = 'extra'
-    Set usages = []
-    Set variants = []
-}
-
-project(":project3") {
-    def e1 = new ExtraComp(variants: [components.java])
-    def e2 = new ExtraComp(variants: [e1, components.java])
-
-    publishing {
-        publications {
-            extra1(IvyPublication) {
-                from e1
-                organisation = "extra.org"
-                module = "extra-1"
-                revision = "extra"
+        createBuildScripts(project3: """
+            // TODO - replace this with a public API when available
+            class ExtraComp implements org.gradle.api.internal.component.SoftwareComponentInternal, ComponentWithVariants {
+                String name = 'extra'
+                Set usages = []
+                Set variants = []
             }
-            extra2(IvyPublication) {
-                from e2
-                organisation = "custom"
-                module = "custom3"
-                revision = "456"
+
+            def e1 = new ExtraComp(variants: [components.java])
+            def e2 = new ExtraComp(variants: [e1, components.java])
+
+            publishing {
+                publications {
+                    extra1(IvyPublication) {
+                        from e1
+                        organisation = "extra.org"
+                        module = "extra-1"
+                        revision = "extra"
+                    }
+                    extra2(IvyPublication) {
+                        from e2
+                        organisation = "custom"
+                        module = "custom3"
+                        revision = "456"
+                    }
+                }
             }
-        }
-    }
-}
-""")
+        """)
 
         when:
         succeeds "publish"
@@ -170,14 +155,11 @@ project(":project3") {
         project1.assertApiDependencies("org.gradle.test:project2:2.0", "custom:custom3:456")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "ivy-publish plugin does not take archivesBaseName into account"() {
-        createBuildScripts("""
-project(":project2") {
-    base {
-        archivesName = "changed"
-    }
-}
+        createBuildScripts(project2: """
+            base {
+                archivesName = "changed"
+            }
         """)
 
         when:
@@ -326,49 +308,55 @@ project(":project2") {
         dependency.exclusions[0].module == 'commons-logging'
     }
 
-    private void createBuildScripts(String append = "") {
-        createDirs("project1", "project2", "project3")
-        settingsFile << """
-include "project1", "project2", "project3"
+    private void createBuildScripts(Map<String, String> extra = [:]) {
+        settingsFile """
+            include "project1", "project2", "project3"
         """
 
-        buildFile << """
-allprojects {
-    group = "org.gradle.test"
-    version = "3.0"
-}
+        buildFile "project1/build.gradle", """
+            ${publishedJavaLibrary("1.0")}
 
-subprojects {
-    apply plugin: "java-library"
-    apply plugin: "ivy-publish"
-
-    publishing {
-        repositories {
-            ivy { url = "${ivyRepo.uri}" }
-        }
-        publications {
-            ivy(IvyPublication) {
-                from components.java
+            dependencies {
+                api project(":project2")
+                api project(":project3")
             }
-        }
-    }
-}
 
-project(":project1") {
-    version = "1.0"
-    dependencies {
-        api project(":project2")
-        api project(":project3")
-    }
-}
-project(":project2") {
-    version = "2.0"
-    dependencies {
-        api project(":project3")
-    }
-}
+            ${extra.project1 ?: ""}
+        """
+        buildFile "project2/build.gradle", """
+            ${publishedJavaLibrary("2.0")}
 
-$append
+            dependencies {
+                api project(":project3")
+            }
+
+            ${extra.project2 ?: ""}
+        """
+        buildFile "project3/build.gradle", """
+            ${publishedJavaLibrary("3.0")}
+
+            ${extra.project3 ?: ""}
+        """
+    }
+
+    private String publishedJavaLibrary(String version) {
+        """
+            apply plugin: "java-library"
+            apply plugin: "ivy-publish"
+
+            group = "org.gradle.test"
+            version = "${version}"
+
+            publishing {
+                repositories {
+                    ivy { url = "${ivyRepo.uri}" }
+                }
+                publications {
+                    ivy(IvyPublication) {
+                        from components.java
+                    }
+                }
+            }
         """
     }
 }

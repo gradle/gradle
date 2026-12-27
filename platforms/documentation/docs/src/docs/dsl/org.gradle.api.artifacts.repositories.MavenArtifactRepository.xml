@@ -26,9 +26,6 @@
             <tr>
                 <td>url</td>
             </tr>
-            <tr>
-                <td>artifactUrls</td>
-            </tr>
         </table>
     </section>
     <section>
@@ -39,9 +36,6 @@
                     <td>Name</td>
                 </tr>
             </thead>
-            <tr>
-                <td>artifactUrls</td>
-            </tr>
             <tr>
                 <td>metadataSources</td>
             </tr>

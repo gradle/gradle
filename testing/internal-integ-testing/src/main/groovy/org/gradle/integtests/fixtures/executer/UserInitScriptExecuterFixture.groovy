@@ -17,11 +17,10 @@
 package org.gradle.integtests.fixtures.executer
 
 import org.gradle.test.fixtures.file.TestDirectoryProvider
-import org.junit.rules.MethodRule
-import org.junit.runners.model.FrameworkMethod
-import org.junit.runners.model.Statement
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 
-abstract class UserInitScriptExecuterFixture implements MethodRule {
+abstract class UserInitScriptExecuterFixture implements JUnit4CompatibleFixture {
 
     GradleExecuter executer
     TestDirectoryProvider testDir
@@ -37,9 +36,9 @@ abstract class UserInitScriptExecuterFixture implements MethodRule {
     void afterBuild() {
     }
 
-    Statement apply(Statement base, FrameworkMethod method, Object target) {
+    @Override
+    void before(FixtureContext context) {
         configureExecuter(executer)
-        return base
     }
 
     void configureExecuter(GradleExecuter executer) {

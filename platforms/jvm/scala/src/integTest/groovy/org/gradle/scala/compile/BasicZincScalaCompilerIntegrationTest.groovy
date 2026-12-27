@@ -20,9 +20,9 @@ import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.ClassFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.VersionNumber
 import org.junit.Assume
-import org.junit.Rule
 
 import static org.gradle.scala.ScalaCompilationFixture.scalaDependency
 

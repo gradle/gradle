@@ -22,7 +22,7 @@ import org.gradle.internal.resource.transfer.ExternalResourceAccessor
 import org.gradle.internal.resource.transfer.ExternalResourceLister
 import org.gradle.internal.resource.transfer.ExternalResourceUploader
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 class DefaultExternalResourceRepositoryTest extends Specification {

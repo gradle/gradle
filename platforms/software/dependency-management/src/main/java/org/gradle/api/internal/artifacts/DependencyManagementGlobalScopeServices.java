@@ -55,6 +55,7 @@ import org.gradle.cache.internal.ProducerGuard;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstantiationScheme;
 import org.gradle.internal.instantiation.InstantiatorFactory;
+import org.gradle.internal.properties.annotations.MissingPropertyAnnotationHandler;
 import org.gradle.internal.properties.annotations.PropertyAnnotationHandler;
 import org.gradle.internal.properties.annotations.TypeAnnotationHandler;
 import org.gradle.internal.resource.ExternalResourceName;
@@ -155,7 +156,8 @@ class DependencyManagementGlobalScopeServices implements ServiceRegistrationProv
                 NormalizeLineEndings.class
             ),
             ImmutableSet.of(),
-            instantiationScheme
+            instantiationScheme,
+            MissingPropertyAnnotationHandler.MISSING_INPUT_OUTPUT_HANDLER_WITHOUT_TYPE_SUGGESTIONS
         );
         return new TransformActionScheme(instantiationScheme, inspectionScheme);
     }

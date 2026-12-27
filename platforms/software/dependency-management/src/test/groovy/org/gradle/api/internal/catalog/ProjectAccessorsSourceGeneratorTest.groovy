@@ -27,8 +27,8 @@ import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder
 import org.gradle.api.internal.classpath.EffectiveClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.Path
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.catalog.AbstractSourceGenerator.toJavaName

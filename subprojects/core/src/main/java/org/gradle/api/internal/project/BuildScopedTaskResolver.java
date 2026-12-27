@@ -49,7 +49,7 @@ public class BuildScopedTaskResolver implements TaskResolver {
 
         Path targetProjectPath = path.getParent() == null ? Path.ROOT : path.getParent();
         ProjectState projectState = build.getProjects().getProject(targetProjectPath);
-        projectState.ensureTasksDiscovered();
+        projectState.ensureConfigured();
         return projectState.getMutableModel().getTasks().getByName(targetTaskName);
     }
 

@@ -16,6 +16,7 @@
 
 package org.gradle.plugin.devel.tasks
 
+import org.gradle.api.problems.Severity
 import org.gradle.test.fixtures.file.TestFile
 
 trait RuntimePluginValidationTrait implements CommonPluginValidationTrait {
@@ -58,5 +59,28 @@ trait RuntimePluginValidationTrait implements CommonPluginValidationTrait {
     @Override
     TestFile source(String path) {
         return file("buildSrc/$path")
+    }
+
+    @Override
+    void expectDeprecatedValidationWarning(String message, String section) {
+        expectThatExecutionOptimizationDisabledWarningIsDisplayed(executer, message, "validation_problems", section)
+    }
+
+    @Override
+    Severity getDeprecatedValidationWarningSeverity() {
+        Severity.WARNING
+    }
+
+    @Override
+    int verifyProblemsReportedOnlyAtRuntime(String failureFqid, String deprecationFqid, String deprecationLabel) {
+        def taskFailure = receivedProblem(0)
+        assert taskFailure.severity == Severity.ERROR
+        assert taskFailure.fqid == failureFqid
+        assert taskFailure.contextualLabel.startsWith("Type 'MyTask' property 'prop' ")
+        def deprecation = receivedProblem(1)
+        assert deprecation.severity == Severity.WARNING
+        assert deprecation.fqid == deprecationFqid
+        assert deprecation.contextualLabel == deprecationLabel
+        2
     }
 }

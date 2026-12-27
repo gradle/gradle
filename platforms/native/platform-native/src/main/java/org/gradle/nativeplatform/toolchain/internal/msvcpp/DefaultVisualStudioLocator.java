@@ -31,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.annotation.concurrent.GuardedBy;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -63,13 +64,16 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
     private static final String LEGACY_COMPILER_FILENAME = "cl.exe";
     private static final String VS2017_COMPILER_FILENAME = "HostX86/x86/cl.exe";
 
-    private final Map<File, VisualStudioInstall> foundInstalls = new HashMap<File, VisualStudioInstall>();
-    private final Set<File> brokenInstalls = new LinkedHashSet<File>();
+    @GuardedBy("this")
+    private final Map<File, VisualStudioInstall> foundInstalls = new HashMap<>();
+    @GuardedBy("this")
+    private final Set<File> brokenInstalls = new LinkedHashSet<>();
     private final VisualStudioVersionLocator commandLineLocator;
     private final VisualStudioVersionLocator windowsRegistryLocator;
     private final VisualStudioVersionLocator systemPathLocator;
     private final VisualStudioMetaDataProvider versionDeterminer;
     private final SystemInfo systemInfo;
+    @GuardedBy("this")
     private boolean initialised;
 
     public DefaultVisualStudioLocator(VisualStudioVersionLocator commandLineLocator, VisualStudioVersionLocator windowsRegistryLocator, VisualStudioVersionLocator systemPathLocator, VisualStudioMetaDataProvider versionDeterminer, SystemInfo systemInfo) {
@@ -81,19 +85,14 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
     }
 
     @Override
-    public List<? extends VisualStudioInstall> locateAllComponents() {
+    public synchronized List<? extends VisualStudioInstall> locateAllComponents() {
         initializeVisualStudioInstalls();
 
-        return CollectionUtils.sort(foundInstalls.values(), new Comparator<VisualStudioInstall>() {
-            @Override
-            public int compare(VisualStudioInstall o1, VisualStudioInstall o2) {
-                return o2.getVersion().compareTo(o1.getVersion());
-            }
-        });
+        return CollectionUtils.sort(foundInstalls.values(), Comparator.comparing(VisualStudioInstall::getVersion).reversed());
     }
 
     @Override
-    public SearchResult<VisualStudioInstall> locateComponent(@Nullable File candidate) {
+    public synchronized SearchResult<VisualStudioInstall> locateComponent(@Nullable File candidate) {
         initializeVisualStudioInstalls();
 
         if (candidate != null) {
@@ -103,6 +102,7 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
         return determineDefaultInstall();
     }
 
+    @GuardedBy("this")
     private void initializeVisualStudioInstalls() {
         if (!initialised) {
             locateInstallsWith(commandLineLocator);
@@ -115,6 +115,7 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
         }
     }
 
+    @GuardedBy("this")
     private void locateInstallsWith(VisualStudioVersionLocator versionLocator) {
         List<VisualStudioInstallCandidate> installs = versionLocator.getVisualStudioInstalls();
 
@@ -124,6 +125,7 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
     }
 
     @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
+    @GuardedBy("this")
     private boolean addInstallIfValid(VisualStudioInstallCandidate install, String source) {
         File visualCppDir = install.getVisualCppDir();
         File visualStudioDir = install.getInstallDir();
@@ -150,14 +152,15 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
         }
     }
 
+    @GuardedBy("this")
     private SearchResult<VisualStudioInstall> locateUserSpecifiedInstall(File candidate) {
         VisualStudioInstallCandidate install = versionDeterminer.getVisualStudioMetadataFromInstallDir(candidate);
 
         if (install != null && addInstallIfValid(install, "user provided path")) {
-            return new ComponentFound<VisualStudioInstall>(foundInstalls.get(install.getInstallDir()));
+            return new ComponentFound<>(foundInstalls.get(install.getInstallDir()));
         } else {
             LOGGER.debug("Ignoring candidate Visual C++ install for {} as it does not look like a Visual C++ installation.", candidate);
-            return new ComponentNotFound<VisualStudioInstall>(String.format("The specified installation directory '%s' does not appear to contain a Visual Studio installation.", candidate));
+            return new ComponentNotFound<>(String.format("The specified installation directory '%s' does not appear to contain a Visual Studio installation.", candidate));
         }
     }
 
@@ -231,6 +234,7 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
         return new VisualCppInstall(name, version, descriptors);
     }
 
+    @GuardedBy("this")
     private SearchResult<VisualStudioInstall> determineDefaultInstall() {
         VisualStudioInstall candidate = null;
 
@@ -241,13 +245,13 @@ public class DefaultVisualStudioLocator implements VisualStudioLocator {
         }
 
         if (candidate != null) {
-            return new ComponentFound<VisualStudioInstall>(candidate);
+            return new ComponentFound<>(candidate);
         }
         if (brokenInstalls.isEmpty()) {
-            return new ComponentNotFound<VisualStudioInstall>("Could not locate a Visual Studio installation, using the command line tool, Windows registry or system path.");
+            return new ComponentNotFound<>("Could not locate a Visual Studio installation, using the command line tool, Windows registry or system path.");
         }
-        return new ComponentNotFound<VisualStudioInstall>("Could not locate a Visual Studio installation. None of the following locations contain a valid installation",
-            CollectionUtils.collect(brokenInstalls, new ArrayList<String>(), File::getAbsolutePath)
+        return new ComponentNotFound<>("Could not locate a Visual Studio installation. None of the following locations contain a valid installation",
+            CollectionUtils.collect(brokenInstalls, new ArrayList<>(), File::getAbsolutePath)
         );
     }
 

@@ -19,8 +19,8 @@ package org.gradle.internal.resource.local
 import org.gradle.internal.Factory
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class LazyLocallyAvailableResourceCandidatesTest extends Specification {

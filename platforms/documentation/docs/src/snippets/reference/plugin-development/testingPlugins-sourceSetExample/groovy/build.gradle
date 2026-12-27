@@ -13,6 +13,6 @@ sourceSets {
 }
 // Specify a test implementation dependency on JUnit
 dependencies {
-    testImplementation 'junit:junit:4.12'
+    testImplementation 'junit:junit:4.13.2'
 }
 // end::source-set-example[]

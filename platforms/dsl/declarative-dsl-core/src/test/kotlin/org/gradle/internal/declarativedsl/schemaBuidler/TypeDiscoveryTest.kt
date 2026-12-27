@@ -18,15 +18,15 @@ package org.gradle.internal.declarativedsl.schemaBuidler
 
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
 import org.gradle.internal.declarativedsl.schemaUtils.findTypeFor
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class TypeDiscoveryTest {
     @Test
     fun `basic type discovery discovers function parameter types`() {
         val schema = schemaFromTypes(TopLevel::class)
-        Assert.assertTrue(schema.findTypeFor<ParameterType>() != null)
-        Assert.assertTrue(schema.findTypeFor<OtherParameterType>() != null)
+        Assertions.assertTrue(schema.findTypeFor<ParameterType>() != null)
+        Assertions.assertTrue(schema.findTypeFor<OtherParameterType>() != null)
     }
 
     interface TopLevel {

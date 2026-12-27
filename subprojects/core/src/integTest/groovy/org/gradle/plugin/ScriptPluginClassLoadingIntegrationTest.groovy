@@ -18,8 +18,6 @@ package org.gradle.plugin
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.plugin.PluginBuilder
-import org.gradle.test.precondition.Requires
-import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
 
 import static org.gradle.util.Matchers.containsText
@@ -138,39 +136,6 @@ class ScriptPluginClassLoadingIntegrationTest extends AbstractIntegrationSpec {
         failure.assertThatCause(containsText("Could not find method someMethod()"))
     }
 
-    @Requires(
-        value = TestExecutionPreconditions.NotIsolatedProjects,
-        reason = "Exercises IP incompatible behavior"
-    )
-    def "methods defined in a build script are visible to scripts applied to sub projects"() {
-        given:
-        settingsFile << """
-            rootProject.name = 'root'
-            include 'sub'
-        """
-
-        buildFile """
-            def someMethod() {
-                println "from some method"
-            }
-        """
-
-        file("sub/build.gradle") << "apply from: 'script.gradle'"
-        file("sub/script.gradle") << "someMethod()"
-        executer.expectDocumentedDeprecationWarning("Implicit lookup of methods in parent projects has been deprecated. " +
-            "This will fail with an error in Gradle 10. " +
-            "Method 'someMethod' was not declared in project ':sub' and was resolved from root project 'root'. " +
-            "This lookup was initiated by a dynamic invocation in the build script. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_implicit_lookup_in_parent_projects")
-
-        when:
-        run "help"
-
-        then:
-        output.contains("from some method")
-    }
-
     @Issue("https://issues.gradle.org/browse/GRADLE-3082")
     def "can use apply block syntax to apply multiple scripts"() {
         given:
@@ -227,7 +192,7 @@ class ScriptPluginClassLoadingIntegrationTest extends AbstractIntegrationSpec {
             apply from: "script.gradle"
 
             try {
-                getClass().classLoader.loadClass(pluginClass.name)
+                getClass().classLoader.loadClass("org.gradle.test.TestPlugin")
                 assert false
             } catch (ClassNotFoundException ignore) {
                 println "not in root"
@@ -243,7 +208,6 @@ class ScriptPluginClassLoadingIntegrationTest extends AbstractIntegrationSpec {
           }
 
           apply plugin: org.gradle.test.TestPlugin
-          ext.pluginClass = org.gradle.test.TestPlugin
         """
 
         buildFile("sub/build.gradle", """

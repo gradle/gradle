@@ -50,10 +50,14 @@ public interface TestOutputEvent {
      */
     enum Destination {
         /**
+         * The standard output stream.
+         *
          * @since 1.0
          */
         StdOut,
         /**
+         * The standard error stream.
+         *
          * @since 1.0
          */
         StdErr

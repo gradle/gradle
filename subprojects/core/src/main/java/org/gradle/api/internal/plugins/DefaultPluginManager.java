@@ -93,15 +93,15 @@ public class DefaultPluginManager implements PluginManagerInternal {
     }
 
     @Override
-    public <P extends Plugin> P addImperativePlugin(PluginImplementation<P> plugin) {
+    public <P extends Plugin> P addPlugin(PluginImplementation<P> plugin) {
         doApply(plugin);
         Class<? extends P> pluginClass = plugin.asClass();
         return pluginClass.cast(instances.get(pluginClass));
     }
 
     @Override
-    public <P extends Plugin> P addImperativePlugin(Class<P> type) {
-        return addImperativePlugin(pluginRegistry.inspect(type));
+    public <P extends Plugin> P addPlugin(Class<P> type) {
+        return addPlugin(pluginRegistry.inspect(type));
     }
 
     @Nullable // if the plugin has already been added
@@ -167,8 +167,8 @@ public class DefaultPluginManager implements PluginManagerInternal {
         ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
         try {
             Thread.currentThread().setContextClassLoader(pluginClass.getClassLoader());
-            if (plugin.getType().equals(PotentialPlugin.Type.UNKNOWN)) {
-                throw new InvalidPluginException("'" + pluginClass.getName() + "' is neither a plugin or a rule source and cannot be applied.");
+            if (!plugin.isPlugin()) {
+                throw new InvalidPluginException("'" + pluginClass.getName() + "' is not a plugin and cannot be applied.");
             } else {
                 final Runnable adder = addPluginInternal(plugin);
                 if (adder != null) {
@@ -201,24 +201,14 @@ public class DefaultPluginManager implements PluginManagerInternal {
         return UserCodeApplicationContext.Target.Other.INSTANCE;
     }
 
-    private void addPlugin(Runnable adder, PluginImplementation<?> plugin, String pluginId, Class<?> pluginClass) {
-        boolean imperative = plugin.isImperative();
-        if (imperative) {
-            Plugin<?> pluginInstance = producePluginInstance(pluginClass);
+    private void instantiateAndApply(Runnable adder, String pluginId, Class<?> pluginClass) {
+        Plugin<?> pluginInstance = producePluginInstance(pluginClass);
+        target.apply(pluginId, pluginInstance);
 
-            if (plugin.isHasRules()) {
-                target.applyImperativeRulesHybrid(pluginId, pluginInstance, pluginClass);
-            } else {
-                target.applyImperative(pluginId, pluginInstance);
-            }
-
-            // Important not to add until after it has been applied as there can be
-            // plugins.withType() callbacks waiting to build on what the plugin did
-            instances.put(pluginClass, pluginInstance);
-            pluginContainer.pluginAdded(pluginInstance);
-        } else {
-            target.applyRules(pluginId, pluginClass);
-        }
+        // Important not to add until after it has been applied as there can be
+        // plugins.withType() callbacks waiting to build on what the plugin did
+        instances.put(pluginClass, pluginInstance);
+        pluginContainer.pluginAdded(pluginInstance);
 
         adder.run();
     }
@@ -306,7 +296,7 @@ public class DefaultPluginManager implements PluginManagerInternal {
 
         @Override
         public void run(BuildOperationContext context) {
-            addPlugin(adder, plugin, pluginId, pluginClass);
+            instantiateAndApply(adder, pluginId, pluginClass);
             context.setResult(OPERATION_RESULT);
         }
 

@@ -18,9 +18,8 @@ package org.gradle.util.internal;
 import org.apache.commons.io.FileUtils;
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
-import org.junit.rules.MethodRule;
-import org.junit.runners.model.FrameworkMethod;
-import org.junit.runners.model.Statement;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 
 import javax.annotation.Nonnull;
 import java.io.File;
@@ -37,9 +36,9 @@ import java.util.jar.JarFile;
 import static org.junit.Assert.assertNotNull;
 
 /**
- * A JUnit rule which helps locate test resources.
+ * A test fixture which helps locate test resources.
  */
-public class Resources implements MethodRule {
+public class Resources implements JUnit4CompatibleFixture {
     private static final String EXTRACTED_RESOURCES_DIR = "tmp-extracted-resources";
 
     /**
@@ -49,7 +48,7 @@ public class Resources implements MethodRule {
      * to avoid using a temp directory and possibly leaking any information into the system temp dir.  As this directory will always be
      * computed in the same way, it does not need to be tracked.
      *
-     * This is a {@code static} because of how JUnit handles instantiating the test class, to avoid extracting the same
+     * This is a {@code static} because of how test frameworks instantiate the test class, to avoid extracting the same
      * jar multiple times per running test class.  We use this set to avoid doing an IO operation to check if the jar has already been extracted,
      * slightly increasing the speed a test class runs, especially one with many test methods defined on itself or in its type hierarchy.
      */
@@ -169,9 +168,8 @@ public class Resources implements MethodRule {
     }
 
     @Override
-    public Statement apply(final Statement statement, FrameworkMethod frameworkMethod, Object target) {
-        declaringTestClass = frameworkMethod.getMethod().getDeclaringClass();
-        runningTestClass = target.getClass();
-        return statement;
+    public void before(FixtureContext context) {
+        declaringTestClass = context.getDeclaringClass();
+        runningTestClass = context.getTestClass();
     }
 }

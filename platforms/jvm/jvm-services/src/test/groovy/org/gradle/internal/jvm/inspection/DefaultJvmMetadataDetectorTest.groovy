@@ -26,7 +26,7 @@ import org.gradle.process.internal.ClientExecHandleBuilderFactory
 import org.gradle.process.internal.ExecHandle
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.spockframework.runtime.SpockAssertionError
 import spock.lang.Specification
 

@@ -37,7 +37,7 @@ class JansiEndUserIntegrationTest extends AbstractIntegrationSpec implements Jav
         buildFile << """
             dependencies {
                 testImplementation 'org.fusesource.jansi:jansi:$JANSI_VERSION'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
 

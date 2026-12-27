@@ -21,8 +21,6 @@ import groovy.json.JsonOutput;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 public class ExecutionGraph {
     // Execution 1,2,3, starting from 1
@@ -36,22 +34,12 @@ public class ExecutionGraph {
         this.data = Arrays.asList(lines);
     }
 
-    String getData() {
-        return JsonOutput.toJson(data);
-    }
-
-    String getTicks() {
-        List<List<Object>> ticks = IntStream.range(0, data.get(0).data.size())
-            .mapToObj(index -> Arrays.<Object>asList(index, index))
-            .collect(Collectors.toList());
-        return JsonOutput.toJson(ImmutableMap.of("ticks", ticks));
-    }
-
     void render(HtmlPageGenerator.MetricsHtml html) {
         String id = "execution" + index;
         html.h3().text(title).end();
         html.div().id(id).classAttr("chart").end();
-        html.dir().id(id + "Legend").end();
-        html.script().raw(String.format("performanceTests.renderGraph(%s, %s, 'execution %d', 'ms', '%s', [])", getData(), getTicks(), index, id)).end();
+        html.div().id(id + "Legend").end();
+        String options = JsonOutput.toJson(ImmutableMap.of("chartId", id, "series", data, "label", "execution " + index, "unit", "ms"));
+        html.script().raw("performanceTests.renderGraph(" + options + ")").end();
     }
 }

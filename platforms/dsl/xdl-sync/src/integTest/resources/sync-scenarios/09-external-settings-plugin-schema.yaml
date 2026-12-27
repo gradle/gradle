@@ -1,0 +1,84 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+- name: an external jar on the settings plugin classpath becomes a derived member of the root build-scripts universe
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject { name "ext-settings-root" }
+          pluginManagement {
+            includedBuilds ["build-logic"]
+          }
+          plugins [
+            { id "local.build-logic" }
+          ]
+          thing {
+            label "The Thing"
+          }
+        }
+    - path: build-logic/settings.gradle.kts
+      content: |
+        rootProject.name = "build-logic"
+    - path: build-logic/build.gradle.kts
+      content: |
+        plugins {
+          id("java-gradle-plugin")
+          id("xdl-gradle-plugin")
+        }
+        group = "build.logic"
+        dependencies { implementation(files("vendor/vendor.jar")) }
+        gradlePlugin {
+          plugins {
+            create("buildLogicSettingsPlugin") {
+              id = "local.build-logic"
+              implementationClass = "build.logic.BuildLogicSettingsPlugin"
+            }
+          }
+        }
+    - path: build-logic/src/main/java/build/logic/BuildLogicSettingsPlugin.java
+      content: |
+        package build.logic;
+        import org.gradle.api.Plugin;
+        import org.gradle.api.initialization.Settings;
+        public class BuildLogicSettingsPlugin implements Plugin<Settings> {
+            @Override public void apply(Settings target) {}
+        }
+    - path: build-logic/src/main/xdl/build-logic.xdls
+      content: |
+        package build.logic
+
+        import xdl.gradle.bootstrap
+
+        extension Thing for Settings {
+          thing {
+            label: String
+          }
+        }
+  jars:
+    - path: build-logic/vendor/vendor.jar
+      entries:
+        - path: META-INF/xdl/vendor/types.xdls
+          content: |
+            package vendor
+
+            record Color {
+              rgb: String
+            }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=library owningBuild=:build-logic owningProject=:
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+      member vendor.jar!META-INF/xdl/vendor/types.xdls role=library readOnly=true owner=vendor.jar path=<buildDir>/.gradle/xdl/derived/vendor.jar_META-INF_xdl_vendor_types.xdls
+    universe build-scripts build=:build-logic project=- rootDir=<buildDir>/build-logic
+      selector config-scripts <buildDir>/build-logic **/*.gradle.xdl role=config
+      selector config-scripts <buildDir>/build-logic build.gradle.xdl role=defaults
+      selector config-scripts <buildDir>/build-logic settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=:build-logic project=: rootDir=<buildDir>/build-logic
+      selector plugin-sources <buildDir>/build-logic/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/build-logic/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+      member vendor.jar!META-INF/xdl/vendor/types.xdls role=library readOnly=true owner=vendor.jar path=<buildDir>/.gradle/xdl/derived/vendor.jar_META-INF_xdl_vendor_types.xdls

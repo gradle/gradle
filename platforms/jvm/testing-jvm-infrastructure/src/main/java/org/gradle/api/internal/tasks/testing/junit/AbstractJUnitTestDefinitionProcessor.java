@@ -20,6 +20,7 @@ import org.gradle.api.internal.tasks.testing.RequiresTestFrameworkTestDefinition
 import org.gradle.api.internal.tasks.testing.TestDefinitionConsumer;
 import org.gradle.api.internal.tasks.testing.TestDefinition;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.actor.Actor;
 import org.gradle.internal.actor.ActorFactory;
 import org.jspecify.annotations.NullMarked;
@@ -40,9 +41,11 @@ public abstract class AbstractJUnitTestDefinitionProcessor<D extends TestDefinit
     private TestDefinitionConsumer<D> executor;
 
     protected boolean startedProcessing;
+    protected final TestRetrySelectorResolver retrySelectorResolver;
 
-    public AbstractJUnitTestDefinitionProcessor(ActorFactory actorFactory) {
+    public AbstractJUnitTestDefinitionProcessor(ActorFactory actorFactory, TestRetrySelectorResolver retrySelectorResolver) {
         this.actorFactory = actorFactory;
+        this.retrySelectorResolver = retrySelectorResolver;
     }
 
     @Override

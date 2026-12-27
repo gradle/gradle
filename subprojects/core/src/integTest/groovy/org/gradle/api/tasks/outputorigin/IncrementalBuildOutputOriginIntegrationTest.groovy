@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.BuildCacheKeyFixture
 import org.gradle.integtests.fixtures.OriginFixture
 import org.gradle.integtests.fixtures.ScopeIdsFixture
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class IncrementalBuildOutputOriginIntegrationTest extends AbstractIntegrationSpec {
 

@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList
 import org.gradle.api.Action
 import org.gradle.api.internal.tasks.testing.TestDefinition
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
 import org.gradle.internal.exceptions.DefaultMultiCauseException
 import org.gradle.internal.remote.ObjectConnection
 import org.gradle.internal.work.WorkerThreadRegistry
@@ -175,7 +176,7 @@ class ForkingTestDefinitionProcessorTest extends Specification {
         ForkedTestClasspath classpath = new ForkedTestClasspath(ImmutableList.of(), ImmutableList.of(), ImmutableList.of())
     ) {
         return new ForkingTestDefinitionProcessor(
-            workerLeaseRegistry, workerProcessFactory, Mock(WorkerTestDefinitionProcessorFactory),
+            workerLeaseRegistry, workerProcessFactory, Mock(WorkerTestDefinitionProcessorFactory), TestRetryClassCriteria.none(),
             Stub(JavaForkOptions), classpath, Mock(Action)
         )
     }

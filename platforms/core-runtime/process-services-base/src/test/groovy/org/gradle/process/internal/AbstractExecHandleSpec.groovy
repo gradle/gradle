@@ -21,9 +21,9 @@ import org.gradle.initialization.BuildCancellationToken
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.GUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 import java.util.concurrent.Executor
 

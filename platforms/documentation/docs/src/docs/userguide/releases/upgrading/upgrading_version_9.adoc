@@ -117,6 +117,17 @@ Because these transformations now run at execution time, the Configuration Cache
 A transformation that references objects the Configuration Cache cannot store, such as the `Project` or an extension, now fails with a Configuration Cache problem.
 To fix it, follow the guidance for <<configuration_cache_requirements.adoc#config_cache:requirements:disallowed_types,types that must not be referenced>> and for <<configuration_cache_requirements.adoc#config_cache:requirements:use_project_during_execution,using the `Project` object at execution time>>.
 
+[[finalize_value_on_read_isolated_parameters]]
+==== Passing a property as a parameter now counts as reading it
+
+Gradle now honors <<lazy_configuration.adoc#unmodifiable_property,`finalizeValueOnRead()`>> and link:{javadocPath}/org/gradle/api/provider/HasConfigurableValue.html#disallowUnsafeRead()[`disallowUnsafeRead()`] when it reads a property that is a parameter of a `ValueSource`, worker action, artifact transform or build service.
+This includes `providers.fileContents()`, which reads its file through a value source.
+Previously, obtaining the value didn't count as a read, so the property could still be changed afterwards and the value could differ from what was used.
+
+Changing such a property after its value has been obtained now fails with "The value for this property is final and cannot be changed any further."
+Configure the property before its value is obtained.
+For a property that uses `disallowUnsafeRead()`, obtaining its value before its project is configured now fails with "Cannot query the value of …".
+
 [[named_attribute_value_desugared_by_name]]
 ==== Attribute values are reported by name rather than `toString()`
 
@@ -154,6 +165,30 @@ That type remains deprecated as an attribute value type; see <<#unsupported_attr
 If your build asserts on an attribute value read from a `ResolutionResult` or from `ResolvedVariantResult.getAttributes()`, update the expected value to the name form.
 Build operations and published Gradle Module Metadata already reported the name, so assertions against those are unaffected.
 Do not reintroduce the old string by overriding `getName()` to return `toString()`; see <<variant_attributes.adoc#sec:creating-attributes, Creating attributes>> for why the two must agree.
+
+[[map_property_replaced_entries]]
+==== `MapProperty` ignores the providers of replaced entries
+
+When you add an entry to a link:{javadocPath}/org/gradle/api/provider/MapProperty.html[`MapProperty`] with `put(key, provider)` and then replace it, Gradle now ignores the provider of the first entry.
+An entry is replaced when a later `put(key, value)`, `put(key, provider)` or `putAll(map)` adds the same key:
+
+[source,kotlin]
+.build.gradle.kts
+----
+val versions = objects.mapProperty<String, String>()
+versions.put("library", providers.gradleProperty("libraryVersion")) // Ignored
+versions.put("library", "1.0")
+----
+
+This changes the behavior of the property in the following ways:
+
+- Gradle does not query the provider of the replaced entry.
+Previously, Gradle queried it and discarded the result, so a failure in the provider failed the build.
+- The property does not carry the task dependencies of the replaced entry.
+If the provider of the replaced entry comes from a task output, a task that uses the property as an input no longer causes that other task to run.
+If your build relies on the other task running, declare the dependency explicitly, for example with `dependsOn`.
+
+An entry that is replaced only by `putAll(provider)` behaves as before, because Gradle does not know the keys until it queries that provider.
 
 [[v9_upgrade_to_asm_9_11_1]]
 ==== Upgrade to ASM 9.11.1
@@ -275,18 +310,233 @@ This validation rarely protected against improper dependency graphs and caused m
 Gradle no longer performs this check and selects both variants.
 Builds that failed with this error now resolve.
 
+[[test_failure_report_link]]
+==== Failed test tasks no longer link to their own report
+
+When a `Test` task or a custom task that uses the <<test_reporting_api.adoc#test_reporting_api,Test Event Reporting API>> fails, its failure message no longer includes a link to its HTML test report or JUnit XML results.
+At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:aggregate_test_summary,build-wide test summary>>, which links to the HTML test report of each test execution.
+
+A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
+
+[[test_event_reporter_close_throws_overload_removed]]
+==== Incubating `createTestEventReporter` overload with `closeThrowsOnTestFailures` removed
+
+The incubating link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterFactory.html[`TestEventReporterFactory`] method `createTestEventReporter(String, Directory, Directory, boolean)` was removed.
+Options for a reporter are now configured with a link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] instead:
+
+[source,java]
+----
+// Before
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, false);
+
+// After
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
+----
+
+[[null_closure_selects_action_overload]]
+==== Passing `null` to some configuration methods in Groovy fails
+
+The following methods gained an overload that takes an `Action` next to the existing overload that takes a `Closure`:
+
+* link:{javadocPath}/org/gradle/api/Task.html#configure(org.gradle.api.Action)[`Task.configure(Action)`]
+* link:{javadocPath}/org/gradle/api/Script.html[`Script`]: `buildscript(Action)`, `copySpec(Action)`, `fileTree(Object, Action)` and `files(Object, Action)`
+* link:{javadocPath}/org/gradle/plugins/signing/signatory/SignatoryProvider.html#configure(org.gradle.plugins.signing.SigningExtension,org.gradle.api.Action)[`SignatoryProvider.configure(SigningExtension, Action)`]
+
+When Groovy code passes `null` to one of these methods, Groovy now selects the `Action` overload, which fails with a `NullPointerException`.
+The `Closure` overload ignored a `null` argument.
+For example, `myTask.configure(null)` or `fileTree("src", null)` in a Groovy build script now fails.
+
+A closure literal still selects the `Closure` overload, so `myTask.configure { ... }` is unaffected.
+If your build passes a closure that might be `null`, only call the method when the closure is not `null`.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
 ==== Deprecation of resolving more dependencies to the current project by its module coordinates
 
-Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
-Gradle 9.10.0 extends this deprecation to two more cases:
+Gradle 9.3.0 deprecated <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>>, but only warned when a dependency requested the current project's exact version.
+Gradle 9.10.0 also warns in two more cases where a dependency resolves to the current project:
 
-* Resolving dependencies on other projects that share the same `group` and `name` as the current project
-* Resolving a dependency on a lower version of the current project's module coordinates
+* A dependency on a lower version of the current project's module coordinates
+* A dependency on another project with the same `group` and `name` as the current project
+
+A dependency that resolves to something else, such as a higher version from a repository or the other project, already behaves as it will in Gradle 10, and Gradle does not warn about it.
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
+
+[[number_attribute_value_type]]
+==== Deprecation of `Number` attribute value types other than `Integer`
+
+Gradle 9.10.0 deprecates `Number` attribute value types other than `Integer`, such as `Long`, `Double`, `BigDecimal`, or a custom `Number` subclass declared in your build logic.
+Gradle 9.8.0 started accepting any `Number` type, but only `Integer` values can be published to Gradle Module Metadata or read back from their string form.
+Passing one of these types to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`], or declaring one as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule`, now emits a deprecation warning and will become an error in Gradle 10.
+
+Use `Integer` for numeric values.
+For values that don't fit an `Integer`, such as decimals or values larger than `Integer.MAX_VALUE`, use `String`.
+
+[[kotlin_dsl_script_precedence]]
+==== Deprecation of running Groovy DSL scripts before Kotlin DSL scripts
+
+When a directory contains both a Groovy DSL script and a Kotlin DSL script with the same name, such as `build.gradle` and `build.gradle.kts`, Gradle runs the Groovy DSL script and ignores the Kotlin DSL script.
+Starting with Gradle 10, Gradle runs the Kotlin DSL script and ignores the Groovy DSL script.
+
+This applies to settings scripts, build scripts, and the `init` script in the Gradle User Home.
+Gradle emits a deprecation warning for each directory that contains both scripts.
+Gradle does not emit the warning for scripts in `init.d` directories, where it runs all scripts, for a Kotlin DSL script next to a `.gradle.dcl` script, or for a project whose build file name is set in the settings script.
+
+To prepare for Gradle 10, choose one of these options:
+
+* Delete the script you no longer use.
+* If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
+* To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
+
+[[declaring_dependency_providers_against_non_declarable_configurations]]
+==== Deprecation of declaring dependency providers against non-declarable configurations
+
+Starting in Gradle 10, the `dependencies` block will no longer permit adding providers to non-declarable configurations.
+The `dependencies` block will only support adding dependencies to dependency scope configurations, and configurations where `canBeDeclared` is `true`.
+Adding providers to consumable and resolvable configurations via the `dependencies` block was never intentionally allowed, and adding non-provider dependencies to these configurations is already forbidden.
+
+The following code will become an error in Gradle 10:
+
+[source,kotlin]
+----
+dependencies {
+    runtimeClasspath(provider { "org:foo:1.0" })
+    constraints {
+        runtimeClasspath(provider { "org:bar:1.0" })
+    }
+}
+----
+
+Instead, declare a dependency against a configuration that a consumable or resolvable configuration extends from:
+
+[source,kotlin]
+----
+dependencies {
+    runtimeOnly(provider { "org:foo:1.0" })
+    constraints {
+        runtimeOnly(provider { "org:bar:1.0" })
+    }
+}
+----
+
+Plugins that need to add a dependency to a resolvable or consumable configuration directly can add it to the configuration's dependencies:
+
+[source,kotlin]
+----
+configurations.resolvable("tool") {
+    dependencies.addLater(provider { dependencyFactory.create("org:foo:1.0") })
+}
+----
+
+In Kotlin DSL scripts, the accessors for these configurations are also deprecated and produce a compile-time warning.
+
+Build scripts should continue to use the `dependencies` block, and plugins should provide dependency scope configurations for users to declare their dependencies on.
+
+[[deprecated_software_model_types_9_10]]
+==== Deprecation of more software model types
+
+Gradle 9.6.0 <<deprecated_software_model,deprecated the software model>>.
+Gradle 9.10.0 also deprecates the following types, which only the software model uses. They will be removed in Gradle 10.
+
+* link:{javadocPath}/org/gradle/api/artifacts/component/LibraryComponentSelector.html[`LibraryComponentSelector`]
+* link:{javadocPath}/org/gradle/api/artifacts/component/LibraryBinaryIdentifier.html[`LibraryBinaryIdentifier`]
+* `PlatformContainer`, the type of the `platforms` extension that the software model plugins add
+
+Gradle does not use `LibraryComponentSelector` or `LibraryBinaryIdentifier` in dependency resolution results.
+If your build or plugin checks for either type, remove that check.
+
+To replace the `platforms` extension, migrate to the current component model, which configures target machines with the link:{javadocPath}/org/gradle/language/ComponentWithTargetMachines.html#getTargetMachines()[`targetMachines`] property of the `application { }` and `library { }` extensions.
+
+[[deprecated_plugin_validation_without_stricter_checks]]
+==== Deprecation of plugin code that fails the stricter validation checks
+
+The `validatePlugins` task reports two problems only when <<validation_problems.adoc#stricter_validation,stricter validation>> is enabled:
+
+* <<validation_problems.adoc#missing_normalization_annotation,a file input without a normalization strategy>> on a task or artifact transform that is not cacheable, or on any `TransformParameters` type,
+* <<validation_problems.adoc#disable_caching_by_default,a task or artifact transform that does not state whether it is cacheable>>.
+
+Gradle 9.10.0 emits a deprecation warning for each of these problems when stricter validation is disabled.
+In Gradle 10, `validatePlugins` will report them as errors in every plugin build.
+The warning appears only when `validatePlugins` runs, not when it is up to date or loaded from the build cache.
+
+This affects plugin builds that do not apply a publishing plugin, such as most `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
+
+To list all problems, rerun `validatePlugins` with all warnings shown, for example for `buildSrc`:
+
+[source,bash]
+----
+$ ./gradlew :buildSrc:validatePlugins --rerun --warning-mode=all
+----
+
+For an included build, use its path, such as `:build-logic:validatePlugins`.
+
+Then fix each problem:
+
+* Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
+* Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
+
+To fail on new problems before Gradle 10, enable stricter validation:
+
+.build.gradle.kts
+[source,kotlin]
+----
+tasks.validatePlugins {
+    enableStricterValidation = true
+}
+----
+
+If you cannot fix the problems yet, set `ignoreFailures = true` on the `validatePlugins` task.
+The task then logs all validation problems, including these, instead of failing.
+
+[[test_retry_plugin_deprecated]]
+==== Deprecation of applying the `org.gradle.test-retry` plugin
+
+Retrying failed tests is now built into the link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[`Test`] task and is configured with the same `retry { }` block that the `org.gradle.test-retry` plugin provided.
+The plugin no longer does anything other than making the built-in configuration available as the `retry` task extension, for build logic that looks the extension up.
+
+Applying the plugin is now deprecated. This will become an error in Gradle 11.
+
+To fix this, remove the plugin and keep the `retry { }` configuration of your `Test` tasks:
+
+[source,kotlin]
+.build.gradle.kts
+----
+plugins {
+    java
+    // id("org.gradle.test-retry") version "1.6.5"
+}
+
+tasks.test {
+    retry {
+        maxRetries = 2
+    }
+}
+----
+
+Build logic that looks up the `retry` extension or uses the `org.gradle.testretry.TestRetryTaskExtension` type should use link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getRetry()[`Test.getRetry()`] instead.
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, `@OutputDirectory` on a `RegularFileProperty`, or `@InputFile` on a collection of files.
+The <<validation_problems.adoc#the_validate_plugins_task,`validatePlugins` task>> reports it as a warning, and fails with an error when `failOnWarning` is set, which is the default.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
+
+[[deprecated_idea_plugin_compatibility_constants]]
+==== Deprecation of `IdeaPlugin.SOURCE_COMPATIBILITY` and `IdeaPlugin.TARGET_COMPATIBILITY`
+
+The `SOURCE_COMPATIBILITY` and `TARGET_COMPATIBILITY` constants of link:{javadocPath}/org/gradle/plugins/ide/idea/IdeaPlugin.html[`IdeaPlugin`] are deprecated and will be removed in Gradle 10.
+They are internal helpers of the plugin that were made public by accident, and they expose Guava's `Function` type.
+Using them does not emit a deprecation warning at runtime.
+
+To get the same values, call link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getSourceCompatibility()[`getSourceCompatibility()`] or link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getTargetCompatibility()[`getTargetCompatibility()`] on the project's `JavaPluginExtension`.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
@@ -1441,7 +1691,7 @@ Otherwise, implement a `java.io.FilterReader` and pass it to `filter(Map, Class)
 This is a migration path for Gradle 10.
 Builds running on Gradle 9.x need no change.
 When you upgrade to Gradle 10 and want to keep using Ant's filters, add Ant to the classpath of your build logic.
-If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.17")`.
+If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.18")`.
 Otherwise, add Ant to the `classpath` configuration in the `buildscript` block of your build script:
 
 ====
@@ -1457,7 +1707,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1480,7 +1730,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1503,18 +1753,18 @@ Ant classes will also stop being implicitly available to build scripts; see <<an
 
 The following types and methods will be removed:
 
-* link:{javadocPath}/org/gradle/api/AntBuilder.html[`AntBuilder`]
-* link:{javadocPath}/org/gradle/api/tasks/ant/AntTarget.html[`AntTarget`]
-* link:{javadocPath}/org/gradle/api/tasks/AntBuilderAware.html[`AntBuilderAware`]
-* link:{javadocPath}/org/gradle/api/Project.html#getAnt()[`Project.getAnt()`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(groovy.lang.Closure)[`Project.ant(Closure)`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(org.gradle.api.Action)[`Project.ant(Action)`]
-* link:{javadocPath}/org/gradle/api/Project.html#createAntBuilder()[`Project.createAntBuilder()`]
-* link:{javadocPath}/org/gradle/api/Task.html#getAnt()[`Task.getAnt()`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String)[`FileCollection.addToAntBuilder(Object, String)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String,org.gradle.api.file.FileCollection.AntType)[`FileCollection.addToAntBuilder(Object, String, AntType)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.AntType.html[`FileCollection.AntType`]
-* link:{javadocPath}/org/gradle/api/tasks/util/PatternSet.html#addToAntBuilder(java.lang.Object,java.lang.String)[`PatternSet.addToAntBuilder(Object, String)`]
+* `AntBuilder`
+* `AntTarget`
+* `AntBuilderAware`
+* `Project.getAnt()`
+* `Project.ant(Closure)`
+* `Project.ant(Action)`
+* `Project.createAntBuilder()`
+* `Task.getAnt()`
+* `FileCollection.addToAntBuilder(Object, String)`
+* `FileCollection.addToAntBuilder(Object, String, AntType)`
+* `FileCollection.AntType`
+* `PatternSet.addToAntBuilder(Object, String)`
 
 ===== Switch to Gradle equivalent
 
@@ -1535,111 +1785,15 @@ First, declare configurations for Ant and the tool you want to execute.
 Then, register the task that executes Ant, using the resolvable configuration as its classpath.
 
 ====
-[.multi-language-sample]
-=====
-.build.gradle.kts
-[source,kotlin]
-----
-val antTool = configurations.dependencyScope("antTool")
-val antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antTool)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register<GenerateJaxbClasses>("generateJaxbClasses") {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
-[.multi-language-sample]
-=====
-.build.gradle
-[source,groovy]
-----
-def antToolScope = configurations.dependencyScope("antTool")
-def antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antToolScope)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register("generateJaxbClasses", GenerateJaxbClasses) {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/kotlin",files="build.gradle.kts[tags=run-ant]"]
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/groovy",files="build.gradle[tags=run-ant]"]
 ====
 
 The task generates an Ant build file, then executes Ant with link:{javadocPath}/org/gradle/process/ExecOperations.html#javaexec(org.gradle.api.Action)[`ExecOperations.javaexec()`].
 
-.buildSrc/src/main/java/GenerateJaxbClasses.java
-[source,java]
-----
-@CacheableTask
-public abstract class GenerateJaxbClasses extends DefaultTask {
-    @Classpath
-    public abstract ConfigurableFileCollection getToolClasspath();
-
-    @InputFile
-    @PathSensitive(PathSensitivity.RELATIVE)
-    public abstract RegularFileProperty getSchema();
-
-    @Input
-    public abstract Property<String> getPackageName();
-
-    @OutputDirectory
-    public abstract DirectoryProperty getOutputDir();
-
-    @Inject
-    protected abstract ExecOperations getExecOperations();
-
-    @TaskAction
-    public void generate() throws IOException {
-        File buildFile = new File(getTemporaryDir(), "build.xml");
-        Files.writeString(buildFile.toPath(), """
-            <project name="jaxb">
-                <taskdef name="xjc" classname="com.sun.tools.xjc.XJCTask"/>
-                <target name="generate">
-                    <xjc schema="${schema}" destdir="${destdir}" package="${package}"/>
-                </target>
-            </project>
-            """);
-
-        getExecOperations().javaexec(spec -> {
-            spec.classpath(getToolClasspath());
-            spec.getMainClass().set("org.apache.tools.ant.Main");
-            spec.args(
-                "-buildfile", buildFile.getAbsolutePath(),
-                "-Dschema=" + getSchema().get().getAsFile().getAbsolutePath(),
-                "-Ddestdir=" + getOutputDir().get().getAsFile().getAbsolutePath(),
-                "-Dpackage=" + getPackageName().get(),
-                "generate"
-            );
-        });
-    }
-}
-----
+====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/common",files="buildSrc/src/main/java/GenerateJaxbClasses.java[tags=task]"]
+====
 
 [[legacy_dependency_lock_format]]
 ==== Deprecation of the legacy dependency lock file format
@@ -1885,7 +2039,8 @@ Use the `sign(File...)` overloads instead.
 [[unsupported_attribute_value_type]]
 ==== Deprecation of unsupported attribute value types
 
-Attribute value types are limited to: `String`, `Boolean`, any subtype of `Number`, and any type that implements `org.gradle.api.Named`.
+Attribute value types are limited to: `String`, `Boolean`, `Integer`, and any type that implements `org.gradle.api.Named`.
+Gradle 9.10.0 also deprecates `Number` types other than `Integer`. See <<number_attribute_value_type>>.
 
 Passing any other type to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`] — or declaring an unsupported type as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule` — now emits a deprecation warning and will become an error in Gradle 10.
 
@@ -2053,7 +2208,7 @@ enableFeaturePreview("ENHANCED_GRAPH_ORDERING")
 [[deprecated_software_model]]
 ==== Deprecation of the software model
 
-The Gradle software model — including the `model { }` DSL, link:{javadocPath}/org/gradle/model/RuleSource.html[`RuleSource`] plugins, and the native and JVM component types built on top of them — is deprecated and will be removed in Gradle 10.
+The Gradle software model — including the `model { }` DSL, `RuleSource` plugins, and the native and JVM component types built on top of them — is deprecated and will be removed in Gradle 10.
 
 This affects the following groups of public API types:
 
@@ -2258,7 +2413,7 @@ See the link:https://docs.develocity.ai/current/miscellaneous/compatibility/#dev
 
 The following usages of `getProperties()` have been deprecated and will be removed in Gradle 10:
 
-- link:{javadocPath}/org/gradle/api/Project.html#getProperties()[`Project.getProperties()`] — calling `getProperties()` or accessing the `properties` property on a `Project` instance.
+- `Project.getProperties()` — calling `getProperties()` or accessing the `properties` property on a `Project` instance.
 - Calling `getProperties()` (or accessing the `properties` property) on a build script, settings script, or init script. This is a separate API on the script base class, but has the same problems.
 
 This method, which historically existed for convenience, makes build logic harder to understand and navigate due to the untyped nature of the properties and the fact that they are sourced from many different locations and containers.
@@ -3057,13 +3212,14 @@ If you rely on seeing attributeless variants or configurations in these reports,
 [[deprecate_exit_environment_var]]
 ==== Deprecation of setting an exit environment variable
 
-link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#getExitEnvironmentVar()[`CreateStartScripts.getExitEnvironmentVar()`] and link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#setExitEnvironmentVar(java.lang.String)[`CreateStartScripts.setExitEnvironmentVar(String)`] have been deprecated and will be removed in Gradle 10.0.0.
+`CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)` have been deprecated and will be removed in Gradle 10.0.0.
 
-As of this release, these methods are no-ops and have no effect, even with custom start script templates.
+As of this release, these methods have no effect on the default start scripts.
 This is a result of the link:https://github.com/gradle/gradle/pull/36510[Windows start script template no longer using an exit environment variable].
 
-If you are using a custom start script template that references the exit environment variable, update your template to remove this dependency.
-There is no replacement API, the exit environment variable concept has been removed entirely.
+The methods still set the value of the `exitEnvironmentVar` variable in custom start script templates.
+If your custom template needs a specific environment variable name, write it directly in the template instead of calling `setExitEnvironmentVar(String)`.
+There is no replacement API.
 
 [[changes_9.4.0]]
 == Upgrading from 9.3.1 and earlier
@@ -3210,7 +3366,7 @@ The following APIs are deprecated and will be removed in Gradle 10.0.0:
 - `AbstractTestTask.beforeTest(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `AbstractTestTask.afterTest(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `AbstractTestTask.beforeSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
-- `AbstractTestTask.beforeSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
+- `AbstractTestTask.afterSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `Test.testFramework(Closure)` can be replaced with `Test.options(Action)`
 
 [[deprecate_apply_false_in_precompiled_script_plugins]]
@@ -3233,8 +3389,6 @@ The fix depends on whether you actually want the plugin to be active in your pre
 plugins {
     // Deprecated (and misleading, as it is still applied)
     id("org.gradle.test-retry") apply false
-    // The plugin will still be on the classpath,
-    // but it will not be applied as part of this precompiled script plugin.
 
     // Recommended: Either remove 'apply false' to keep using it,
     // or delete the line to stop using it.
@@ -3257,9 +3411,9 @@ To fix this, remove the `.version()` or `version "..."` call from the `plugins {
 ----
 plugins {
     // Deprecated:
-    id("org.gradle.test-retry") version "x.y.z"
+    id("com.gradle.develocity") version "x.y.z"
     // Recommended:
-    id("org.gradle.test-retry")
+    id("com.gradle.develocity")
 }
 ----
 
@@ -3537,6 +3691,7 @@ dependencies {
 
 Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
 Instead, it will resolve to the other project.
+If the dependency already resolves to the other project, nothing changes, and Gradle does not warn.
 In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
 
 .a/foo/build.gradle.kts
@@ -3670,14 +3825,14 @@ Unlike `Project.container(Class)`, the `ObjectFactory` version decorates contain
 [[dependency_management_rules]]
 ==== Deprecation of ruleSource-based dependency management APIs
 
-The link:{javadocPath}/org/gradle/model/RuleSource.html[`RuleSource`]-based dependency management APIs have been deprecated and will be removed in Gradle 10.0.0.
+The `RuleSource`-based dependency management APIs have been deprecated and will be removed in Gradle 10.0.0.
 
 Deprecated APIs include:
 
-- link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#all(java.lang.Object)[`ComponentMetadataHandler.all(Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#all(java.lang.Object)[`ComponentMetadataHandler.withModule(Object,Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/ComponentSelectionRules.html#all(java.lang.Object)[`ComponentSelectionRules.all(Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/ComponentSelectionRules.html#withModule(java.lang.Object,java.lang.Object)[`ComponentSelectionRules.withModule(Object,Object)`]
+- `ComponentMetadataHandler.all(Object)`
+- `ComponentMetadataHandler.withModule(Object,Object)`
+- `ComponentSelectionRules.all(Object)`
+- `ComponentSelectionRules.withModule(Object,Object)`
 
 Use the alternative methods that accept a `ComponentMetadataRule` class or an `Action`.
 
@@ -3847,14 +4002,14 @@ configurations.dependencyScope("implementation") {
 [[reporting_extension_file]]
 ==== Deprecation of `ReportingExtension.file(String)`
 
-The link:{javadocPath}/org/gradle/api/reporting/ReportingExtension.html#file(java.lang.String)[`file()` method] on `ReportingExtension` has been deprecated and will be removed in Gradle 10.0.0.
+The `file()` method on `ReportingExtension` has been deprecated and will be removed in Gradle 10.0.0.
 
 Instead, use `ReportingExtension.getBaseDirectory()` with `file(String)` or `dir(String)`.
 
 [[reporting_extension_api_doc_title]]
 ==== Deprecation of `ReportingExtension.getApiDocTitle()`
 
-The link:{javadocPath}/org/gradle/api/reporting/ReportingExtension.html#getApiDocTitle()[`getApiDocTitle()` method] on `ReportingExtension` has been deprecated and will be removed in Gradle 10.0.0.
+The `getApiDocTitle()` method on `ReportingExtension` has been deprecated and will be removed in Gradle 10.0.0.
 
 There is no direct replacement for this method.
 

@@ -130,30 +130,4 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         file("build", "libs", "sign-1.0.jar.asc").text
     }
 
-    def "signatures configuration cannot be #description"() {
-        buildFile.text = """
-            plugins {
-                id 'signing'
-            }
-
-            ${mavenCentralRepository()}
-
-            assert !configurations.signatures.canBeResolved
-            assert !configurations.signatures.canBeDeclared
-
-            $action
-        """
-
-        when:
-        fails("help")
-
-        then:
-        failure.assertHasDescription("A problem occurred evaluating root project '${buildFile.parentFile.name}'.")
-        failure.assertHasCause(failureCause)
-
-        where:
-        description         | action                                                                | failureCause
-        "resolved"          | "configurations.signatures.files "                                    | "Resolving dependency configuration 'signatures' is not allowed as it is defined as 'canBeResolved=false'."
-        "declared against"  | "dependencies { signatures 'org.apache.commons:commons-lang3:3.9' }"  | "Dependencies can not be declared against the `signatures` configuration."
-    }
 }

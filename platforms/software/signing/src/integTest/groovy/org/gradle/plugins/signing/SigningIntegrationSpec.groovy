@@ -20,9 +20,9 @@ import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
 import org.gradle.test.fixtures.GpgCmdFixture
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
 
 import java.nio.file.Path
+import org.gradle.test.fixtures.lifecycle.Rule
 
 import static org.gradle.util.internal.TextUtil.escapeString
 

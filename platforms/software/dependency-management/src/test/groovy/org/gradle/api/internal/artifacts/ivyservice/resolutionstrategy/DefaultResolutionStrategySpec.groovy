@@ -16,19 +16,24 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy
 
+import com.google.common.collect.ImmutableList
 import org.gradle.api.Action
 import org.gradle.api.artifacts.ComponentSelection
 import org.gradle.api.artifacts.ComponentSelectionRules
+import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter
 import org.gradle.api.internal.artifacts.DefaultImmutableModuleIdentifierFactory
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal
 import org.gradle.api.internal.artifacts.GlobalDependencyResolutionRules
 import org.gradle.api.internal.artifacts.configurations.ConflictResolution
 import org.gradle.api.internal.artifacts.configurations.MutationValidator
 import org.gradle.api.internal.artifacts.configurations.ResolutionStrategyInternal
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyLockingProvider
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitutionApplicator
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionResult
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRule
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRuleProvider
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionsInternal
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons
@@ -42,7 +47,6 @@ import spock.lang.Specification
 
 import java.time.Duration
 
-import static org.gradle.api.internal.artifacts.DefaultModuleVersionSelector.newSelector
 import static org.gradle.api.internal.artifacts.configurations.MutationValidator.MutationType.STRATEGY
 
 class DefaultResolutionStrategySpec extends Specification {
@@ -50,7 +54,9 @@ class DefaultResolutionStrategySpec extends Specification {
     def cachePolicy = new DefaultCachePolicy()
     def dependencySubstitutions = Mock(DependencySubstitutionsInternal)
     def globalDependencySubstitutions = Mock(GlobalDependencyResolutionRules) {
-        getDependencySubstitutionRules() >> Stub(DependencySubstitutionRules)
+        getDependencySubstitutionRuleProvider() >> Stub(DependencySubstitutionRuleProvider) {
+            getRules() >> DependencySubstitutionRules.EMPTY
+        }
     }
     def componentSelectorConverter = Mock(ComponentSelectorConverter)
     def vcsResolver = Mock(VcsResolver)
@@ -99,18 +105,18 @@ class DefaultResolutionStrategySpec extends Specification {
         def mid = DefaultModuleIdentifier.newId('org', 'foo')
         given:
         strategy.force 'org:bar:1.0', 'org:foo:2.0'
-        def details = Mock(DependencySubstitutionInternal)
+        dependencySubstitutions.rules >> DependencySubstitutionRules.EMPTY
 
         when:
-        strategy.dependencySubstitutionRule.execute(details)
+        ModuleComponentSelector requested = DefaultModuleComponentSelector.newSelector(mid, new DefaultMutableVersionConstraint("1.0"))
+        def result = DefaultDependencySubstitutionApplicator.applyRules(strategy.dependencySubstitutionRules, requested, ImmutableList.of())
 
         then:
-        _ * dependencySubstitutions.ruleAction >> Actions.doNothing()
-        _ * globalDependencySubstitutions.ruleAction >> Actions.doNothing()
-        _ * details.getRequested() >> DefaultModuleComponentSelector.newSelector(mid, new DefaultMutableVersionConstraint("1.0"))
-        _ * details.getOldRequested() >> newSelector(mid, "1.0")
-        1 * details.useTarget(DefaultModuleComponentSelector.newSelector(mid, "2.0"), ComponentSelectionReasons.FORCED)
-        0 * details._
+        result == new DependencySubstitutionResult(
+            DefaultModuleComponentSelector.newSelector(mid, "2.0"),
+            null,
+            ImmutableList.of(ComponentSelectionReasons.FORCED)
+        )
     }
 
     def "eachDependency calls through to substitution rules"() {
@@ -128,22 +134,22 @@ class DefaultResolutionStrategySpec extends Specification {
         def mid = DefaultModuleIdentifier.newId('org', 'foo')
         given:
         strategy.force 'org:bar:1.0', 'org:foo:2.0'
-        def details = Mock(DependencySubstitutionInternal)
-        def substitutionAction = Mock(Action)
+        def userTarget = DefaultModuleComponentSelector.newSelector(mid, "3.0")
+        DependencySubstitutionRule userRule = { requested, artifacts, previousTarget ->
+            new DependencySubstitutionRule.Selection(userTarget, ComponentSelectionReasons.SELECTED_BY_RULE, null)
+        }
+        dependencySubstitutions.rules >> DependencySubstitutionRules.EMPTY.add(userRule, false)
 
         when:
-        strategy.dependencySubstitutionRule.execute(details)
+        ModuleComponentSelector requested = DefaultModuleComponentSelector.newSelector(mid, new DefaultMutableVersionConstraint("1.0"))
+        def result = DefaultDependencySubstitutionApplicator.applyRules(strategy.dependencySubstitutionRules, requested, ImmutableList.of())
 
-        then: //forced modules:
-        dependencySubstitutions.ruleAction >> substitutionAction
-        _ * details.requested >> DefaultModuleComponentSelector.newSelector(mid, new DefaultMutableVersionConstraint("1.0"))
-        _ * details.oldRequested >> newSelector(mid, "1.0")
-        1 * details.useTarget(DefaultModuleComponentSelector.newSelector(mid, "2.0"), ComponentSelectionReasons.FORCED)
-        _ * globalDependencySubstitutions.ruleAction >> Actions.doNothing()
-
-        then: //user rules follow:
-        1 * substitutionAction.execute(details)
-        0 * details._
+        then:
+        result == new DependencySubstitutionResult(
+            userTarget,
+            null,
+            ImmutableList.of(ComponentSelectionReasons.FORCED, ComponentSelectionReasons.SELECTED_BY_RULE)
+        )
     }
 
     def "copied instance does not share state"() {

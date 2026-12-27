@@ -1359,7 +1359,7 @@ Required by:
         """
     }
 
-    void "custom dependency substitution reasons are available in resolution result"() {
+    def "custom dependency substitution reasons are available in resolution result when given #position using"() {
         mavenRepo.module("org", "a", "1.0").publish()
         mavenRepo.module("org", "b").dependsOn("org", "a", "2.0").publish()
         mavenRepo.module("org", "a", "2.0").dependsOn("org", "c", "1.0").publish()
@@ -1376,7 +1376,7 @@ Required by:
             }
 
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
-                substitute module('foo:bar:baz') because('we need integration tests') using module('org:b:1.0')
+                $substitution
             }
         """
 
@@ -1396,6 +1396,11 @@ Required by:
                 }
             }
         }
+
+        where:
+        position | substitution
+        "before" | "substitute module('foo:bar:baz') because('we need integration tests') using module('org:b:1.0')"
+        "after"  | "substitute module('foo:bar:baz') using module('org:b:1.0') because('we need integration tests')"
     }
 
     @Issue("gradle/gradle#5692")
