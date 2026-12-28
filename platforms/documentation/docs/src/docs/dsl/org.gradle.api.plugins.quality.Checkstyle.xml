@@ -10,7 +10,7 @@
             </thead>
             <tr>
                 <td>classpath</td>
-                <td><literal><replaceable>sourceSet</replaceable>.output</literal></td>
+                <td><literal>null</literal></td>
             </tr>
             <tr>
                 <td>config</td>
