@@ -16,6 +16,7 @@
 
 package org.gradle.language.java.internal;
 
+import org.gradle.api.tasks.javadoc.internal.JavadocGenerator;
 import org.gradle.api.tasks.javadoc.internal.JavadocToolAdapter;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
@@ -25,6 +26,7 @@ import org.gradle.jvm.toolchain.JavadocTool;
 import org.gradle.jvm.toolchain.internal.JavaToolchain;
 import org.gradle.jvm.toolchain.internal.ToolchainToolFactory;
 import org.gradle.process.internal.ExecActionFactory;
+import org.gradle.workers.WorkerExecutor;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,7 +43,12 @@ public class JavadocServices extends AbstractGradleModuleServices {
 
     private static class JavadocProjectScopeServices implements ServiceRegistrationProvider {
         @Provides
-        public ToolchainToolFactory createToolFactory(ExecActionFactory generator) {
+        public JavadocGenerator createJavadocGenerator(ExecActionFactory execActionFactory, WorkerExecutor workerExecutor) {
+            return new JavadocGenerator(execActionFactory, workerExecutor);
+        }
+
+        @Provides
+        public ToolchainToolFactory createToolFactory(JavadocGenerator generator) {
             return new ToolchainToolFactory() {
                 @Override
                 @Nullable

@@ -21,20 +21,19 @@ import org.gradle.api.tasks.WorkResult;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavadocTool;
 import org.gradle.jvm.toolchain.internal.JavaToolchain;
-import org.gradle.process.internal.ExecActionFactory;
 
 public class JavadocToolAdapter implements JavadocTool {
 
     private final JavadocGenerator generator;
     private final JavaToolchain javaToolchain;
 
-    public JavadocToolAdapter(ExecActionFactory execActionFactory, JavaToolchain javaToolchain) {
-        this.generator = new JavadocGenerator(execActionFactory);
+    public JavadocToolAdapter(JavadocGenerator generator, JavaToolchain javaToolchain) {
+        this.generator = generator;
         this.javaToolchain = javaToolchain;
     }
 
     public WorkResult execute(JavadocSpec spec) {
-        return generator.execute(spec);
+        return generator.execute(spec, javaToolchain);
     }
 
     @Override
