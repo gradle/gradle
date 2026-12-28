@@ -111,7 +111,6 @@ class CheckstylePluginToolchainsIntegrationTest extends MultiVersionIntegrationS
                 configFile = file("\$projectDir/config/checkstyle/checkstyle.xml")
                 configDirectory = file("\$projectDir/config/checkstyle")
                 source = fileTree("\$projectDir/src/main")
-                classpath = objects.fileCollection().from("\$buildDir/classes")
             }
 """
 

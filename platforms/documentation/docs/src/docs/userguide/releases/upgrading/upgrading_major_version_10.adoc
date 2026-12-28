@@ -203,6 +203,25 @@ To fix both, upgrade to the link:https://plugins.gradle.org/plugin/com.gradle.de
 The `com.gradle.enterprise` plugin ends at version 3.19.2.
 If your build applies it, replace it with `com.gradle.develocity` and follow the link:https://gradle.com/help/gradle-plugin-develocity-migration[migration guide].
 
+[[checkstyle_classpath]]
+=== Checkstyle tasks no longer depend on compiled classes
+
+In Gradle 10.0.0, the Checkstyle plugin no longer sets the `classpath` property of `Checkstyle` tasks, and the property is no longer an input of the task.
+The property is deprecated and will be removed in Gradle 11.
+
+Previously, the plugin set `classpath` to the output and the compile classpath of the source set.
+As a result, `checkstyleMain` depended on `classes`, so running it compiled the project and the projects it depends on.
+Any change to compiled classes, including a change to a method body in an upstream project, made every downstream Checkstyle task out of date.
+
+Checkstyle analyzes source files only, and Gradle has not passed this class path to Checkstyle since Gradle 7.5.0.
+The last check that loaded classes, `JavadocMethod` with Checkstyle 8.25 and earlier, already ran without the project's classes, so this change does not affect the results of any check.
+Checkstyle tasks no longer compile the project, and a change to compiled classes no longer makes them out of date.
+
+If your build relied on a Checkstyle task to compile the project first, declare the dependency explicitly on the Checkstyle task.
+
+Reading or setting `Checkstyle.classpath` emits a deprecation warning.
+Remove any use of the property from your build.
+
 [[api_changes_10]]
 == API changes
 

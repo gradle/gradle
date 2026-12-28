@@ -56,7 +56,6 @@ class CheckstyleRelocationIntegrationTest extends AbstractProjectRelocationInteg
 
             task checkstyle(type: Checkstyle) {
                 source "src/main/java"
-                classpath = files()
                 ignoreFailures = true
             }
         """

@@ -28,7 +28,6 @@ class CheckstyleTest extends Specification {
         expect:
         with(checkstyle) {
             checkstyleClasspath == null
-            classpath == null
             configFile == null
             config == null
             configProperties == [:]

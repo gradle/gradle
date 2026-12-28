@@ -59,4 +59,32 @@ class CheckstylePluginIntegrationTest extends WellBehavedPluginTest {
         then:
         executedAndNotSkipped ':checkstyleMain'
     }
+
+    @Issue("https://github.com/gradle/gradle/issues/14227")
+    def "setting the classpath is deprecated and does not add a dependency on its producer"() {
+        given:
+        buildFile """
+            apply plugin: 'checkstyle'
+
+            tasks.named("checkstyleMain") {
+                classpath = sourceSets.main.output
+            }
+        """
+
+        file('src/main/java/Dummy.java') << javaClassWithNewLineAtEnd()
+        file('config/checkstyle/checkstyle.xml') << simpleCheckStyleConfig()
+
+        when:
+        executer.expectDocumentedDeprecationWarning(
+            "The Checkstyle.classpath property has been deprecated. " +
+                "This is scheduled to be removed in Gradle 11. " +
+                "Checkstyle analyzes source files only and does not use this class path. Remove any use of the property. " +
+                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_major_version_10.html#checkstyle_classpath"
+        )
+        succeeds 'checkstyleMain'
+
+        then:
+        executedAndNotSkipped ':checkstyleMain'
+        notExecuted ':compileJava', ':classes'
+    }
 }

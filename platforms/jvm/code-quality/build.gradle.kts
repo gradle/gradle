@@ -39,8 +39,10 @@ dependencies {
 
     implementation(projects.codeQualityWorkers)
     implementation(projects.jvmServices)
+    implementation(projects.logging)
     implementation(projects.native)
     implementation(projects.pluginsGroovy)
+    implementation(projects.problemsApi)
     implementation(projects.serviceLookup)
 
     compileOnly(projects.internalInstrumentationApi)
@@ -48,7 +50,6 @@ dependencies {
     implementation(libs.guava)
 
     runtimeOnly(projects.languageJvm)
-    runtimeOnly(projects.logging)
 
     testImplementation(projects.fileCollections)
     testImplementation(projects.pluginsJava)

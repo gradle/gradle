@@ -401,6 +401,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.plugins.quality.Checkstyle",
+            "member": "Method org.gradle.api.plugins.quality.Checkstyle.getClasspath()",
+            "acceptation": "Deprecated property has no effect and the Checkstyle plugin no longer sets it, so it is null unless the build sets it",
+            "changes": [
+                "From non-null returning to null returning breaking change"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",

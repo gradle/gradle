@@ -85,7 +85,6 @@ class CheckstylePluginTest extends AbstractProjectBuilderSpec {
         verifyAll(task) {
             description == "Run Checkstyle analysis for ${sourceSet.name} classes".toString()
             checkstyleClasspath == project.configurations.checkstyle
-            classpath.files == (sourceSet.output + sourceSet.compileClasspath).files
             configFile == project.file("config/checkstyle/checkstyle.xml")
             configDirectory.get().getAsFile() == project.file("config/checkstyle")
             config.inputFiles.singleFile == project.file("config/checkstyle/checkstyle.xml")
