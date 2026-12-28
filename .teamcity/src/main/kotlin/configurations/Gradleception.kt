@@ -146,7 +146,7 @@ class Gradleception(
                     tasks =
                         "clean sanityCheck test ${extraTasks.joinToString(
                             " ",
-                        )} -PflakyTests=${FlakyTestStrategy.EXCLUDE} --no-configuration-cache"
+                        )} -PflakyTests=${FlakyTestStrategy.EXCLUDE}"
                     gradleHome = "%teamcity.build.checkoutDir%/dogfood-second"
                     gradleParams = defaultParameters
                 }
