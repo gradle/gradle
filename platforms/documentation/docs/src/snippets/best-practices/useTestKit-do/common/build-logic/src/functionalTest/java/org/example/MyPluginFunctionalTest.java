@@ -21,12 +21,19 @@ public class MyPluginFunctionalTest {
     @TempDir File testProjectDir;
     private File settingsFile;
     private File buildFile;
-    private File cacheDir = new File("build-cache");
 
     @BeforeEach
     public void setup() throws IOException {
         settingsFile = new File(testProjectDir, "settings.gradle");
-        Files.writeString(settingsFile.toPath(), "rootProject.name = 'test-project'");
+        Files.writeString(settingsFile.toPath(), """
+            rootProject.name = "test-project"
+
+            buildCache {
+                local {
+                    directory = new File(rootDir, "build-cache")
+                }
+            }
+        """);
 
         buildFile = new File(testProjectDir, "build.gradle");
     }
