@@ -73,4 +73,18 @@ class GradleVersionsPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
             'io.github.ben-manes.versions': Versions.of(TestedVersions.gradleVersions)
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('io.github.ben-manes.versions') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'com.github.benmanes.gradle.versions.updates.DependencyUpdatesPartialTask',
+                        'com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask'
+                    )
+                )
+            }
+        }
+    }
 }

@@ -250,6 +250,22 @@ testImplementation('junit:junit:4.13.2')""")
             'com.netflix.nebula.resolution-rules': Versions.of(TestedVersions.nebulaResolutionRules)
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            if (testedPluginId == 'com.netflix.nebula.lint') {
+                onPlugin('com.netflix.nebula.lint') {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'com.netflix.nebula.config.plugin.ConfigurationEnvironmentPrintTask',
+                            'com.netflix.nebula.lint.plugin.FixGradleLintTask',
+                            'com.netflix.nebula.lint.plugin.GradleLintReportTask',
+                            'com.netflix.nebula.lint.plugin.LintGradleTask'
+                        )
+                    )
+                }
+            }
+        }
+    }
 }
-
-

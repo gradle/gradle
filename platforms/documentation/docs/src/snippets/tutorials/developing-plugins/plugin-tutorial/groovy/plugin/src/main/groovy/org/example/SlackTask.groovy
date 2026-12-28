@@ -7,6 +7,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 
 /**
  * A custom Gradle task that sends a test message to a Slack channel.
@@ -14,6 +15,7 @@ import org.gradle.api.tasks.TaskAction
  * This task is useful for verifying Slack integration during build configuration.
  * It uses the Slack Web API and requires a bot token and a target channel.
  */
+@DisableCachingByDefault(because = "Not worth caching")
 abstract class SlackTask extends DefaultTask {
 
     // The Slack bot token (usually starts with "xoxb-") used to authenticate the API request.

@@ -390,10 +390,26 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
             kotlinGradlePluginIds << 'org.jetbrains.kotlin.gradle.plugin.BuildMetricsPlugin_Decorated'
         }
         validatePlugins {
-            alwaysPasses()
             kotlinGradlePluginIds.each { pluginId ->
                 onPlugin(pluginId) {
                     passesWithWarnings(kotlinGradlePluginWarnings)
+                }
+            }
+            if (testedPluginId != 'com.android.reporting') {
+                [
+                    "com.android.internal.${testedPluginId - 'com.android.'}".toString(),
+                    'com.android.internal.version-check'
+                ].each { pluginId ->
+                    onPlugin(pluginId) {
+                        failsWith(
+                            tasksNotCacheableWithoutReason(
+                                'com.android.build.gradle.internal.TaskManager.ConfigAttrTask'
+                            ) +
+                            transformActionsNotCacheableWithoutReason(
+                                'com.android.build.gradle.internal.res.Aapt2FromMaven.Companion.Aapt2Extractor'
+                            )
+                        )
+                    }
                 }
             }
         }

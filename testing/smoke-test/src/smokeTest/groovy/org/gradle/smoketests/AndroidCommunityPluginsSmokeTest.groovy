@@ -78,8 +78,65 @@ class AndroidCommunityPluginsSmokeTest extends AbstractPluginValidatingSmokeTest
             kotlinGradlePluginIds << 'org.jetbrains.kotlin.gradle.plugin.BuildMetricsPlugin_Decorated'
         }
         validatePlugins {
-            passing {
-                true
+            [
+                'com.android.internal.application',
+                'com.android.internal.version-check'
+            ].each { pluginId ->
+                onPlugin(pluginId) {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'com.android.build.gradle.internal.TaskManager.ConfigAttrTask'
+                        ) +
+                        transformActionsNotCacheableWithoutReason(
+                            'com.android.build.gradle.internal.res.Aapt2FromMaven.Companion.Aapt2Extractor'
+                        )
+                    )
+                }
+            }
+            if (testedPluginId == CRASHLYTICS_PLUGIN_ID) {
+                onPlugin(CRASHLYTICS_PLUGIN_ID) {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'com.google.firebase.AsmStringGeneratorTask'
+                        )
+                    )
+                }
+            }
+            if (testedPluginId == BUGSNAG_PLUGIN_ID) {
+                onPlugin(BUGSNAG_PLUGIN_ID) {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'com.bugsnag.android.gradle.BugsnagGenerateNdkSoMappingTask',
+                            'com.bugsnag.android.gradle.BugsnagGenerateProguardTask',
+                            'com.bugsnag.android.gradle.BugsnagGenerateUnitySoMappingTask',
+                            'com.bugsnag.android.gradle.BugsnagInstallJniLibsTask',
+                            'com.bugsnag.android.gradle.BugsnagManifestUuidTask',
+                            'com.bugsnag.android.gradle.BugsnagReleasesTask',
+                            'com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask',
+                            'com.bugsnag.android.gradle.BugsnagUploadProguardTask',
+                            'com.bugsnag.android.gradle.BugsnagUploadSoSymTask',
+                            'com.bugsnag.android.gradle.internal.AbstractSoMappingTask'
+                        ) +
+                        missingNormalization(
+                            ['com.bugsnag.android.gradle.BugsnagGenerateNdkSoMappingTask', 'searchDirectories', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagGenerateProguardTask', 'manifestInfo', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagGenerateProguardTask', 'mappingFileProperty', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagInstallJniLibsTask', 'bugsnagArtifacts', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagReleasesTask', 'jvmMappingFileProperty', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagReleasesTask', 'manifestInfo', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagReleasesTask', 'ndkMappingFileProperty', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask', 'bugsnagSourceMaps', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask', 'bundleJsFileProvider', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask', 'manifestInfo', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask', 'projectRootFileProvider', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadJsSourceMapTask', 'sourceMapFileProvider', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadProguardTask', 'manifestInfo', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadProguardTask', 'mappingFileProperty', 'InputFiles'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadSoSymTask', 'manifestInfo', 'InputFile'],
+                            ['com.bugsnag.android.gradle.BugsnagUploadSoSymTask', 'symbolFilesDir', 'InputDirectory']
+                        )
+                    )
+                }
             }
             kotlinGradlePluginIds.each { pluginId ->
                 onPlugin(pluginId) {

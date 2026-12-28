@@ -276,6 +276,18 @@ trait ValidationMessageChecker {
             .solution("Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath")
     }
 
+    String notCacheableWithoutReason(@DelegatesTo(value = NotCacheableWithoutReason, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
+        def config = display(NotCacheableWithoutReason, 'disable_caching_by_default', spec)
+        config.description("must be annotated either with @${config.cacheableAnnotation} or with @DisableCachingByDefault")
+            .reason("The ${config.workType} author should make clear why a ${config.workType} is not cacheable")
+            .solution("Add @DisableCachingByDefault(because = ...)")
+            .solution("Add @${config.cacheableAnnotation}")
+        if (!config.transformAction) {
+            config.solution("Add @UntrackedTask(because = ...)")
+        }
+        config.render()
+    }
+
     String implicitDependency(@DelegatesTo(value = ImplicitDependency, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}, boolean renderSolutions = true) {
         def config = display(ImplicitDependency, 'implicit_dependency', spec)
         config.description("Gradle detected a problem with the following location: '${config.location.absolutePath}'")
@@ -717,6 +729,27 @@ trait ValidationMessageChecker {
         MissingNormalization annotatedWith(String name) {
             annotatedWith = name
             this
+        }
+    }
+
+    static class NotCacheableWithoutReason extends ValidationMessageDisplayConfiguration<NotCacheableWithoutReason> {
+        boolean transformAction
+
+        NotCacheableWithoutReason(ValidationMessageChecker checker) {
+            super(checker)
+        }
+
+        NotCacheableWithoutReason transformAction() {
+            transformAction = true
+            this
+        }
+
+        String getCacheableAnnotation() {
+            transformAction ? "CacheableTransform" : "CacheableTask"
+        }
+
+        String getWorkType() {
+            transformAction ? "transform action" : "task"
         }
     }
 

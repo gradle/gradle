@@ -44,13 +44,56 @@ class GradleBuildExternalPluginsValidationSmokeTest extends AbstractGradleceptio
 
     def "performs static validation of plugins used by the Gradle build"() {
         when:
-        allPlugins.passing { true }
+        def grolifantPlugin = 'org.ysb33r.grolifant5.api.core.plugins.GrolifantServicePlugin'
+        def asciidoctorPlugin = 'org.asciidoctor.gradle.model5.core.plugins.AsciidoctorCoreBasePlugin'
+        def ideaExtPlugin = 'org.jetbrains.gradle.plugin.idea-ext'
+        def gr8Plugin = 'com.gradleup.gr8'
         def appRunnerSpecProblem = Tuple2.tuple(
             ignoredAnnotationOnField { type('org.ysb33r.grolifant5.api.core.runnable.AbstractExecSpec').property('appRunnerSpec').annotatedWith('Nested').includeLink() },
             "error"
         )
-        allPlugins.onPlugin('org.ysb33r.grolifant5.api.core.plugins.GrolifantServicePlugin', ':docs') {
-            failsWith([appRunnerSpecProblem] * 3)
+        def grolifantCacheabilityProblems = tasksNotCacheableWithoutReason(
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractCommandExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractExecWrapperTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractExecWrapperWithExtensionTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractJvmExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractJvmModelExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractJvmScriptExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.AbstractScriptExecTask',
+            'org.ysb33r.grolifant5.api.core.runnable.GrolifantDefaultTask',
+            'org.ysb33r.grolifant5.api.core.wrappers.AbstractWrapperCacheBinaryTask',
+            'org.ysb33r.grolifant5.api.core.wrappers.AbstractWrapperGeneratorTask'
+        )
+        allPlugins.onPlugin(grolifantPlugin, ':docs') {
+            failsWith([appRunnerSpecProblem] * 3 + grolifantCacheabilityProblems)
+        }
+        allPlugins.onPlugin(asciidoctorPlugin, ':docs') {
+            failsWith(
+                tasksNotCacheableWithoutReason(
+                    'org.asciidoctor.gradle.model5.core.tasks.AbstractBaseConversionTask',
+                    'org.asciidoctor.gradle.model5.core.tasks.AsciidoctorTask'
+                )
+            )
+        }
+        allPlugins.onPlugin(ideaExtPlugin, ':') {
+            failsWith(
+                tasksNotCacheableWithoutReason(
+                    'org.jetbrains.gradle.ext.BuildIdeArtifact',
+                    'org.jetbrains.gradle.ext.ProcessIdeaFilesTask',
+                    'org.jetbrains.gradle.ext.ProcessIdeaFilesWithServiceTask'
+                )
+            )
+        }
+        allPlugins.onPlugin(gr8Plugin, ':wrapper-main') {
+            failsWith(
+                tasksNotCacheableWithoutReason(
+                    'com.gradleup.gr8.DownloadR8Task'
+                ) +
+                transformActionsNotCacheableWithoutReason(
+                    'com.gradleup.gr8.FilterTransform'
+                )
+            )
         }
         // Validation doesn't depend on the project, so checking one project per plugin is enough
         def kotlinGradlePluginWarnings = kotlinGradlePluginValidationWarnings(VersionNumber.parse(KotlinDslVersion.current().kotlinVersion).baseVersion)

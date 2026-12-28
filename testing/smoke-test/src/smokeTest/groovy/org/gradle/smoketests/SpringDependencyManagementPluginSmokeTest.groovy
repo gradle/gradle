@@ -56,4 +56,17 @@ class SpringDependencyManagementPluginSmokeTest extends AbstractPluginValidating
             'io.spring.dependency-management' : Versions.of(TestedVersions.springDependencyManagement)
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('io.spring.dependency-management') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'io.spring.gradle.dependencymanagement.internal.report.DependencyManagementReportTask'
+                    )
+                )
+            }
+        }
+    }
 }

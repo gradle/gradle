@@ -17,18 +17,47 @@
 package org.gradle.smoketests
 
 import groovy.transform.SelfType
+import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.plugin.devel.tasks.TaskValidationReportFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.testkit.runner.TaskOutcome
 
 @SelfType(AbstractSmokeTest)
-trait WithPluginValidation {
+trait WithPluginValidation implements ValidationMessageChecker {
     final AllPluginsValidation allPlugins = new AllPluginsValidation(this)
 
     void validatePlugins(@DelegatesTo(value = AllPluginsValidation, strategy = Closure.DELEGATE_FIRST) Closure<?> spec) {
         spec.delegate = allPlugins
         spec.resolveStrategy = Closure.DELEGATE_FIRST
         spec()
+    }
+
+    /**
+     * The errors for task types that have neither {@code @CacheableTask} nor {@code @DisableCachingByDefault}.
+     */
+    List<Tuple2<String, String>> tasksNotCacheableWithoutReason(String... typeNames) {
+        typeNames.collect { String typeName ->
+            Tuple2.tuple(notCacheableWithoutReason { type(typeName).includeLink() }, "error")
+        }
+    }
+
+    /**
+     * The errors for transform action types that have neither {@code @CacheableTransform} nor {@code @DisableCachingByDefault}.
+     */
+    List<Tuple2<String, String>> transformActionsNotCacheableWithoutReason(String... typeNames) {
+        typeNames.collect { String typeName ->
+            Tuple2.tuple(notCacheableWithoutReason { type(typeName).transformAction().includeLink() }, "error")
+        }
+    }
+
+    /**
+     * The errors for file properties without a normalization strategy.
+     * Each entry is a list of type name, property name and the simple name of the input annotation.
+     */
+    List<Tuple2<String, String>> missingNormalization(List<String>... properties) {
+        properties.collect { List<String> property ->
+            Tuple2.tuple(missingNormalizationStrategy { type(property[0]).property(property[1]).annotatedWith(property[2]).includeLink() }, "error")
+        }
     }
 
     static interface ProjectBuildDirLocator {
@@ -39,27 +68,22 @@ trait WithPluginValidation {
         final AbstractSmokeTest owner
         final List<PluginValidation> validations = []
         ProjectBuildDirLocator projectPathToBuildDir = (String projectPath, TestFile projectRoot) -> {
-            projectRoot.file("${projectPath.split(':').join('/')}build")
+            projectRoot.file((projectPath.split(':').findAll { it } + 'build').join('/'))
         }
-        Closure<Boolean> passingPluginsPredicate = { false }
-        boolean alwaysPasses
+
+        Closure<?> otherPluginsSpec = { passes() }
 
         AllPluginsValidation(AbstractSmokeTest owner) {
             this.owner = owner
         }
 
-        void alwaysPasses() {
-            alwaysPasses = true
-        }
-
         /**
-         * Allows passing a predicate which tells if a plugin is supposed to
-         * pass or not.
-         * Because a plugin validation is independent of _which_ project it is
-         * applied to, it doesn't care about the project path.
+         * Declares what to expect of every validated plugin that has no {@link #onPlugin} expectation.
+         * By default, such a plugin must have a clean report.
+         * The ids of these plugins are unknown before the build runs, so {@code passesWithWarnings} has no effect here.
          */
-        void passing(Closure<Boolean> pluginIdPredicate) {
-            passingPluginsPredicate = pluginIdPredicate
+        void onOtherPlugins(@DelegatesTo(value = PluginValidation, strategy = Closure.DELEGATE_FIRST) Closure<?> spec) {
+            otherPluginsSpec = spec
         }
 
         void onPlugin(String id, String projectPath = ":", @DelegatesTo(value = PluginValidation, strategy = Closure.DELEGATE_FIRST) Closure<?> spec) {
@@ -74,7 +98,11 @@ trait WithPluginValidation {
         protected void performValidation(List<String> extraParameters = []) {
             owner.file("validate-external-gradle-plugin.gradle.kts") << getClass().getResource("validate-external-gradle-plugin.gradle.kts").text
 
-            def failsValidation = validations.any { it.failsBuild }
+            def otherPlugins = new PluginValidation('other', owner.file('build'), owner)
+            otherPluginsSpec.delegate = otherPlugins
+            otherPluginsSpec.resolveStrategy = Closure.DELEGATE_FIRST
+            otherPluginsSpec()
+            def failsValidation = otherPlugins.failsBuild || validations.any { it.failsBuild }
             def pluginsPassingWithWarnings = validations.findAll { !it.failsBuild && !it.messages.isEmpty() }*.reportId.unique()
             def validation = owner.runner([
                 "--init-script", "validate-external-gradle-plugin.gradle.kts",
@@ -111,31 +139,18 @@ trait WithPluginValidation {
                     }
                     [projectPath, pluginId]
                 }
+            // Every validated plugin without an expectation of its own gets the one for other plugins: by default, a clean report
             def pluginsWithExpectations = validations*.reportId as Set
             pluginsWithProjectPath.each { projectPath, id ->
-                if (id in pluginsWithExpectations) {
-                    return
-                }
-                def dottedId = id.replace('_', '.')
-                boolean pluginValidationIsExpectedToPass = passingPluginsPredicate(dottedId)
-                if (pluginValidationIsExpectedToPass) {
-                    onPlugin(dottedId, projectPath) {
-                        passes()
-                    }
+                if (!(id in pluginsWithExpectations)) {
+                    onPlugin(id.replace('_', '.'), projectPath, otherPluginsSpec)
                 }
             }
-            def allPluginIds = pluginsWithProjectPath.collect { it[1] } as Set
             validations.each {
                 it.verify()
                 if (!it.tested) {
                     throw new IllegalStateException("Incomplete specification for plugin '$it.pluginId': you must verify that validation either fails or passes")
                 }
-            }
-            def notValidated = (allPluginIds - validations*.reportId)
-                .collect { it.replace('_', '.') }
-                .findAll { !passingPluginsPredicate(it) }
-            if (notValidated && !alwaysPasses) {
-                throw new IllegalStateException("The following plugins were validated but you didn't explicitly check the validation outcome: ${notValidated}")
             }
         }
     }

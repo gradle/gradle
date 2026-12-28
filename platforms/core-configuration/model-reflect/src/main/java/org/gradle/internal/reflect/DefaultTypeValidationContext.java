@@ -28,7 +28,6 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
     private final boolean reportCacheabilityProblems;
     private final ImmutableList.Builder<ProblemInternal> errors = ImmutableList.builder();
     private final ImmutableList.Builder<ProblemInternal> warnings = ImmutableList.builder();
-    private final ImmutableList.Builder<ProblemInternal> skippedCacheabilityErrors = ImmutableList.builder();
 
     public static DefaultTypeValidationContext withRootType(Class<?> rootType, boolean cacheable, ProblemsInternal problems) {
         return new DefaultTypeValidationContext(rootType, cacheable, problems);
@@ -46,7 +45,6 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
     @Override
     protected void recordError(ProblemInternal problem) {
         if (onlyAffectsCacheableWork(problem) && !reportCacheabilityProblems) {
-            skippedCacheabilityErrors.add(problem);
             return;
         }
         errors.add(problem);
@@ -63,12 +61,5 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
 
     public ImmutableList<ProblemInternal> getWarnings() {
         return warnings.build();
-    }
-
-    /**
-     * The errors left out of {@link #getErrors()} because cacheability problems are not reported.
-     */
-    public ImmutableList<ProblemInternal> getSkippedCacheabilityErrors() {
-        return skippedCacheabilityErrors.build();
     }
 }

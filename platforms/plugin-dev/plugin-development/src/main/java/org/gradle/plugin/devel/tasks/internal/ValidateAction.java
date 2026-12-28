@@ -16,7 +16,6 @@
 
 package org.gradle.plugin.devel.tasks.internal;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.io.Files;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.transform.CacheableTransform;
@@ -74,21 +73,20 @@ public abstract class ValidateAction implements WorkAction<ValidateAction.Params
     public void execute() {
         List<Problem> taskValidationWarnings = new ArrayList<>();
         List<Problem> taskValidationErrors = new ArrayList<>();
-        List<Problem> taskValidationFutureErrors = new ArrayList<>();
 
         Params params = getParameters();
 
-        params.getClasses().getAsFileTree().visit(new ValidationProblemCollector(taskValidationWarnings, taskValidationErrors, taskValidationFutureErrors, params, getProblems()));
-        storeResults(taskValidationWarnings, taskValidationErrors, taskValidationFutureErrors, params.getOutputFile(), getProblems().getGroups());
+        params.getClasses().getAsFileTree().visit(new ValidationProblemCollector(taskValidationWarnings, taskValidationErrors, getProblems()));
+        storeResults(taskValidationWarnings, taskValidationErrors, params.getOutputFile(), getProblems().getGroups());
     }
 
-    private static void storeResults(List<Problem> warnings, List<Problem> errors, List<Problem> futureErrors, RegularFileProperty outputFile, ProblemGroupsInternal groups) {
+    private static void storeResults(List<Problem> warnings, List<Problem> errors, RegularFileProperty outputFile, ProblemGroupsInternal groups) {
         if (outputFile.isPresent()) {
             File output = outputFile.get().getAsFile();
             try {
                 //noinspection ResultOfMethodCallIgnored
                 output.createNewFile();
-                Files.asCharSink(output, StandardCharsets.UTF_8).write(ValidationProblemSerialization.serialize(warnings, errors, futureErrors, groups));
+                Files.asCharSink(output, StandardCharsets.UTF_8).write(ValidationProblemSerialization.serialize(warnings, errors, groups));
             } catch (IOException ex) {
                 throw new java.io.UncheckedIOException(ex);
             }
@@ -115,16 +113,12 @@ public abstract class ValidateAction implements WorkAction<ValidateAction.Params
         private final ClassLoader classLoader;
         private final List<Problem> taskValidationWarnings;
         private final List<Problem> taskValidationErrors;
-        private final List<Problem> taskValidationFutureErrors;
-        private final Params params;
         private final ProblemsInternal problems;
 
-        public ValidationProblemCollector(List<Problem> taskValidationWarnings, List<Problem> taskValidationErrors, List<Problem> taskValidationFutureErrors, Params params, ProblemsInternal problems) {
+        public ValidationProblemCollector(List<Problem> taskValidationWarnings, List<Problem> taskValidationErrors, ProblemsInternal problems) {
             this.classLoader = Thread.currentThread().getContextClassLoader();
             this.taskValidationErrors = taskValidationErrors;
-            this.taskValidationFutureErrors = taskValidationFutureErrors;
             this.taskValidationWarnings = taskValidationWarnings;
-            this.params = params;
             this.problems = problems;
         }
 
@@ -142,68 +136,35 @@ public abstract class ValidateAction implements WorkAction<ValidateAction.Params
                     LOGGER.debug("Could not load class: " + className, e);
                     continue;
                 }
-                collectValidationProblems(clazz, params.getEnableStricterValidation().get());
+                collectValidationProblems(clazz, taskValidationWarnings, taskValidationErrors, problems);
             }
         }
 
-        private void collectValidationProblems(Class<?> topLevelBean, boolean enableStricterValidation) {
-            DefaultTypeValidationContext validationContext = createTypeValidationContext(topLevelBean, enableStricterValidation, problems);
+        private static void collectValidationProblems(Class<?> topLevelBean, List<Problem> taskValidationWarnings, List<Problem> taskValidationErrors, ProblemsInternal problems) {
+            DefaultTypeValidationContext validationContext = createTypeValidationContext(topLevelBean, problems);
             PropertyValidationAccess.collectValidationProblems(topLevelBean, validationContext);
 
             taskValidationWarnings.addAll(validationContext.getWarnings());
             taskValidationErrors.addAll(validationContext.getErrors());
-            if (!enableStricterValidation) {
-                taskValidationFutureErrors.addAll(validationContext.getSkippedCacheabilityErrors());
-                taskValidationFutureErrors.addAll(collectMissingCacheabilityAnnotation(topLevelBean, problems));
-            }
         }
 
-        /**
-         * Runs the check for a cacheability annotation, which only stricter validation reports.
-         */
-        private static List<? extends Problem> collectMissingCacheabilityAnnotation(Class<?> topLevelBean, ProblemsInternal problems) {
-            Class<? extends Annotation> cacheableAnnotationClass;
+        private static DefaultTypeValidationContext createTypeValidationContext(Class<?> topLevelBean, ProblemsInternal problems) {
+            // Plugin validation reports the problems that only affect cacheable work for all work
+            DefaultTypeValidationContext validationContext = DefaultTypeValidationContext.withRootType(topLevelBean, true, problems);
             if (Task.class.isAssignableFrom(topLevelBean)) {
-                cacheableAnnotationClass = CacheableTask.class;
+                validateCacheabilityAnnotationPresent(topLevelBean, CacheableTask.class, validationContext);
             } else if (TransformAction.class.isAssignableFrom(topLevelBean)) {
-                cacheableAnnotationClass = CacheableTransform.class;
-            } else {
-                return ImmutableList.of();
-            }
-            DefaultTypeValidationContext validationContext = createValidationContext(topLevelBean, true, problems);
-            validateCacheabilityAnnotationPresent(topLevelBean, topLevelBean.isAnnotationPresent(cacheableAnnotationClass), cacheableAnnotationClass, validationContext);
-            return validationContext.getErrors();
-        }
-
-        private static DefaultTypeValidationContext createTypeValidationContext(Class<?> topLevelBean, boolean enableStricterValidation, ProblemsInternal problems) {
-            if (Task.class.isAssignableFrom(topLevelBean)) {
-                return createValidationContextAndValidateCacheableAnnotations(topLevelBean, CacheableTask.class, enableStricterValidation, problems);
-            }
-            if (TransformAction.class.isAssignableFrom(topLevelBean)) {
-                return createValidationContextAndValidateCacheableAnnotations(topLevelBean, CacheableTransform.class, enableStricterValidation, problems);
-            }
-            return createValidationContext(topLevelBean, enableStricterValidation, problems);
-        }
-
-        private static DefaultTypeValidationContext createValidationContextAndValidateCacheableAnnotations(Class<?> topLevelBean, Class<? extends Annotation> cacheableAnnotationClass, boolean enableStricterValidation, ProblemsInternal problems) {
-            boolean cacheable = topLevelBean.isAnnotationPresent(cacheableAnnotationClass);
-            DefaultTypeValidationContext validationContext = createValidationContext(topLevelBean, cacheable || enableStricterValidation, problems);
-            if (enableStricterValidation) {
-                validateCacheabilityAnnotationPresent(topLevelBean, cacheable, cacheableAnnotationClass, validationContext);
+                validateCacheabilityAnnotationPresent(topLevelBean, CacheableTransform.class, validationContext);
             }
             return validationContext;
         }
 
-        private static DefaultTypeValidationContext createValidationContext(Class<?> topLevelBean, boolean reportCacheabilityProblems, ProblemsInternal problems) {
-            return DefaultTypeValidationContext.withRootType(topLevelBean, reportCacheabilityProblems, problems);
-        }
-
-        private static void validateCacheabilityAnnotationPresent(Class<?> topLevelBean, boolean cacheable, Class<? extends Annotation> cacheableAnnotationClass, DefaultTypeValidationContext validationContext) {
+        private static void validateCacheabilityAnnotationPresent(Class<?> topLevelBean, Class<? extends Annotation> cacheableAnnotationClass, DefaultTypeValidationContext validationContext) {
             if (topLevelBean.isInterface()) {
                 // Won't validate interfaces
                 return;
             }
-            if (!cacheable
+            if (!topLevelBean.isAnnotationPresent(cacheableAnnotationClass)
                 && topLevelBean.getAnnotation(DisableCachingByDefault.class) == null
                 && topLevelBean.getAnnotation(UntrackedTask.class) == null
             ) {

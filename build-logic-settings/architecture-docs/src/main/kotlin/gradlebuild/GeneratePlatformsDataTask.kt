@@ -23,7 +23,9 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 
+@DisableCachingByDefault(because = "Not worth caching")
 abstract class GeneratePlatformsDataTask : DefaultTask() {
 
     data class PlatformData(val name: String, val dirs: List<String>, val uses: List<String>)

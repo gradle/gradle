@@ -59,22 +59,6 @@ trait ValidatePluginsTrait implements CommonPluginValidationTrait, ValidationMes
         failure.assertHasCause("Plugin validation failed with $errorCount problem${errorCount == 1 ? '' : 's'}")
     }
 
-    /**
-     * Expects the deprecation warning for a problem that only stricter validation fails on.
-     */
-    void expectStricterValidationDeprecation(String problem) {
-        executer.expectDocumentedDeprecationWarning("${problem}. " +
-            "This behavior has been deprecated. " +
-            "This will fail with an error in Gradle 10. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_plugin_validation_without_stricter_checks")
-    }
-
-    void expectMissingNormalizationDeprecation(String type, String property, String annotation) {
-        expectStricterValidationDeprecation("Type '$type' property '$property' is annotated with @$annotation but missing a normalization strategy. " +
-            "Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
-    }
-
     @Override
     TestFile source(String path) {
         return file(path)
