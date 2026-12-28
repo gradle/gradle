@@ -93,7 +93,7 @@ Suppressed problems appear in the CC console summary and in the CC report.
 ### Silently suppressed problems
 
 Some Gradle features and tasks provided by the core plugins are not yet compatible with CC.
-Since these are impossible for the user to fix, when their usage is detected, CC gracefully degrates to vintage,
+Since these are impossible for the user to fix, when their usage is detected, CC gracefully degrades to vintage,
 while the usages are recorded as _silently suppressed_ problems.
 
 These problems don't appear in the CC console summary but appear in the CC report.
