@@ -46,7 +46,7 @@ trait WithExternalRepository {
             server = null
             return
         }
-        server = HttpServer.create(new InetSocketAddress(0), 0)
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0)
         executor = Executors.newCachedThreadPool()
         server.setExecutor(executor)
         server.createContext("/", createHandler(dir))

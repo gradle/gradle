@@ -25,6 +25,7 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLParameters;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Arrays;
 import java.util.function.Predicate;
@@ -36,7 +37,7 @@ import java.util.function.Predicate;
  */
 public class BlockingHttpsServer extends BlockingHttpServer {
     public BlockingHttpsServer() throws IOException {
-        super(HttpsServer.create(new InetSocketAddress(0), 10), 120000, Scheme.HTTPS);
+        super(HttpsServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 10), 120000, Scheme.HTTPS);
     }
 
     /**

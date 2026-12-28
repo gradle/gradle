@@ -51,11 +51,11 @@ public class RecordingServerSocketFactory extends ServerSocketFactory {
     private class RecordingServerSocket extends ServerSocket {
 
         public RecordingServerSocket(int port) throws IOException {
-            super(port);
+            this(port, 50);
         }
 
         public RecordingServerSocket(int port, int backlog) throws IOException {
-            super(port, backlog);
+            super(port, backlog, InetAddress.getByName("127.0.0.1"));
         }
 
         public RecordingServerSocket(int port, int backlog, InetAddress bindAddr) throws IOException {
