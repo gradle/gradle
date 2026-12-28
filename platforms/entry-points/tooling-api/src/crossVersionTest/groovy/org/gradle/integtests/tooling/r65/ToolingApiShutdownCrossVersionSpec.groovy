@@ -19,6 +19,7 @@ package org.gradle.integtests.tooling.r65
 import org.gradle.integtests.tooling.CancellationSpec
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.TestResultHandler
+import org.gradle.internal.time.Time
 import org.gradle.test.fixtures.Flaky
 import org.gradle.tooling.BuildCancelledException
 import org.gradle.tooling.GradleConnector
@@ -69,11 +70,10 @@ class ToolingApiShutdownCrossVersionSpec extends CancellationSpec {
         assertNoRunningDaemons()
     }
 
-    @Timeout(30)
     @TargetGradleVersion(">=6.8")
     def "disconnect during hanging build does not block the client"() {
         setup:
-        file("gradle.properties") << "systemProp.org.gradle.internal.testing.daemon.hang=60000"
+        file("gradle.properties").text = "systemProp.org.gradle.internal.testing.daemon.hang=60000"
         buildFile.text = """
             task hang {
                 doLast {
@@ -93,10 +93,12 @@ class ToolingApiShutdownCrossVersionSpec extends CancellationSpec {
         build.forTasks('hang')
         build.run(resultHandler)
         sync.waitForAllPendingCalls(resultHandler)
+        def disconnectTimer = Time.startTimer()
         connector.disconnect()
         resultHandler.finished()
+
         then:
-        noExceptionThrown()
+        disconnectTimer.elapsedMillis < 60000
     }
 
     @TargetGradleVersion(">=6.5")
