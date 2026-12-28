@@ -40,7 +40,7 @@ public class LinksOfflineJavadocOptionFileOption extends AbstractJavadocOptionFi
         writerContext.writeOptionHeader(option);
         writerContext.writeValue(offlineLink.getExtDocUrl());
         writerContext.write(" ");
-        writerContext.writeValue(offlineLink.getPackagelistLoc());
+        writerContext.writeValue(writerContext.resolvePath(offlineLink.getPackagelistLoc()));
         writerContext.newLine();
     }
 

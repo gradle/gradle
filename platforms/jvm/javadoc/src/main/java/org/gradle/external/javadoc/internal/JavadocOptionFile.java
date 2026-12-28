@@ -19,6 +19,7 @@ package org.gradle.external.javadoc.internal;
 import org.gradle.external.javadoc.JavadocOptionFileOption;
 import org.gradle.external.javadoc.OptionLessJavadocOptionFileOption;
 import org.gradle.internal.Cast;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -127,13 +128,21 @@ public class JavadocOptionFile {
     }
 
     public void write(File optionFile) throws IOException {
+        write(optionFile, null);
+    }
+
+    /**
+     * Writes the options file. When a base directory is given, relative paths in the values of
+     * known path options are made absolute against it.
+     */
+    public void write(File optionFile, @Nullable File baseDirectory) throws IOException {
         if (optionFile == null) {
             throw new IllegalArgumentException("optionFile == null!");
         }
 
         final JavadocOptionFileWriter optionFileWriter = new JavadocOptionFileWriter(this);
 
-        optionFileWriter.write(optionFile);
+        optionFileWriter.write(optionFile, baseDirectory);
     }
 
     public <T> JavadocOptionFileOption<T> getOption(String option) {

@@ -54,4 +54,33 @@ public class JavadocOptionFileWriterContextTest extends Specification {
 
         then: writer.toString() == "-key 'Hey\\${SystemProperties.instance.getLineSeparator()}Joe!'${SystemProperties.instance.getLineSeparator()}"
     }
+
+    def "makes relative paths of known path options absolute when it has a base directory"() {
+        def baseDir = new File("project").absoluteFile
+        def resolvingContext = new JavadocOptionFileWriterContext(writer, baseDir)
+        def nl = SystemProperties.instance.getLineSeparator()
+
+        when:
+        resolvingContext.writeValueOption("overview", "src/overview.html")
+        resolvingContext.writeValuesOption("sourcepath", ["src/a", "src/b"], File.pathSeparator)
+        resolvingContext.writeValueOption("bottom", "src/not-a-path")
+
+        then:
+        writer.toString() == "-overview '${escaped(new File(baseDir, "src/overview.html"))}'${nl}" +
+            "-sourcepath '${escaped(new File(baseDir, "src/a"))}${File.pathSeparator}${escaped(new File(baseDir, "src/b"))}'${nl}" +
+            "-bottom 'src/not-a-path'${nl}"
+    }
+
+    def "keeps relative paths without a base directory"() {
+        when:
+        context.writeValueOption("overview", "src/overview.html")
+
+        then:
+        writer.toString() == "-overview 'src/overview.html'${SystemProperties.instance.getLineSeparator()}"
+        context.resolvePath("relative") == "relative"
+    }
+
+    private static String escaped(File file) {
+        return file.absolutePath.replace("\\", "\\\\")
+    }
 }

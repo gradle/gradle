@@ -47,7 +47,8 @@ class LinksOfflineJavadocOptionFileOptionTest extends Specification {
         1 * writerContextMock.writeOptionHeader(optionName) >> writerContextMock
         1 * writerContextMock.writeValue(extDocUrl) >> writerContextMock
         1 * writerContextMock.write(' ') >> writerContextMock
-        1 * writerContextMock.writeValue(packageListLoc) >> writerContextMock
+        1 * writerContextMock.resolvePath(packageListLoc) >> "resolved/packageListLoc"
+        1 * writerContextMock.writeValue("resolved/packageListLoc") >> writerContextMock
         1 * writerContextMock.newLine()
 
     }

@@ -37,7 +37,7 @@ class JavadocOptionFileWriterTest extends Specification {
         when:
         _ * optionfile.options >> optionsMap
         _ * optionfile.getSourceNames() >> new OptionLessStringsJavadocOptionFileOption([]);
-        javadocOptionFileWriter.write(tempFile)
+        javadocOptionFileWriter.write(tempFile, null)
         then:
         tempFile.text == toPlatformLineSeparators("""-key1 'value1'
 -key2 'value2'
@@ -46,7 +46,7 @@ class JavadocOptionFileWriterTest extends Specification {
         when:
         optionsMap.put("locale", new StringJavadocOptionFileOption("locale", "alocale"));
         and:
-        javadocOptionFileWriter.write(tempFile)
+        javadocOptionFileWriter.write(tempFile, null)
         then:
         tempFile.text == toPlatformLineSeparators("""-locale 'alocale'
 -key1 'value1'
