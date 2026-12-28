@@ -61,6 +61,7 @@ class DefaultCopySpecCodec(
             writeNullableSmallInt(value.dirPermissions.map(ConfigurableFilePermissions::toUnixNumeric).orNull)
             writeNullableSmallInt(value.filePermissions.map(ConfigurableFilePermissions::toUnixNumeric).orNull)
             writeCollection(value.copyActions)
+            writeBoolean(value.hasCustomActions())
             writeCollection(value.children)
         }
     }
@@ -77,8 +78,9 @@ class DefaultCopySpecCodec(
             val dirMode = readNullableSmallInt()
             val fileMode = readNullableSmallInt()
             val actions = readList().uncheckedCast<List<Action<FileCopyDetails>>>()
+            val hasCustomActions = readBoolean()
             val children = readList().uncheckedCast<List<CopySpecInternal>>()
-            val copySpec = DefaultCopySpec(fileCollectionFactory, propertyFactory, instantiator, patternSetFactory, destPath, sourceFiles, patterns, actions, children)
+            val copySpec = DefaultCopySpec(fileCollectionFactory, propertyFactory, instantiator, patternSetFactory, destPath, sourceFiles, patterns, actions, hasCustomActions, children)
             copySpec.duplicatesStrategy = duplicatesStrategy
             copySpec.includeEmptyDirs = includeEmptyDirs
             copySpec.isCaseSensitive = isCaseSensitive
