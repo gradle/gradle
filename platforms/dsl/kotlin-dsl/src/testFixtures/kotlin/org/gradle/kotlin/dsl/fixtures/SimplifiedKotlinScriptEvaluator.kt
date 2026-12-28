@@ -44,6 +44,7 @@ import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.StringTextResource
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.ServiceRegistryBuilder
+import org.gradle.internal.time.Time
 import org.gradle.kotlin.dsl.cache.KotlinDslClasspathEntrySnapshotCache
 import org.gradle.kotlin.dsl.cache.KotlinDslClasspathEntrySnapshotStore
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
@@ -338,7 +339,7 @@ internal fun testIncrementalCompilationCache(rootDir: File): TestIncrementalComp
     }
     val store = KotlinDslIncrementalCompilationStore(cacheBuilderFactory, fileAccessTimeJournal, cacheConfigurations, fineGrainedCacheCleanupStrategyFactory)
     val cache = KotlinDslIncrementalCompilationCache(store)
-    val snapshotStore = KotlinDslClasspathEntrySnapshotStore(cacheBuilderFactory, fileAccessTimeJournal, cacheConfigurations, cacheCleanupStrategyFactory)
+    val snapshotStore = KotlinDslClasspathEntrySnapshotStore(cacheBuilderFactory, fileAccessTimeJournal, cacheConfigurations, cacheCleanupStrategyFactory, Time.clock())
     val snapshotCache = KotlinDslClasspathEntrySnapshotCache(snapshotStore.snapshotsCacheDirectory, snapshotStore.fileAccessTracker)
     return TestIncrementalCompilationCache(cache, store, snapshotCache, snapshotStore)
 }
