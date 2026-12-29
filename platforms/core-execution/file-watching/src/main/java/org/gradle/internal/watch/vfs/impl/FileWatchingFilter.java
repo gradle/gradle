@@ -40,6 +40,7 @@ public class FileWatchingFilter implements FileSystemAccess.WriteListener {
     private final AtomicReference<FileHierarchySet> currentSessionImmutableLocations = new AtomicReference<>(FileHierarchySet.empty());
     private final AtomicReference<FileHierarchySet> watchableExemptions = new AtomicReference<>(FileHierarchySet.empty());
     private final AtomicReference<FileHierarchySet> locationsWrittenByCurrentBuild = new AtomicReference<>(FileHierarchySet.empty());
+    private final AtomicReference<FileHierarchySet> locationsWrittenByPreviousBuild = new AtomicReference<>(FileHierarchySet.empty());
     private volatile boolean buildRunning;
 
     public FileWatchingFilter(FileHierarchySet immutableLocations) {
@@ -87,14 +88,19 @@ public class FileWatchingFilter implements FileSystemAccess.WriteListener {
         return !locationsWrittenByCurrentBuild.get().contains(location);
     }
 
+    public boolean isWrittenByPreviousBuild(String location) {
+        return locationsWrittenByPreviousBuild.get().contains(location);
+    }
+
     public void buildStarted() {
         resetLocationsWritten();
         buildRunning = true;
     }
 
     public void buildFinished() {
-        resetLocationsWritten();
         buildRunning = false;
+        locationsWrittenByPreviousBuild.set(locationsWrittenByCurrentBuild.get());
+        resetLocationsWritten();
     }
 
     public void sessionFinished() {
