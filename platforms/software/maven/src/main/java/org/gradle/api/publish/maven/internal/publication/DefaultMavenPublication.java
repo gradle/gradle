@@ -51,7 +51,6 @@ import org.gradle.api.publish.internal.PublicationArtifactSet;
 import org.gradle.api.publish.internal.versionmapping.VersionMappingStrategyInternal;
 import org.gradle.api.publish.maven.MavenArtifact;
 import org.gradle.api.publish.maven.MavenArtifactSet;
-import org.gradle.api.publish.maven.MavenPom;
 import org.gradle.api.publish.maven.internal.artifact.AbstractMavenArtifact;
 import org.gradle.api.publish.maven.internal.artifact.DefaultMavenArtifactSet;
 import org.gradle.api.publish.maven.internal.artifact.DerivedMavenArtifact;
@@ -240,12 +239,6 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         );
         metadataArtifacts.add(moduleMetadataArtifact);
         moduleDescriptorGenerator = null;
-    }
-
-
-    @Override
-    public void pom(Action<? super MavenPom> configure) {
-        configure.execute(pom);
     }
 
     @Override

@@ -16,7 +16,6 @@
 
 package org.gradle.language.nativeplatform.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
@@ -53,10 +52,6 @@ public abstract class DefaultNativeComponent {
 
     public ConfigurableFileCollection getSource() {
         return source;
-    }
-
-    public void source(Action<? super ConfigurableFileCollection> action) {
-        action.execute(source);
     }
 
     // TODO - this belongs with the 'var' data structure

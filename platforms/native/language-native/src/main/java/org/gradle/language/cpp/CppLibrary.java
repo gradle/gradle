@@ -17,6 +17,7 @@
 package org.gradle.language.cpp;
 
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
@@ -80,4 +81,12 @@ public interface CppLibrary extends ProductionCppComponent {
      * @since 4.5
      */
     SetProperty<Linkage> getLinkage();
+
+    /**
+     * Configures the dependencies of this library.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super LibraryDependencies> action);
 }

@@ -16,6 +16,8 @@
 
 package org.gradle.language.swift;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.language.LibraryDependencies;
@@ -49,4 +51,12 @@ public interface SwiftLibrary extends ProductionSwiftComponent {
      * @since 4.5
      */
     SetProperty<Linkage> getLinkage();
+
+    /**
+     * Configures the dependencies of this library.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super LibraryDependencies> action);
 }

@@ -16,7 +16,6 @@
 
 package org.gradle.language.cpp.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
@@ -75,11 +74,6 @@ public abstract class DefaultCppComponent extends DefaultNativeComponent impleme
     @Override
     public FileCollection getCppSource() {
         return cppSource;
-    }
-
-    @Override
-    public void privateHeaders(Action<? super ConfigurableFileCollection> action) {
-        action.execute(getPrivateHeaders());
     }
 
     @Override

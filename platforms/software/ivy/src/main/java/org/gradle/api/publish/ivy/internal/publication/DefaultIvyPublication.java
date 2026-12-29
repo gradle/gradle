@@ -46,7 +46,6 @@ import org.gradle.api.publish.ivy.InvalidIvyPublicationException;
 import org.gradle.api.publish.ivy.IvyArtifact;
 import org.gradle.api.publish.ivy.IvyConfiguration;
 import org.gradle.api.publish.ivy.IvyConfigurationContainer;
-import org.gradle.api.publish.ivy.IvyModuleDescriptorSpec;
 import org.gradle.api.publish.ivy.internal.artifact.DefaultIvyArtifactSet;
 import org.gradle.api.publish.ivy.internal.artifact.DerivedIvyArtifact;
 import org.gradle.api.publish.ivy.internal.artifact.IvyArtifactInternal;
@@ -239,11 +238,6 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
         );
         metadataArtifacts.add(gradleModuleDescriptorArtifact);
         moduleDescriptorGenerator = null;
-    }
-
-    @Override
-    public void descriptor(Action<? super IvyModuleDescriptorSpec> configure) {
-        configure.execute(descriptor);
     }
 
     @Override
