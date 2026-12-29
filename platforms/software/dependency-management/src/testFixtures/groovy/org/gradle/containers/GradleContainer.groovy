@@ -18,13 +18,14 @@ package org.gradle.containers
 
 import com.github.dockerjava.api.command.InspectContainerResponse
 import com.github.dockerjava.api.exception.DockerException
-import com.google.common.base.Charsets
 import groovy.transform.CompileStatic
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.output.FrameConsumerResultCallback
 import org.testcontainers.containers.output.OutputFrame
 import org.testcontainers.containers.output.ToStringConsumer
+
+import java.nio.charset.StandardCharsets
 
 @CompileStatic
 class GradleContainer extends GenericContainer<GradleContainer> {
@@ -71,7 +72,7 @@ class GradleContainer extends GenericContainer<GradleContainer> {
         callback.addConsumer(OutputFrame.OutputType.STDERR, stderrConsumer)
         dockerClient.execStartCmd(execCreateCmdResponse.getId()).exec(callback).awaitCompletion()
         Integer exitCode = dockerClient.inspectExecCmd(execCreateCmdResponse.getId()).exec().exitCode
-        return new GradleExecResult(exitCode, stdoutConsumer.toString(Charsets.UTF_8), stderrConsumer.toString(Charsets.UTF_8))
+        return new GradleExecResult(exitCode, stdoutConsumer.toString(StandardCharsets.UTF_8), stderrConsumer.toString(StandardCharsets.UTF_8))
     }
 
     private static boolean isRunning(InspectContainerResponse containerInfo) {

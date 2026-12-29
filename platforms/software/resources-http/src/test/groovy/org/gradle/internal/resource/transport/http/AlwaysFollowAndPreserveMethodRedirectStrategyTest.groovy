@@ -20,7 +20,6 @@ import org.apache.http.HttpRequest
 import org.apache.http.RequestLine
 import org.apache.http.client.methods.CloseableHttpResponse
 import org.apache.http.message.BasicHeader
-import org.apache.http.params.HttpParams
 import org.apache.http.protocol.HttpContext
 import spock.lang.Specification
 
@@ -45,7 +44,6 @@ class AlwaysFollowAndPreserveMethodRedirectStrategyTest extends Specification {
         request.getRequestLine() >> Mock(RequestLine) {
             getMethod() >> httpMethod
         }
-        request.getParams() >> Mock(HttpParams)
 
         when:
         def redirect = new AlwaysFollowAndPreserveMethodRedirectStrategy().getRedirect(request, response, context)

@@ -31,7 +31,7 @@ class OutputCapturer {
 
     public OutputCapturer(OutputStream standardStream, String outputEncoding) {
         this.buffer = new ByteArrayOutputStream();
-        this.outputStream = new CloseShieldOutputStream(new TeeOutputStream(standardStream, buffer));
+        this.outputStream = CloseShieldOutputStream.wrap(new TeeOutputStream(standardStream, buffer));
         this.outputEncoding = outputEncoding;
     }
 

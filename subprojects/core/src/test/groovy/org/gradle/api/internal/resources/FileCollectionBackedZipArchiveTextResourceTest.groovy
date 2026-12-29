@@ -16,11 +16,12 @@
 
 package org.gradle.api.internal.resources
 
-import com.google.common.base.Charsets
 import org.gradle.api.internal.file.FileOperations
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.api.internal.tasks.TaskDependencyFactory
 import org.gradle.test.fixtures.file.TestFile
+
+import java.nio.charset.StandardCharsets
 
 class FileCollectionBackedZipArchiveTextResourceTest extends AbstractTextResourceTest {
     def setup() {
@@ -30,6 +31,6 @@ class FileCollectionBackedZipArchiveTextResourceTest extends AbstractTextResourc
         archiveEntry.text = "contents"
         new TestFile(project.file("archive")).zipTo(new TestFile(archive))
         resource = new FileCollectionBackedArchiveTextResource(project.services.get(FileOperations), project.services.get(TaskDependencyFactory),
-                project.services.get(TemporaryFileProvider), project.layout.files(archive), "path/to/text", Charsets.UTF_8)
+                project.services.get(TemporaryFileProvider), project.layout.files(archive), "path/to/text", StandardCharsets.UTF_8)
     }
 }
