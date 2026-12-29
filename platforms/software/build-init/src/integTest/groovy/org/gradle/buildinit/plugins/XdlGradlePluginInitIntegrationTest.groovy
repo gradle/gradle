@@ -98,7 +98,7 @@ class XdlGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
         fails('init', '--type', 'java-gradle-plugin', '--dsl', 'xdl', '--java-version', '17')
 
         then:
-        failure.assertHasCause("Java version is not supported for 'java-gradle-plugin' build type.")
+        failure.assertHasCause("Java version is not supported for 'java-gradle-plugin' build type with the 'xdl' DSL.")
     }
 
     private static List<String> pluginProjectFiles(String reaction) {

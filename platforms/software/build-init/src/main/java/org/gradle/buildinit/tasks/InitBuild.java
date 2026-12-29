@@ -382,6 +382,10 @@ public abstract class InitBuild extends DefaultTask {
 
         BuildInitializer initializer = typeInitializer.forDsl(dsl);
 
+        if (!isNullOrEmpty(getJavaVersion().getOrNull()) && typeInitializer.supportsJavaTargets() && !initializer.supportsJavaTargets()) {
+            throw new GradleException("Java version is not supported for '" + initializer.getId() + "' build type with the '" + dsl.getId() + "' DSL.");
+        }
+
         JavaLanguageVersion javaLanguageVersion = getJavaLanguageVersion(userQuestions, initializer);
 
         String projectName = getEffectiveProjectName(userQuestions, initializer);
