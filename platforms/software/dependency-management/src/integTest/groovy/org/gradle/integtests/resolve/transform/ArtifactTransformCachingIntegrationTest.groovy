@@ -691,7 +691,7 @@ class ArtifactTransformCachingIntegrationTest extends AbstractHttpDependencyReso
         output.count("Transformed") == 0
     }
 
-    @Flaky
+    @Flaky(because = "Marked flaky without a linked issue")
     def "can use configuration parameter of type #type"() {
         given:
         declareAttributesInEachProject()

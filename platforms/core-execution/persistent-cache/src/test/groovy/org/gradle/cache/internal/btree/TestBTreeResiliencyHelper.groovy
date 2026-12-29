@@ -163,9 +163,10 @@ final class TestBTreeResiliencyHelper {
          */
         static final class Operation {
             final String key
-            final byte @Nullable [] value
+            @Nullable
+            final byte[] value
 
-            Operation(String key, byte @Nullable [] value) {
+            Operation(String key, @Nullable byte[] value) {
                 this.key = key
                 this.value = value
             }
