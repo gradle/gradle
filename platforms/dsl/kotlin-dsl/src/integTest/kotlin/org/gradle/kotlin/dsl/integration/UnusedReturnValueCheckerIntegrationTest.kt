@@ -1,0 +1,98 @@
+/*
+ * Copyright 2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.gradle.kotlin.dsl.integration
+
+import org.gradle.integtests.fixtures.executer.ExecutionResult
+import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
+import org.gradle.kotlin.dsl.fixtures.clickableUrlFor
+import org.junit.Test
+import spock.lang.Issue
+import java.io.File
+
+@Issue("https://github.com/gradle/gradle/issues/39225")
+class UnusedReturnValueCheckerIntegrationTest : AbstractKotlinIntegrationTest() {
+
+    @Test
+    fun `reports unused return values in project script`() {
+        val script = withBuildScript(scriptWithUnusedReturnValues)
+
+        build("help").assertUnusedReturnValuesIn(script)
+    }
+
+    @Test
+    fun `reports unused return values in settings script`() {
+        val script = withSettings(scriptWithUnusedReturnValues)
+
+        build("help").assertUnusedReturnValuesIn(script)
+    }
+
+    @Test
+    fun `reports unused return values in init script`() {
+        val script = withFile("my-init.gradle.kts", scriptWithUnusedReturnValues)
+
+        build("help", "-I", script.name).assertUnusedReturnValuesIn(script)
+    }
+
+    @Test
+    fun `reports unused return values in precompiled script plugin`() {
+        withKotlinDslPlugin()
+        withPrecompiledKotlinScript("my-plugin.gradle.kts", scriptWithUnusedReturnValues)
+
+        compileKotlin().apply {
+            assertOutputContains("$UNUSED_RETURN_VALUE of 'replace'.")
+            assertOutputContains("$UNUSED_RETURN_VALUE of 'uppercase'.")
+        }
+    }
+
+    @Test
+    fun `does not report unused return value of unmarked functions or discarded values`() {
+        withBuildScript(
+            """
+            fun unmarked(): String = "value"
+
+            unmarked()
+            val _ = "a-b".replace("-", "_")
+            """
+        )
+
+        build("help").assertNotOutput(UNUSED_RETURN_VALUE)
+    }
+
+    companion object {
+
+        private
+        val scriptWithUnusedReturnValues =
+            """
+            "a-b".replace("-", "_")
+            "a-b".uppercase()
+            """.trimIndent()
+
+        private
+        const val UNUSED_RETURN_VALUE = "Unused return value"
+
+        private
+        fun ExecutionResult.assertUnusedReturnValuesIn(script: File) {
+            assertUnusedReturnValue(script, "1:7", "replace")
+            assertUnusedReturnValue(script, "2:7", "uppercase")
+        }
+
+        private
+        fun ExecutionResult.assertUnusedReturnValue(script: File, position: String, name: String) {
+            assertOutputContains("w: ${clickableUrlFor(script)}:$position: $UNUSED_RETURN_VALUE of '$name'.")
+        }
+    }
+}

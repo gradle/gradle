@@ -29,6 +29,7 @@ import org.gradle.kotlin.dsl.support.DefaultKotlinScript
 import org.gradle.kotlin.dsl.support.defaultKotlinScriptHostForGradle
 import org.gradle.kotlin.dsl.support.defaultKotlinScriptHostForProject
 import org.gradle.kotlin.dsl.support.defaultKotlinScriptHostForSettings
+import org.gradle.kotlin.dsl.support.noScriptResult
 import org.gradle.kotlin.dsl.support.scriptResolverEnvironmentOf
 import org.gradle.kotlin.dsl.support.textOf
 import org.gradle.plugin.use.PluginDependenciesSpec
@@ -67,6 +68,7 @@ open class PrecompiledPluginsBlock(private val pluginDependencies: PluginDepende
 internal
 object PrecompiledPluginsBlockCompilationConfiguration : ScriptCompilationConfiguration({
     isStandalone(false)
+    noScriptResult()
     baseClass(PrecompiledPluginsBlock::class)
     defaultImportsForPrecompiledScript()
     annotationsForSamWithReceivers.put(listOf(
@@ -201,6 +203,7 @@ open class PrecompiledProjectScript(
 
 object PrecompiledInitScriptCompilationConfiguration : ScriptCompilationConfiguration({
     isStandalone(false)
+    noScriptResult()
     baseClass(PrecompiledInitScript::class)
     implicitReceivers(Gradle::class)
     defaultImportsForPrecompiledScript()
@@ -209,6 +212,7 @@ object PrecompiledInitScriptCompilationConfiguration : ScriptCompilationConfigur
 
 object PrecompiledSettingsScriptCompilationConfiguration : ScriptCompilationConfiguration({
     isStandalone(false)
+    noScriptResult()
     baseClass(PrecompiledSettingsScript::class)
     implicitReceivers(Settings::class)
     defaultImportsForPrecompiledScript()
@@ -217,6 +221,7 @@ object PrecompiledSettingsScriptCompilationConfiguration : ScriptCompilationConf
 
 object PrecompiledProjectScriptCompilationConfiguration : ScriptCompilationConfiguration({
     isStandalone(false)
+    noScriptResult()
     baseClass(PrecompiledProjectScript::class)
     implicitReceivers(Project::class)
     defaultImportsForPrecompiledScript()

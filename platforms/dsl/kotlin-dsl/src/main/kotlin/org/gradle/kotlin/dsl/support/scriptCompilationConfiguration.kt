@@ -27,32 +27,50 @@ import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.hostConfiguration
 import kotlin.script.experimental.api.implicitReceivers
 import kotlin.script.experimental.api.refineConfiguration
+import kotlin.script.experimental.api.resultField
 import kotlin.script.experimental.api.with
 import kotlin.script.experimental.util.PropertiesCollection
 
 object PluginsBlockCompilationConfiguration : ScriptCompilationConfiguration(
     {
+        noScriptResult()
         implicitReceivers(emptyList())
         defaultImportsForScript()
     })
 
 object InitScriptCompilationConfiguration : ScriptCompilationConfiguration(
     {
+        noScriptResult()
         implicitReceivers(Gradle::class)
         defaultImportsForScript()
     })
 
 object SettingsScriptCompilationConfiguration : ScriptCompilationConfiguration(
     {
+        noScriptResult()
         implicitReceivers(Settings::class)
         defaultImportsForScript()
     })
 
 object BuildScriptCompilationConfiguration : ScriptCompilationConfiguration(
     {
+        noScriptResult()
         implicitReceivers(Project::class)
         defaultImportsForScript()
     })
+
+
+/**
+ * Tells the compiler that a script has no result, because Gradle does not use the value of the last expression.
+ *
+ * By default, the compiler stores that value in a property, so the unused return value checker does not report it.
+ *
+ * See [KT-93705](https://youtrack.jetbrains.com/issue/KT-93705).
+ */
+internal
+fun ScriptCompilationConfiguration.Builder.noScriptResult() {
+    resultField("")
+}
 
 
 fun ScriptCompilationConfiguration.Builder.defaultImportsForScript() {

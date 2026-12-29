@@ -18,6 +18,7 @@ package org.gradle.kotlin.dsl
 
 import org.gradle.api.HasImplicitReceiver
 import org.gradle.kotlin.dsl.support.KOTLIN_DSL_LANGUAGE_VERSION
+import org.gradle.kotlin.dsl.support.noScriptResult
 import org.jetbrains.kotlin.scripting.definitions.annotationsForSamWithReceivers
 import kotlin.script.experimental.api.KotlinType
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
@@ -35,6 +36,7 @@ abstract class KotlinDslStandaloneScriptCompilationConfiguration protected const
 ) : ScriptCompilationConfiguration({
 
     isStandalone(true)
+    noScriptResult()
     compilerOptions.put(listOf(
         "-language-version", KOTLIN_DSL_LANGUAGE_VERSION,
         "-api-version", KOTLIN_DSL_LANGUAGE_VERSION,
