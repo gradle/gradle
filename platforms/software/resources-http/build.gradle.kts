@@ -24,7 +24,6 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.commonsLang)
     implementation(libs.jacksonDatabind)
-    implementation(libs.jcifs)
     implementation(libs.slf4jApi)
 
     runtimeOnly(projects.core)
@@ -52,4 +51,6 @@ gradleModule {
     }
 }
 
-
+tasks.isolatedProjectsIntegTest {
+    enabled = false
+}

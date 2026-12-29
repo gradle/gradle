@@ -265,4 +265,6 @@ private val licenseOverrides: Map<String, License> = mapOf(
     // All net.rubygrapefruit:native-platform-* artifacts are Apache 2.0 licensed but do not
     // include <licenses> in their POMs (https://github.com/gradle/native-platform/issues/40)
     "net.rubygrapefruit" to License.Apache2,
+    // jcifs POM does not declare a license; it is LGPL 2.1
+    "jcifs:jcifs" to License.LGPL21,
 )

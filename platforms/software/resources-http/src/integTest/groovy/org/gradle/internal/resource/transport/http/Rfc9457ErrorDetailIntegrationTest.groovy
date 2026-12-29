@@ -17,7 +17,7 @@
 package org.gradle.internal.resource.transport.http
 
 import com.google.common.collect.ImmutableMap
-import org.apache.http.impl.client.HttpClientBuilder
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.CollectingTestOutputEventListener
