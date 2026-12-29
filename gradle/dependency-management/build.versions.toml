@@ -67,6 +67,7 @@ nettyBom = { module = "io.netty:netty-bom", version = "4.1.141.Final" } # The As
 nullaway = { module = "com.uber.nullaway:nullaway", version = "0.14.4" }
 nullawayPlugin = { module = "net.ltgt.gradle:gradle-nullaway-plugin", version = "3.3.0" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
+opentelemetryApi = { module = "io.opentelemetry:opentelemetry-api", version = "1.69.1" }
 proguard = { module = "com.guardsquare:proguard-base", version = "7.10.0" }
 pomPropertiesPlugin = { module = "org.gradle.pom-properties:org.gradle.pom-properties.gradle.plugin", version = "0.2.0" }
 publishPlugin = { module = "com.gradle.publish:plugin-publish-plugin", version = "2.2.1" }
