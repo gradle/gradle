@@ -170,6 +170,101 @@ class ZipIntegrationTest extends AbstractIntegrationSpec {
         output.contains "Value of input property 'rootSpec\$1\$1\$1.destPath' has changed for task ':zip'"
     }
 
+    def "does not create an archive from an empty source by default"() {
+        given:
+        file('source/foo.txt').text = 'foo'
+        buildFile """
+            apply plugin: 'base'
+            task zip(type: Zip) {
+                from 'source'
+                destinationDirectory = layout.buildDirectory
+                archiveFileName = 'test.zip'
+            }
+        """
+
+        when:
+        run 'zip'
+        then:
+        executedAndNotSkipped ':zip'
+        new ZipTestFixture(file('build/test.zip')).hasDescendants('foo.txt')
+
+        when:
+        file('source/foo.txt').delete()
+        run 'zip'
+        then:
+        file('build/test.zip').assertDoesNotExist()
+
+        when:
+        run 'zip'
+        then:
+        skipped ':zip'
+        outputContains(':zip NO-SOURCE')
+        file('build/test.zip').assertDoesNotExist()
+    }
+
+    def "creates an empty archive from an empty source when skipWhenSourceIsEmpty is false"() {
+        given:
+        file('source/foo.txt').text = 'foo'
+        buildFile """
+            task zip(type: Zip) {
+                from 'source'
+                destinationDirectory = layout.buildDirectory
+                archiveFileName = 'test.zip'
+            }
+
+            // Set after the source has been added
+            tasks.named('zip') {
+                skipWhenSourceIsEmpty = false
+            }
+        """
+
+        when:
+        run 'zip'
+        then:
+        executedAndNotSkipped ':zip'
+        new ZipTestFixture(file('build/test.zip')).hasDescendants('foo.txt')
+
+        when:
+        file('source/foo.txt').delete()
+        run 'zip'
+        then:
+        executedAndNotSkipped ':zip'
+        new ZipTestFixture(file('build/test.zip')).hasDescendants()
+
+        when:
+        run 'zip'
+        then:
+        skipped ':zip'
+        file('build/test.zip').assertIsFile()
+    }
+
+    def "untracked task creates an archive when skipWhenSourceIsEmpty is false"() {
+        given:
+        createDir('source')
+        buildFile """
+            task zip(type: Zip) {
+                from 'source'
+                destinationDirectory = layout.buildDirectory
+                archiveFileName = 'test.zip'
+                skipWhenSourceIsEmpty = false
+                doNotTrackState('For testing')
+            }
+        """
+
+        when:
+        run 'zip'
+        then:
+        executedAndNotSkipped ':zip'
+        new ZipTestFixture(file('build/test.zip')).hasDescendants()
+
+        when:
+        file('source/foo.txt').text = 'foo'
+        run 'zip'
+        then:
+        executedAndNotSkipped ':zip'
+        new ZipTestFixture(file('build/test.zip')).hasDescendants('foo.txt')
+    }
+
     private def createTestFiles() {
         createDir('dir1', {
             file('file1.txt').text = "dir1/file1.txt"
