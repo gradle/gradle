@@ -116,7 +116,7 @@ public abstract class CodeQualityExtension {
      */
     public void setReportsDir(File reportsDir) {
         getReportsDirectory().set(reportsDir);
-        getReportsDirectory().convention(getObjectFactory().directoryProperty().fileValue(reportsDir));
+        getReportsDirectory().unsetConvention();
     }
 
     @Inject

@@ -17,7 +17,7 @@
 package org.gradle.ide.xcode.tasks;
 
 import org.gradle.api.Incubating;
-import org.gradle.api.file.FileCollection;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -36,21 +36,9 @@ import java.io.File;
 @Incubating
 @DisableCachingByDefault(because = "Not made cacheable, yet")
 public abstract class GenerateXcodeWorkspaceFileTask extends XmlGeneratorTask<XcodeWorkspaceFile> {
-    private FileCollection xcodeProjectLocations;
-
-    /**
-     * Creates a new {@code GenerateXcodeWorkspaceFileTask}.
-     *
-     * @since 4.2
-     */
-    @SuppressWarnings("this-escape")
-    public GenerateXcodeWorkspaceFileTask() {
-        this.xcodeProjectLocations = getProject().files();
-    }
-
     @Override
     protected void configure(XcodeWorkspaceFile workspaceFile) {
-        for (File xcodeProjectDir : xcodeProjectLocations) {
+        for (File xcodeProjectDir : getXcodeProjectLocations()) {
             workspaceFile.addLocation(xcodeProjectDir.getAbsolutePath());
         }
     }
@@ -67,18 +55,7 @@ public abstract class GenerateXcodeWorkspaceFileTask extends XmlGeneratorTask<Xc
      */
     @PathSensitive(PathSensitivity.ABSOLUTE)
     @InputFiles
-    public FileCollection getXcodeProjectLocations() {
-        return xcodeProjectLocations;
-    }
-
-    /**
-     * Sets the xcode project locations.
-     *
-     * @since 4.2
-     */
-    public void setXcodeProjectLocations(FileCollection xcodeProjectLocations) {
-        this.xcodeProjectLocations = xcodeProjectLocations;
-    }
+    public abstract ConfigurableFileCollection getXcodeProjectLocations();
 
     @Override
     public File getInputFile() {

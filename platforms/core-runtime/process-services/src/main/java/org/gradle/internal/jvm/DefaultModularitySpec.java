@@ -17,22 +17,13 @@
 package org.gradle.internal.jvm;
 
 import org.gradle.api.jvm.ModularitySpec;
-import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.provider.Property;
 
 import javax.inject.Inject;
 
-public class DefaultModularitySpec implements ModularitySpec {
-
-    private final Property<Boolean> inferModulePath;
-
+public abstract class DefaultModularitySpec implements ModularitySpec {
     @Inject
-    public DefaultModularitySpec(ObjectFactory objects) {
-        inferModulePath = objects.property(Boolean.class).convention(true);
-    }
-
-    @Override
-    public Property<Boolean> getInferModulePath() {
-        return inferModulePath;
+    @SuppressWarnings("this-escape")
+    public DefaultModularitySpec() {
+        getInferModulePath().convention(true);
     }
 }

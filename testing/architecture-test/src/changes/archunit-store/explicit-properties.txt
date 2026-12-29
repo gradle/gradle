@@ -31,7 +31,6 @@ Method <org.gradle.api.tasks.Sync.getDestinationDirectory()> is not abstract
 Method <org.gradle.api.tasks.bundling.AbstractArchiveTask.getArchiveFile()> is not abstract
 Method <org.gradle.api.tasks.bundling.War.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.AbstractCompile.getClasspath()> is not abstract
-Method <org.gradle.api.tasks.compile.AbstractCompile.getDestinationDirectory()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getGroovyClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getSource()> is not abstract
@@ -58,9 +57,7 @@ Method <org.gradle.api.tasks.testing.Test.getCandidateClassFiles()> is not abstr
 Method <org.gradle.api.tasks.testing.Test.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.testing.Test.getStableClasspath()> is not abstract
 Method <org.gradle.api.tasks.testing.Test.getTestClassesDirs()> is not abstract
-Method <org.gradle.api.tasks.testing.Test.getTestFrameworkProperty()> is not abstract
 Method <org.gradle.api.tasks.testing.Test.getWorkingDirectory()> is not abstract
-Method <org.gradle.ide.xcode.tasks.GenerateXcodeWorkspaceFileTask.getXcodeProjectLocations()> is not abstract
 Method <org.gradle.internal.deployment.RunApplication.getClasspath()> is not abstract
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getClasspath()> is not abstract
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.ExtractPrecompiledScriptPluginPlugins.getScriptFiles$org_gradle_kotlin_dsl_provider_plugins()> is not abstract
@@ -68,8 +65,6 @@ Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.GenerateExterna
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.GeneratePrecompiledScriptPluginAccessors.getAccessorsGenerationClassPathFiles()> is not abstract
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.GeneratePrecompiledScriptPluginAccessors.getScriptIdentities$org_gradle_kotlin_dsl_provider_plugins()> is not abstract
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.GenerateScriptPluginAdapters.getScriptFiles$org_gradle_kotlin_dsl_provider_plugins()> is not abstract
-Method <org.gradle.language.assembler.tasks.Assemble.getIncludes()> is not abstract
-Method <org.gradle.language.assembler.tasks.Assemble.getSource()> is not abstract
 Method <org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask.getHeaderDependencies()> is not abstract
 Method <org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask.getSource()> is not abstract
 Method <org.gradle.language.nativeplatform.tasks.UnexportMainSymbol.getRelocatedObjects()> is not abstract
@@ -78,11 +73,7 @@ Method <org.gradle.language.scala.tasks.AbstractScalaCompile.getSource()> is not
 Method <org.gradle.language.swift.tasks.SwiftCompile.getDebuggable()> is not abstract
 Method <org.gradle.language.swift.tasks.SwiftCompile.getOptimized()> is not abstract
 Method <org.gradle.nativeplatform.tasks.AbstractLinkTask.getDebuggable()> is not abstract
-Method <org.gradle.nativeplatform.tasks.AbstractLinkTask.getLibs()> is not abstract
-Method <org.gradle.nativeplatform.tasks.AbstractLinkTask.getSource()> is not abstract
 Method <org.gradle.nativeplatform.tasks.CreateStaticLibrary.getBinaryFile()> is not abstract
-Method <org.gradle.nativeplatform.tasks.CreateStaticLibrary.getSource()> is not abstract
-Method <org.gradle.nativeplatform.tasks.InstallExecutable.getLibs()> is not abstract
 Method <org.gradle.nativeplatform.tasks.InstallExecutable.getRunScriptFile()> is not abstract
 Method <org.gradle.nativeplatform.test.xctest.tasks.InstallXCTestBundle.getRunScriptFile()> is not abstract
 Method <org.gradle.plugin.devel.tasks.GeneratePluginDescriptors.getImplementationClassById()> is not abstract

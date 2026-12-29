@@ -33,7 +33,7 @@ class DefaultVisualStudioProjectTest extends Specification {
     def vsProject = project("projectName")
 
     def project(String vsProjectName) {
-        new DefaultVisualStudioProject(vsProjectName, null, fileResolver, TestUtil.objectFactory(), new DefaultProviderFactory())
+        TestUtil.newInstance(DefaultVisualStudioProject, vsProjectName, null, fileResolver, TestUtil.objectFactory(), new DefaultProviderFactory())
     }
 
     def "names"() {

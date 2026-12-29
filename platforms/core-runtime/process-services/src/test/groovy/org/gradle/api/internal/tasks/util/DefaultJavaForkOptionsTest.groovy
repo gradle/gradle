@@ -29,8 +29,8 @@ import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
 import org.gradle.process.CommandLineArgumentProvider
+import org.gradle.process.JavaDebugOptions
 import org.gradle.process.JavaForkOptions
-import org.gradle.process.internal.DefaultJavaDebugOptions
 import org.gradle.process.internal.DefaultJavaForkOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Rule
@@ -59,7 +59,7 @@ class DefaultJavaForkOptionsTest extends Specification {
 
     def setup() {
         DeprecationLogger.init(WarningMode.All, Mock(BuildOperationProgressEventEmitter), TestUtil.problemsService(), diagnosticsFactory.newUnlimitedStream())
-        options = new DefaultJavaForkOptions(objectFactory, resolver, fileCollectionFactory)
+        options = TestUtil.newInstance(DefaultJavaForkOptions, objectFactory, resolver, fileCollectionFactory)
     }
 
     def "provides correct default values"() {
@@ -350,7 +350,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         def files = ['file1.jar', 'file2.jar'].collect { new File(it).canonicalFile }
 
         when:
-        options = new DefaultJavaForkOptions(objectFactory, resolver, fileCollectionFactory)
+        options = TestUtil.newInstance(DefaultJavaForkOptions, objectFactory, resolver, fileCollectionFactory)
         options.bootstrapClasspath(files[0])
         options.bootstrapClasspath(files[1])
 
@@ -361,7 +361,7 @@ class DefaultJavaForkOptionsTest extends Specification {
     def "allJvmArgs includes bootstrapClasspath"() {
         when:
         def files = ['file1.jar', 'file2.jar'].collect { new File(it).canonicalFile }
-        options = new DefaultJavaForkOptions(objectFactory, resolver, fileCollectionFactory)
+        options = TestUtil.newInstance(DefaultJavaForkOptions, objectFactory, resolver, fileCollectionFactory)
         options.bootstrapClasspath(files)
 
         then:
@@ -372,7 +372,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         def files = ['file1.jar', 'file2.jar'].collect { new File(it).canonicalFile }
 
         when:
-        options = new DefaultJavaForkOptions(objectFactory, resolver, fileCollectionFactory)
+        options = TestUtil.newInstance(DefaultJavaForkOptions, objectFactory, resolver, fileCollectionFactory)
         options.bootstrapClasspath(files[0])
         options.allJvmArgs = ['-Xbootclasspath:' + files[1]]
 
@@ -409,7 +409,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         1 * target.setMaxHeapSize('1g')
         1 * target.bootstrapClasspath(_)
         1 * target.setEnableAssertions(false)
-        1 * target.getDebugOptions() >> TestUtil.newInstance(DefaultJavaDebugOptions)
+        1 * target.getDebugOptions() >> TestUtil.newInstance(JavaDebugOptions)
 
         then:
         1 * target.jvmArgs(['argFromProvider'])

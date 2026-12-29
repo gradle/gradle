@@ -228,7 +228,7 @@ public abstract class JacocoReportBase extends JacocoBase {
      * @since 3.4
      */
     public void additionalClassDirs(File... dirs) {
-        additionalClassDirs(getObjectFactory().fileCollection().from(Arrays.asList(dirs)));
+        getAdditionalClassDirs().from(Arrays.asList(dirs));
     }
 
     /**
@@ -248,7 +248,7 @@ public abstract class JacocoReportBase extends JacocoBase {
      * @since 3.4
      */
     public void additionalSourceDirs(File... dirs) {
-        additionalSourceDirs(getObjectFactory().fileCollection().from(Arrays.asList(dirs)));
+        getAdditionalSourceDirs().from(Arrays.asList(dirs));
     }
 
     /**

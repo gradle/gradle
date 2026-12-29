@@ -33,7 +33,6 @@ import org.gradle.execution.TaskSelectionException;
 import org.gradle.execution.plan.ExecutionPlan;
 import org.gradle.execution.plan.QueryableExecutionPlan;
 import org.gradle.internal.build.event.types.DefaultTestDescriptor;
-import org.gradle.process.internal.DefaultJavaDebugOptions;
 import org.gradle.tooling.internal.protocol.events.InternalJvmTestDescriptor;
 import org.gradle.tooling.internal.protocol.events.InternalSourceAwareTestDescriptor;
 import org.gradle.tooling.internal.protocol.events.InternalTestDescriptor;
@@ -103,16 +102,14 @@ class TestExecutionBuildConfigurationAction implements EntryTaskSelector {
         if (test instanceof Test) {
             InternalDebugOptions debugOptions = testExecutionRequest.getDebugOptions();
             if (debugOptions.isDebugMode()) {
-                ((Test) test).debugOptions(javaDebugOptions -> {
-                    DefaultJavaDebugOptions options = (DefaultJavaDebugOptions) javaDebugOptions;
+                ((Test) test).debugOptions(options -> {
                     options.getEnabled().set(true);
                     options.getPort().set(debugOptions.getPort());
                     options.getServer().set(false);
                     options.getSuspend().set(false);
                 });
             } else {
-                ((Test) test).debugOptions(javaDebugOptions -> {
-                    DefaultJavaDebugOptions options = (DefaultJavaDebugOptions) javaDebugOptions;
+                ((Test) test).debugOptions(options -> {
                     options.getEnabled().set(false);
                 });
             }

@@ -25,7 +25,6 @@ import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.file.copy.CopyActionExecuter;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.AbstractCopyTask;
@@ -53,12 +52,13 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
 
     private static final String USE_FILE_SYSTEM_PERMISSIONS_PROPERTY = "org.gradle.archives.use-file-system-permissions";
 
-    // All of these field names are really long to prevent collisions with the groovy setters.
-    // Groovy will try to set the private fields if given the opportunity.
-    // This makes it much more difficult for this to happen accidentally.
-    private final RegularFileProperty archiveFile;
-    private final Property<Boolean> archivePreserveFileTimestamps;
-    private final Property<Boolean> archiveReproducibleFileOrder;
+    // Allow Gradle to generate the managed versions of these
+    @Internal
+    abstract RegularFileProperty getArchiveFileProperty();
+    @Internal
+    abstract Property<Boolean> getArchivePreserveFileTimestamps();
+    @Internal
+    abstract Property<Boolean> getArchiveReproducibleFileOrder();
 
     /**
      * Creates a new {@code AbstractArchiveTask}.
@@ -67,10 +67,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      */
     @SuppressWarnings("this-escape")
     public AbstractArchiveTask() {
-        ObjectFactory objectFactory = getProject().getObjects();
-
         getArchiveClassifier().convention("");
-
         getArchiveFileName().convention(getProject().provider(() -> {
             // [baseName]-[appendix]-[version]-[classifier].[extension]
             String name = GUtil.elvis(getArchiveBaseName().getOrNull(), "");
@@ -83,11 +80,10 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
             return name;
         }));
 
-        archiveFile = objectFactory.fileProperty();
-        archiveFile.convention(getDestinationDirectory().file(getArchiveFileName()));
+        getArchiveFileProperty().convention(getDestinationDirectory().file(getArchiveFileName()));
 
-        archivePreserveFileTimestamps = objectFactory.property(Boolean.class).convention(false);
-        archiveReproducibleFileOrder = objectFactory.property(Boolean.class).convention(true);
+        getArchivePreserveFileTimestamps().convention(false);
+        getArchiveReproducibleFileOrder().convention(true);
         configureDefaultPermissions();
     }
 
@@ -148,7 +144,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
          * An example can be found
          * <a href="https://github.com/gradle/gradle-native/issues/893#issuecomment-430776251">here</a>.
          */
-        return archiveFile;
+        return getArchiveFileProperty();
     }
 
     /**
@@ -281,7 +277,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
     @Input
     @ToBeReplacedByLazyProperty
     public boolean isPreserveFileTimestamps() {
-        return archivePreserveFileTimestamps.get();
+        return getArchivePreserveFileTimestamps().get();
     }
 
     /**
@@ -297,7 +293,8 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 3.4
      */
     public void setPreserveFileTimestamps(boolean preserveFileTimestamps) {
-        archivePreserveFileTimestamps.set(preserveFileTimestamps);
+        getArchivePreserveFileTimestamps().set(preserveFileTimestamps);
+        getArchivePreserveFileTimestamps().unsetConvention();
     }
 
     /**
@@ -317,7 +314,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
     @Input
     @ToBeReplacedByLazyProperty
     public boolean isReproducibleFileOrder() {
-        return archiveReproducibleFileOrder.get();
+        return getArchiveReproducibleFileOrder().get();
     }
 
     /**
@@ -335,7 +332,8 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 3.4
      */
     public void setReproducibleFileOrder(boolean reproducibleFileOrder) {
-        archiveReproducibleFileOrder.set(reproducibleFileOrder);
+        getArchiveReproducibleFileOrder().set(reproducibleFileOrder);
+        getArchiveReproducibleFileOrder().unsetConvention();
     }
 
     /**

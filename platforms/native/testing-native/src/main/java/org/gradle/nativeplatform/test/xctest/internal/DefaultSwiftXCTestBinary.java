@@ -30,10 +30,13 @@ import org.gradle.language.cpp.internal.NativeVariantIdentity;
 import org.gradle.language.nativeplatform.internal.Names;
 import org.gradle.language.swift.SwiftPlatform;
 import org.gradle.language.swift.internal.DefaultSwiftBinary;
+import org.gradle.nativeplatform.tasks.AbstractLinkTask;
 import org.gradle.nativeplatform.test.xctest.SwiftXCTestBinary;
 import org.gradle.nativeplatform.test.xctest.tasks.XCTest;
 import org.gradle.nativeplatform.toolchain.internal.NativeToolChainInternal;
 import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider;
+
+import javax.inject.Inject;
 
 /**
  * Binary of a XCTest suite component.
@@ -42,36 +45,23 @@ import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider;
  * Either way, the installation provides a single entry point for executing this binary.
  */
 public abstract class DefaultSwiftXCTestBinary extends DefaultSwiftBinary implements SwiftXCTestBinary {
-    private final RegularFileProperty executableFile;
-    private final DirectoryProperty installDirectory;
-    private final RegularFileProperty runScriptFile;
-    private final Property<XCTest> runTaskProperty;
-
+    @Inject
     public DefaultSwiftXCTestBinary(Names names, ObjectFactory objectFactory, NativeDependencyCache nativeDependencyCache, TaskDependencyFactory taskDependencyFactory, Provider<String> module, boolean testable, FileCollection source, ConfigurationContainer configurations, Configuration implementation, SwiftPlatform targetPlatform, NativeToolChainInternal toolChain, PlatformToolProvider platformToolProvider, NativeVariantIdentity identity) {
         super(names, objectFactory, nativeDependencyCache, taskDependencyFactory, module, testable, source, configurations, implementation, targetPlatform, toolChain, platformToolProvider, identity);
-        this.executableFile = objectFactory.fileProperty();
-        this.installDirectory = objectFactory.directoryProperty();
-        this.runScriptFile = objectFactory.fileProperty();
-        this.runTaskProperty = objectFactory.property(XCTest.class);
     }
 
     @Override
-    public RegularFileProperty getExecutableFile() {
-        return executableFile;
-    }
+    public abstract Property<XCTest> getRunTask();
 
     @Override
-    public DirectoryProperty getInstallDirectory() {
-        return installDirectory;
-    }
+    public abstract DirectoryProperty getInstallDirectory();
 
     @Override
-    public RegularFileProperty getRunScriptFile() {
-        return runScriptFile;
-    }
+    public abstract RegularFileProperty getExecutableFile();
 
     @Override
-    public Property<XCTest> getRunTask() {
-        return runTaskProperty;
-    }
+    public abstract Property<? extends AbstractLinkTask> getLinkTask();
+
+    @Override
+    public abstract RegularFileProperty getRunScriptFile();
 }

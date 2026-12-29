@@ -21,11 +21,9 @@ import org.gradle.api.Action;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.artifacts.component.BuildIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
-import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectStateRegistry;
-import org.gradle.api.provider.Provider;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.plugins.ide.IdeWorkspace;
 import org.gradle.plugins.ide.api.XmlFileContentMerger;
@@ -142,7 +140,6 @@ public abstract class IdeaProject implements IdeWorkspace {
     protected JavaVersion targetBytecodeVersion;
     private String vcs;
     private Set<String> wildcards = new LinkedHashSet<>();
-    private RegularFileProperty outputFile;
     @SuppressWarnings("deprecation")
     private Set<ProjectLibrary> projectLibraries = new LinkedHashSet<>();
     private PathFactory pathFactory;
@@ -155,7 +152,6 @@ public abstract class IdeaProject implements IdeWorkspace {
         ServiceRegistry services = ((ProjectInternal) project).getServices();
         this.projectPathRegistry = services.get(ProjectStateRegistry.class);
         this.artifactRegistry = services.get(IdeArtifactRegistry.class);
-        this.outputFile = project.getObjects().fileProperty();
     }
 
     @Override
@@ -164,9 +160,7 @@ public abstract class IdeaProject implements IdeWorkspace {
     }
 
     @Override
-    public Provider<RegularFile> getLocation() {
-        return outputFile;
-    }
+    public abstract RegularFileProperty getLocation();
 
     /**
      * An owner of this IDEA project.
@@ -378,7 +372,7 @@ public abstract class IdeaProject implements IdeWorkspace {
      * @since 1.0
      */
     public File getOutputFile() {
-        return outputFile.get().getAsFile();
+        return getLocation().get().getAsFile();
     }
 
     /**
@@ -387,7 +381,8 @@ public abstract class IdeaProject implements IdeWorkspace {
      * @since 1.0
      */
     public void setOutputFile(File outputFile) {
-        this.outputFile.set(outputFile);
+        getLocation().set(outputFile);
+        getLocation().unsetConvention();
     }
 
     /**

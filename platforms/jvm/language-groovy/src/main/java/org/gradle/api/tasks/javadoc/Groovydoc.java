@@ -249,7 +249,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     public void setDestinationDir(File destinationDir) {
         getDestinationDirectory().set(destinationDir);
-        getDestinationDirectory().convention(getObjectFactory().directoryProperty().fileValue(destinationDir));
+        getDestinationDirectory().unsetConvention();
     }
 
     /**

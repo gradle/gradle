@@ -2702,7 +2702,6 @@ Class <org.gradle.process.internal.DefaultExecHandleBuilder> is not annotated (d
 Class <org.gradle.process.internal.DefaultExecOperations> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultExecOperations.java:0)
 Class <org.gradle.process.internal.DefaultExecSpec> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultExecSpec.java:0)
 Class <org.gradle.process.internal.DefaultExecSpecFactory> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultExecSpecFactory.java:0)
-Class <org.gradle.process.internal.DefaultJavaDebugOptions> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultJavaDebugOptions.java:0)
 Class <org.gradle.process.internal.DefaultJavaExecAction> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultJavaExecAction.java:0)
 Class <org.gradle.process.internal.DefaultJavaExecSpec> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultJavaExecSpec.java:0)
 Class <org.gradle.process.internal.DefaultJavaForkOptions> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (DefaultJavaForkOptions.java:0)

@@ -20,7 +20,6 @@ import org.gradle.api.Named;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileSystemLocation;
 import org.gradle.api.internal.provider.Providers;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskDependency;
@@ -37,12 +36,9 @@ import static org.gradle.ide.xcode.internal.DefaultXcodeProject.BUILD_DEBUG;
 /**
  * @see <a href="https://developer.apple.com/library/content/featuredarticles/XcodeConcepts/Concept-Schemes.html">XCode Scheme Concept</a>
  */
-public class XcodeTarget implements Named {
+public abstract class XcodeTarget implements Named {
     private final String id;
     private final String name;
-    private final ConfigurableFileCollection headerSearchPaths;
-    private final ConfigurableFileCollection compileModules;
-    private final ConfigurableFileCollection sources;
     private final List<TaskDependency> taskDependencies = new ArrayList<>();
     private String taskName;
     private String gradleCommand;
@@ -51,19 +47,13 @@ public class XcodeTarget implements Named {
     private Provider<? extends FileSystemLocation> debugOutputFile;
     private PBXTarget.ProductType productType;
     private String productName;
-    private Property<SwiftVersion> swiftSourceCompatibility;
-    private Property<String> defaultConfigurationName;
 
     @Inject
-    public XcodeTarget(String name, String id, ObjectFactory objectFactory) {
+    @SuppressWarnings("this-escape")
+    public XcodeTarget(String name, String id) {
         this.name = name;
         this.id = id;
-        this.sources = objectFactory.fileCollection();
-        this.headerSearchPaths = objectFactory.fileCollection();
-        this.compileModules = objectFactory.fileCollection();
-        this.swiftSourceCompatibility = objectFactory.property(SwiftVersion.class);
-        this.defaultConfigurationName = objectFactory.property(String.class);
-        this.defaultConfigurationName.set(BUILD_DEBUG);
+        getDefaultConfigurationName().convention(BUILD_DEBUG);
         this.debugOutputFile = Providers.notDefined();
     }
 
@@ -124,17 +114,11 @@ public class XcodeTarget implements Named {
         this.gradleCommand = gradleCommand;
     }
 
-    public ConfigurableFileCollection getSources() {
-        return sources;
-    }
+    public abstract ConfigurableFileCollection getSources();
 
-    public ConfigurableFileCollection getHeaderSearchPaths() {
-        return headerSearchPaths;
-    }
+    public abstract ConfigurableFileCollection getHeaderSearchPaths();
 
-    public ConfigurableFileCollection getCompileModules() {
-        return compileModules;
-    }
+    public abstract ConfigurableFileCollection getCompileModules();
 
     public void addTaskDependency(TaskDependency taskDependency) {
         taskDependencies.add(taskDependency);
@@ -160,9 +144,7 @@ public class XcodeTarget implements Named {
         }
     }
 
-    public Property<SwiftVersion> getSwiftSourceCompatibility() {
-        return swiftSourceCompatibility;
-    }
+    public abstract Property<SwiftVersion> getSwiftSourceCompatibility();
 
     public void addBinary(String configuration, Provider<? extends FileSystemLocation> outputFile, String architectureName) {
         binaries.add(new XcodeBinary(configuration, outputFile, architectureName));
@@ -171,9 +153,7 @@ public class XcodeTarget implements Named {
         }
     }
 
-    public Property<String> getDefaultConfigurationName() {
-        return defaultConfigurationName;
-    }
+    public abstract Property<String> getDefaultConfigurationName();
 
     public boolean isBuildable() {
          return !binaries.isEmpty();

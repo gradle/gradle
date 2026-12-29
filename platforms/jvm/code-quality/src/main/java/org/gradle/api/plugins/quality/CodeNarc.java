@@ -70,7 +70,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
     public CodeNarc() {
         super();
         reports = getObjectFactory().newInstance(CodeNarcReportsImpl.class, Describables.quoted("Task", getIdentityPath()));
-        compilationClasspath = getProject().files();
+        compilationClasspath = getObjectFactory().fileCollection();
         // Set default JavaLauncher to current JVM in case
         // CodeNarcPlugin that sets Java launcher convention is not applied
     }

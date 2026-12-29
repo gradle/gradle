@@ -46,35 +46,31 @@ import java.util.UUID;
 /**
  * A VisualStudio project represents a set of binaries for a component that may vary in build type and target platform.
  */
-public class DefaultVisualStudioProject implements VisualStudioProjectInternal {
+public abstract class DefaultVisualStudioProject implements VisualStudioProjectInternal {
     private final DefaultConfigFile projectFile;
     private final DefaultConfigFile filtersFile;
     private final String name;
     private final String componentName;
-    private final Property<VersionNumber> visualStudioVersion;
-    private final Property<VersionNumber> sdkVersion;
     private final List<File> additionalFiles = new ArrayList<>();
     private final Map<VisualStudioTargetBinary, VisualStudioProjectConfiguration> configurations = new LinkedHashMap<VisualStudioTargetBinary, VisualStudioProjectConfiguration>();
     private final DefaultTaskDependency buildDependencies = new DefaultTaskDependency();
-    private final ConfigurableFileCollection sourceFiles;
-    private final ConfigurableFileCollection headerFiles;
 
     @SuppressWarnings("this-escape")
     public DefaultVisualStudioProject(String name, String componentName, PathToFileResolver fileResolver, ObjectFactory objectFactory, ProviderFactory providerFactory) {
         this.name = name;
         this.componentName = componentName;
-        this.visualStudioVersion = objectFactory.property(VersionNumber.class).convention(AbstractCppBinaryVisualStudioTargetBinary.DEFAULT_VISUAL_STUDIO_VERSION);
-        this.sdkVersion = objectFactory.property(VersionNumber.class).convention(AbstractCppBinaryVisualStudioTargetBinary.DEFAULT_SDK_VERSION);
+        getVisualStudioVersion().convention(AbstractCppBinaryVisualStudioTargetBinary.DEFAULT_VISUAL_STUDIO_VERSION);
+        getSdkVersion().convention(AbstractCppBinaryVisualStudioTargetBinary.DEFAULT_SDK_VERSION);
         this.projectFile = objectFactory.newInstance(DefaultConfigFile.class, fileResolver, getName() + ".vcxproj");
         this.filtersFile = objectFactory.newInstance(DefaultConfigFile.class, fileResolver, getName() + ".vcxproj.filters");
-        this.sourceFiles = objectFactory.fileCollection().from(providerFactory.provider(() -> {
+        getSourceFiles().from(providerFactory.provider(() -> {
             Set<File> allSourcesFromBinaries = new LinkedHashSet<>();
             for (VisualStudioTargetBinary binary : configurations.keySet()) {
                 allSourcesFromBinaries.addAll(binary.getSourceFiles().getFiles());
             }
             return allSourcesFromBinaries;
         }), providerFactory.provider(() -> additionalFiles));
-        this.headerFiles = objectFactory.fileCollection().from(providerFactory.provider(() -> {
+        getHeaderFiles().from(providerFactory.provider(() -> {
             Set<File> allHeadersFromBinaries = new LinkedHashSet<File>();
             for (VisualStudioTargetBinary binary : configurations.keySet()) {
                 allHeadersFromBinaries.addAll(binary.getHeaderFiles().getFiles());
@@ -106,9 +102,7 @@ public class DefaultVisualStudioProject implements VisualStudioProjectInternal {
         return "{" + UUID.nameUUIDFromBytes(projectFile.getAbsolutePath().getBytes()).toString().toUpperCase(Locale.ROOT) + "}";
     }
 
-    public ConfigurableFileCollection getSourceFiles() {
-        return sourceFiles;
-    }
+    public abstract ConfigurableFileCollection getSourceFiles();
 
     public Set<File> getResourceFiles() {
         Set<File> allResources = new LinkedHashSet<File>();
@@ -118,9 +112,7 @@ public class DefaultVisualStudioProject implements VisualStudioProjectInternal {
         return allResources;
     }
 
-    public ConfigurableFileCollection getHeaderFiles() {
-        return headerFiles;
-    }
+    public abstract ConfigurableFileCollection getHeaderFiles();
 
     public List<VisualStudioProjectConfiguration> getConfigurations() {
         if (configurations.isEmpty()) {
@@ -155,13 +147,9 @@ public class DefaultVisualStudioProject implements VisualStudioProjectInternal {
         return name;
     }
 
-    public Property<VersionNumber> getVisualStudioVersion() {
-        return visualStudioVersion;
-    }
+    public abstract Property<VersionNumber> getVisualStudioVersion();
 
-    public Property<VersionNumber> getSdkVersion() {
-        return sdkVersion;
-    }
+    public abstract Property<VersionNumber> getSdkVersion();
 
     @Override
     public IdeProjectMetadata getPublishArtifact() {

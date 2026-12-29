@@ -70,7 +70,7 @@ public abstract class DefaultCppLibrary extends DefaultCppComponent implements C
         AttributeContainer publicationAttributes = attributesFactory.mutable();
         setApiUsage(publicationAttributes);
         publicationAttributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.ZIP_TYPE);
-        mainVariant = new MainLibraryVariant("api", apiElements, publicationAttributes, getObjectFactory());
+        mainVariant = getObjectFactory().newInstance(MainLibraryVariant.class, "api", apiElements, publicationAttributes);
     }
 
     private static void setApiUsage(AttributeContainer attrs) {
