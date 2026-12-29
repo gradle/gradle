@@ -34,6 +34,7 @@ versionCatalogs.find("buildLibs").ifPresent { buildLibs ->
     dependencies {
         constraints {
             "detekt"(buildLibs.findLibrary("guava").get())
+            "detekt"(buildLibs.findLibrary("opentelemetryApi").get())
         }
     }
 }
