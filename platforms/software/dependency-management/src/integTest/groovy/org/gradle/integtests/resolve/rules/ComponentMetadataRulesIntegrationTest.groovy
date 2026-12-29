@@ -17,6 +17,7 @@ package org.gradle.integtests.resolve.rules
 
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
 import org.gradle.integtests.fixtures.RequiredFeature
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.resolve.AbstractModuleDependencyResolveTest
 import spock.lang.Issue
 
@@ -474,9 +475,95 @@ tasks.resolve.doLast {
         }
 
         then:
+        2.times { executer.expectDocumentedDeprecationWarning(closureParametersDeprecation("all(Closure)")) }
         succeeds 'resolve'
+
         // also works when already cached
+        if (!GradleContextualExecuter.configCache) {
+            // With the configuration cache, the cache entry is reused and the rules are not registered again
+            2.times { executer.expectDocumentedDeprecationWarning(closureParametersDeprecation("all(Closure)")) }
+        }
         succeeds 'resolve'
+    }
+
+    def "closure rule declaring an additional #descriptorType parameter with #method is deprecated"() {
+        given:
+        repository {
+            'org.test:projectA:1.0'()
+        }
+
+        buildFile << """
+dependencies {
+    components {
+        ${registration} { ComponentMetadataDetails details, ${descriptorType} descriptor ->
+            println "rule invoked for \${details.id}"
+        }
+    }
+}
+"""
+
+        when:
+        repositoryInteractions {
+            'org.test:projectA:1.0' {
+                expectResolve()
+            }
+        }
+        executer.expectDocumentedDeprecationWarning(closureParametersDeprecation(method))
+
+        then:
+        succeeds 'resolve'
+
+        where:
+        method                       | registration                       | descriptorType
+        "all(Closure)"               | "all"                              | "IvyModuleDescriptor"
+        "all(Closure)"               | "all"                              | "PomModuleDescriptor"
+        "withModule(Object,Closure)" | "withModule('org.test:projectA')"  | "IvyModuleDescriptor"
+        "withModule(Object,Closure)" | "withModule('org.test:projectA')"  | "PomModuleDescriptor"
+    }
+
+    def "closure rule declaring #description with #registration is not deprecated"() {
+        given:
+        repository {
+            'org.test:projectA:1.0'()
+        }
+
+        buildFile << """
+dependencies {
+    components {
+        ${registration} { ${parameters}
+            println "rule invoked for \${${subject}.id}"
+        }
+    }
+}
+"""
+
+        when:
+        repositoryInteractions {
+            'org.test:projectA:1.0' {
+                expectResolve()
+            }
+        }
+
+        then:
+        // fails on any unexpected deprecation warning
+        succeeds 'resolve'
+        outputContains("rule invoked for org.test:projectA:1.0")
+
+        where:
+        registration                      | parameters                              | subject    | description
+        "all"                             | ""                                      | "delegate" | "no parameter"
+        "all"                             | "details ->"                            | "details"  | "an untyped parameter"
+        "all"                             | "ComponentMetadataDetails details ->"   | "details"  | "a typed parameter"
+        "withModule('org.test:projectA')" | ""                                      | "delegate" | "no parameter"
+        "withModule('org.test:projectA')" | "details ->"                            | "details"  | "an untyped parameter"
+        "withModule('org.test:projectA')" | "ComponentMetadataDetails details ->"   | "details"  | "a typed parameter"
+    }
+
+    private static String closureParametersDeprecation(String method) {
+        return "Passing a closure with more than one parameter to ComponentMetadataHandler.${method} has been deprecated. " +
+            "This is scheduled to be removed in Gradle 10. " +
+            "Use a class-based ComponentMetadataRule instead, and access the Ivy or Maven descriptor with ComponentMetadataContext.getDescriptor(). " +
+            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#component_metadata_rule_closure_parameters"
     }
 
     def 'class based rule does not get access to IvyModuleDescriptor for Maven component'() {

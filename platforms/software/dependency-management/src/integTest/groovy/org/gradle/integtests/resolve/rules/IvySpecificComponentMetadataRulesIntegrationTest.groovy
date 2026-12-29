@@ -19,12 +19,17 @@ package org.gradle.integtests.resolve.rules
 import org.gradle.api.internal.artifacts.ivyservice.NamespaceId
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
 import org.gradle.integtests.fixtures.RequiredFeature
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.resolve.AbstractModuleDependencyResolveTest
 import org.gradle.test.fixtures.encoding.Identifier
 
 @RequiredFeature(feature = GradleMetadataResolveRunner.REPOSITORY_TYPE, value = "ivy")
 @RequiredFeature(feature = GradleMetadataResolveRunner.GRADLE_METADATA, value = "false")
 class IvySpecificComponentMetadataRulesIntegrationTest extends AbstractModuleDependencyResolveTest {
+    private static final String CLOSURE_PARAMETERS_DEPRECATION = "Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated. " +
+        "This is scheduled to be removed in Gradle 10. " +
+        "Use a class-based ComponentMetadataRule instead, and access the Ivy or Maven descriptor with ComponentMetadataContext.getDescriptor(). " +
+        "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#component_metadata_rule_closure_parameters"
 
     def setup() {
         def buildFileText = buildFile.text
@@ -250,12 +255,11 @@ tasks.resolve.doLast { assert ruleInvoked }
 """
 
         then:
+        executer.expectDocumentedDeprecationWarning(CLOSURE_PARAMETERS_DEPRECATION)
         succeeds 'resolve'
     }
 
     def "changed Ivy metadata becomes visible once module is refreshed"() {
-        def baseScript = buildFile.text
-
         given:
         repository {
             'org.test:projectA:1.0' {
@@ -267,22 +271,19 @@ tasks.resolve.doLast { assert ruleInvoked }
             }
         }
 
-        buildFile.text = baseScript +
-            """
-def ruleInvoked = false
-
-dependencies {
-    components {
-        all { ComponentMetadataDetails details, IvyModuleDescriptor descriptor ->
-            ruleInvoked = true
-            assert descriptor.extraInfo.asMap() == [${declareNS('foo')}: "fooValue", ${declareNS('bar')}: "barValue"]
-            assert descriptor.branch == 'someBranch'
-            assert descriptor.ivyStatus == 'release'
-        }
+        buildFile << """
+class IvyDescriptorRule implements ComponentMetadataRule {
+    void execute(ComponentMetadataContext context) {
+        def descriptor = context.getDescriptor(IvyModuleDescriptor)
+        println "ivy descriptor: extraInfo=\${descriptor.extraInfo.asMap()} branch=\${descriptor.branch} ivyStatus=\${descriptor.ivyStatus}"
     }
 }
 
-tasks.resolve.doLast { assert ruleInvoked }
+dependencies {
+    components {
+        all(IvyDescriptorRule)
+    }
+}
 """
 
         when:
@@ -294,6 +295,7 @@ tasks.resolve.doLast { assert ruleInvoked }
 
         then:
         succeeds 'resolve', '--refresh-dependencies'
+        outputContains("ivy descriptor: extraInfo=[{http://my.extra.info/bar}bar:barValue, {http://my.extra.info/foo}foo:fooValue] branch=someBranch ivyStatus=release")
 
         when:
         resetExpectations()
@@ -310,30 +312,12 @@ tasks.resolve.doLast { assert ruleInvoked }
 
         then:
         succeeds 'resolve'
+        if (!GradleContextualExecuter.configCache) {
+            // With the configuration cache, the cache entry is reused and the rule is not run
+            outputContains("ivy descriptor: extraInfo=[{http://my.extra.info/bar}bar:barValue, {http://my.extra.info/foo}foo:fooValue] branch=someBranch ivyStatus=release")
+        }
 
         when:
-        buildFile.text = baseScript +
-            """
-def ruleInvoked = false
-
-dependencies {
-    components {
-        all { ComponentMetadataDetails details, IvyModuleDescriptor descriptor ->
-            ruleInvoked = true
-            file("metadata").delete()
-            file("metadata") << descriptor.extraInfo.asMap().toString()
-            file("metadata") << "\\n"
-            file("metadata") << descriptor.branch
-            file("metadata") << "\\n"
-            file("metadata") << descriptor.ivyStatus
-        }
-    }
-}
-
-tasks.resolve.doLast { assert ruleInvoked }
-"""
-
-        and:
         resetExpectations()
         repository {
             'org.test:projectA:1.0' {
@@ -366,7 +350,7 @@ tasks.resolve.doLast { assert ruleInvoked }
 
         then:
         succeeds 'resolve', '--refresh-dependencies'
-        assert file("metadata").text == "{{http://my.extra.info/bar}bar=barValueChanged, {http://my.extra.info/foo}foo=fooValueChanged}\ndifferentBranch\nmilestone"
+        outputContains("ivy descriptor: extraInfo=[{http://my.extra.info/bar}bar:barValueChanged, {http://my.extra.info/foo}foo:fooValueChanged] branch=differentBranch ivyStatus=milestone")
     }
 
     private static NamespaceId ns(String name) {
