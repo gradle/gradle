@@ -24,6 +24,12 @@
                 </tr>
             </thead>
             <tr>
+                <td>toolChain</td>
+            </tr>
+            <tr>
+                <td>targetPlatform</td>
+            </tr>
+            <tr>
                 <td>objectFileDir</td>
             </tr>
             <tr>
