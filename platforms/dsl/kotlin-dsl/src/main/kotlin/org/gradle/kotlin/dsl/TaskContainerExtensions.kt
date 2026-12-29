@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+@file:MustUseReturnValues
+
 package org.gradle.kotlin.dsl
 
 import org.gradle.api.Task
@@ -48,6 +51,7 @@ import kotlin.reflect.KProperty
  *
  * @since 4.10
  */
+@IgnorableReturnValue
 inline operator fun TaskContainer.invoke(
     configuration: TaskContainerScope.() -> Unit
 ): TaskContainer =
@@ -228,6 +232,7 @@ private constructor(
      *
      * @since 4.10
      */
+    @IgnorableReturnValue
     operator fun String.invoke(configuration: Task.() -> Unit): TaskProvider<Task> =
         named(this).apply { configure(configuration) }
 
@@ -239,6 +244,7 @@ private constructor(
      *
      * @since 4.10
      */
+    @IgnorableReturnValue
     operator fun <U : Task> String.invoke(type: KClass<U>, configuration: U.() -> Unit): TaskProvider<U> =
         container.named(this, type, configuration)
 
@@ -249,6 +255,7 @@ private constructor(
      *
      * @since 4.10
      */
+    @IgnorableReturnValue
     operator fun <U : Task> String.invoke(type: KClass<U>): TaskProvider<U> =
         container.named(this, type)
 }
@@ -261,6 +268,7 @@ private constructor(
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("extension_shadowed_by_member")
 inline fun <reified T : Task> TaskCollection<out Task>.named(name: String): TaskProvider<T> =
     named(name, T::class)
@@ -273,6 +281,7 @@ inline fun <reified T : Task> TaskCollection<out Task>.named(name: String): Task
  *
  * @since 5.0
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 fun <T : Task> TaskCollection<out Task>.named(name: String, type: KClass<T>): TaskProvider<T> =
     (this as TaskCollection<T>).named(name, type.java)
@@ -286,6 +295,7 @@ fun <T : Task> TaskCollection<out Task>.named(name: String, type: KClass<T>): Ta
  *
  * @since 5.0
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 fun <T : Task> TaskCollection<out Task>.named(name: String, type: KClass<T>, configuration: T.() -> Unit): TaskProvider<T> =
     (this as TaskCollection<T>).named(name, type.java, configuration)
@@ -299,6 +309,7 @@ fun <T : Task> TaskCollection<out Task>.named(name: String, type: KClass<T>, con
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 inline fun <reified T : Task> TaskCollection<out Task>.named(name: String, noinline configuration: T.() -> Unit): TaskProvider<T> =
     (this as TaskCollection<T>).named(name, T::class.java, configuration)
@@ -311,6 +322,7 @@ inline fun <reified T : Task> TaskCollection<out Task>.named(name: String, noinl
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("extension_shadowed_by_member")
 inline fun <reified T : Task> TaskContainer.register(name: String): TaskProvider<T> =
     register(name, T::class.java)
@@ -323,6 +335,7 @@ inline fun <reified T : Task> TaskContainer.register(name: String): TaskProvider
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 inline fun <reified T : Task> TaskContainer.register(name: String, noinline configuration: T.() -> Unit): TaskProvider<T> =
     register(name, T::class.java, configuration)
 
@@ -334,6 +347,7 @@ inline fun <reified T : Task> TaskContainer.register(name: String, noinline conf
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 inline fun <reified T : Task> TaskContainer.register(name: String, vararg arguments: Any): TaskProvider<T> =
     register(name, T::class.java, *arguments)
 
@@ -344,6 +358,7 @@ inline fun <reified T : Task> TaskContainer.register(name: String, vararg argume
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Deprecated("Use register instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("this.register<T>(name, *arguments)"))
 @Suppress("DEPRECATION")
 inline fun <reified T : Task> TaskContainer.create(name: String, vararg arguments: Any): T =
@@ -355,6 +370,7 @@ inline fun <reified T : Task> TaskContainer.create(name: String, vararg argument
  *
  * @since 8.12
  */
+@IgnorableReturnValue
 @Deprecated("Use register instead. See https://docs.gradle.org/current/userguide/task_configuration_avoidance.html for more information.", ReplaceWith("this.register<T>(name, configureAction)"))
 @Suppress("DEPRECATION")
 inline fun <reified T : Task> TaskContainer.create(name: String, noinline configureAction: T.() -> Unit): T =

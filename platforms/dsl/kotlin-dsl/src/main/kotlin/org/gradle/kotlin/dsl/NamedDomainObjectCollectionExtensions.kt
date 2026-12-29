@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:MustUseReturnValues
+
 package org.gradle.kotlin.dsl
 
 import org.gradle.api.NamedDomainObjectCollection
@@ -41,6 +43,7 @@ import kotlin.reflect.full.safeCast
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 inline fun <reified S : Any> NamedDomainObjectCollection<in S>.withType(): NamedDomainObjectCollection<S> =
     withType(S::class.java)
 
@@ -394,6 +397,7 @@ operator fun <T> ExistingDomainObjectDelegate<out T>.getValue(receiver: Any?, pr
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("extension_shadowed_by_member")
 inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.named(name: String): NamedDomainObjectProvider<T> =
     named(name, T::class)
@@ -406,6 +410,7 @@ inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.named(name: St
  *
  * @since 4.10
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 fun <T : Any> NamedDomainObjectCollection<out Any>.named(name: String, type: KClass<T>): NamedDomainObjectProvider<T> =
     (this as NamedDomainObjectCollection<T>).named(name, type.java)
@@ -419,6 +424,7 @@ fun <T : Any> NamedDomainObjectCollection<out Any>.named(name: String, type: KCl
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.named(name: String, noinline configuration: T.() -> Unit): NamedDomainObjectProvider<T> =
     (this as NamedDomainObjectCollection<T>).named(name, T::class.java, configuration)
@@ -432,6 +438,7 @@ inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.named(name: St
  *
  * @since 4.10
  */
+@IgnorableReturnValue
 @Suppress("unchecked_cast")
 fun <T : Any> NamedDomainObjectCollection<out Any>.named(name: String, type: KClass<T>, configuration: T.() -> Unit): NamedDomainObjectProvider<T> =
     (this as NamedDomainObjectCollection<T>).named(name, type.java, configuration)
@@ -450,6 +457,7 @@ fun <T : Any> NamedDomainObjectCollection<out Any>.named(name: String, type: KCl
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 @Suppress("extension_shadowed_by_member")
 inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String) =
     getByName(name).let {
@@ -472,6 +480,7 @@ inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.getByName(name
  *
  * @since 4.8
  */
+@IgnorableReturnValue
 fun <T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, type: KClass<T>): T =
     getByName(name).let {
         type.safeCast(it)
@@ -493,6 +502,7 @@ fun <T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, type:
  *
  * @since 5.0
  */
+@IgnorableReturnValue
 fun <T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, type: KClass<T>, configure: T.() -> Unit): T =
     getByName(name, type).also(configure)
 
@@ -511,6 +521,7 @@ fun <T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, type:
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, configure: T.() -> Unit) =
     getByName<T>(name).also(configure)
 
@@ -618,6 +629,7 @@ private constructor(
  *
  * @since 4.1
  */
+@IgnorableReturnValue
 operator fun <T : Any> NamedDomainObjectCollection<T>.get(name: String): T =
     getByName(name)
 

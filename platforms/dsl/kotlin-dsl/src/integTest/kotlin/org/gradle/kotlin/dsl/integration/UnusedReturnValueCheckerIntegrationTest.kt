@@ -72,6 +72,75 @@ class UnusedReturnValueCheckerIntegrationTest : AbstractKotlinIntegrationTest() 
         build("help").assertNotOutput(UNUSED_RETURN_VALUE)
     }
 
+    @Test
+    @Issue("https://github.com/gradle/gradle/issues/9367")
+    fun `reports container element delegate providers that are not used as a delegate`() {
+        // TODO: remove when the delegated property deprecations are reverted, see https://github.com/gradle/gradle/pull/40392
+        executer.noDeprecationChecks()
+
+        assertReportsUnusedReturnValues(
+            statements = listOf("existing", "registering", "getting").flatMap { function ->
+                listOf(
+                    "tasks.$function",
+                    "tasks.$function { }",
+                    "tasks.$function(Task::class)",
+                    "tasks.$function(Task::class) { }",
+                    "configurations.$function { }",
+                    "configurations { $function { } }",
+                ).map { statement -> function to statement }
+            }
+        )
+    }
+
+    @Test
+    @Issue("https://github.com/gradle/gradle/issues/9367")
+    fun `does not report container element delegates or eager and lazy container functions`() {
+        withBuildScript(
+            """
+            val a by tasks.registering { }
+            val b by tasks.registering(Task::class)
+            tasks.register<Task>("c")
+            tasks.register<Task>("d") { }
+            val help by tasks.existing { }
+            val tasksTask = tasks.named<Task>("tasks") { }
+            tasks.named<Task>("help")
+            tasks.named<Task>("help") { }
+            tasks.named("help", Task::class) { }
+            tasks.getByName<Task>("help")
+            tasks.getByName<Task>("help") { }
+            tasks.withType<Copy> { }
+            tasks["help"]
+            tasks {
+                "help" { }
+                "help"(Task::class) { }
+                "help"(Task::class)
+            }
+            """.trimIndent()
+        )
+        // TODO: remove when the delegated property deprecations are reverted, see https://github.com/gradle/gradle/pull/40392
+        executer.noDeprecationChecks()
+
+        build("help").assertNotOutput(UNUSED_RETURN_VALUE)
+    }
+
+    /**
+     * Compiles a build script with the [statements], and asserts that the function of each one is reported.
+     *
+     * @param statements the name of the function to be reported, and the statement that calls it
+     * @param preamble the lines before the statements
+     */
+    private
+    fun assertReportsUnusedReturnValues(statements: List<Pair<String, String>>, preamble: String = "") {
+        val script = withBuildScript((listOf(preamble) + statements.map { it.second }).joinToString("\n"))
+        val firstLine = preamble.lines().size + 1
+
+        build("help").apply {
+            statements.forEachIndexed { index, (function, statement) ->
+                assertUnusedReturnValue(script, "${firstLine + index}:${statement.indexOf(function) + 1}", function)
+            }
+        }
+    }
+
     companion object {
 
         private
