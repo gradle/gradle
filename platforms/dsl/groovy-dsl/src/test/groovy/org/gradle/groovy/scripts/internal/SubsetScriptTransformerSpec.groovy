@@ -16,6 +16,9 @@
 
 package org.gradle.groovy.scripts.internal
 
+import org.codehaus.groovy.ast.ClassHelper
+import org.codehaus.groovy.ast.ClassNode
+import org.codehaus.groovy.ast.InnerClassNode
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.project.ProjectScript
 import org.gradle.api.problems.Problems
@@ -78,5 +81,30 @@ class SubsetScriptTransformerSpec extends Specification {
         def generatedClasses = scriptCacheDir.listFiles()?.collect { it.name } ?: []
         generatedClasses.any { it.endsWith(".class") && !it.contains('$') }
         !generatedClasses.any { it.contains('$') }
+    }
+
+    def "falls back to clearing innerClasses reflectively when iterator is unmodifiable"() {
+        given:
+        def outer = new ClassNode("TestScript", 0, ClassHelper.OBJECT_TYPE) {
+            @Override
+            Iterator<InnerClassNode> getInnerClasses() {
+                def innerList = []
+                def delegate = super.getInnerClasses()
+                while (delegate.hasNext()) {
+                    innerList << delegate.next()
+                }
+                return Collections.unmodifiableList(innerList).iterator()
+            }
+        }
+        new InnerClassNode(outer, "TestScript\$Nested", 0, ClassHelper.OBJECT_TYPE)
+
+        expect:
+        outer.getInnerClasses().hasNext()
+
+        when:
+        SubsetScriptTransformer.clearInnerClasses(outer)
+
+        then:
+        !outer.getInnerClasses().hasNext()
     }
 }
