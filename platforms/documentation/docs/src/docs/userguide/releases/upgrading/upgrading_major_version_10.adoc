@@ -230,7 +230,8 @@ Remove any use of the property from your build.
 
 Previously, `gradle init` ignored `--java-version` for some builds without a warning.
 
-* Gradle plugin builds now use this option and always have a Java toolchain.
+* Gradle plugin builds that use the Kotlin or Groovy DSL now use this option and always have a Java toolchain.
+The version must be 17 or higher, and the default is 17.
 * Builds that do not support a Java version, such as `basic` or builds that use the XDL DSL, now fail with an error.
 To fix this, remove the option.
 
