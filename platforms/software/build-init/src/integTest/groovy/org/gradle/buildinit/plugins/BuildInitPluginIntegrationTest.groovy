@@ -390,6 +390,19 @@ dependencies {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "generates a Java toolchain for #type with #scriptDsl build scripts"() {
+        when:
+        run('init', '--type', type, '--dsl', scriptDsl.id, '--java-version', '21')
+
+        then:
+        targetDir.file("plugin/${scriptDsl.fileNameFor('build')}").text.contains("languageVersion = JavaLanguageVersion.of(21)")
+        targetDir.file(scriptDsl.fileNameFor('settings')).text.contains("org.gradle.toolchains.foojay-resolver-convention")
+
+        where:
+        [type, scriptDsl] << [['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin'], ScriptDslFixture.SCRIPT_DSLS].combinations()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
     def "gives decent error message when Java version is too low for #type"() {
         when:
         fails('init', '--type', type, '--java-version', '16')

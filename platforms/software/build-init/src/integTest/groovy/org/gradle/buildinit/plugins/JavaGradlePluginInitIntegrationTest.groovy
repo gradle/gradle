@@ -39,20 +39,6 @@ class JavaGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
         dslFixtureFor(KOTLIN).assertGradleFilesGenerated()
     }
 
-    @Issue("https://github.com/gradle/gradle/issues/40298")
-    def "generates a Java toolchain for the requested Java version with #scriptDsl build scripts and incubating=#incubating"() {
-        when:
-        run(['init', '--type', 'java-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', '17'] + (incubating ? ['--incubating'] : []))
-
-        then:
-        def dslFixture = dslFixtureFor(scriptDsl)
-        dslFixture.buildFile.text.contains("languageVersion = JavaLanguageVersion.of(17)")
-        dslFixture.settingsFile.text.contains("org.gradle.toolchains.foojay-resolver-convention")
-
-        where:
-        [scriptDsl, incubating] << [ScriptDslFixture.SCRIPT_DSLS, [false, true]].combinations()
-    }
-
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "creates sample source if no source present with #scriptDsl build scripts"() {
         when:

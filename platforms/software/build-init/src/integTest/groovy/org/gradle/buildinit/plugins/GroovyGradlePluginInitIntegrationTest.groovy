@@ -39,20 +39,6 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
 
     public static final String NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON = "This test runs a build that itself runs a build in a test worker with 'gradleApi()' dependency, which needs to pick up Gradle modules from a real distribution"
 
-    @Issue("https://github.com/gradle/gradle/issues/40298")
-    def "generates a Java toolchain for the requested Java version with #scriptDsl build scripts and incubating=#incubating"() {
-        when:
-        run(['init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', '17'] + (incubating ? ['--incubating'] : []))
-
-        then:
-        def dslFixture = dslFixtureFor(scriptDsl)
-        dslFixture.buildFile.text.contains("languageVersion = JavaLanguageVersion.of(17)")
-        dslFixture.settingsFile.text.contains("org.gradle.toolchains.foojay-resolver-convention")
-
-        where:
-        [scriptDsl, incubating] << [ScriptDslFixture.SCRIPT_DSLS, [false, true]].combinations()
-    }
-
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "creates sample source if no source present with #scriptDsl build scripts"() {
         def dslFixture = dslFixtureFor(scriptDsl)
