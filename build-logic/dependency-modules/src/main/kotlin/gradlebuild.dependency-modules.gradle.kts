@@ -95,11 +95,8 @@ dependencies {
             setOf("gradle-tooling-api")
         )
 
-        if (bundleGroovyMajor >= 5) {
-            all<GroovyTargetJvmVersionRule>()
-        }
-
         if (bundleGroovyMajor >= 6) {
+            all<GroovyTargetJvmVersionRule>()
             withModule<GroovyCallsiteDependencyRule>("org.apache.groovy:groovy")
         }
 
@@ -312,12 +309,12 @@ abstract class RemoveAwsSdkAnnotationsRule : ComponentMetadataRule {
 /**
  * Lowers the JVM version Groovy publishes so that Java 8 consumers can resolve it.
  *
- * Groovy 5 is built for Java 11 and Groovy 6 is built for Java 17, but Gradle's client and
- * worker code targets Java 8, so nothing in Groovy 5+ matches their compile classpath. This is
- * only safe because it applies to the `-DbundleGroovyMajor=5` / `6` coverage builds, which run
- * on Java 17+, and because no distribution module has `src/main/groovy` - so no Java 8 module
- * ever forks `groovyc` onto a JDK 8 launcher. The Java 8 jars it produces link against classes
- * that cannot load on Java 8.
+ * Groovy 6 is built for Java 17, but Gradle's client and worker code targets Java 8, so
+ * nothing in Groovy 6 matches their compile classpath. This is only safe because it applies
+ * to the `-DbundleGroovyMajor=6` coverage build, which runs on Java 17+, and because no
+ * distribution module has `src/main/groovy` - so no Java 8 module ever forks `groovyc` onto
+ * a JDK 8 launcher. The Java 8 jars it produces link against classes that cannot load on
+ * Java 8.
  */
 abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
     override fun execute(context: ComponentMetadataContext) {

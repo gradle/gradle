@@ -466,17 +466,12 @@ val Project.bundleGroovyMajor: Int
 
 
 /**
- * The lowest JVM version the bundled Groovy can run on. Groovy 4 runs on Java 8, Groovy 5 needs Java 11,
- * Groovy 6 needs Java 17.
+ * The lowest JVM version the bundled Groovy can run on. Groovy 4 runs on Java 8, Groovy 6 needs Java 17.
  *
  * This is the JVM `groovyc` itself has to run on, which is not the same as the bytecode it emits.
  */
 val Project.bundleGroovyMinimumJvm: Int
-    get() = when {
-        bundleGroovyMajor >= 6 -> 17
-        bundleGroovyMajor >= 5 -> 11
-        else -> 8
-    }
+    get() = if (bundleGroovyMajor >= 6) 17 else 8
 
 
 val Project.daemonDebuggingIsEnabled: Boolean

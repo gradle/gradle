@@ -311,7 +311,6 @@ data class CIBuildModel(
                 specificBuilds =
                     listOf(
                         SpecificBuild.GradleceptionWithMaxJdk,
-                        SpecificBuild.GradleceptionWithGroovy5,
                         SpecificBuild.GradleceptionWithGroovy6,
                     ),
                 functionalTests =
@@ -641,13 +640,6 @@ enum class SpecificBuild {
             stage: Stage,
             flakyTestStrategy: FlakyTestStrategy,
         ): OsAwareBaseGradleBuildType = Gradleception(model, stage, JvmCategory.MAX_VERSION, "MaxJDK")
-    },
-    GradleceptionWithGroovy5 {
-        override fun create(
-            model: CIBuildModel,
-            stage: Stage,
-            flakyTestStrategy: FlakyTestStrategy,
-        ): OsAwareBaseGradleBuildType = Gradleception(model, stage, BuildToolBuildJvm, "Default", bundleGroovyMajor = 5)
     },
     GradleceptionWithGroovy6 {
         override fun create(
