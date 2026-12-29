@@ -310,6 +310,7 @@ public class Maven2Gradle {
         }
     }
 
+    @SuppressWarnings("deprecation") // RepositorySystem is deprecated in Maven
     private void getRepositoriesForModule(MavenProject module, Set<String> repoSet) {
         for (Repository repo : module.getRepositories()) {
             if (repo.getId().equals(RepositorySystem.DEFAULT_REMOTE_REPO_ID)) {
