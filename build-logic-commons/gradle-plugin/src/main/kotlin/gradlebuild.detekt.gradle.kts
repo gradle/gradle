@@ -39,6 +39,17 @@ versionCatalogs.find("buildLibs").ifPresent { buildLibs ->
     }
 }
 
+// org.lz4:lz4-java is abandoned and has unfixed CVEs; at.yawk.lz4 is its maintained drop-in fork
+versionCatalogs.find("testLibs").flatMap { it.findLibrary("lz4") }.ifPresent { lz4 ->
+    val lz4Fork = lz4.get()
+    configurations.named("detekt") {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("org.lz4:lz4-java"))
+                .using(module("${lz4Fork.group}:${lz4Fork.name}:${lz4Fork.versionConstraint.requiredVersion}"))
+        }
+    }
+}
+
 pluginManager.withPlugin("gradlebuild.code-quality") {
     tasks {
         named("codeQuality") {
