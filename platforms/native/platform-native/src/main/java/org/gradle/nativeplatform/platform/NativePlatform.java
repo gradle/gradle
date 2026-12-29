@@ -25,16 +25,6 @@ import org.gradle.platform.base.Platform;
  * A target platform for building native binaries. Each target platform is given a name, and may optionally be given
  * a specific {@link Architecture} and/or {@link OperatingSystem} to target.
  *
- * <pre>
- *     model {
- *         platforms {
- *             windows_x86 {
- *                 architecture "i386"
- *                 operatingSystem "windows"
- *             }
- *         }
- *     }
- * </pre>
  * @since 2.2
  */
 @HasInternalProtocol
