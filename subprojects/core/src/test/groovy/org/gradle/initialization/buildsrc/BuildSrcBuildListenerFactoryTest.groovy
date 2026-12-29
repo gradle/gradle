@@ -16,17 +16,20 @@
 
 package org.gradle.initialization.buildsrc
 
-import org.gradle.api.Action
+import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.DependencySet
+import org.gradle.api.artifacts.dsl.DependencyHandler
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.StartParameterInternal
-import org.gradle.api.internal.initialization.DefaultScriptClassPathResolver
-import org.gradle.api.internal.initialization.transform.ClassLoadTimeInstrumentationComposer
+import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal
+import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal
+import org.gradle.api.internal.initialization.ScriptClassPathResolver
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
-import org.gradle.api.invocation.Gradle
+import org.gradle.api.internal.tasks.TaskDependencyContainer
+import org.gradle.execution.EntryTaskSelector
+import org.gradle.execution.plan.ExecutionPlan
 import org.gradle.internal.build.BuildState
-import org.gradle.internal.instrumentation.agent.AgentStatus
-import org.gradle.internal.instrumentation.reporting.PropertyUpgradeReportConfig
 import spock.lang.Specification
 
 import java.util.function.Consumer
@@ -39,8 +42,16 @@ class BuildSrcBuildListenerFactoryTest extends Specification {
         fromMutableState(_) >> { Function function -> function.apply(project) }
         applyToMutableState(_) >> { Consumer consumer -> consumer.accept(project) }
     }
+    def classpathConfiguration = Mock(Configuration, additionalInterfaces: [TaskDependencyContainer]) {
+        getDependencies() >> Stub(DependencySet)
+    }
     def project = Mock(ProjectInternal) {
         getOwner() >> projectState
+        getDependencies() >> Stub(DependencyHandler)
+        getConfigurations() >> Stub(RoleBasedConfigurationContainerInternal) {
+            resolvableDependencyScopeLocked("buildScriptClasspath") >> classpathConfiguration
+        }
+        getDependencyFactory() >> Stub(DependencyFactoryInternal)
     }
     def buildState = Mock(BuildState) {
         getRootProject() >> projectState
@@ -49,20 +60,28 @@ class BuildSrcBuildListenerFactoryTest extends Specification {
         getStartParameter() >> startParameter
         getOwner() >> buildState
     }
+    def context = Stub(EntryTaskSelector.Context) {
+        getGradle() >> gradle
+    }
+    def plan = Mock(ExecutionPlan)
+    def listener = new BuildSrcBuildListenerFactory(Stub(ScriptClassPathResolver)).create()
 
-    def "executes buildSrc configuration action after projects are loaded"() {
-        def action = Mock(Action)
-        def listener = new BuildSrcBuildListenerFactory(action, new DefaultScriptClassPathResolver(
-            Stub(AgentStatus),
-            Stub(Gradle),
-            Stub(PropertyUpgradeReportConfig),
-            ClassLoadTimeInstrumentationComposer.empty()
-        )).create()
-
+    def "schedules buildSrc classpath when projects were loaded after the listener was added"() {
         when:
         listener.projectsLoaded(gradle)
+        listener.applyTasksTo(context, plan)
 
         then:
-        1 * action.execute(project)
+        1 * startParameter.setTaskRequests([])
+        1 * plan.addEntryWork(classpathConfiguration)
+    }
+
+    def "schedules buildSrc classpath when projects were loaded before the listener was added"() {
+        when:
+        listener.applyTasksTo(context, plan)
+
+        then:
+        1 * startParameter.setTaskRequests([])
+        1 * plan.addEntryWork(classpathConfiguration)
     }
 }
