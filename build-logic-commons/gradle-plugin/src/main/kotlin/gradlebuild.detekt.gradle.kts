@@ -29,6 +29,15 @@ detekt {
     source.from(project.buildFile)
 }
 
+// kotlin-analysis-api brings in vulnerable versions of these
+versionCatalogs.find("buildLibs").ifPresent { buildLibs ->
+    dependencies {
+        constraints {
+            "detekt"(buildLibs.findLibrary("guava").get())
+        }
+    }
+}
+
 pluginManager.withPlugin("gradlebuild.code-quality") {
     tasks {
         named("codeQuality") {
