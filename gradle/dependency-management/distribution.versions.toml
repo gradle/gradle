@@ -99,6 +99,7 @@ gradleFileEvents = { group = "org.gradle.fileevents", name = "gradle-fileevents"
 groovy = { group = "org.apache.groovy", name = "groovy", version.ref = "groovy" }
 groovyAnt = { group = "org.apache.groovy", name = "groovy-ant", version.ref = "groovy" }
 groovyAstbuilder = { group = "org.apache.groovy", name = "groovy-astbuilder", version.ref = "groovy" }
+groovyCallsite = { group = "org.apache.groovy", name = "groovy-callsite", version.ref = "groovy" }
 groovyDateUtil = { group = "org.apache.groovy", name = "groovy-dateutil", version.ref = "groovy" }
 groovyDatetime = { group = "org.apache.groovy", name = "groovy-datetime", version.ref = "groovy" }
 groovyDoc = { group = "org.apache.groovy", name = "groovy-groovydoc", version.ref = "groovy" }

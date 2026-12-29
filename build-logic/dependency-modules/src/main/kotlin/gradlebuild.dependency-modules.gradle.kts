@@ -97,7 +97,6 @@ dependencies {
 
         if (bundleGroovyMajor >= 6) {
             all<GroovyTargetJvmVersionRule>()
-            withModule<GroovyCallsiteDependencyRule>("org.apache.groovy:groovy")
         }
 
         // The libraries of the XDL toolkit in lib/, each as its multiplatform root module and as the -jvm module that
@@ -329,27 +328,6 @@ abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
     }
 }
 
-
-/**
- * Groovy 6 moved classic call-site bytecode classes (`org.codehaus.groovy.runtime.callsite.*`)
- * into the optional `org.apache.groovy:groovy-callsite` module (GROOVY-11158). Gradle's
- * classpath instrumentation still references those classes to instrument classic call-site
- * Groovy bytecode from plugins compiled against earlier Groovy versions.
- */
-abstract class GroovyCallsiteDependencyRule : ComponentMetadataRule {
-    override fun execute(context: ComponentMetadataContext) {
-        val groovyVersion = context.details.id.version
-        val major = groovyVersion.substringBefore('.').toIntOrNull() ?: return
-        if (major < 6) {
-            return
-        }
-        context.details.allVariants {
-            withDependencies {
-                add("org.apache.groovy:groovy-callsite:$groovyVersion")
-            }
-        }
-    }
-}
 
 /**
  * Lowers the JVM version that the XDL toolkit libraries of `lib/` publish so that Java 8 consumers can resolve them.
