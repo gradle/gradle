@@ -21,6 +21,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
 import org.gradle.internal.HasInternalProtocol;
+import org.jetbrains.annotations.CheckReturnValue;
 
 import java.io.File;
 import java.util.Set;
@@ -92,6 +93,7 @@ public interface FileCollection extends Iterable<File>, Buildable {
      * @return A new collection containing the union.
      * @since 0.8
      */
+    @CheckReturnValue
     FileCollection plus(FileCollection collection);
 
     /**
@@ -104,6 +106,7 @@ public interface FileCollection extends Iterable<File>, Buildable {
      * @return A new collection containing the difference.
      * @since 0.9
      */
+    @CheckReturnValue
     FileCollection minus(FileCollection collection);
 
     /**
@@ -117,6 +120,7 @@ public interface FileCollection extends Iterable<File>, Buildable {
      * @return The filtered collection.
      * @since 0.9
      */
+    @CheckReturnValue
     FileCollection filter(Closure filterClosure);
 
     /**
@@ -127,6 +131,7 @@ public interface FileCollection extends Iterable<File>, Buildable {
      * @return The filtered collection.
      * @since 0.9
      */
+    @CheckReturnValue
     FileCollection filter(Spec<? super File> filterSpec);
 
     /**

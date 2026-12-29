@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:MustUseReturnValues
+
 package org.gradle.kotlin.dsl
 
 import org.gradle.api.DomainObjectCollection
@@ -31,6 +33,7 @@ import org.gradle.api.DomainObjectCollection
  *
  * @since 5.6
  */
+@IgnorableReturnValue
 inline fun <reified S : Any> DomainObjectCollection<in S>.withType(noinline configuration: S.() -> Unit) =
     withType(S::class.java, configuration)
 

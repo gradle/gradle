@@ -21,6 +21,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.Internal;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -251,6 +252,7 @@ public interface NamedDomainObjectCollection<T> extends DomainObjectCollection<T
      *
      * @since 8.6
      */
+    @CheckReturnValue
     @Incubating
     default NamedDomainObjectCollection<T> named(Spec<String> nameFilter) {
         // default implementation is a workaround for plugins having their own custom collection implementation, based on an older interface (i.e. missing an implementation for this method)

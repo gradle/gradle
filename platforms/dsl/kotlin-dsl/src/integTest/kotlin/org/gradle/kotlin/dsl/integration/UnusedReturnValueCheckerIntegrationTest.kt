@@ -123,6 +123,65 @@ class UnusedReturnValueCheckerIntegrationTest : AbstractKotlinIntegrationTest() 
         build("help").assertNotOutput(UNUSED_RETURN_VALUE)
     }
 
+    @Test
+    @Issue("https://github.com/gradle/gradle/issues/9367")
+    fun `reports live collections, providers and file collections that are not used`() {
+        assertReportsUnusedReturnValues(
+            preamble = """
+                val provider = providers.provider { "a" }
+                val files: FileCollection = files()
+                val tree: FileTree = fileTree("src")
+            """.trimIndent(),
+            statements = listOf(
+                "withType" to "tasks.withType<Copy>()",
+                "withType" to "tasks.withType(Copy::class.java)",
+                "withType" to "tasks { withType<Copy>() }",
+                "withType" to "tasks { withType(Copy::class.java) }",
+                "withType" to "configurations.withType<Configuration>()",
+                "withType" to "plugins.withType<BasePlugin>()",
+                "matching" to "tasks.matching { true }",
+                "matching" to "tasks { matching { true } }",
+                "matching" to "configurations.matching { true }",
+                "matching" to "plugins.matching { true }",
+                "named" to "tasks.named { true }",
+                "named" to "configurations.named { true }",
+                "map" to "provider.map { it }",
+                "flatMap" to "provider.flatMap { provider }",
+                "filter" to "provider.filter { true }",
+                "zip" to "provider.zip(provider) { a, b -> a + b }",
+                "orElse" to "provider.orElse(\"b\")",
+                "orElse" to "provider.orElse(provider)",
+                "plus" to "files.plus(files)",
+                "minus" to "files.minus(files)",
+                "filter" to "files.filter { true }",
+                "matching" to "tree.matching { include(\"a\") }",
+                "plus" to "tree.plus(tree)",
+            )
+        )
+    }
+
+    @Test
+    @Issue("https://github.com/gradle/gradle/issues/9367")
+    fun `does not report Java API functions that are useful as statements`() {
+        withBuildScript(
+            """
+            tasks.register("a")
+            tasks.register("b", Copy::class.java)
+            tasks.register("c") { }
+            tasks.named("a")
+            tasks.named("a") { }
+            tasks.getByName("a")
+            tasks.withType(Copy::class.java) { }
+            configurations.create("d")
+            configurations.register("e")
+            configurations.maybeCreate("e")
+            fileTree("src").visit { }
+            """.trimIndent()
+        )
+
+        build("help").assertNotOutput(UNUSED_RETURN_VALUE)
+    }
+
     /**
      * Compiles a build script with the [statements], and asserts that the function of each one is reported.
      *

@@ -21,6 +21,7 @@ import org.gradle.api.Action;
 import org.gradle.api.tasks.util.PatternFilterable;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
 import org.gradle.internal.HasInternalProtocol;
+import org.jetbrains.annotations.CheckReturnValue;
 
 import java.io.File;
 import java.util.Set;
@@ -53,6 +54,7 @@ public interface FileTree extends FileCollection {
      * @return The filtered tree.
      * @since 0.8
      */
+    @CheckReturnValue
     FileTree matching(@DelegatesTo(PatternFilterable.class) Closure filterConfigClosure);
 
     /**
@@ -68,6 +70,7 @@ public interface FileTree extends FileCollection {
      * @return The filtered tree.
      * @since 3.3
      */
+    @CheckReturnValue
     FileTree matching(Action<? super PatternFilterable> filterConfigAction);
 
     /**
@@ -82,6 +85,7 @@ public interface FileTree extends FileCollection {
      * @return The filtered tree.
      * @since 0.8
      */
+    @CheckReturnValue
     FileTree matching(PatternFilterable patterns);
 
     /**
@@ -124,6 +128,7 @@ public interface FileTree extends FileCollection {
      * @return The union of this tree and the given tree.
      * @since 0.8
      */
+    @CheckReturnValue
     FileTree plus(FileTree fileTree);
 
     /**

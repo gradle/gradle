@@ -43,7 +43,6 @@ import kotlin.reflect.full.safeCast
  *
  * @since 5.6
  */
-@IgnorableReturnValue
 inline fun <reified S : Any> NamedDomainObjectCollection<in S>.withType(): NamedDomainObjectCollection<S> =
     withType(S::class.java)
 
