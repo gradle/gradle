@@ -23,11 +23,15 @@ import org.gradle.internal.Deferrable;
 import org.gradle.internal.Try;
 import org.gradle.internal.execution.DeferredResult;
 import org.gradle.internal.execution.Identity;
+import org.gradle.internal.execution.ImmutableUnitOfWork;
 import org.gradle.internal.execution.ImplementationVisitor;
 import org.gradle.internal.execution.InputFingerprinter;
 import org.gradle.internal.execution.UnitOfWork;
 import org.gradle.internal.fingerprint.CurrentFileCollectionFingerprint;
+import org.gradle.internal.execution.workspace.ImmutableWorkspaceProvider;
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher;
+import org.gradle.internal.hash.Hasher;
+import org.gradle.internal.hash.Hashing;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.internal.snapshot.impl.ImplementationSnapshot;
@@ -35,19 +39,29 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.Supplier;
+
 public class IdentifyStep<C extends ExecutionRequestContext, R extends Result> extends BuildOperationStep<C, R> implements DeferredExecutionAwareStep<C, R> {
     private static final Logger LOGGER = LoggerFactory.getLogger(IdentifyStep.class);
 
     private final ClassLoaderHierarchyHasher classLoaderHierarchyHasher;
+    private final Supplier<@Nullable ImmutableList<String>> customOutputExcludes;
     private final DeferredExecutionAwareStep<? super IdentityContext, R> delegate;
 
+    /**
+     * @param customOutputExcludes the default excludes for outputs, or null when they are the built-in ones.
+     * An {@linkplain ImmutableWorkspaceProvider immutable workspace} records which files the work produced, and
+     * these differ with the excludes, so each list of excludes gets its own workspace.
+     */
     public IdentifyStep(
         BuildOperationRunner buildOperationRunner,
         ClassLoaderHierarchyHasher classLoaderHierarchyHasher,
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes,
         DeferredExecutionAwareStep<? super IdentityContext, R> delegate
     ) {
         super(buildOperationRunner);
         this.classLoaderHierarchyHasher = classLoaderHierarchyHasher;
+        this.customOutputExcludes = customOutputExcludes;
         this.delegate = delegate;
     }
 
@@ -83,7 +97,8 @@ public class IdentifyStep<C extends ExecutionRequestContext, R extends Result> e
 
         ImmutableSortedMap<String, ValueSnapshot> scalarInputProperties = inputs.getValueSnapshots();
         ImmutableSortedMap<String, CurrentFileCollectionFingerprint> fileInputProperties = inputs.getFileFingerprints();
-        Identity identity = work.identify(scalarInputProperties, fileInputProperties);
+        Identity identity = withCustomOutputExcludes(work, work.identify(scalarInputProperties, fileInputProperties));
+        work.identityAssigned(identity);
 
         return new IdentityContext(
             context,
@@ -92,6 +107,44 @@ public class IdentifyStep<C extends ExecutionRequestContext, R extends Result> e
             scalarInputProperties,
             fileInputProperties,
             identity);
+    }
+
+    private Identity withCustomOutputExcludes(UnitOfWork work, Identity identity) {
+        if (!(work instanceof ImmutableUnitOfWork)) {
+            return identity;
+        }
+        ImmutableList<String> excludes = customOutputExcludes.get();
+        if (excludes == null) {
+            return identity;
+        }
+        Hasher hasher = Hashing.newHasher();
+        hasher.putString(identity.getUniqueId());
+        hasher.putInt(excludes.size());
+        excludes.forEach(hasher::putString);
+        return new OutputExcludesIdentity(hasher.hash().toString());
+    }
+
+    private static class OutputExcludesIdentity implements Identity {
+        private final String uniqueId;
+
+        OutputExcludesIdentity(String uniqueId) {
+            this.uniqueId = uniqueId;
+        }
+
+        @Override
+        public String getUniqueId() {
+            return uniqueId;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            return o instanceof OutputExcludesIdentity && uniqueId.equals(((OutputExcludesIdentity) o).uniqueId);
+        }
+
+        @Override
+        public int hashCode() {
+            return uniqueId.hashCode();
+        }
     }
 
     private static class ImplementationsBuilder implements ImplementationVisitor {

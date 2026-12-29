@@ -26,8 +26,10 @@ import org.gradle.internal.execution.history.BeforeExecutionState;
 import org.gradle.internal.execution.history.OverlappingOutputs;
 import org.gradle.internal.execution.history.PreviousExecutionState;
 import org.gradle.internal.hash.HashCode;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public class ResolveMutableCachingStateStep<C extends MutableChangesContext> extends AbstractResolveCachingStateStep<C> {
     private final Step<? super MutableCachingContext, ? extends UpToDateResult> delegate;
@@ -35,9 +37,10 @@ public class ResolveMutableCachingStateStep<C extends MutableChangesContext> ext
     public ResolveMutableCachingStateStep(
         BuildCacheController buildCache,
         boolean emitDebugLogging,
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes,
         Step<? super MutableCachingContext, ? extends UpToDateResult> delegate
     ) {
-        super(buildCache, emitDebugLogging);
+        super(buildCache, emitDebugLogging, customOutputExcludes);
         this.delegate = delegate;
     }
 

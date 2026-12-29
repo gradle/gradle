@@ -212,9 +212,8 @@ public class DefaultTransformUpstreamDependenciesResolver implements TransformUp
             completeArtifactResults.get()
         );
 
-        return new ResolutionBackedFileCollection(
+        return ResolutionBackedFileCollection.forSharedWork(
             selectedArtifacts,
-            false,
             resolutionHost,
             taskDependencyFactory
         );

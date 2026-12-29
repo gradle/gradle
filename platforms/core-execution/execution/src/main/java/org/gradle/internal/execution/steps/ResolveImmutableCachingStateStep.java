@@ -21,6 +21,9 @@ import org.gradle.caching.internal.controller.BuildCacheController;
 import org.gradle.internal.execution.UnitOfWork;
 import org.gradle.internal.execution.caching.CachingDisabledReason;
 import org.gradle.internal.execution.caching.CachingState;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.Supplier;
 
 public class ResolveImmutableCachingStateStep<C extends ImmutableValidationFinishedContext> extends AbstractResolveCachingStateStep<C> {
     private final Step<? super ImmutableCachingContext, ? extends UpToDateResult> delegate;
@@ -28,9 +31,10 @@ public class ResolveImmutableCachingStateStep<C extends ImmutableValidationFinis
     public ResolveImmutableCachingStateStep(
         BuildCacheController buildCache,
         boolean emitDebugLogging,
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes,
         Step<? super ImmutableCachingContext, ? extends UpToDateResult> delegate
     ) {
-        super(buildCache, emitDebugLogging);
+        super(buildCache, emitDebugLogging, customOutputExcludes);
         this.delegate = delegate;
     }
 

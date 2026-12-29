@@ -16,6 +16,7 @@
 
 package org.gradle.api.tasks.util.internal;
 
+import com.google.common.collect.ImmutableList;
 import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.api.InvalidUserCodeException;
 import org.gradle.api.file.FileTreeElement;
@@ -28,6 +29,7 @@ import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,15 +47,29 @@ import java.util.Set;
  * used, no matter which other includes and excludes a {@link PatternSet} has. For an
  * implementation that caches all other patterns as well, see {@link CachingPatternSpecFactory}.
  */
-@ServiceScope(Scope.Global.class)
+@ServiceScope({Scope.Global.class, Scope.Build.class})
 public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     public static final PatternSpecFactory INSTANCE = new PatternSpecFactory();
     private Set<String> previousDefaultExcludes = new HashSet<String>();
     private final Map<CaseSensitivity, Spec<FileTreeElement>> defaultExcludeSpecCache = new EnumMap<>(CaseSensitivity.class);
 
     @Override
-    public void onDefaultExcludesChanged(List<String> excludes) {
-        setDefaultExcludesFromSettings(excludes.toArray(new String[0]));
+    public void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes) {
+        setDefaultExcludesFromSettings(sharedExcludes.toArray(new String[0]));
+    }
+
+    /**
+     * The default excludes of the build that this factory belongs to, or null when it uses the shared ones.
+     */
+    public @Nullable ImmutableList<String> getOwnDefaultExcludes() {
+        return null;
+    }
+
+    /**
+     * A factory that applies the given default excludes, or the shared ones for null.
+     */
+    public PatternSpecFactory withOwnDefaultExcludes(@Nullable ImmutableList<String> ownDefaultExcludes) {
+        return ownDefaultExcludes == null ? this : new BuildScopedPatternSpecFactory(this, () -> ownDefaultExcludes);
     }
 
     public Spec<FileTreeElement> createSpec(PatternSet patternSet) {
@@ -83,13 +99,17 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
             allExcludeSpecs.add(createSpec(excludes, false, patternSet.isCaseSensitive()));
         }
 
-        allExcludeSpecs.add(getDefaultExcludeSpec(CaseSensitivity.forCaseSensitive(patternSet.isCaseSensitive())));
+        allExcludeSpecs.add(getDefaultExcludeSpec(patternSet.isCaseSensitive()));
         allExcludeSpecs.addAll(excludeSpecs);
 
         return Specs.union(allExcludeSpecs);
     }
 
-    private synchronized Spec<FileTreeElement> getDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
+    protected Spec<FileTreeElement> getDefaultExcludeSpec(boolean caseSensitive) {
+        return getSharedDefaultExcludeSpec(CaseSensitivity.forCaseSensitive(caseSensitive));
+    }
+
+    private synchronized Spec<FileTreeElement> getSharedDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
         Set<String> defaultExcludes = new HashSet<String>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
         if (defaultExcludeSpecCache.isEmpty()) {
             updateDefaultExcludeSpecCache(defaultExcludes);

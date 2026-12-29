@@ -90,7 +90,6 @@ import org.gradle.internal.serialize.graph.readEnum
 import org.gradle.internal.serialize.graph.readList
 import org.gradle.internal.serialize.graph.readNonNull
 import org.gradle.internal.serialize.graph.readStrings
-import org.gradle.internal.serialize.graph.readStringsSet
 import org.gradle.internal.serialize.graph.runWriteOperation
 import org.gradle.internal.serialize.graph.withDebugFrame
 import org.gradle.internal.serialize.graph.withIsolate
@@ -812,15 +811,12 @@ class ConfigurationCacheState(
 
     private
     fun WriteContext.writeFileSystemDefaultExcludes(gradle: GradleInternal) {
-        val fileSystemDefaultExcludesProvider = gradle.serviceOf<FileSystemDefaultExcludesProvider>()
-        val currentDefaultExcludes = fileSystemDefaultExcludesProvider.currentDefaultExcludes
-        writeStrings(currentDefaultExcludes.toList())
+        writeDefaultExcludes(gradle.serviceOf<FileSystemDefaultExcludesProvider>().state)
     }
 
     private
     fun ReadContext.readFileSystemDefaultExcludes(gradle: GradleInternal) {
-        val defaultExcludes = readStringsSet()
-        gradle.serviceOf<FileSystemDefaultExcludesProvider>().updateCurrentDefaultExcludes(defaultExcludes)
+        gradle.serviceOf<FileSystemDefaultExcludesProvider>().restoreState(readDefaultExcludes())
     }
 
     private

@@ -256,7 +256,7 @@ public class DefaultConfigurableFileCollection extends CompositeFileCollection i
 
     @Override
     public FileCollection plus(FileCollection collection) {
-        return new UnionFileCollection(taskDependencyFactory, this, (FileCollectionInternal) collection);
+        return new UnionFileCollection(taskDependencyFactory, patternSetFactory, ImmutableList.of(this, (FileCollectionInternal) collection));
     }
 
     @Override

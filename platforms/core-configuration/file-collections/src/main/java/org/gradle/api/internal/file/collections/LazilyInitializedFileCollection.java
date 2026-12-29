@@ -19,6 +19,7 @@ import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.CompositeFileCollection;
 import org.gradle.api.internal.file.FileCollectionInternal;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 
 import java.util.function.Consumer;
 
@@ -29,6 +30,10 @@ public abstract class LazilyInitializedFileCollection extends CompositeFileColle
 
     public LazilyInitializedFileCollection(TaskDependencyFactory taskDependencyFactory) {
         super(taskDependencyFactory);
+    }
+
+    public LazilyInitializedFileCollection(TaskDependencyFactory taskDependencyFactory, PatternSetFactory patternSetFactory) {
+        super(taskDependencyFactory, patternSetFactory);
     }
 
     private FileCollectionInternal delegate;

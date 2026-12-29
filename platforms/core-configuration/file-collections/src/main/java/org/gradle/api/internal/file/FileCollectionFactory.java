@@ -21,6 +21,7 @@ import org.gradle.api.Buildable;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.ConfigurableFileTree;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.collections.DirectoryFileTreeFactory;
 import org.gradle.api.internal.file.collections.FileCollectionObservationListener;
 import org.gradle.api.internal.file.collections.MinimalFileSet;
 import org.gradle.api.internal.file.collections.MinimalFileTree;
@@ -28,6 +29,7 @@ import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.tasks.TaskDependency;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.Factory;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.instantiation.managed.ManagedObjectCreator;
@@ -45,6 +47,12 @@ import java.util.function.Consumer;
 @ServiceScope({Scope.Global.class, Scope.BuildTree.class, Scope.Build.class, Scope.Project.class, Scope.ProjectExecution.class})
 public interface FileCollectionFactory {
     /**
+     * Creates the pattern sets for the file trees of this factory. File collections created without this factory
+     * use it to apply the same default excludes.
+     */
+    PatternSetFactory getPatternSetFactory();
+
+    /**
      * Creates a copy of this factory that uses the given resolver to convert various types to File instances.
      */
     FileCollectionFactory withResolver(PathToFileResolver fileResolver);
@@ -52,6 +60,11 @@ public interface FileCollectionFactory {
     PathToFileResolver getResolver();
 
     FileCollectionFactory forChildScope(FileCollectionObservationListener listener);
+
+    /**
+     * Creates a copy of this factory whose file trees use the given factories, and so the default excludes of these.
+     */
+    FileCollectionFactory forChildScope(DirectoryFileTreeFactory directoryFileTreeFactory, PatternSetFactory patternSetFactory);
 
     FileCollectionFactory forChildScope(PathToFileResolver fileResolver, TaskDependencyFactory taskDependencyFactory, PropertyHost propertyHost);
 

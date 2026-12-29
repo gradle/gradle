@@ -40,6 +40,7 @@ import org.gradle.api.internal.provider.sources.SystemPropertyValueSource
 import org.gradle.api.internal.provider.sources.process.ProcessOutputValueSource
 import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.api.tasks.util.PatternSet
+import org.gradle.api.tasks.util.internal.PatternSets
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.initialization.buildsrc.BuildSrcDetector
 import org.gradle.internal.build.BuildStateRegistry
@@ -105,7 +106,8 @@ class ConfigurationCacheFingerprintWriter(
         val ignoreInputsDuringConfigurationCacheStore: Boolean
         val instrumentationAgentUsed: Boolean
         val ignoredFileSystemCheckInputs: String?
-        fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode
+        val defaultExcludes: List<String>
+        fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode
         fun hashCodeOf(file: File): HashCode
         fun hashCodeOfDirectoryChildrenNames(file: File): HashCode
         fun displayNameOf(file: File): String
@@ -555,11 +557,13 @@ class ConfigurationCacheFingerprintWriter(
     private
     inline fun captureWorkInputs(workDisplayName: String, content: ((FileCollectionInternal) -> Unit) -> Unit) {
         val fileSystemInputs = simplify(content)
+        val defaultExcludes = host.defaultExcludes
         sink().write(
             ConfigurationCacheFingerprint.WorkInputs(
                 workDisplayName,
                 fileSystemInputs,
-                host.fingerprintOf(fileSystemInputs)
+                defaultExcludes,
+                host.fingerprintOf(fileSystemInputs, defaultExcludes)
             )
         )
     }
@@ -655,7 +659,8 @@ class ConfigurationCacheFingerprintWriter(
         }
 
         override fun visitFileTree(root: File, patterns: PatternSet, fileTree: FileTreeInternal) {
-            elements.add(directoryFileTreeFactory.create(root, patterns))
+            // The check runs after the DirectoryScanner may have got more excludes, so keep the ones of now
+            elements.add(directoryFileTreeFactory.create(root, PatternSets.withCurrentDefaultExcludes(patterns)))
         }
 
         override fun visitFileTreeBackedByFile(file: File, fileTree: FileTreeInternal, sourceTree: FileSystemMirroringFileTree) {

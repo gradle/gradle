@@ -25,7 +25,7 @@ import org.gradle.internal.snapshot.FileSystemSnapshot;
 /**
  * Service for snapshotting {@link FileCollection}s.
  */
-@ServiceScope({Scope.UserHome.class, Scope.BuildSession.class})
+@ServiceScope({Scope.UserHome.class, Scope.BuildSession.class, Scope.Build.class})
 public interface FileCollectionSnapshotter {
 
     /**

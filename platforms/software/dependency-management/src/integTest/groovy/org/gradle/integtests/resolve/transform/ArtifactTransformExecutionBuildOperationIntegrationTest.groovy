@@ -874,6 +874,34 @@ class ArtifactTransformExecutionBuildOperationIntegrationTest extends AbstractIn
         }""")
     }
 
+    def "a transform execution has the identity of its identification when the build includes a default exclude"() {
+        setupBuildWithColorTransformImplementation()
+        setupExternalDependency()
+        settingsFile """
+            fileSystem.includedPatterns.add('**/.gitignore')
+        """
+
+        buildFile("consumer/build.gradle", """
+            dependencies {
+                implementation project(":producer")
+
+                artifactTypes {
+                    jar {
+                        attributes.attribute(color, 'blue')
+                    }
+                }
+            }
+        """)
+
+        when:
+        run ":consumer:resolve"
+
+        then:
+        def identifications = buildOperations.progress(IdentifyTransformExecutionProgressDetails)*.details
+        identifications.size() == 2
+        getTransformExecutions()*.details*.identity as Set == identifications*.identity as Set
+    }
+
     BuildOperationRecord findTransformExecution(@ClosureParams(value = FromString, options = ['Map<String,Object>']) Closure<Boolean> spec) {
         def transformIdentification = buildOperations.progress(IdentifyTransformExecutionProgressDetails)*.details.find(spec)
         return getTransformExecutions().find { it.details.identity == transformIdentification.identity }

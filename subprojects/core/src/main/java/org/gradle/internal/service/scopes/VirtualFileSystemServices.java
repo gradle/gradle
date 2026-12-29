@@ -56,6 +56,7 @@ import org.gradle.internal.execution.OutputSnapshotter;
 import org.gradle.internal.execution.impl.DefaultFileCollectionFingerprinterRegistry;
 import org.gradle.internal.execution.impl.DefaultInputFingerprinter;
 import org.gradle.internal.execution.impl.DefaultOutputSnapshotter;
+import org.gradle.internal.file.BuildInvocationDefaultExcludes;
 import org.gradle.internal.file.DefaultFileSystemDefaultExcludesProvider;
 import org.gradle.internal.file.FileMetadataAccessor;
 import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
@@ -83,6 +84,7 @@ import org.gradle.internal.session.BuildSessionLifecycleListener;
 import org.gradle.internal.snapshot.CaseSensitivity;
 import org.gradle.internal.snapshot.SnapshotHierarchy;
 import org.gradle.internal.snapshot.ValueSnapshotter;
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter;
 import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.internal.vfs.VirtualFileSystem;
@@ -134,6 +136,11 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     @Override
     public void registerGradleUserHomeServices(ServiceRegistration registration) {
         registration.addProvider(new GradleUserHomeServices());
+    }
+
+    @Override
+    public void registerCrossBuildSessionServices(ServiceRegistration registration) {
+        registration.add(BuildInvocationDefaultExcludes.class);
     }
 
     @Override
@@ -317,8 +324,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     static class BuildSessionServices implements ServiceRegistrationProvider {
 
         @Provides
-        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
-            return new DefaultFileSystemDefaultExcludesProvider(listenerManager);
+        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager, BuildInvocationDefaultExcludes defaultExcludes) {
+            return new DefaultFileSystemDefaultExcludesProvider(listenerManager, defaultExcludes);
         }
 
         @Provides
@@ -352,7 +359,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             FileSystemAccess.WriteListener writeListener,
             DirectorySnapshotterStatistics.Collector statisticsCollector,
             ProjectCacheDir projectCacheDir,
-            FileWatchingFilter fileWatchingFilter
+            FileWatchingFilter fileWatchingFilter,
+            FileSystemDefaultExcludesProvider defaultExcludesProvider
         ) {
             fileWatchingFilter.addCurrentSessionImmutableLocation(projectCacheDir.getDir());
             listenerManager.addListener(new BuildSessionLifecycleListener() {
@@ -369,18 +377,21 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
                 root,
                 writeListener,
                 statisticsCollector,
-                GradleDefaultExcludes.DEFAULT_EXCLUDES
+                // An earlier session of this invocation may have changed them: a build that a GradleBuild task runs starts later
+                defaultExcludesProvider.getSnapshotExcludes()
             );
 
             listenerManager.addListener(buildSessionsScopedVirtualFileSystem);
+            // Another session may have changed the excludes since this one read them
+            defaultExcludesProvider.notifyCurrent(buildSessionsScopedVirtualFileSystem);
             listenerManager.addListener((OutputChangeListener) buildSessionsScopedVirtualFileSystem::invalidate);
 
             return buildSessionsScopedVirtualFileSystem;
         }
 
         @Provides
-        FileCollectionSnapshotter createFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat) {
-            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat);
+        FileCollectionSnapshotter createFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, FileSystemDefaultExcludesProvider defaultExcludesProvider) {
+            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getCommonExcludesMissingFromSnapshots()), defaultExcludesProvider::getGeneration);
         }
 
         @Provides

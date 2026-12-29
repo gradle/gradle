@@ -70,14 +70,14 @@ public class TestExecutionEngineFactory {
         ExecutionProblemHandler problemHandler = new DefaultExecutionProblemHandler(validationWarningReporter, virtualFileSystem);
         // @formatter:off
         return new DefaultExecutionEngine(
-            new IdentifyStep<>(buildOperationRunner, classloaderHierarchyHasher,
+            new IdentifyStep<>(buildOperationRunner, classloaderHierarchyHasher, () -> null,
             new IdentityCacheStep<>(progressEventEmitter,
             new AssignMutableWorkspaceStep<>(
             new LoadPreviousExecutionStateStep<>(
             new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, outputSnapshotter, overlappingOutputDetector,
             new ValidateStep.Mutable<>(problemHandler,
             new ResolveChangesStep<>(changeDetector,
-            new ResolveMutableCachingStateStep<>(buildCacheController, false,
+            new ResolveMutableCachingStateStep<>(buildCacheController, false, () -> null,
             new SkipUpToDateStep<>(
             new StoreExecutionStateStep<>(
             new ResolveInputChangesStep<>(

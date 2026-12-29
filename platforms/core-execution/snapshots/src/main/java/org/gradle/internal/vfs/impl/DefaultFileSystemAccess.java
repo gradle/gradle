@@ -59,8 +59,8 @@ public class DefaultFileSystemAccess implements FileSystemAccess, FileSystemDefa
     private final Interner<String> stringInterner;
     private final WriteListener writeListener;
     private final DirectorySnapshotterStatistics.Collector statisticsCollector;
-    private ImmutableList<String> defaultExcludes;
-    private DirectorySnapshotter directorySnapshotter;
+    private volatile ImmutableList<String> defaultExcludes;
+    private volatile DirectorySnapshotter directorySnapshotter;
     private final FileHasher hasher;
     private final StripedProducerGuard<String> producingSnapshots = new StripedProducerGuard<>();
 
@@ -160,25 +160,20 @@ public class DefaultFileSystemAccess implements FileSystemAccess, FileSystemDefa
      * Takes a snapshot of the given location and filters it according to the given filter.
      */
     private Optional<FileSystemLocationSnapshot> snapshot(String location, SnapshottingFilter filter) {
-        ImmutableMap<String, FileSystemLocationSnapshot> alreadyStoredSnapshots = virtualFileSystem
-            .findRootSnapshotsUnder(location)
-            .collect(ImmutableMap.toImmutableMap(
-                FileSystemLocationSnapshot::getAbsolutePath,
-                Function.identity()
-            ));
-        FileSystemLocationSnapshot unfilteredSnapshot = alreadyStoredSnapshots.get(location);
-        if (unfilteredSnapshot != null) {
-            return filterSnapshot(filter, unfilteredSnapshot);
-        } else {
-            return snapshotAndReuse(location, filter, alreadyStoredSnapshots);
-        }
-    }
-
-    /**
-     * Takes a snapshot of the given location and filters it according to the given filter, reusing previously known snapshots.
-     */
-    private Optional<FileSystemLocationSnapshot> snapshotAndReuse(String location, SnapshottingFilter filter, ImmutableMap<String, FileSystemLocationSnapshot> previouslyKnownSnapshots) {
+        // The virtual file system notes its version before it runs the action, and stores nothing
+        // that was invalidated since. So the known snapshots are read inside the action: when the
+        // default excludes change after that, the snapshots made from them are not stored.
         return virtualFileSystem.storeWithAction(location, vfsStorer -> {
+            ImmutableMap<String, FileSystemLocationSnapshot> previouslyKnownSnapshots = virtualFileSystem
+                .findRootSnapshotsUnder(location)
+                .collect(ImmutableMap.toImmutableMap(
+                    FileSystemLocationSnapshot::getAbsolutePath,
+                    Function.identity()
+                ));
+            FileSystemLocationSnapshot alreadyStoredSnapshot = previouslyKnownSnapshots.get(location);
+            if (alreadyStoredSnapshot != null) {
+                return filterSnapshot(filter, alreadyStoredSnapshot);
+            }
             File file = new File(location);
             FileMetadata fileMetadata = this.stat.stat(file);
             FileSystemLocationSnapshot unfilteredSnapshot;
@@ -233,8 +228,8 @@ public class DefaultFileSystemAccess implements FileSystemAccess, FileSystemDefa
     }
 
     @Override
-    public void onDefaultExcludesChanged(List<String> excludes) {
-        ImmutableList<String> newDefaultExcludes = ImmutableList.copyOf(excludes);
+    public void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes) {
+        ImmutableList<String> newDefaultExcludes = ImmutableList.copyOf(snapshotExcludes);
         if (!defaultExcludes.equals(newDefaultExcludes)) {
             LOGGER.debug("Default excludes changes from {} to {}", defaultExcludes, newDefaultExcludes);
             defaultExcludes = newDefaultExcludes;

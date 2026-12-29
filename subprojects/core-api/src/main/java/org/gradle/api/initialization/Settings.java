@@ -486,7 +486,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * Returns the file-system settings, such as the default exclude patterns used
      * when scanning the file system for file collections (copy, archive, file trees, etc.).
      *
-     * <p>The patterns apply to all builds of a composite, see {@link FileSystemSettings}.</p>
+     * <p>The patterns apply to the build whose settings set them, see {@link FileSystemSettings}.</p>
      *
      * @return the file-system settings
      * @since 9.10.0

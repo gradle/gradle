@@ -68,6 +68,11 @@ sealed class ConfigurationCacheFingerprint : ValueObject {
     data class WorkInputs(
         val workDisplayName: String,
         val fileSystemInputs: FileCollectionInternal,
+        /**
+         * The default excludes that applied when the inputs were read. A build has no patterns of its own
+         * until its settings script has run, so these can differ from the ones at the end of the configuration.
+         */
+        val defaultExcludes: List<String>,
         val fileSystemInputsFingerprint: HashCode
     ) : ConfigurationCacheFingerprint()
 

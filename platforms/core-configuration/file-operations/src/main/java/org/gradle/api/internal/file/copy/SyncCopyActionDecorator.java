@@ -74,7 +74,9 @@ public class SyncCopyActionDecorator implements CopyAction {
             action.processFile(details);
         }));
 
-        SyncCopyActionDecoratorFileVisitor fileVisitor = new SyncCopyActionDecoratorFileVisitor(visited, preserveSpec, deleter);
+        // The preserved files need the same default excludes as the walk. Otherwise, the walk finds files that cannot be preserved.
+        PatternSet preserveSet = directoryFileTreeFactory.create(baseDestDir).getPatterns();
+        SyncCopyActionDecoratorFileVisitor fileVisitor = new SyncCopyActionDecoratorFileVisitor(visited, preserveSet, preserveSpec, deleter);
 
         MinimalFileTree walker = directoryFileTreeFactory.create(baseDestDir).postfix();
         walker.visit(fileVisitor);
@@ -90,10 +92,9 @@ public class SyncCopyActionDecorator implements CopyAction {
         private final Deleter deleter;
         private boolean didWork;
 
-        private SyncCopyActionDecoratorFileVisitor(Set<RelativePath> visited, @Nullable PatternFilterable preserveSpec, Deleter deleter) {
+        private SyncCopyActionDecoratorFileVisitor(Set<RelativePath> visited, PatternSet preserveSet, @Nullable PatternFilterable preserveSpec, Deleter deleter) {
             this.visited = visited;
             this.deleter = deleter;
-            PatternSet preserveSet = new PatternSet();
             if (preserveSpec != null) {
                 preserveSet.include(preserveSpec.getIncludes());
                 preserveSet.exclude(preserveSpec.getExcludes());

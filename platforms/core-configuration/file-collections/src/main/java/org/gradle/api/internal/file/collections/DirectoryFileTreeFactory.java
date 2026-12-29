@@ -22,7 +22,7 @@ import org.gradle.internal.service.scopes.ServiceScope;
 
 import java.io.File;
 
-@ServiceScope(Scope.Global.class)
+@ServiceScope({Scope.Global.class, Scope.Build.class})
 public interface DirectoryFileTreeFactory {
     DirectoryFileTree create(File directory);
 

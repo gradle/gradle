@@ -16,6 +16,7 @@
 
 package org.gradle.testfixtures
 
+import org.apache.tools.ant.DirectoryScanner
 import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.internal.project.DefaultProject
@@ -256,5 +257,35 @@ class ProjectBuilderTest extends Specification {
         then:
         project.providers.gradleProperty("foo").getOrNull() == "one"
         project.providers.gradleProperty("bar").getOrNull() == "two"
+    }
+
+    def "each project keeps the default excludes that the test has set on the DirectoryScanner"() {
+        given:
+        def projectDir = temporaryFolder.testDirectory
+        projectDir.file("src/a.txt").text = "a"
+        projectDir.file("src/.gitignore").text = "ignored"
+        projectDir.file("src/secret.txt").text = "secret"
+        def filesOfNewProject = {
+            ProjectBuilder.builder().withProjectDir(projectDir).build().fileTree("src").files*.name as Set
+        }
+
+        expect:
+        filesOfNewProject() == ["a.txt", "secret.txt"] as Set
+
+        when:
+        DirectoryScanner.removeDefaultExclude("**/.gitignore")
+        DirectoryScanner.addDefaultExclude("**/secret.txt")
+
+        then:
+        filesOfNewProject() == ["a.txt", ".gitignore"] as Set
+
+        when:
+        DirectoryScanner.resetDefaultExcludes()
+
+        then:
+        filesOfNewProject() == ["a.txt", "secret.txt"] as Set
+
+        cleanup:
+        DirectoryScanner.resetDefaultExcludes()
     }
 }

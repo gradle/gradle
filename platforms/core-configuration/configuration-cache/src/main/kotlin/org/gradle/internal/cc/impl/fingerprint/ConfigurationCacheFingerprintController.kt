@@ -45,13 +45,23 @@ import org.gradle.internal.configuration.problems.StructuredMessageBuilder
 import org.gradle.internal.encryption.EncryptionService
 import org.gradle.internal.event.ListenerManager
 import org.gradle.internal.execution.FileCollectionFingerprinterRegistry
-import org.gradle.internal.execution.FileCollectionSnapshotter
 import org.gradle.internal.execution.WorkExecutionTracker
 import org.gradle.internal.execution.impl.DefaultFileNormalizationSpec
 import org.gradle.internal.execution.model.InputNormalizer
 import org.gradle.internal.extensions.core.directoryChildrenNamesHash
+import org.gradle.api.internal.cache.StringInterner
+import org.gradle.internal.file.FileType
+import org.gradle.internal.hash.FileHasher
+import org.gradle.internal.snapshot.FileSystemLocationSnapshot
+import org.gradle.internal.snapshot.SnapshottingFilter
+import org.gradle.internal.snapshot.impl.DirectorySnapshotter
+import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics
+import java.util.Optional
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider
+import org.gradle.internal.file.Stat
 import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.fingerprint.LineEndingSensitivity
+import org.gradle.internal.fingerprint.impl.DefaultFileCollectionSnapshotter
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.instrumentation.agent.AgentStatus
 import org.gradle.internal.scripts.ProjectScopedScriptResolution
@@ -59,6 +69,8 @@ import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.service.scopes.ParallelListener
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter
+import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.util.Path
 import org.gradle.util.internal.BuildCommencedTimeProvider
 import java.io.File
@@ -77,7 +89,12 @@ class ConfigurationCacheFingerprintController internal constructor(
     private val startParameter: ConfigurationCacheStartParameter,
     private val modelParameters: BuildModelParameters,
     private val inputFileCheckerHost: ConfigurationCacheInputFileChecker.Host,
-    private val fileCollectionSnapshotter: FileCollectionSnapshotter,
+    private val fileSystemAccess: FileSystemAccess,
+    private val stat: Stat,
+    private val fileHasher: FileHasher,
+    private val stringInterner: StringInterner,
+    private val directorySnapshotterStatistics: DirectorySnapshotterStatistics.Collector,
+    private val defaultExcludesProvider: FileSystemDefaultExcludesProvider,
     fingerprinterRegistry: FileCollectionFingerprinterRegistry,
     private val buildCommencedTimeProvider: BuildCommencedTimeProvider,
     private val listenerManager: ListenerManager,
@@ -99,6 +116,63 @@ class ConfigurationCacheFingerprintController internal constructor(
 
     interface Host {
         val valueSourceProviderFactory: ValueSourceProviderFactory
+    }
+
+    /**
+     * Reads the files with the given default excludes: the ones that applied when the fingerprint was written.
+     */
+    private
+    fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode {
+        val snapshotter =
+            if (defaultExcludesProvider.snapshotExcludes.all(defaultExcludes::contains)) {
+                DefaultFileCollectionSnapshotter(
+                    fileSystemAccess,
+                    stat,
+                    { DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(defaultExcludes)) },
+                    { defaultExcludesProvider.generation }
+                )
+            } else {
+                // The shared snapshots leave out files that the fingerprint holds: the DirectoryScanner got
+                // an exclude after the fingerprint was written. So read the directories from disk.
+                DefaultFileCollectionSnapshotter(
+                    DirectoriesFromDisk(
+                        fileSystemAccess,
+                        stat,
+                        DirectorySnapshotter(fileHasher, stringInterner, defaultExcludes, directorySnapshotterStatistics)
+                    ),
+                    stat,
+                    { SnapshottingFilter.EMPTY },
+                    { 0L }
+                )
+            }
+        return fileCollectionFingerprinter.fingerprint(snapshotter.snapshot(fileCollection), null).hash
+    }
+
+    /**
+     * Reads directories from disk with the default excludes of the given snapshotter, and keeps none of them.
+     */
+    private
+    class DirectoriesFromDisk(
+        private val delegate: FileSystemAccess,
+        private val stat: Stat,
+        private val directorySnapshotter: DirectorySnapshotter
+    ) : FileSystemAccess by delegate {
+
+        override fun read(location: String): FileSystemLocationSnapshot =
+            read(location, SnapshottingFilter.EMPTY).get()
+
+        override fun read(location: String, filter: SnapshottingFilter): Optional<FileSystemLocationSnapshot> =
+            if (stat.stat(File(location)).type == FileType.Directory) {
+                Optional.of(
+                    directorySnapshotter.snapshot(
+                        location,
+                        if (filter.isEmpty) null else filter.asDirectoryWalkerPredicate,
+                        emptyMap<String, FileSystemLocationSnapshot>()
+                    ) {}
+                )
+            } else {
+                delegate.read(location, filter)
+            }
     }
 
     private
@@ -429,10 +503,11 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun displayNameOf(file: File): String =
             inputFileCheckerHost.displayNameOf(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override val defaultExcludes: List<String>
+            get() = defaultExcludesProvider.commonDefaultExcludes
+
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode =
+            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, defaultExcludes)
 
         override fun reportInput(input: PropertyProblem) =
             report.onInput(input)
@@ -495,10 +570,8 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun hashCodeOfDirectoryContent(file: File): HashCode =
             directoryChildrenNamesHash(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, defaultExcludes: List<String>): HashCode =
+            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, defaultExcludes)
 
         override fun instantiateValueSourceOf(obtainedValue: ObtainedValue) =
             (host.valueSourceProviderFactory as DefaultValueSourceProviderFactory).instantiateValueSource(
