@@ -30,28 +30,13 @@ class CapturingMultipleUserInputCrossVersionSpec extends ToolingApiSpecification
     private static final QuestionAndAnswerSpec BAR = askQuestion('Bar?', 'no')
 
     def setup() {
-        file('buildSrc/src/main/java/MultipleUserInputPlugin.java') << """
-            import org.gradle.api.Project;
-            import org.gradle.api.Plugin;
-
-            import org.gradle.api.internal.project.ProjectInternal;
-            import org.gradle.api.internal.tasks.userinput.UserInputHandler;
-
-            public class MultipleUserInputPlugin implements Plugin<Project> {
-                @Override
-                public void apply(Project project) {
-                    UserInputHandler userInputHandler = ((ProjectInternal) project).getServices().get(UserInputHandler.class);
-                    String fooAnswer = userInputHandler.askUser(it -> it.askQuestion("${FOO.question}", "${FOO.defaultAnswer}")).get();
-                    System.out.println("${FOO.answerPrefix} " + fooAnswer);
-
-                    String barAnswer = userInputHandler.askUser(it -> it.askQuestion("${BAR.question}", "${BAR.defaultAnswer}")).get();
-                    System.out.println("${BAR.answerPrefix} " + barAnswer);
-                }
-            }
-        """
-
         file('build.gradle') << """
-            apply plugin: MultipleUserInputPlugin
+            def userInputHandler = project.services.get(org.gradle.api.internal.tasks.userinput.UserInputHandler)
+            def fooAnswer = userInputHandler.askUser { it.askQuestion("${FOO.question}", "${FOO.defaultAnswer}") }.get()
+            println "${FOO.answerPrefix} " + fooAnswer
+
+            def barAnswer = userInputHandler.askUser { it.askQuestion("${BAR.question}", "${BAR.defaultAnswer}") }.get()
+            println "${BAR.answerPrefix} " + barAnswer
 
             task $DUMMY_TASK_NAME
         """
