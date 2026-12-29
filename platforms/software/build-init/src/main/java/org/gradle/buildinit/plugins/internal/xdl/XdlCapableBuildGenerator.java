@@ -81,6 +81,16 @@ public class XdlCapableBuildGenerator implements BuildGenerator {
     }
 
     @Override
+    public int getMinimumJavaVersion() {
+        return delegate.getMinimumJavaVersion();
+    }
+
+    @Override
+    public int getDefaultJavaVersion() {
+        return delegate.getDefaultJavaVersion();
+    }
+
+    @Override
     public Set<ModularizationOption> getModularizationOptions() {
         return delegate.getModularizationOptions();
     }

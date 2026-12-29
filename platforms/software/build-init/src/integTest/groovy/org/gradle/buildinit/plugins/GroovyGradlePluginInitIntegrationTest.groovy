@@ -31,7 +31,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
 
     def "defaults to Groovy build scripts"() {
         when:
-        run('init', '--type', 'groovy-gradle-plugin', '--java-version', JavaVersion.current().majorVersion)
+        run('init', '--type', 'groovy-gradle-plugin')
 
         then:
         dslFixtureFor(GROOVY).assertGradleFilesGenerated()

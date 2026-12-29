@@ -389,6 +389,30 @@ dependencies {
         type << ['basic', 'cpp-application', 'swift-library']
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gives decent error message when Java version is too low for #type"() {
+        when:
+        fails('init', '--type', type, '--java-version', '16')
+
+        then:
+        failure.assertHasCause("Target Java version: '16' is not a supported target version. It must be equal to or greater than 17")
+
+        where:
+        type << ['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin']
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "targets Java 17 by default for #type"() {
+        when:
+        run('init', '--type', type, '--dsl', 'kotlin')
+
+        then:
+        targetDir.file("plugin/build.gradle.kts").text.contains("languageVersion = JavaLanguageVersion.of(17)")
+
+        where:
+        type << ['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin']
+    }
+
     def "displays all build types and modifiers in help command output"() {
         when:
         targetDir.file("settings.gradle").touch()

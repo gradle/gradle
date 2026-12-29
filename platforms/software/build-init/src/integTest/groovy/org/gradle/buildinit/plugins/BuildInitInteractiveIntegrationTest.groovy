@@ -321,9 +321,9 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
 
         // Enter a Java version
         ConcurrentTestUtil.poll(60) {
-            assert handle.standardOutput.contains("Enter target Java version (min: 7, default: 21)")
+            assert handle.standardOutput.contains("Enter target Java version (min: 17, default: 17)")
         }
-        handle.stdinPipe.write(("17" + TextUtil.platformLineSeparator).bytes)
+        handle.stdinPipe.write(("21" + TextUtil.platformLineSeparator).bytes)
 
         // Select default project name
         ConcurrentTestUtil.poll(60) {
@@ -340,7 +340,7 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
         closeInteractiveExecutor(handle)
 
         then:
-        targetDir.file("plugin/build.gradle.kts").text.contains("languageVersion = JavaLanguageVersion.of(17)")
+        targetDir.file("plugin/build.gradle.kts").text.contains("languageVersion = JavaLanguageVersion.of(21)")
     }
 
     def "user can generate an XDL plugin build"() {

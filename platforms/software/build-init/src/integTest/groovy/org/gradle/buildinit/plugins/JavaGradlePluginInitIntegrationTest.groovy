@@ -33,7 +33,7 @@ class JavaGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec {
 
     def "defaults to Kotlin build scripts"() {
         when:
-        run ('init', '--type', 'java-gradle-plugin', '--java-version', JavaVersion.current().majorVersion)
+        run ('init', '--type', 'java-gradle-plugin')
 
         then:
         dslFixtureFor(KOTLIN).assertGradleFilesGenerated()

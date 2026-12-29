@@ -29,6 +29,9 @@ import java.util.Set;
  * <p>This interface currently includes a bunch of methods that are related to build generation and should move to {@link BuildGenerator}.</p>
  */
 public interface BuildInitializer {
+    int MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API = 7;
+    int DEFAULT_JAVA_VERSION = 21;
+
     /**
      * Unique and user-friendly ID for the type of the initialized build like 'java-application' or 'kotlin-library'.
      * <p>
@@ -37,6 +40,24 @@ public interface BuildInitializer {
     String getId();
 
     boolean supportsJavaTargets();
+
+    /**
+     * The lowest Java version that this type of project can target.
+     * <p>
+     * Only relevant when {@link #supportsJavaTargets()} is {@code true}.
+     */
+    default int getMinimumJavaVersion() {
+        return MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API;
+    }
+
+    /**
+     * The Java version that this type of project targets when the user does not choose one.
+     * <p>
+     * Only relevant when {@link #supportsJavaTargets()} is {@code true}.
+     */
+    default int getDefaultJavaVersion() {
+        return DEFAULT_JAVA_VERSION;
+    }
 
     /**
      * Can this type of project be split-up into multiple subprojects?

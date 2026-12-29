@@ -271,9 +271,11 @@ class InitBuildSpec extends Specification {
     def "get java language version for #language"() {
         given:
         def userQuestions = Mock(UserQuestions)
-        userQuestions.askIntQuestion(_ as String, InitBuild.MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API, InitBuild.DEFAULT_JAVA_VERSION) >> 11
+        userQuestions.askIntQuestion(_ as String, 7, 21) >> 11
         def buildInitializer = Mock(BuildInitializer)
         buildInitializer.supportsJavaTargets() >> isJvmLanguage
+        buildInitializer.minimumJavaVersion >> 7
+        buildInitializer.defaultJavaVersion >> 21
 
         when:
         def languageVersion = init.getJavaLanguageVersion(userQuestions, buildInitializer)
@@ -343,6 +345,7 @@ class InitBuildSpec extends Specification {
         def userQuestions = Mock(UserQuestions)
         def buildInitializer = Mock(BuildInitializer)
         buildInitializer.supportsJavaTargets() >> true
+        buildInitializer.minimumJavaVersion >> 7
 
         init.getJavaVersion().set("5")
 
