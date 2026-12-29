@@ -20,9 +20,11 @@ import org.gradle.api.artifacts.component.LibraryBinaryIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultProjectComponentIdentifier
+import org.gradle.api.internal.artifacts.DefaultRootComponentIdentifier
 import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal
 import org.gradle.api.internal.project.ProjectIdentity
+import org.gradle.internal.Describables
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier
 import org.gradle.internal.component.local.model.DefaultLibraryBinaryIdentifier
 import org.gradle.internal.component.local.model.OpaqueComponentArtifactIdentifier
@@ -65,6 +67,19 @@ class ComponentIdentifierSerializerTest extends SerializerSpec {
         then:
         result.projectPath == ':project'
         result.libraryName == 'lib'
+    }
+
+    def "serializes RootComponentIdentifier"() {
+        given:
+        def identifier = new DefaultRootComponentIdentifier(12, Describables.of("project ':a'"))
+
+        when:
+        def result = serialize(identifier, serializer) as DefaultRootComponentIdentifier
+
+        then:
+        result == identifier
+        result.instanceId == 12
+        result.displayName == "project ':a'"
     }
 
     def "serializes root ProjectComponentIdentifier"() {

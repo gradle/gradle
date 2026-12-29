@@ -30,6 +30,7 @@ import org.gradle.internal.component.external.model.ImmutableCapabilities;
 import org.gradle.internal.component.model.ComponentIdGenerator;
 import org.gradle.internal.model.CalculatedValue;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
+import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.internal.model.ModelContainer;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
@@ -114,12 +115,13 @@ public class LocalComponentGraphResolveStateFactory {
      * Creates state for an adhoc root component with no variants.
      */
     public LocalComponentGraphResolveState adhocRootComponentState(
+        DomainObjectContext owner,
         String status,
         ModuleVersionIdentifier moduleVersionId,
         ImmutableAttributesSchema attributesSchema
     ) {
         long instanceId = idGenerator.nextComponentId();
-        ComponentIdentifier componentIdentifier = new DefaultRootComponentIdentifier(instanceId);
+        ComponentIdentifier componentIdentifier = new DefaultRootComponentIdentifier(instanceId, owner.getDisplayName());
 
         LocalComponentGraphResolveMetadata metadata = new LocalComponentGraphResolveMetadata(
             moduleVersionId,

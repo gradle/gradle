@@ -102,7 +102,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
         then:
         if (winner == "hamcrest-core") {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module("org.hamcrest:hamcrest-core:2.2") {
                         edge("org.hamcrest:hamcrest:2.2", "org.hamcrest:hamcrest-core:2.2")
                         byConflictResolution('Explicit selection of org.hamcrest:hamcrest-core:2.2 variant runtime')
@@ -111,7 +111,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
             }
         } else {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge("org.hamcrest:hamcrest-core:2.2", "org.hamcrest:hamcrest:2.2") {
                         byConflictResolution('Explicit selection of org.hamcrest:hamcrest:2.2 variant runtime')
                     }
@@ -150,7 +150,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
         then:
         if (winner == "parent") {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module("org:parent:2.2") {
                         module("org:middle:2.2") {
                             edge("org:child:2.2", "org:parent:2.2") {
@@ -162,7 +162,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
             }
         } else {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge("org:parent:2.2", "org:child:2.2") {
                         byConflictResolution('Explicit selection of org:child:2.2 variant runtime')
                     }
@@ -208,7 +208,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
         then:
         if (winner == "A") {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module("org:A:1.0") {
                         edge("org:B:1.0", "org:A:1.0") {
                             byConflictResolution("Explicit selection of org:A:1.0 variant runtime")
@@ -223,7 +223,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
             }
         } else if (winner == "B") {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge("org:A:1.0", "org:B:1.0") {
                         byConflictResolution("Explicit selection of org:B:1.0 variant runtime")
                     }
@@ -236,7 +236,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
             }
         } else if (winner == "C") {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge("org:A:1.0", "org:C:1.0") {
                         byConflictResolution("Explicit selection of org:C:1.0 variant runtime")
                     }
@@ -371,7 +371,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph(":p1") {
-            root(":p1", "test:p1:") {
+            root {
                 project(":p2", "test:p2:") {
                     variant('runtimeElements')
                     project(":shared", "test:shared:") {
@@ -440,7 +440,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.hibernate:hibernate-core:5.4.18.Final") {
                     module("org.dom4j:dom4j:2.1.3") {
                         byConflictResolution("latest version of capability org.dom4j:dom4j")
@@ -496,7 +496,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.bouncycastle:bcprov-jdk14:1.70", "org.bouncycastle:bcprov-jdk18on:1.72") {
                     byConflictResolution("between versions 1.72 and 1.71")
                     byConflictResolution("latest version of capability foo:bcprov")
@@ -554,7 +554,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.codehaus.woodstox:wstx-asl:4.0.6", "org.codehaus.woodstox:woodstox-core-asl:4.4.1") {
                     byConflictResolution("latest version of capability woodstox:wstx-asl")
                     edge("javax.xml.stream:stax-api:1.0-2", "stax:stax-api:1.0.1")
@@ -611,7 +611,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.hibernate:hibernate-core:5.4.18.Final") {
                     module("org.dom4j:dom4j:2.1.3") {
                         byConflictResolution("latest version of capability org.dom4j:dom4j")
@@ -664,7 +664,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("ch.qos.logback:logback-classic:1.3.11")
                 edge("org.slf4j:slf4j-log4j12:1.5.6", "ch.qos.logback:logback-classic:1.3.11") {
                     byConflictResolution("Explicit selection of ch.qos.logback:logback-classic:1.3.11 variant runtime")
@@ -703,7 +703,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.bouncycastle:bcprov-jdk12:130")
                 edge("org.bouncycastle:bcprov-jdk18on:1.71", "org.bouncycastle:bcprov-jdk12:130") {
                     byConflictResolution("latest version of capability org.gradlex:bouncycastle-bcprov")
@@ -742,7 +742,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:testA:1.0', 'org:testC:1.0') {
                     byConflictResolution("Explicit selection of org:testC:1.0 variant runtime")
                 }
@@ -832,7 +832,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint('org.apache.sshd:sshd-common:2.12.1', 'org.apache.sshd:sshd-common:2.12.1') {
                     byConstraint()
                 }
@@ -984,7 +984,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":producer", "test:producer:") {
                     variant('one-preferred', ['org.gradle.usage': 'foo'])
                     byConflictResolution("Explicit selection of project ':producer' variant one-preferred")
@@ -1025,7 +1025,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0") {
                     constraint("org:foo:1.0", "org:bar:1.0") {
                         byConstraint()
@@ -1072,7 +1072,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:f:1.0", "org:f:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                 }
@@ -1305,7 +1305,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xa:1.0", "org:xa:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                 }
@@ -1363,7 +1363,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xa:1.0", "org:xa:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                 }
@@ -1430,7 +1430,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xa:1.0", "org:xz:1.0") {
                     selectedByRule("org:xa replaced with org:xz")
                 }
@@ -1492,7 +1492,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:w2:2.0") {
                     byConflictResolution("Explicit selection of org:w2:2.0 variant runtime")
                 }

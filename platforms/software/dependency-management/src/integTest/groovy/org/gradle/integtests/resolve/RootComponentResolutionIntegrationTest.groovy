@@ -17,9 +17,7 @@
 package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
-import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.util.internal.ToBeImplemented
 import spock.lang.Issue
 
@@ -109,7 +107,7 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
         succeeds("resolve")
     }
 
-    def "configuration cannot resolve itself"() {
+    def "configuration can resolve itself"() {
         buildFile << """
             configurations {
                 conf {
@@ -134,14 +132,11 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
             }
         """
 
-        when:
-        fails("resolve")
-
-        then:
-        failure.assertHasCause("Cannot select root node 'conf' as a variant. Configurations should not act as both a resolution root and a variant simultaneously. Be sure to mark configurations meant for resolution as canBeConsumed=false or use the 'resolvable(String)' configuration factory method to create them.")
+        expect:
+        succeeds("resolve")
     }
 
-    def "resolvable configuration and consumable configuration from same project live in same resolved component"() {
+    def "resolvable configuration and consumable configuration from same project live in different components"() {
         buildFile << """
             configurations {
                 conf {
@@ -166,13 +161,24 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
 
             task resolve {
                 def result = configurations.conf.incoming.resolutionResult
-                def root = result.root
-                assert root.id.projectName == 'root'
-                assert root.variants.size() == 2
-                def conf = root.variants.find { it.displayName == 'conf' }
-                def other = root.variants.find { it.displayName == 'other' }
-                assert conf != null
-                assert other != null
+                def rootComponentProvider = result.rootComponent
+                def rootVariantProvider = result.rootVariant
+
+                doLast {
+                    def rootComponent = rootComponentProvider.get()
+                    def rootVariant = rootVariantProvider.get()
+
+                    assert rootComponent.id instanceof RootComponentIdentifier
+                    assert rootComponent.variants*.displayName == ["conf"]
+
+                    def dependencies = rootComponent.getDependenciesForVariant(rootVariant)
+                    assert dependencies.size() == 1
+
+                    def projectComponent = dependencies.first().selected
+                    assert projectComponent.id instanceof ProjectComponentIdentifier
+                    assert projectComponent.id.projectPath == ":"
+                    assert projectComponent.variants*.displayName == ["other"]
+                }
             }
         """
 
@@ -213,47 +219,50 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
         fails("resolve")
     }
 
-    def "declaring a dependency on the resolving project's module identity resolves to the root component"() {
+    def "declaring a dependency on the resolving project's module coordinates resolves from repositories"() {
+        mavenRepo.module("com.example", "my-project", "1.0.0").publish()
         settingsFile << """
-            rootProject.name = 'my-project'
+            rootProject.name = "my-project"
         """
-        buildKotlinFile << """
+        buildFile << """
             group = "com.example"
             version = "1.0.0"
 
-            val elements = configurations.consumable("elements") {
-                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-            }
-            val deps = configurations.dependencyScope("deps")
-            val classpath = configurations.resolvable("classpath") {
-                extendsFrom(deps.get())
-                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+            configurations {
+                consumable("elements") {
+                    attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+                }
+                dependencyScope("deps")
+                resolvable("classpath") {
+                    extendsFrom(deps)
+                    attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+                }
             }
 
-            ${mavenTestRepository(GradleDsl.KOTLIN)}
+            ${mavenTestRepository()}
 
             dependencies {
                 deps("com.example:my-project:1.0.0")
             }
 
-            tasks.register("resolve") {
-                val files = classpath.get().incoming.files
-                dependsOn(files)
-                doLast {
-                    println(files.files.map { it.name })
-                }
-            }
+            ${resolve.configureProject("classpath")}
         """
 
-        expect:
-        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
-        succeeds("resolve")
+        when:
+        succeeds(":checkDeps")
+
+        then:
+        resolve.expectGraph {
+            root {
+                module("com.example:my-project:1.0.0")
+            }
+        }
     }
 
-    def "declaring a dependency on the resolving project's module identity from another project resolves to the root component"() {
+    def "declaring a dependency on the resolving project's module coordinates from another project resolves from repositories"() {
+        mavenRepo.module("org.test", "root", "1.0").publish()
         settingsFile << """
-            include 'other'
-            rootProject.name = 'root'
+            include("other")
         """
 
         buildFile << """
@@ -269,6 +278,8 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
             dependencies {
                 implementation(project(":other"))
             }
+
+            ${resolve.configureProject("runtimeClasspath")}
         """
 
         file("other/build.gradle") << """
@@ -279,133 +290,30 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
             group = "org.test"
             version = "1.0"
 
+            ${mavenTestRepository()}
+
             dependencies {
                 implementation("org.test:root:1.0")
             }
         """
 
-        expect:
-        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
-        succeeds(":dependencies", "--configuration", "runtimeClasspath")
-    }
-
-    @Issue("https://github.com/gradle/gradle/issues/847")
-    def "a dependency on another project with the same coordinates and version resolves to the resolving project"() {
-        settingsFile << """
-            include("a:foo")
-            include("b:foo")
-        """
-        file("a/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-            dependencies {
-                deps(project(":b:foo"))
-            }
-            ${resolve.configureProject("classpath")}
-        """
-        file("b/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-        """
-
         when:
-        def times = GradleContextualExecuter.configCache ? 2 : 1 // With CC, the second resolution has a build script location, so its warning is not deduplicated
-        times.times { executer.expectDocumentedDeprecationWarning("Depending on another project with the same module coordinates as the current project has been deprecated. Starting with Gradle 10, this dependency will resolve to the other project instead of the current project. The dependency is on project ':b:foo'. Give each project distinct module coordinates. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component") }
-        succeeds(":a:foo:checkDeps")
+        succeeds(":checkDeps")
 
         then:
-        resolve.expectGraph(":a:foo") {
-            root(":a:foo", "org.test:foo:unspecified") {
-                variant("classpath")
-                edge("project ':b:foo'", ":a:foo", "org.test:foo:unspecified") {
-                    variant("elements")
-                    noArtifacts()
-                    edge("project ':b:foo'", ":a:foo", "org.test:foo:unspecified") {
-                        variant("elements")
-                    }
+        resolve.expectGraph {
+            root {
+                project(":other", "org.test:other:1.0") {
+                    variant("runtimeElements")
+                    module("org.test:root:1.0")
                 }
             }
         }
     }
 
     @Issue("https://github.com/gradle/gradle/issues/847")
-    def "a dependency on another project with the same coordinates and a lower version resolves to the resolving project"() {
-        settingsFile << """
-            include("a:foo")
-            include("b:foo")
-        """
-        file("a/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-            version = "2"
-            dependencies {
-                deps(project(":b:foo"))
-            }
-            ${resolve.configureProject("classpath")}
-        """
-        file("b/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-            version = "1"
-        """
-
-        when:
-        def times = GradleContextualExecuter.configCache ? 2 : 1 // With CC, the second resolution has a build script location, so its warning is not deduplicated
-        times.times { executer.expectDocumentedDeprecationWarning("Depending on another project with the same module coordinates as the current project has been deprecated. Starting with Gradle 10, this dependency will resolve to the other project instead of the current project. The dependency is on project ':b:foo'. Give each project distinct module coordinates. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component") }
-        succeeds(":a:foo:checkDeps")
-
-        then:
-        resolve.expectGraph(":a:foo") {
-            root(":a:foo", "org.test:foo:2") {
-                variant("classpath")
-                edge("project ':b:foo'", ":a:foo", "org.test:foo:2") {
-                    variant("elements")
-                    noArtifacts()
-                    edge("project ':b:foo'", ":a:foo", "org.test:foo:2") {
-                        variant("elements")
-                    }
-                }
-            }
-        }
-    }
-
-    def "a dependency on another project with the same coordinates and a higher version resolves to that project"() {
-        settingsFile << """
-            include("a:foo")
-            include("b:foo")
-        """
-        file("a/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-            version = "1"
-            dependencies {
-                deps(project(":b:foo"))
-            }
-            ${resolve.configureProject("classpath")}
-        """
-        file("b/foo/build.gradle") << """
-            ${libraryConfigurations()}
-            group = "org.test"
-            version = "2"
-        """
-
-        when:
-        succeeds(":a:foo:checkDeps")
-
-        then:
-        resolve.expectGraph(":a:foo") {
-            root(":a:foo", "org.test:foo:1") {
-                project(":b:foo", "org.test:foo:2") {
-                    variant("elements")
-                    byConflictResolution("between versions 2 and 1")
-                    noArtifacts()
-                }
-            }
-        }
-    }
-
-    static String libraryConfigurations() {
-        """
+    def "a dependency on another project with the same coordinates resolves to that project when its version is #description"() {
+        def libraryConfigurations = """
             def depsScope = configurations.dependencyScope("deps")
             configurations.resolvable("classpath") {
                 extendsFrom(depsScope.get())
@@ -416,6 +324,43 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
                 attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
             }
         """
+        settingsFile << """
+            include("a:foo")
+            include("b:foo")
+        """
+        file("a/foo/build.gradle") << """
+            ${libraryConfigurations}
+            group = "org.test"
+            version = "${consumerVersion}"
+            dependencies {
+                deps(project(":b:foo"))
+            }
+            ${resolve.configureProject("classpath")}
+        """
+        file("b/foo/build.gradle") << """
+            ${libraryConfigurations}
+            group = "org.test"
+            version = "${producerVersion}"
+        """
+
+        when:
+        succeeds(":a:foo:checkDeps")
+
+        then:
+        resolve.expectGraph(":a:foo") {
+            root {
+                project(":b:foo", "org.test:foo:${producerVersion}") {
+                    variant("elements")
+                    noArtifacts()
+                }
+            }
+        }
+
+        where:
+        description | consumerVersion | producerVersion
+        "the same"  | "1"             | "1"
+        "lower"     | "2"             | "1"
+        "higher"    | "1"             | "2"
     }
 
 }

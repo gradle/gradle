@@ -41,7 +41,6 @@ import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.api.internal.artifacts.ConfigurationResolver
 import org.gradle.api.internal.artifacts.DefaultExcludeRule
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
-import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DefaultResolverResults
 import org.gradle.api.internal.artifacts.DependencyManagementInstanceIdentity
 import org.gradle.api.internal.artifacts.DependencyResolutionServices
@@ -1866,7 +1865,6 @@ This method is only meant to be called on configurations which allow the (non-de
 
     private GraphStructure emptyGraph() {
         return GraphStructureBuilder.empty(
-            DefaultModuleVersionIdentifier.newId("a", "b", "c"),
             DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId("a", "b"), "c"),
             ImmutableAttributes.EMPTY,
             ImmutableCapabilities.EMPTY,

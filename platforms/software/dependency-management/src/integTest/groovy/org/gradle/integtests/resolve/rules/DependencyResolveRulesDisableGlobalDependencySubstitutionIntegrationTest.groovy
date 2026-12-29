@@ -92,7 +92,7 @@ class DependencyResolveRulesDisableGlobalDependencySubstitutionIntegrationTest e
 
     void expectResolvedToLocal() {
         resolve.expectGraph(":m1") {
-            root(":m1", "org.test:m1:0.9") {
+            root {
                 edge("org.test:m2:1.0", ":m2", "org.test:m2:0.9") {
                     compositeSubstitute()
                     noArtifacts()
@@ -107,7 +107,7 @@ class DependencyResolveRulesDisableGlobalDependencySubstitutionIntegrationTest e
 
     void expectResolveToPublished() {
         resolve.expectGraph(":m1") {
-            root(":m1", "org.test:m1:0.9") {
+            root {
                 edge("org.test:m2:1.0", "org.test:m2:1.0") {
                     edge("org.test:m3:1.0", "org.test:m3:1.0") { }
                 }

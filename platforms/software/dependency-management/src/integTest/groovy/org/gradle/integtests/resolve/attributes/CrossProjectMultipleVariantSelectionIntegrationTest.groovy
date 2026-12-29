@@ -80,7 +80,7 @@ class CrossProjectMultipleVariantSelectionIntegrationTest extends AbstractDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":lib", "test:lib:") {
                     variant "apiElements", ['org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', 'org.gradle.dependency.bundling': 'external', 'org.gradle.jvm.version': JavaVersion.current().majorVersion]
                     artifact name: 'main', extension: '', type: 'java-classes-directory'
@@ -137,7 +137,7 @@ class CrossProjectMultipleVariantSelectionIntegrationTest extends AbstractDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":lib", "test:lib:") {
                     variant "apiElements", ['org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', 'org.gradle.dependency.bundling': 'external', 'org.gradle.jvm.version': JavaVersion.current().majorVersion]
                     artifact name: 'main', extension: '', type: 'java-classes-directory'

@@ -390,7 +390,7 @@ task retrieve(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:test:1.0") {
+            root {
                 module("ivy.configuration:projectA:1.2") {
                     variant("a")
                     module("ivy.configuration:projectB:1.5") {

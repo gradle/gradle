@@ -26,10 +26,6 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
     MavenModule module
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-
         buildFile << """
             apply plugin: 'java-library'
 
@@ -158,7 +154,7 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:producer:1.0') {
                     variant('apiElementsJre', [
                         'org.gradle.jvm.environment': 'standard-jvm',
@@ -191,7 +187,7 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:producer:1.0')  {
                     variant('apiElements', [
                         'org.gradle.jvm.environment': 'another-jvm-env',
@@ -208,7 +204,7 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
 
     void expectStandardJVM() {
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:producer:1.0') {
                     variant('apiElementsJre', [
                         'org.gradle.jvm.environment': 'standard-jvm',
@@ -227,7 +223,7 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
 
     void expectAndroid() {
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:producer:1.0') {
                     variant('apiElementsAndroid', [
                         'org.gradle.jvm.environment': 'android',

@@ -16,6 +16,7 @@
 package org.gradle.internal.model;
 
 import org.gradle.api.Describable;
+import org.gradle.internal.Describables;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.util.Path;
@@ -24,12 +25,14 @@ import org.gradle.util.Path;
  * Models and controls access to an abstract set of related mutable objects.
  */
 @ServiceScope({Scope.Build.class, Scope.Project.class})
-public interface DomainObjectContext extends Describable {
+public interface DomainObjectContext {
 
     /**
      * A domain object context modeling no mutable state.
      */
     DomainObjectContext NONE = new DomainObjectContext() {
+
+        private final Describable displayName = Describables.of("none");
 
         @Override
         public Path getBuildPath() {
@@ -42,8 +45,8 @@ public interface DomainObjectContext extends Describable {
         }
 
         @Override
-        public String getDisplayName() {
-            return "none";
+        public Describable getDisplayName() {
+            return displayName;
         }
 
     };
@@ -57,5 +60,10 @@ public interface DomainObjectContext extends Describable {
      * The container that holds the model for this context, to allow synchronized access to the model.
      */
     ModelContainer<?> getModel();
+
+    /**
+     * A description of this domain object context.
+     */
+    Describable getDisplayName();
 
 }

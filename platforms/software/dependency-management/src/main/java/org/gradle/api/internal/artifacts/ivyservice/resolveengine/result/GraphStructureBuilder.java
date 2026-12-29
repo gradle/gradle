@@ -75,7 +75,7 @@ public class GraphStructureBuilder {
     private final List<ComponentSelectionReasonInternal> componentSelectionReasons = new ArrayList<>();
     private final ArrayList<@Nullable String> componentRepositoryNames = new ArrayList<>();
     private final List<ComponentIdentifier> componentIds = new ArrayList<>();
-    private final List<ModuleVersionIdentifier> componentModuleVersionIds = new ArrayList<>();
+    private final List<@Nullable ModuleVersionIdentifier> componentModuleVersionIds = new ArrayList<>();
 
     public GraphStructureBuilder() {
         componentIdToIndex.defaultReturnValue(-1);
@@ -87,7 +87,6 @@ public class GraphStructureBuilder {
      * root variant, with no other outgoing edges.
      */
     public static GraphStructure empty(
-        ModuleVersionIdentifier id,
         ComponentIdentifier componentIdentifier,
         ImmutableAttributes attributes,
         ImmutableCapabilities rawCapabilities,
@@ -96,7 +95,7 @@ public class GraphStructureBuilder {
     ) {
         GraphStructureBuilder builder = new GraphStructureBuilder();
         builder.start(1L);
-        builder.addComponent(0L, ComponentSelectionReasons.root(), null, componentIdentifier, id);
+        builder.addComponent(0L, ComponentSelectionReasons.root(), null, componentIdentifier, null);
         builder.addNode(
             1L,
             0L,
@@ -127,7 +126,7 @@ public class GraphStructureBuilder {
         ComponentSelectionReasonInternal selectionReason,
         @Nullable String repositoryName,
         ComponentIdentifier componentId,
-        ModuleVersionIdentifier moduleVersionId
+        @Nullable ModuleVersionIdentifier moduleVersionId
     ) {
         componentIdToIndex.put(id, componentIds.size());
         componentSelectionReasons.add(selectionReason);
@@ -210,6 +209,10 @@ public class GraphStructureBuilder {
         }
 
         ModuleVersionIdentifier moduleVersionId = componentModuleVersionIds.get(ownerIndex);
+        if (moduleVersionId == null) {
+            // A component without a module version, like the root, has no implicit capability.
+            return capabilities;
+        }
         return new ImmutableCapabilities(ImmutableSet.of(DefaultImmutableCapability.defaultCapabilityForComponent(moduleVersionId)));
     }
 
@@ -271,7 +274,7 @@ public class GraphStructureBuilder {
                 ImmutableList.copyOf(componentSelectionReasons),
                 componentRepositoryNames,
                 ImmutableList.copyOf(componentIds),
-                ImmutableList.copyOf(componentModuleVersionIds)
+                componentModuleVersionIds
             )
         );
 

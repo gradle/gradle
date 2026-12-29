@@ -69,7 +69,7 @@ class FeaturesResolveIntegrationTest extends AbstractModuleDependencyResolveTest
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:foo:1.0') {
                     variant('runtime', ['org.gradle.status': status, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                     artifact()
@@ -178,7 +178,7 @@ class FeaturesResolveIntegrationTest extends AbstractModuleDependencyResolveTest
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:foo:1.0') {
                     variant('runtime', ['org.gradle.status': status, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                     artifact()

@@ -53,7 +53,7 @@ class ComponentSelectionRulesDependencyResolveIntegTest extends AbstractComponen
         then:
         checkDependencies {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge("org.utils:api:${selector}", "org.utils:${chosenModule}:${chosenVersion}") {
                         byReasons(reasons)
                         if (!reasons.isEmpty()) {

@@ -97,7 +97,7 @@ class CapabilitiesUseCasesIntegrationTest extends AbstractModuleDependencyResolv
         then:
         if (fixConflict) {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module('cglib:cglib:3.2.5').selectedByRule('capability cglib is provided by cglib:cglib and cglib:cglib-nodep')
                     edge('cglib:cglib-nodep:3.2.5', 'cglib:cglib:3.2.5').selectedByRule('capability cglib is provided by cglib:cglib and cglib:cglib-nodep')
                 }
@@ -204,7 +204,7 @@ class CapabilitiesUseCasesIntegrationTest extends AbstractModuleDependencyResolv
         if (fixConflict) {
             run ':checkDeps'
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module('org:a:1.0') {
                         edge('org.apache:groovy:1.0', 'org.apache:groovy-all:1.0')
                         edge('org.apache:groovy-json:1.0', 'org.apache:groovy-all:1.0') {
@@ -324,7 +324,7 @@ class CapabilitiesUseCasesIntegrationTest extends AbstractModuleDependencyResolv
         if (fixConflict) {
             run ':checkDeps'
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module('org:a:1.0') {
                         edge('org.apache:groovy:1.0', 'org.apache:groovy:1.0')
                         edge('org.apache:groovy-json:1.0', 'org.apache:groovy-json:1.0') {
@@ -413,7 +413,7 @@ class CapabilitiesUseCasesIntegrationTest extends AbstractModuleDependencyResolv
             failure.assertHasCause("Conflict found for module 'org.ow2.asm:asm': latest version of capability asm:asm")
         } else {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge('asm:asm:3.0', 'org.ow2.asm:asm:4.0')
                         .byConflictResolution('latest version of capability asm:asm')
                     module('org.ow2.asm:asm:4.0')
@@ -488,7 +488,7 @@ class CapabilitiesUseCasesIntegrationTest extends AbstractModuleDependencyResolv
         then:
         if (fixConflict) {
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge('org:testA:1.0', 'org:testB:1.0')
                         .selectedByRule()
                     module('org:testB:1.0')

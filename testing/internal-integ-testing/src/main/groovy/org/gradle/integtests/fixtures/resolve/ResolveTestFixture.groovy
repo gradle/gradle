@@ -173,7 +173,7 @@ class ResolveTestFixture {
                             }
                             visitLegacyGraph("resolved", configuration.resolvedConfiguration.firstLevelModuleDependencies, pw, new HashSet<>())
                             configuration.resolvedConfiguration.resolvedArtifacts.each {
-                                pw.println("artifact:[${it.moduleVersion.id}][${it.name}:${it.classifier}:${it.extension}:${it.type}] (${it.id.componentIdentifier.displayName})")
+                                pw.println("artifact:[${it.moduleVersion.id}][${it.name}:${it.classifier}:${it.extension}:${it.type}] (${formatId(it.id.componentIdentifier)})")
                             }
                             configuration.resolvedConfiguration.resolvedArtifacts.each {
                                 writeFile("file-artifact-resolved-config", pw, it.file)
@@ -185,7 +185,7 @@ class ResolveTestFixture {
                             }
                             visitLegacyGraph("lenient", configuration.resolvedConfiguration.lenientConfiguration.firstLevelModuleDependencies, pw, new HashSet<>())
                             configuration.resolvedConfiguration.lenientConfiguration.artifacts.each {
-                                pw.println("lenient-artifact:[${it.moduleVersion.id}][${it.name}:${it.classifier}:${it.extension}:${it.type}] (${it.id.componentIdentifier.displayName})")
+                                pw.println("lenient-artifact:[${it.moduleVersion.id}][${it.name}:${it.classifier}:${it.extension}:${it.type}] (${formatId(it.id.componentIdentifier)})")
                             }
                             configuration.resolvedConfiguration.lenientConfiguration.artifacts.each {
                                 writeFile("file-artifact-lenient-config", pw, it.file)
@@ -327,7 +327,7 @@ class ResolveTestFixture {
                 }
 
                 protected void writeGraphStructure(PrintWriter writer, GraphNode rootNode, Set<GraphNode> nodes) {
-                    // Sanity check that two nodes do not share the same name, as we this fixture keys nodes by their display name.
+                    // Sanity check that two nodes do not share the same name, as this fixture keys nodes by their component id and name.
                     nodes.groupBy { it.variant.owner }.each { ComponentIdentifier owner, List<GraphNode> owned ->
                         List<String> names = owned.collect { it.variant.displayName }
                         assert names.size() == names.unique(false).size() : "Component ${owner} has multiple variants named the same: ${names}"
@@ -339,7 +339,7 @@ class ResolveTestFixture {
                         node.outgoingEdges.each { ResolvedDependencyResult edge ->
                             // A constraint conceptually targets a component, and ResolutionResult arbitrarily picks
                             // one of its variants, so only the component it targets is recorded.
-                            String target = edge.constraint ? "${edge.selected.id}" : formatNode(edge.resolvedVariant)
+                            String target = edge.constraint ? formatId(edge.selected.id) : formatNode(edge.resolvedVariant)
                             writer.println("variant-dependency:${edge.constraint ? '[constraint]' : ''}[from:${formatNode(node.variant)}][${edge.requested}->${target}]")
                         }
                     }
@@ -352,28 +352,32 @@ class ResolveTestFixture {
                     components.each { ResolvedComponentResult component ->
                         writer.println("component:${formatComponent(component)}")
                         component.dependencies.each { DependencyResult edge ->
-                            writer.println("dependency:${edge.constraint ? '[constraint]' : ''}[from:${edge.from.id}][${edge.requested}->${edge.selected.id}]")
+                            writer.println("dependency:${edge.constraint ? '[constraint]' : ''}[from:${formatId(edge.from.id)}][${edge.requested}->${formatId(edge.selected.id)}]")
                         }
                     }
                 }
 
                 protected String formatComponent(ResolvedComponentResult result) {
-                    String type
-                    if (result.id instanceof ProjectComponentIdentifier) {
-                        type = "project:${org.gradle.util.Path.path(result.id.build.buildPath).append(org.gradle.util.Path.path(result.id.projectPath))}"
-                    } else if (result.id instanceof ModuleComponentIdentifier) {
-                        type = "module:${result.id.group}:${result.id.module}:${result.id.version},${result.id.moduleIdentifier.group}:${result.id.moduleIdentifier.name}"
+                    "[${formatId(result.id)}][name:${result.id.displayName}][mv:${result.moduleVersion}][reason:${formatReason(result.selectionReason)}]"
+                }
+
+                protected String formatId(ComponentIdentifier id) {
+                    if (id instanceof ProjectComponentIdentifier) {
+                        return "project:${org.gradle.util.Path.path(id.build.buildPath).append(org.gradle.util.Path.path(id.projectPath))}"
+                    } else if (id instanceof ModuleComponentIdentifier) {
+                        return "module:${id.group}:${id.module}:${id.version},${id.moduleIdentifier.group}:${id.moduleIdentifier.name}"
+                    } else if (id instanceof org.gradle.api.artifacts.component.RootComponentIdentifier) {
+                        return "root"
                     } else {
-                        type = "other"
+                        return "other:${id.displayName}"
                     }
-                    "[$type][id:${result.id}][mv:${result.moduleVersion}][reason:${formatReason(result.selectionReason)}]"
                 }
 
                 /**
                  * Identifies a node of the variant graph, as the component that owns it and the variant it is.
                  */
                 protected String formatNode(ResolvedVariantResult variant) {
-                    return "${variant.owner.displayName}@@${variant.displayName}"
+                    return "${formatId(variant.owner)}@@${variant.displayName}"
                 }
 
                 protected String formatCapabilities(List<Capability> capabilities) {
@@ -406,7 +410,7 @@ class ResolveTestFixture {
                 }
 
                 protected void writeArtifact(String linePrefix, PrintWriter writer, ResolvedArtifactResult artifact) {
-                    writer.println("$linePrefix:${artifact.file.name} (${artifact.id.componentIdentifier.displayName})")
+                    writer.println("$linePrefix:${artifact.file.name} (${formatId(artifact.id.componentIdentifier)})")
                 }
 
                 /**
@@ -463,8 +467,9 @@ class ResolveTestFixture {
         Set<String> expectedComponentIds = nodesByComponent.keySet() + constraintsByComponent.keySet()
 
         def actualRoot = findLines(configDetails, 'root').first()
-        def expectedRoot = "[${root.type}][id:${root.id}][mv:${root.moduleVersionId}][reason:${componentReasons(nodesByComponent[root.id], constraintsByComponent[root.id] ?: [], root).join('!!')}]".toString()
-        assert actualRoot == expectedRoot
+        def expectedRoot = "[${root.id}][mv:${root.moduleVersionId}][reason:${componentReasons(nodesByComponent[root.id], constraintsByComponent[root.id] ?: [], root).join('!!')}]".toString()
+        // Do not check the root's display name. It is not part of the identity and does not affect graph structure.
+        assert actualRoot.replaceFirst(/\]\[name:.*?\]\[mv:/, '][mv:') == expectedRoot
 
         Map<String, Set<String>> ignoredReasonPrefixes = [:]
         List<ParsedComponent> expectedComponents = expectedComponentIds.collect { String id ->
@@ -472,14 +477,14 @@ class ResolveTestFixture {
             assert nodes != null: "Component '$id' is only constrained, but has no hard edges targeting it."
             Set<String> moduleVersions = nodes.collect { it.moduleVersionId } as Set
             assert moduleVersions.size() == 1: "Component '$id' is declared with several module versions ${moduleVersions.sort()}."
-            Set<String> types = nodes.collect { it.type } as Set
-            assert types.size() == 1: "Component '$id' is declared with several types ${types.sort()}."
+            Set<String> displayNames = nodes.collect { it.displayName } as Set
+            assert displayNames.size() == 1: "Component '$id' is declared with several display names ${displayNames.sort()}."
 
             List<NodeBuilder> constrained = constraintsByComponent[id] ?: []
             ignoredReasonPrefixes[id] = (nodes + constrained).collectMany { it.ignoreReasonPrefixes }.toSet()
             new ParsedComponent(
-                types.first(),
                 id,
+                displayNames.first(),
                 moduleVersions.first(),
                 componentReasons(nodes, constrained, root),
                 nodes.collect { it.variant }.toSet(),
@@ -508,7 +513,7 @@ class ResolveTestFixture {
         compare("edges in graph", actualEdges, expectedEdges)
 
         def expectedFiles = root.files + graph.artifactNodes.collect { it.fileName }
-        def expectedArtifacts = graph.artifactNodes.collect { "${it.fileName} (${it.componentId})" } + graph.fileDependencies.collect { "${it} (${it})" }
+        def expectedArtifacts = graph.artifactNodes.collect { "${it.fileName} (${it.componentId})" } + graph.fileDependencies.collect { "${it} (other:${it})" }
 
         def actualArtifacts = findLines(configDetails, 'incoming-artifact-artifact')
         compare("incoming.artifacts.artifacts", actualArtifacts, expectedArtifacts)
@@ -584,18 +589,16 @@ class ResolveTestFixture {
         compare("resolved dependencies in graph", actualResolvedDeps, expectedResolvedDependencies)
 
         def expectedResolvedEdges = graph.edges
-            .findAll { !it.constraint && it.from.moduleVersionId != root.moduleVersionId }
+            .findAll { !it.constraint && !it.from.is(root) }
             .collect { "[${it.from.moduleVersionId}]->[${it.selected.moduleVersionId}]" } as Set
 
-        def actualResolvedEdges = findLines(configDetails, 'resolved-resolved-dependency-edge')
-            .findAll() { !it.contains("[${root.moduleVersionId}]->[") } as Set
+        def actualResolvedEdges = findLines(configDetails, 'resolved-resolved-dependency-edge') as Set
         compare("resolved dependency edges", actualResolvedEdges, expectedResolvedEdges)
 
         def actualLenientResolvedDeps = findLines(configDetails, 'lenient-resolved-dependency') as Set
         compare("lenient resolved dependencies in graph", actualLenientResolvedDeps, expectedResolvedDependencies)
 
-        def actualLenientResolvedEdges = findLines(configDetails, 'lenient-resolved-dependency-edge')
-            .findAll() { !it.contains("[${root.moduleVersionId}]->[") } as Set
+        def actualLenientResolvedEdges = findLines(configDetails, 'lenient-resolved-dependency-edge') as Set
         compare("lenient resolved dependency edges", actualLenientResolvedEdges, expectedResolvedEdges)
 
         def expectedLegacyArtifacts = graph.artifactNodes.collect { "[${it.moduleVersionId}][${it.legacyArtifactName}] (${it.componentId})" }
@@ -666,21 +669,25 @@ class ResolveTestFixture {
         // see IvyDynamicRevisionRemoteResolveIntegrationTest. uses latest version from version range with punctuation characters
         int idx = line.indexOf('][')
         if (idx < 0) {
-            throw new IllegalArgumentException("Missing type in '$line'")
-        }
-        String type = line.substring(start, idx)
-        start = idx + 5
-        idx = line.indexOf('][', start)
-        if (idx < 0) {
             throw new IllegalArgumentException("Missing id in '$line'")
         }
-        String id = line.substring(start, idx) // [id:
+        String id = line.substring(start, idx)
+        start = idx + 7
+        idx = line.indexOf('][', start)
+        if (idx < 0) {
+            throw new IllegalArgumentException("Missing name in '$line'")
+        }
+        String displayName = line.substring(start, idx) // [name:
         start = idx + 5
         idx = line.indexOf('][', start)
         if (idx < 0) {
             throw new IllegalArgumentException("Missing module in '$line'")
         }
         String module = line.substring(start, idx) // [mv:
+        if (module == "null") {
+            // A component without a module version, like the root
+            module = null
+        }
         start = idx + 9
         idx = line.indexOf(']', start) // [reason:
         if (idx < 0) {
@@ -691,18 +698,18 @@ class ResolveTestFixture {
         Set<String> reasons = line.substring(start, idx).split('!!').findAll { String reason ->
             !ignoredPrefixes.any { prefix -> reason.startsWith(prefix) }
         } as Set<String>
-        if (type.startsWith("module:")) {
-            // The type starts with the coordinates of the identifier
-            assert type.startsWith("module:${module},"): "Component '$id' has module version '$module', which differs from the coordinates of its identifier in '$type'"
+        if (id.startsWith("module:")) {
+            // The ID starts with the coordinates of the identifier
+            assert id.startsWith("module:${module},"): "Component '$id' has module version '$module', which differs from the coordinates of its identifier"
         }
         Set<Variant> ownedVariants = variants[id]
         assert ownedVariants != null: "Component '$id' is in the graph, but owns no variant"
-        new ParsedComponent(type, id, module, reasons, ownedVariants)
+        new ParsedComponent(id, displayName, module, reasons, ownedVariants)
     }
 
     static record ParsedComponent(
-        String type,
         String id,
+        String displayName,
         String module,
         Set<String> reasons,
         Set<Variant> variants
@@ -710,11 +717,11 @@ class ResolveTestFixture {
 
         boolean diff(ParsedComponent actual, StringBuilder sb) {
             List<String> errors = []
-            if (type != actual.type) {
-                errors.add("Expected type '$type' but was: $actual.type".toString())
-            }
             if (id != actual.id) {
                 errors.add("Expected ID '$id' but was: $actual.id".toString())
+            }
+            if (displayName != null && displayName != actual.displayName) {
+                errors.add("Expected display name '$displayName' but was: $actual.displayName".toString())
             }
             if (this.module != actual.module) {
                 errors.add("Expected module '${this.module}' but was: $actual.module".toString())
@@ -748,7 +755,7 @@ class ResolveTestFixture {
         }
 
         String toString() {
-            "id: $id, module: ${this.module}, reasons: ${reasons}${this.variants}"
+            "id: $id, name: $displayName, module: ${this.module}, reasons: ${reasons}${this.variants}"
         }
     }
 
@@ -798,15 +805,12 @@ class ResolveTestFixture {
 
         /**
          * Defines the root node of the graph. The closure delegates to a {@link NodeBuilder} instance that represents the root node.
-         *
-         * @param projectPath The path of the project to which the graph belongs.
-         * @param moduleVersion The module version for this project.
          */
-        def root(String projectPath, String moduleVersion, @DelegatesTo(NodeBuilder) Closure cl) {
+        def root(@DelegatesTo(NodeBuilder) Closure cl) {
             if (this.root != null) {
                 throw new IllegalStateException("Root node is already defined")
             }
-            this.root = projectNode(projectPath, moduleVersion)
+            this.root = node("root", null, null, [:])
             cl.resolveStrategy = Closure.DELEGATE_ONLY
             cl.delegate = this.root
             cl.call()
@@ -814,11 +818,15 @@ class ResolveTestFixture {
         }
 
         private NodeBuilder projectNode(String projectIdentityPath, String moduleVersion) {
+            return node("project:$projectIdentityPath", projectDisplayName(projectIdentityPath, moduleVersion), moduleVersion)
+        }
+
+        private static String projectDisplayName(String projectIdentityPath, String moduleVersion) {
             if (Objects.equals(Path.path(projectIdentityPath), Path.ROOT)) {
                 def projectName = moduleVersion.split(':')[1]
-                return node("project:$projectIdentityPath", "root project '$projectName'", moduleVersion)
+                return "root project '$projectName'"
             } else {
-                return node("project:$projectIdentityPath", "project '$projectIdentityPath'", moduleVersion)
+                return "project '$projectIdentityPath'"
             }
         }
 
@@ -833,7 +841,7 @@ class ResolveTestFixture {
             return node("module:${actualMVI},${group}:${module}", actualMVI, moduleVersionId)
         }
 
-        NodeBuilder node(String type, String id, String moduleVersionId) {
+        NodeBuilder node(String id, String displayName, String moduleVersionId) {
             def attrs
             if (moduleVersionId.matches(':\\w+:')) {
                 def parts = moduleVersionId.split(':')
@@ -850,15 +858,15 @@ class ResolveTestFixture {
                 } else {
                     assert parts.length == 4
                     attrs = [group: parts[0], module: parts[1], version: parts[2], variant: parts[3]]
-                    id = "${attrs.group}:${attrs.module}:${attrs.version}"
-                    moduleVersionId = id
+                    displayName = "${attrs.group}:${attrs.module}:${attrs.version}"
+                    moduleVersionId = displayName
                 }
             }
-            return node(type, id, moduleVersionId, attrs)
+            return node(id, displayName, moduleVersionId, attrs)
         }
 
-        NodeBuilder node(String type, String id, String moduleVersion, Map<String, String> attrs) {
-            NodeBuilder node = new NodeBuilder(type, id, moduleVersion, attrs, this)
+        NodeBuilder node(String id, @Nullable String displayName, @Nullable String moduleVersion, Map<String, String> attrs) {
+            NodeBuilder node = new NodeBuilder(id, displayName, moduleVersion, attrs, this)
             allDeclarations.add(node)
             if (attrs.variant) {
                 node.variant(attrs.variant)
@@ -1106,9 +1114,18 @@ class ResolveTestFixture {
     static class NodeBuilder {
         final List<EdgeBuilder> deps = []
         private final GraphBuilder graph
-        final String type
+        /**
+         * Identifies the component of this node by the fields of its identifier.
+         */
         final String id
-        final String moduleVersionId
+        /**
+         * The display name of the component of this node, or null if it is not checked.
+         */
+        final @Nullable String displayName
+        /**
+         * The module version of the component of this node, or null if it has none.
+         */
+        final @Nullable String moduleVersionId
         final String group
         final String module
         final String version
@@ -1128,14 +1145,14 @@ class ResolveTestFixture {
          */
         private @Nullable Variant variant
 
-        NodeBuilder(String type, String id, String moduleVersionId, Map attrs, GraphBuilder graph) {
+        NodeBuilder(String id, @Nullable String displayName, @Nullable String moduleVersionId, Map attrs, GraphBuilder graph) {
             this.graph = graph
             this.group = attrs.group
             this.module = attrs.module
             this.version = attrs.version
             this.moduleVersionId = moduleVersionId
             this.id = id
-            this.type = type
+            this.displayName = displayName
         }
 
         /**
@@ -1164,7 +1181,7 @@ class ResolveTestFixture {
          */
         NodeBuilder module(String moduleVersionId, @DelegatesTo(NodeBuilder) Closure cl = {}) {
             def node = graph.moduleNode(moduleVersionId)
-            addOutgoingEdge(node.id, node)
+            addOutgoingEdge(node.displayName, node)
             applyTo(node, cl)
             return node
         }
@@ -1173,14 +1190,14 @@ class ResolveTestFixture {
          * Defines an edge from the current node to the given module node with a unique snapshot version.
          */
         NodeBuilder snapshot(String moduleVersionId, String timestamp, String requestedVersion = null) {
-            def id = moduleVersionId + ":" + timestamp
+            def displayName = moduleVersionId + ":" + timestamp
             def parts = moduleVersionId.split(':')
             assert parts.length == 3
             String group = parts[0]
             String name = parts[1]
             String version = parts[2]
             Map<String, String> attrs = [group: group, module: name, version: version]
-            def node = graph.node("module:$moduleVersionId,$group:$name", id, moduleVersionId, attrs)
+            def node = graph.node("module:$moduleVersionId,$group:$name", displayName, moduleVersionId, attrs)
             addOutgoingEdge(requestedVersion ? "${group}:${name}:${requestedVersion}" : moduleVersionId, node)
             return node
         }
@@ -1190,7 +1207,7 @@ class ResolveTestFixture {
          */
         NodeBuilder project(String projectIdentityPath, String moduleVersion, @DelegatesTo(NodeBuilder) Closure cl = {}) {
             def node = graph.projectNode(projectIdentityPath, moduleVersion)
-            addOutgoingEdge(node.id, node)
+            addOutgoingEdge(node.displayName, node)
             applyTo(node, cl)
             return node
         }

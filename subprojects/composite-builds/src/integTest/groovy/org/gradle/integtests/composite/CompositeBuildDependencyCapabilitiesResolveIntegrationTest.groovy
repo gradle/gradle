@@ -26,7 +26,6 @@ class CompositeBuildDependencyCapabilitiesResolveIntegrationTest extends Abstrac
 
         given:
         settingsFile << """
-            rootProject.name = 'test'
             includeBuild "includedBuild"
         """
         file('includedBuild/settings.gradle') << '''
@@ -79,7 +78,7 @@ class CompositeBuildDependencyCapabilitiesResolveIntegrationTest extends Abstrac
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme.external:external:1.0", ":includedBuild", "com.acme.external:external:2.0-SNAPSHOT") {
                     compositeSubstitute()
                     variant(expectedVariant, ['org.gradle.usage': 'java-api'])

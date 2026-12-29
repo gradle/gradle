@@ -46,7 +46,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{strictly 1.0}", "org:foo:1.0")
             }
         }
@@ -78,7 +78,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo", "org:foo:1.0") {
                     byConstraint()
                 }
@@ -129,7 +129,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:foo:{prefer 1.0.0}", "org:foo:1.1.0")
                 constraint("org:foo:{prefer 1.1.0}", "org:foo:1.1.0")
                 edge("org:foo:[1.0.0,2.0.0)", "org:foo:1.1.0") {
@@ -178,7 +178,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:foo:{prefer 1.1-releaseProguard}", "org:foo:1.1-release")
                 constraint("org:foo:{prefer 1.1-release}", "org:foo:1.1-release")
                 edge("org:foo:[1.0,2.0)", "org:foo:1.1-release") {
@@ -228,7 +228,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{require [1.0.0,2.0.0); prefer 1.1.0}", "org:foo:1.1.0")
                 edge("org:foo:0.9", "org:foo:1.1.0").byConflictResolution("between versions 0.9 and 1.1.0")
             }
@@ -268,7 +268,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{strictly [1.0.0,2.0.0); prefer 1.1.0}", "org:foo:1.1.0")
             }
         }
@@ -312,7 +312,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 module('org:bar:1.0') {
                     edge('org:foo:1.1', 'org:foo:1.0') {
@@ -355,7 +355,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge ("org:foo:{strictly 1.0}", "org:foo:1.0") {
                     byAncestor()
                 }
@@ -404,7 +404,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge "org:foo:{strictly 1.1}", "org:foo:1.1"
                 edge("org:bar:1.0", "org:bar:1.0") {
                     edge("org:foo:1.0", "org:foo:1.1").byAncestor()
@@ -460,7 +460,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
         noExceptionThrown()
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{strictly $directDependencyVersion}", "org:foo:$resolvedVersion")
                 edge("org:bar:1.0", "org:bar:1.0") {
                     edge("org:foo:$transitiveDependencyVersion", "org:foo:$resolvedVersion") {
@@ -664,7 +664,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo:{strictly [15,16]}', 'org:foo:16')
                 project(':other', 'test:other:') {
                     variant('conf')
@@ -741,7 +741,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{require 1.0; reject 1.1}", "org:foo:1.0")
             }
         }
@@ -790,7 +790,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{require $notation; reject 1.1}", "org:foo:1.0") {
                     notRequested()
                     byReason("rejected version 1.1")
@@ -883,7 +883,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{require [1.0,); reject [1.2, 1.5]}", "org:foo:1.1") {
                     notRequested()
                     byReason("rejected versions 1.5, 1.4, 1.3, 1.2")
@@ -919,7 +919,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{require 1.0; reject 1.1 & 1.2}", "org:foo:1.0")
             }
         }
@@ -968,7 +968,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 String rejectedVersions = (selected + 1..5).collect { "1.${it}" }.reverse().join(", ")
                 edge("org:foo:{require $notation; reject ${rejects.join(' & ')}}", "org:foo:1.$selected") {
                     notRequested()
@@ -1059,7 +1059,7 @@ abstract class AbstractRichVersionConstraintsIntegrationTest extends AbstractMod
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint('org:bar:{strictly 1}', 'org:bar:1')
                 module('org:bar:1') {
                     byConstraint()

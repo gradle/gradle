@@ -253,7 +253,7 @@ public class DefaultDependencyManagementServices implements DependencyManagement
             registration.add(TransformedVariantConverter.class);
             registration.add(ResolutionExecutor.class);
             registration.add(ShortCircuitingResolutionExecutor.class);
-            registration.add(ConfigurationResolver.Factory.class, DefaultConfigurationResolver.Factory.class);
+            registration.add(ConfigurationResolver.class, DefaultConfigurationResolver.class);
             registration.add(ArtifactTypeRegistry.class);
             registration.add(GlobalDependencyResolutionRules.class);
             registration.add(ConfigurationServicesBundle.class, DefaultConfigurationServicesBundle.class);
@@ -434,24 +434,20 @@ public class DefaultDependencyManagementServices implements DependencyManagement
         ConfigurationContainerInternal createConfigurationContainer(
             Instantiator instantiator,
             CollectionCallbackActionDecorator callbackDecorator,
-            DomainObjectContext domainObjectContext,
             DependencyManagementInstanceIdentity instanceIdentity,
             DefaultConfigurationFactory defaultConfigurationFactory,
             ResolutionStrategyFactory resolutionStrategyFactory,
             ProblemsInternal problemsService,
-            ConfigurationResolver.Factory resolverFactory,
-            AttributesSchemaInternal attributesSchema
+            ConfigurationResolver resolver
         ) {
             return instantiator.newInstance(DefaultConfigurationContainer.class,
                 instantiator,
                 callbackDecorator,
-                domainObjectContext,
                 instanceIdentity,
                 defaultConfigurationFactory,
                 resolutionStrategyFactory,
                 problemsService,
-                resolverFactory,
-                attributesSchema
+                resolver
             );
         }
 

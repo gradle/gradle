@@ -89,9 +89,12 @@ class DefaultGraphStructureCodec(
             write(it)
         }
         writeCollection(components.moduleVersionIds()) {
-            writeString(it.group)
-            writeString(it.name)
-            writeString(it.version)
+            writeBoolean(it != null)
+            if (it != null) {
+                writeString(it.group)
+                writeString(it.name)
+                writeString(it.version)
+            }
         }
     }
 
@@ -155,11 +158,15 @@ class DefaultGraphStructureCodec(
         val ids = readImmutableList {
             read() as ComponentIdentifier
         }
-        val moduleVersionIds = readImmutableList {
-            val group = readString()
-            val name = readString()
-            val version = readString()
-            moduleIdentifierFactory.moduleWithVersion(group, name, version)
+        val moduleVersionIds = readList {
+            if (readBoolean()) {
+                val group = readString()
+                val name = readString()
+                val version = readString()
+                moduleIdentifierFactory.moduleWithVersion(group, name, version)
+            } else {
+                null
+            }
         }
         return DefaultGraphStructure.DefaultComponents(selectionReasons, repositoryNames, ids, moduleVersionIds)
     }

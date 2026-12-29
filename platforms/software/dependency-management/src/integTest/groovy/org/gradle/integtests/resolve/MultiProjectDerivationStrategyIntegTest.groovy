@@ -68,7 +68,7 @@ class MultiProjectDerivationStrategyIntegTest extends AbstractPolyglotIntegratio
 
         then:
         resolve.expectGraph(":a") {
-            root(":a", "org:a:1.0") {
+            root {
                 module("org:foo:1.1") {
                     variant "default", ['org.gradle.status': 'release']
                 }
@@ -80,7 +80,7 @@ class MultiProjectDerivationStrategyIntegTest extends AbstractPolyglotIntegratio
 
         then:
         resolve.expectGraph(":b") {
-            root(":b", "org:b:1.0") {
+            root {
                 module("org:foo:1.1") {
                     variant "runtime", [
                         'org.gradle.status': 'release',

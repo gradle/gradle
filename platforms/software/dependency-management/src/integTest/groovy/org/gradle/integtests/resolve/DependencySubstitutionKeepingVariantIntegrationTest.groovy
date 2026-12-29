@@ -74,7 +74,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("com.mycompany:platform:1.0", "com.mycompany.branch:platform:1.0-branch") {
                     variant("platform-runtime")
                     selectedByRule()
@@ -121,7 +121,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:bom:1.0", "${group}:bom:2.0") {
                     variant("platform-runtime")
                     selectedByRule()
@@ -156,7 +156,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", "${group}:lib:2.0") {
                     variant("testFixturesRuntime")
                     selectedByRule()
@@ -201,7 +201,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("project ':lib'", "org:lib:2.0") {
                     variant("testFixturesRuntime")
                     selectedByRule()
@@ -243,7 +243,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("project ':lib'", "org:lib:2.0") {
                     variant("testFixturesRuntime")
                     selectedByRule()
@@ -284,7 +284,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("project ':platform'", "org:bom:2.0") {
                     variant("platform-runtime")
                     selectedByRule()
@@ -320,7 +320,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", "org:lib:${selected}") {
                     selectedByRule()
                     reasons(delegate)
@@ -368,7 +368,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", "org:lib:2.0") {
                     selectedByRule()
                     byAncestor()
@@ -406,7 +406,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:{strictly 2.0}", "fork:lib:2.0") {
                     selectedByRule()
                     byAncestor()
@@ -460,7 +460,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", "org:lib:2.0") {
                     selectedByRule()
                     byAncestor()
@@ -501,7 +501,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:bom:1.0", ":platform", "depsub:platform:") {
                     variant("runtimeElements", ["org.gradle.category": "platform", "org.gradle.usage": "java-runtime"])
                     selectedByRule()
@@ -541,7 +541,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", ":lib", "depsub:lib:") {
                     variant("testFixturesRuntimeElements")
                     selectedByRule()
@@ -590,7 +590,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("project ':old'", ":new", "depsub:new:") {
                     variant("runtimeElements", ["org.gradle.category": "platform", "org.gradle.usage": "java-runtime"])
                     selectedByRule()
@@ -637,7 +637,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("project ':old'", ":new", "depsub:new:") {
                     variant("testFixturesRuntimeElements")
                     selectedByRule()
@@ -669,7 +669,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:lib:1.0", "org:lib:2.0") {
                     if (reason) {
                         selectedByRule(reason)
@@ -741,7 +741,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:from-root:1.0", ":lib", "org.root:lib:1.0") {
                     selectedByRule()
                 }

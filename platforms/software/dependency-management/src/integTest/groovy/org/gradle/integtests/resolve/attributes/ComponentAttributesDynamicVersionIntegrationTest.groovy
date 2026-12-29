@@ -60,7 +60,7 @@ class ComponentAttributesDynamicVersionIntegrationTest extends AbstractModuleDep
         if (requested == 'qa') {
             run ':checkDeps'
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module('org.test:module:1.0')
                 }
             }
@@ -127,7 +127,7 @@ class ComponentAttributesDynamicVersionIntegrationTest extends AbstractModuleDep
 
         run ':checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:module:${requested}", 'org.test:module:1.1') {
                     byReason("rejection: version 1.3:   - Attribute 'quality' didn't match. Requested 'qa', was: 'rc'")
                     byReason("rejection: version 1.2:   - Attribute 'quality' didn't match. Requested 'qa', was: 'rc'")
@@ -199,7 +199,7 @@ class ComponentAttributesDynamicVersionIntegrationTest extends AbstractModuleDep
 
         run ':checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:module:${requested}", 'org.test:module:1.1') {
                     byReason("rejection: version 1.3:   - Attribute 'quality' didn't match. Requested 'qa', was: 'rc'")
                     byReason("rejection: version 1.2:   - Attribute 'quality' didn't match. Requested 'qa', was: 'rc'")
@@ -363,7 +363,7 @@ Versions rejected by attribute matching:
         then:
         run ':checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:test:[1.0,)', 'org:test:1.0') {
                     byReason("rejection: version 1.1:   - Attribute 'quality' didn't match. Requested 'qa', was: 'rc'")
                 }

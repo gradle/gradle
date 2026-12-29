@@ -25,6 +25,7 @@ import org.gradle.api.artifacts.UnresolvedDependency;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
+import org.gradle.api.artifacts.component.RootComponentIdentifier;
 import org.gradle.api.artifacts.result.ComponentSelectionCause;
 import org.gradle.api.artifacts.result.ResolvedVariantResult;
 import org.gradle.api.capabilities.Capability;
@@ -195,7 +196,11 @@ public class StreamingResolutionResultBuilder implements DependencyGraphVisitor 
         if (adhoc) {
             ComponentGraphResolveState componentState = component.getResolveState();
             componentIdSerializer.write(encoder, componentState.getId());
-            moduleVersionIdSerializer.write(encoder, componentState.getMetadata().getModuleVersionId());
+            ModuleVersionIdentifier moduleVersionId = moduleVersionIdOf(componentState);
+            encoder.writeBoolean(moduleVersionId != null);
+            if (moduleVersionId != null) {
+                moduleVersionIdSerializer.write(encoder, moduleVersionId);
+            }
         } else {
             long instanceId = graphElementStore.storeComponentReference(component.getResolveState());
             encoder.writeSmallLong(instanceId);
@@ -219,6 +224,15 @@ public class StreamingResolutionResultBuilder implements DependencyGraphVisitor 
                 null
             ))
             .collect(Collectors.toList());
+    }
+
+    private static @Nullable ModuleVersionIdentifier moduleVersionIdOf(ComponentGraphResolveState component) {
+        // TODO: The metadata of the root component should have no module version, rather than
+        //  filtering it out when converting the graph to a result.
+        if (component.getId() instanceof RootComponentIdentifier) {
+            return null;
+        }
+        return component.getMetadata().getModuleVersionId();
     }
 
     // TODO: Would probably be better if a node already knew its real capabilities instead of
@@ -465,15 +479,17 @@ public class StreamingResolutionResultBuilder implements DependencyGraphVisitor 
             String repositoryName = decoder.readNullableString();
 
             ComponentIdentifier componentIdentifier;
-            ModuleVersionIdentifier moduleVersionId;
+            ModuleVersionIdentifier moduleVersionId = null;
             if (decoder.readBoolean()) {
                 componentIdentifier = componentIdSerializer.read(decoder);
-                moduleVersionId = moduleVersionIdSerializer.read(decoder);
+                if (decoder.readBoolean()) {
+                    moduleVersionId = moduleVersionIdSerializer.read(decoder);
+                }
             } else {
                 long instanceId = decoder.readSmallLong();
                 ComponentGraphResolveState component = graphElementStore.getComponent(instanceId);
                 componentIdentifier = component.getId();
-                moduleVersionId = component.getMetadata().getModuleVersionId();
+                moduleVersionId = moduleVersionIdOf(component);
             }
 
             builder.addComponent(

@@ -195,22 +195,38 @@ task verify {
 
     void createVerifyTaskForProjectComponentIdentifier() {
         buildFile << """
-def runARQ(rootId) {
+def runARQ(componentId) {
     dependencies.createArtifactResolutionQuery()
-        .forComponents(rootId)
+        .forComponents(componentId)
         .withArtifacts($requestedComponent, $requestedArtifact)
         .execute()
 }
 
+// Find the project's component identifier by resolving a dependency on one of its variants
+def selfAttribute = Attribute.of("self", String)
+configurations {
+    consumable("selfElements") {
+        attributes.attribute(selfAttribute, "true")
+    }
+    dependencyScope("selfDependencies")
+    resolvable("selfClasspath") {
+        extendsFrom(selfDependencies)
+        attributes.attribute(selfAttribute, "true")
+    }
+}
+dependencies {
+    selfDependencies(project(":"))
+}
+
 task verify {
     // Note: User-initiated resolution during configuration time is necessary to use ARQ, and should NOT be copied
-    def rootId = configurations.${config}.incoming.resolutionResult.root.id
-    def componentResults = runARQ(rootId).components
-    def componentArtifactsResults = runARQ(rootId).resolvedComponents
+    def projectId = configurations.selfClasspath.incoming.resolutionResult.root.dependencies.first().selected.id
+    def componentResults = runARQ(projectId).components
+    def componentArtifactsResults = runARQ(projectId).resolvedComponents
     def projName = project.name
 
     doLast {
-        assert rootId instanceof ProjectComponentIdentifier
+        assert projectId instanceof ProjectComponentIdentifier
         assert componentResults.size() == 1
 
         // Check generic component result

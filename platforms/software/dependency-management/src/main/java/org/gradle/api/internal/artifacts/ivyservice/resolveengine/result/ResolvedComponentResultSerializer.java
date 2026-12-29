@@ -86,7 +86,11 @@ public class ResolvedComponentResultSerializer implements Serializer<ResolvedCom
         components.put(component, id);
 
         encoder.writeSmallInt(id);
-        moduleVersionIdSerializer.write(encoder, component.getModuleVersion());
+        ModuleVersionIdentifier moduleVersion = component.getModuleVersion();
+        encoder.writeBoolean(moduleVersion != null);
+        if (moduleVersion != null) {
+            moduleVersionIdSerializer.write(encoder, moduleVersion);
+        }
         componentIdSerializer.write(encoder, component.getId());
         componentSelectionReasonSerializer.write(encoder, ((ResolvedComponentResultInternal) component).getSelectionReason());
         List<ResolvedVariantResult> allVariants = ((ResolvedComponentResultInternal) component).getAvailableVariants();

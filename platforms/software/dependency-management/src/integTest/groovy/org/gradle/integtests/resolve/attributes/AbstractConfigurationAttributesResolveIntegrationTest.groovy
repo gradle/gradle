@@ -153,7 +153,7 @@ abstract class AbstractConfigurationAttributesResolveIntegrationTest extends Abs
         then:
         result.assertTasksScheduled(':b:barJar', ':a:check_compileFreeRelease')
         resolve.expectGraph(":a") {
-            root(":a", "test:a:") {
+            root {
                 project(':b', 'test:b:') {
                     variant 'bar', [flavor: 'free', buildType: 'release']
                     artifact name: 'b-bar'
@@ -167,7 +167,7 @@ abstract class AbstractConfigurationAttributesResolveIntegrationTest extends Abs
         then:
         result.assertTasksScheduled(':b:fooJar', ':a:check_compileFreeDebug')
         resolve.expectGraph(":a") {
-            root(":a", "test:a:") {
+            root {
                 project(':b', 'test:b:') {
                     variant 'foo', [flavor: 'free', buildType: 'debug']
                     artifact name: 'b-foo'

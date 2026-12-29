@@ -1592,15 +1592,6 @@ org:leaf2:1.0
         then:
         outputContains """
 root project 'root'
-  Variant runtimeClasspath:
-    | Attribute Name                 | Provided     | Requested    |
-    |--------------------------------|--------------|--------------|
-    | org.gradle.category            | library      | library      |
-    | org.gradle.dependency.bundling | external     | external     |
-    | org.gradle.jvm.environment     | standard-jvm | standard-jvm |
-    | org.gradle.jvm.version         | ${jvmVersion.padRight("java-runtime".length())} | ${jvmVersion.padRight("java-runtime".length())} |
-    | org.gradle.libraryelements     | jar          | jar          |
-    | org.gradle.usage               | java-runtime | java-runtime |
   Variant runtimeElements:
     | Attribute Name                 | Provided     | Requested    |
     |--------------------------------|--------------|--------------|
@@ -1613,6 +1604,7 @@ root project 'root'
 
 root project 'root'
 \\--- project ':impl'
+     +--- runtimeClasspath
      \\--- root project 'root' (*)
 """
     }

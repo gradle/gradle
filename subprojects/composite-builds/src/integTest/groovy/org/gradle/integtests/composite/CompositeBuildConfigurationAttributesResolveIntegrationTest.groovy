@@ -102,7 +102,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:fooJar'
         notExecuted ':includedBuild:barJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {
@@ -120,7 +120,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:barJar'
         notExecuted ':includedBuild:fooJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {
@@ -210,7 +210,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:fooJar'
         notExecuted ':includedBuild:barJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     module('com.acme.external:external:1.2') {
@@ -230,7 +230,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:barJar'
         notExecuted ':includedBuild:fooJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     module('com.acme.external:external:1.2') {
@@ -318,7 +318,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         when:
         run ':a:check_compileFreeDebug'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     module('com.acme.external:external:1.2') {
@@ -342,7 +342,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:barJar'
         notExecuted ':includedBuild:fooJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     module('com.acme.external:external:1.2') {
@@ -435,7 +435,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:fooJar'
         notExecuted ':includedBuild:barJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {
@@ -453,7 +453,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':includedBuild:barJar'
         notExecuted ':includedBuild:fooJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {
@@ -567,7 +567,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':external:fooJar'
         notExecuted ':external:barJar'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('com.acme.external:external:1.0', ':external', 'com.acme.external:external:2.0-SNAPSHOT') {
                     compositeSubstitute()
                     artifact(name: 'c-foo', fileName: 'c-foo.jar')
@@ -582,7 +582,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
         executedAndNotSkipped ':external:barJar'
         notExecuted ':external:fooJar'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('com.acme.external:external:1.0', ':external', 'com.acme.external:external:2.0-SNAPSHOT') {
                     compositeSubstitute()
                     artifact(name: 'c-bar', fileName: 'c-bar.jar')
@@ -673,7 +673,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
 //        executedAndNotSkipped ':external:fooJar'
 //        notExecuted ':external:barJar'
 //        resolve.expectGraph {
-//            root(':', ':test:') {
+//            root {
 //                edge('com.acme.external:external:1.0', ':external', 'com.acme.external:external:2.0-SNAPSHOT') {
 //                    compositeSubstitute()
 //                    artifact(name: 'c-foo', fileName: 'c-foo.jar')
@@ -688,7 +688,7 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
 //        executedAndNotSkipped ':external:barJar'
 //        notExecuted ':external:fooJar'
 //        resolve.expectGraph {
-//            root(':', ':test:') {
+//            root {
 //                edge('com.acme.external:external:1.0', ':external', 'com.acme.external:external:2.0-SNAPSHOT') {
 //                    compositeSubstitute()
 //                    artifact(name: 'c-bar', fileName: 'c-bar.jar')
@@ -911,7 +911,7 @@ All of them match the consumer attributes:
         executedAndNotSkipped ':includedBuild:fooJar'
         notExecuted ':includedBuild:barJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {
@@ -929,7 +929,7 @@ All of them match the consumer attributes:
         executedAndNotSkipped ':includedBuild:barJar'
         notExecuted ':includedBuild:fooJar'
         resolve.expectGraph(":a") {
-            root(':a', 'test:a:') {
+            root {
                 project(':b', 'test:b:') {
                     artifact(name: 'b-transitive')
                     edge('com.acme.external:external:1.0', ':includedBuild', 'com.acme.external:external:2.0-SNAPSHOT') {

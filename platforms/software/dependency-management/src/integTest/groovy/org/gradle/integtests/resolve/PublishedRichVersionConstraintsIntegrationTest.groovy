@@ -101,7 +101,7 @@ class PublishedRichVersionConstraintsIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:{strictly [1.0,1.2]}", "org:foo:1.2")
                 edge('org:bar:1.0', 'org:bar:1.0') {
                     edge("org:foo:{strictly [1.1,1.3]}", "org:foo:1.2") {
@@ -162,7 +162,7 @@ class PublishedRichVersionConstraintsIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:bar:1') {
                     edge("org:foo:{prefer 1.1}", "org:foo:1.1") {
                         byReason("didn't match version 2.0")
@@ -211,7 +211,7 @@ class PublishedRichVersionConstraintsIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo:{strictly 17}', 'org:foo:17') {
                     byAncestor()
                 }

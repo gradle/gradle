@@ -68,7 +68,6 @@ import static org.gradle.resolve.scenarios.VersionRangeResolveTestScenarios.SCEN
  * Unit test coverage of dependency resolution of a single module version, given a set of input selectors.
  */
 class SelectorStateResolverTest extends Specification {
-    private final TestComponentResolutionState root = new TestComponentResolutionState(DefaultModuleVersionIdentifier.newId("other", "root", "1"))
     private final componentIdResolver = new TestDependencyToComponentIdResolver()
     private final DefaultVersionComparator versionComparator = new DefaultVersionComparator()
     private final VersionParser versionParser = new VersionParser()
@@ -76,8 +75,8 @@ class SelectorStateResolverTest extends Specification {
     private final componentFactory = new TestComponentFactory()
     private final ModuleIdentifier moduleId = DefaultModuleIdentifier.newId("org", "module")
     private final ResolveOptimizations resolveOptimizations = new ResolveOptimizations()
-    private final SelectorStateResolver conflictHandlingResolver = new SelectorStateResolver(conflictResolver, root, resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
-    private final SelectorStateResolver failingResolver = new SelectorStateResolver(new FailingConflictResolver(), root, resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
+    private final SelectorStateResolver conflictHandlingResolver = new SelectorStateResolver(conflictResolver, resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
+    private final SelectorStateResolver failingResolver = new SelectorStateResolver(new FailingConflictResolver(), resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
 
     def "resolve selector #permutation"() {
         given:
@@ -205,10 +204,10 @@ class SelectorStateResolverTest extends Specification {
         def nine = new TestProjectSelectorState(id)
         def otherNine = new TestProjectSelectorState(id)
         ModuleConflictResolver mockResolver = Mock()
-        SelectorStateResolver resolverWithMock = new SelectorStateResolver(mockResolver, root, resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
+        SelectorStateResolver resolverWithMock = new SelectorStateResolver(mockResolver, resolveOptimizations, versionComparator.asVersionComparator(), versionParser)
 
         when:
-        def selected = resolverWithMock.selectBest(moduleId, moduleSelectors([nine, otherNine]), componentFactory)
+        def selected = resolverWithMock.selectBest(moduleSelectors([nine, otherNine]), componentFactory)
 
         then:
         selected.componentId == projectId
@@ -224,7 +223,7 @@ class SelectorStateResolverTest extends Specification {
         def missingHigh = new TestModuleSelectorState(componentIdResolver, RANGE_14_16.versionConstraint)
 
         when:
-        def selected = conflictHandlingResolver.selectBest(moduleId, moduleSelectors([missingLow, nine, ten, range, missingHigh]), componentFactory)
+        def selected = conflictHandlingResolver.selectBest(moduleSelectors([missingLow, nine, ten, range, missingHigh]), componentFactory)
 
         then:
         selected.version == "10"
@@ -238,19 +237,19 @@ class SelectorStateResolverTest extends Specification {
         def valid = new TestModuleSelectorState(componentIdResolver, FIXED_10.versionConstraint)
 
         when:
-        conflictHandlingResolver.selectBest(moduleId, moduleSelectors([missingLow]), componentFactory)
+        conflictHandlingResolver.selectBest(moduleSelectors([missingLow]), componentFactory)
 
         then:
         thrown(ModuleVersionResolveException)
 
         when:
-        conflictHandlingResolver.selectBest(moduleId, moduleSelectors([missingLow, missingHigh]), componentFactory)
+        conflictHandlingResolver.selectBest(moduleSelectors([missingLow, missingHigh]), componentFactory)
 
         then:
         thrown(ModuleVersionResolveException)
 
         when:
-        conflictHandlingResolver.selectBest(moduleId, moduleSelectors([missingLow, missingHigh, valid]), componentFactory)
+        conflictHandlingResolver.selectBest(moduleSelectors([missingLow, missingHigh, valid]), componentFactory)
 
         then:
         noExceptionThrown()
@@ -281,7 +280,7 @@ class SelectorStateResolverTest extends Specification {
             List<TestModuleSelectorState> selectors = versions.collect { version ->
                 new TestModuleSelectorState(componentIdResolver, version.versionConstraint)
             }
-            def currentSelection = ssr.selectBest(moduleId, moduleSelectors(selectors), componentFactory)
+            def currentSelection = ssr.selectBest(moduleSelectors(selectors), componentFactory)
             if (selectors.any { it.requireResult?.failure != null || it.preferResult?.failure != null }) {
                 return VersionRangeResolveTestScenarios.FAILED
             }

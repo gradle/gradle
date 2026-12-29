@@ -67,7 +67,7 @@ class MetadataSourcesResolveIntegrationTest extends AbstractModuleDependencyReso
         then:
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:1.2")
             }
         }
@@ -107,7 +107,7 @@ class MetadataSourcesResolveIntegrationTest extends AbstractModuleDependencyReso
         succeeds ":checkDeps"
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:1.2")
             }
         }
@@ -147,7 +147,7 @@ class MetadataSourcesResolveIntegrationTest extends AbstractModuleDependencyReso
         succeeds ":checkDeps"
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:1.2")
             }
         }

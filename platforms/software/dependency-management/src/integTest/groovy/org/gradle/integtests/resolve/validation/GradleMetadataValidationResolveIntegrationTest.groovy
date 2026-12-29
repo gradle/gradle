@@ -46,7 +46,7 @@ class GradleMetadataValidationResolveIntegrationTest extends AbstractModuleDepen
         then:
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.test:projectA:1.1")
             }
         }

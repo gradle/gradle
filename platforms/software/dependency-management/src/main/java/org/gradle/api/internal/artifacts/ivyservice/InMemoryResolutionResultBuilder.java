@@ -18,6 +18,8 @@ package org.gradle.api.internal.artifacts.ivyservice;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
+import org.gradle.api.artifacts.component.RootComponentIdentifier;
 import org.gradle.api.artifacts.result.ResolutionResult;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.DependencyGraphComponent;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.DependencyGraphEdge;
@@ -61,12 +63,17 @@ public class InMemoryResolutionResultBuilder implements DependencyGraphVisitor {
     public void visitNode(DependencyGraphNode node) {
         DependencyGraphComponent component = node.getOwner();
         if (visitedComponents.add(component.getResultId())) {
+            // TODO: The metadata of the root component should have no module version, rather than
+            //  filtering it out when converting the graph to a result.
+            ModuleVersionIdentifier moduleVersionId = component.getComponentId() instanceof RootComponentIdentifier
+                ? null
+                : component.getResolveState().getMetadata().getModuleVersionId();
             builder.addComponent(
                 component.getResultId(),
                 component.getSelectionReason(),
                 component.getRepositoryName(),
                 component.getComponentId(),
-                component.getResolveState().getMetadata().getModuleVersionId()
+                moduleVersionId
             );
         }
 

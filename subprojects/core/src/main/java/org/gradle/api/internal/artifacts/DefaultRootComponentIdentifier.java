@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.artifacts;
 
+import org.gradle.api.Describable;
 import org.gradle.api.artifacts.component.RootComponentIdentifier;
 import org.jspecify.annotations.Nullable;
 
@@ -29,17 +30,32 @@ public class DefaultRootComponentIdentifier implements RootComponentIdentifier {
      */
     private final long instanceId;
 
-    public DefaultRootComponentIdentifier(long instanceId) {
+    /**
+     * The owner of the root component, used for the display name only.
+     */
+    private final Describable owner;
+
+    public DefaultRootComponentIdentifier(long instanceId, Describable owner) {
         this.instanceId = instanceId;
+        this.owner = owner;
     }
 
     public long getInstanceId() {
         return instanceId;
     }
 
+    public Describable getOwner() {
+        return owner;
+    }
+
     @Override
     public String getDisplayName() {
-        return "root";
+        return owner.getDisplayName();
+    }
+
+    @Override
+    public String toString() {
+        return getDisplayName();
     }
 
     @Override

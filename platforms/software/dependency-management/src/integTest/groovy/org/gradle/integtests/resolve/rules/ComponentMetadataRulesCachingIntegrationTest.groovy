@@ -362,7 +362,7 @@ dependencies {
         succeeds 'checkDeps'
         outputContains('Attribute rule executed')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:projectA:1.0') {
                     variant('runtime', ['org.gradle.status': expectedStatus, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', 'thing': 'Bar'])
                 }
@@ -374,7 +374,7 @@ dependencies {
         succeeds 'checkDeps'
         outputDoesNotContain('Attribute rule executed')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:projectA:1.0') {
                     variant('runtime', ['org.gradle.status': expectedStatus, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', 'thing': 'Bar'])
                 }

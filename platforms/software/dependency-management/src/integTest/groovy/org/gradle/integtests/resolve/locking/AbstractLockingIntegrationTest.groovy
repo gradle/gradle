@@ -77,7 +77,7 @@ abstract class AbstractLockingIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 edge("org:foo:1.+", "org:foo:1.0")
                 constraint("org:foo:$constraintVersion", "org:foo:1.0") {
                     byConstraint("Dependency version enforced by Dependency Locking")

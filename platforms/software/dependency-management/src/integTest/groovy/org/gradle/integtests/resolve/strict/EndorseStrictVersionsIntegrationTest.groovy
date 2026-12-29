@@ -70,7 +70,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:platform:1.0') {
                     constraint('org:bar:1.0').byConstraint()
                     constraint('org:foo:{strictly 1.0}', 'org:foo:1.0')
@@ -143,7 +143,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:platform:1.0', 'org:platform:2.0') {
                     byConflictResolution("between versions 2.0 and 1.0")
                     constraint('org:bar:1.0')
@@ -262,7 +262,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:platform:1.0') {
                     constraint('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 }
@@ -326,7 +326,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:baz:1.0') {
                     module('org:platform:1.0') {
                         constraint('org:bar:1.0').byConstraint()
@@ -514,7 +514,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:lib:1") {
                     if (kind == "constraint") {
                         byConstraint()
@@ -578,7 +578,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:lib:1") {
                     edge("org:x:2", "org:x:1") {
                         byAncestor()
@@ -632,7 +632,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:lib:1") {
                     byConstraint()
                     edge("org:x:2", "org:x:1") {
@@ -690,7 +690,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first:1") {
                     module("org:second:1") {
                         module("org:third:1") {
@@ -742,7 +742,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:self:1") {
                     module("org:self:1")
                     edge("org:x:2", "org:x:1") {
@@ -793,7 +793,7 @@ class EndorseStrictVersionsIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first:1") {
                     module("org:second:1") {
                         module("org:first:1")

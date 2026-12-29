@@ -173,7 +173,7 @@ class StrictVersionsInPlatformCentricDevelopmentIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge(platformType == ENFORCED_PLATFORM ? "org:platform:${expectStrictVersion(platformType, '1.+')}" : 'org:platform:1.+', 'org:platform:1.0') {
                     if (platformType != MODULE) {
                         variant(platformType == ENFORCED_PLATFORM ? 'enforcedApiElements' : 'apiElements')
@@ -234,7 +234,7 @@ class StrictVersionsInPlatformCentricDevelopmentIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge(platformType == ENFORCED_PLATFORM ? "org:platform:${expectStrictVersion(platformType, '1.+')}" : 'org:platform:1.+', 'org:platform:1.1') {
                     if (platformType != MODULE) {
                         variant(platformType == ENFORCED_PLATFORM ? 'enforcedApiElements' : 'apiElements')
@@ -385,7 +385,7 @@ class StrictVersionsInPlatformCentricDevelopmentIntegrationTest extends Abstract
 
         } else {
             resolve.expectGraph {
-                root(':', ':test:') {
+                root {
                     constraint('org:foo:{strictly 3.2}', "org:foo:$expectedFooVersion").byConstraint()
                     edge('org:platform:1.+', 'org:platform:1.1') {
                         if (platformType != MODULE) {

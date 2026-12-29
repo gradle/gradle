@@ -57,7 +57,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleA:1.0") {
                     noArtifacts()
                     module("org:external:1.0")
@@ -99,7 +99,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleA:1.0") {
                     noArtifacts()
                     module("org:external:1.0")
@@ -149,7 +149,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleB:1.0") {
                     module("org:moduleA:1.0") {
                         noArtifacts()
@@ -203,7 +203,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleB:1.0") {
                     module("org:moduleA:1.0") {
                         noArtifacts()
@@ -267,7 +267,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleA:1.0") {
                     noArtifacts()
                     module("org:external:1.0")
@@ -326,7 +326,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleA:1.0") {
                     artifact([type: 'module'])
                 }
@@ -363,7 +363,7 @@ class GradleModuleMetadataAvailableAtIntegrationTest extends AbstractModuleDepen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:moduleA:1.0") {
                     artifact([type: 'module'])
                 }

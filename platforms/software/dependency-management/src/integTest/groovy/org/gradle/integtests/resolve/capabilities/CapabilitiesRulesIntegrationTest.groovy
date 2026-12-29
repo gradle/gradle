@@ -222,7 +222,7 @@ class CapabilitiesRulesIntegrationTest extends AbstractModuleDependencyResolveTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('cglib:cglib-nodep:3.2.4', 'cglib:cglib:3.2.5')
                     .byConflictResolution(reason)
                 module('cglib:cglib:3.2.5')
@@ -339,7 +339,7 @@ class CapabilitiesRulesIntegrationTest extends AbstractModuleDependencyResolveTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:a:1.0')
                 module('org:b:1.0')
             }
@@ -511,7 +511,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('jakarta:xml', 'jakarta:xml:1.0') {
                     byConflictResolution("Explicit selection of jakarta:xml:1.0 variant ${this.runtimeVariant}")
                     selectedByRule()

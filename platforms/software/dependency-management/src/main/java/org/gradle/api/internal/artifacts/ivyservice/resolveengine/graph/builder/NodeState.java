@@ -880,21 +880,17 @@ public class NodeState implements DependencyGraphNode {
         return capabilityReject != null;
     }
 
-    public void rejectForCapabilityConflict(Capability capability, Collection<NodeState> conflictedNodes) {
-        if (this.capabilityReject == null) {
-            this.capabilityReject = Pair.of(capability, new HashSet<>(conflictedNodes));
-        } else {
-            mergeCapabilityRejects(capability, conflictedNodes);
-        }
-
+    public void resolveCapabilityConflictAndReject(Capability capability, Collection<NodeState> conflictedNodes) {
         numCapabilityConflicts--;
         assert numCapabilityConflicts >= 0;
         resolveState.onMoreSelected(this);
+
+        rejectForCapabilityConflict(capability, conflictedNodes);
     }
 
-    private void mergeCapabilityRejects(Capability capability, Collection<NodeState> conflictedNodes) {
+    void rejectForCapabilityConflict(Capability capability, Collection<NodeState> conflictedNodes) {
         // Only merge if about the same capability, otherwise last wins
-        if (this.capabilityReject.getLeft().equals(capability)) {
+        if (this.capabilityReject != null && this.capabilityReject.getLeft().equals(capability)) {
             this.capabilityReject.getRight().addAll(conflictedNodes);
         } else {
             this.capabilityReject = Pair.of(capability, new HashSet<>(conflictedNodes));
@@ -1188,8 +1184,7 @@ public class NodeState implements DependencyGraphNode {
     @VisibleForTesting
     @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     @Nullable StrictVersionConstraints collectAncestorsStrictVersions(StrictVersionConstraints ownStrictVersions) {
-        if (isRoot()) {
-            // In Gradle 10 it will be forbidden for edges to target the root, and this can check for no incoming edges instead.
+        if (incomingEdges.isEmpty()) {
             return StrictVersionConstraints.EMPTY;
         }
 
@@ -1256,10 +1251,6 @@ public class NodeState implements DependencyGraphNode {
      * derive from its value.
      */
     void resetAncestorsStrictVersions() {
-        if (isRoot()) {
-            // In Gradle 10 it will be forbidden for edges to target the root, and we can remove this condition.
-            return;
-        }
         if (this.ancestorsStrictVersions == null) {
             return;
         }

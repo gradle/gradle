@@ -457,7 +457,7 @@ class CompositeBuildDeclaredSubstitutionsIntegrationTest extends AbstractComposi
     void resolvedGraph(@DelegatesTo(ResolveTestFixture.NodeBuilder) Closure closure) {
         execute(buildA, ":checkDeps", buildArgs)
         resolve.expectGraph {
-            root(":", "org.test:buildA:1.0", closure)
+            root(closure)
         }
     }
 }
