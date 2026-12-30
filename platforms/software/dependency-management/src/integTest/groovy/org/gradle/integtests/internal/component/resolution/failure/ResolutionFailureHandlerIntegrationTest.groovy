@@ -474,6 +474,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
                - Variant 'javadoc' provides 'com.google.code.gson:gson:2.8.5'
                - Variant 'platform-compile' provides 'com.google.code.gson:gson-derived-platform:2.8.5'
                - Variant 'platform-runtime' provides 'com.google.code.gson:gson-derived-platform:2.8.5'
+               - Variant 'pom' provides 'com.google.code.gson:gson:2.8.5'
                - Variant 'runtime' provides 'com.google.code.gson:gson:2.8.5'
                - Variant 'sources' provides 'com.google.code.gson:gson:2.8.5'"""
 
