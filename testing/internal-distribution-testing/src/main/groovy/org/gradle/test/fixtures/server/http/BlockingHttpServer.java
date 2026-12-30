@@ -32,6 +32,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -77,7 +78,7 @@ public class BlockingHttpServer implements JUnit4CompatibleFixture, ResettableEx
 
     public BlockingHttpServer(int timeoutMs) throws IOException {
         // Use an OS selected port
-        this(HttpServer.create(new InetSocketAddress(0), 100), timeoutMs, Scheme.HTTP);
+        this(HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 100), timeoutMs, Scheme.HTTP);
     }
 
     public void setHostAlias(String hostAlias) {

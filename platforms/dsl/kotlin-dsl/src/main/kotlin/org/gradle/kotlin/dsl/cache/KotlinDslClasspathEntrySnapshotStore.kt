@@ -28,8 +28,10 @@ import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.internal.file.FileAccessTimeJournal
 import org.gradle.internal.file.FileAccessTracker
 import org.gradle.internal.file.impl.SingleDepthFileAccessTracker
+import org.gradle.internal.file.impl.ThrottlingFileAccessTracker
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
+import org.gradle.internal.time.Clock
 import java.io.Closeable
 import java.io.File
 import java.nio.file.Path
@@ -61,6 +63,7 @@ internal class KotlinDslClasspathEntrySnapshotStore(
     fileAccessTimeJournal: FileAccessTimeJournal,
     cacheConfigurations: CacheConfigurationsInternal,
     cacheCleanupStrategyFactory: CacheCleanupStrategyFactory,
+    clock: Clock,
 ) : Closeable {
 
     // Resolved without opening the cache, so the cleanup strategy can be scoped to it before open().
@@ -77,7 +80,8 @@ internal class KotlinDslClasspathEntrySnapshotStore(
 
     val fileAccessTracker: FileAccessTracker = ThrottlingFileAccessTracker(
         SingleDepthFileAccessTracker(fileAccessTimeJournal, snapshotsDir, ENTRY_DEPTH),
-        MARK_INTERVAL_MILLIS
+        MARK_INTERVAL_MILLIS,
+        clock
     )
 
     private fun cleanupStrategy(
