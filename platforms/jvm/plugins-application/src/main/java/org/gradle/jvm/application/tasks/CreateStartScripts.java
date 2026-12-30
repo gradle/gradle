@@ -17,6 +17,7 @@
 package org.gradle.jvm.application.tasks;
 
 import com.google.common.collect.Lists;
+import com.google.common.net.UrlEscapers;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
@@ -41,6 +42,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
+import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
@@ -55,8 +57,16 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.Collections;
 import java.util.LinkedList;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 import java.util.stream.Collectors;
 
 /**
@@ -422,6 +432,17 @@ public abstract class CreateStartScripts extends ConventionTask {
     }
 
     /**
+     * A manifest-only JAR for the Windows script. When configured, this JAR must be
+     * installed alongside the application dependencies in {@code lib}.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Optional
+    @OutputFile
+    public abstract RegularFileProperty getWindowsClasspathJar();
+
+    /**
      * Generate.
      *
      * @since 2.4
@@ -437,7 +458,8 @@ public abstract class CreateStartScripts extends ConventionTask {
         generator.setOptsEnvironmentVar(getOptsEnvironmentVar());
         // Custom templates can still reference this variable
         generator.setExitEnvironmentVar(computeExitEnvironmentVar());
-        generator.setClasspath(getRelativePath(javaModuleDetector.inferClasspath(getMainModule().isPresent(), getClasspath())));
+        FileCollection classpath = javaModuleDetector.inferClasspath(getMainModule().isPresent(), getClasspath());
+        generator.setClasspath(getRelativePath(classpath));
         generator.setModulePath(getRelativePath(javaModuleDetector.inferModulePath(getMainModule().isPresent(), getClasspath())));
         if (StringUtils.isEmpty(getExecutableDir())) {
             generator.setScriptRelPath(getUnixScriptFile().get().getAsFile().getName());
@@ -445,7 +467,31 @@ public abstract class CreateStartScripts extends ConventionTask {
             generator.setScriptRelPath(getExecutableDir() + "/" + getUnixScriptFile().get().getAsFile().getName());
         }
         generator.generateUnixScript(getUnixScriptFile().get().getAsFile());
+        if (getWindowsClasspathJar().isPresent()) {
+            File jar = getWindowsClasspathJar().get().getAsFile();
+            writeClasspathJar(jar, classpath);
+            if (!classpath.isEmpty()) {
+                generator.setClasspath(Collections.singletonList("lib/" + jar.getName()));
+            }
+        }
         generator.generateWindowsScript(getWindowsScriptFile().get().getAsFile());
+    }
+
+    private static void writeClasspathJar(File jar, FileCollection classpath) {
+        String entries = classpath.getFiles().stream()
+            .map(file -> UrlEscapers.urlPathSegmentEscaper().escape(file.getName()))
+            .collect(Collectors.joining(" "));
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(Attributes.Name.CLASS_PATH, entries);
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar.toPath()))) {
+            JarEntry entry = new JarEntry(JarFile.MANIFEST_NAME);
+            entry.setTime(0);
+            output.putNextEntry(entry);
+            manifest.write(output);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Could not write Windows classpath JAR " + jar, ex);
+        }
     }
 
     @Nullable

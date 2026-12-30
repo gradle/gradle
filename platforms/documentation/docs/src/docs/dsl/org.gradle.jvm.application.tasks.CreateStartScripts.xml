@@ -13,6 +13,7 @@
             <tr><td>outputDir</td></tr>
             <tr><td>outputDirectory</td></tr>
             <tr><td>unixScriptFile</td></tr>
+            <tr><td>windowsClasspathJar</td></tr>
             <tr><td>windowsScriptFile</td></tr>
             <tr><td>executableDir</td></tr>
             <tr><td>optsEnvironmentVar</td></tr>

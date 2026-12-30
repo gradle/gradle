@@ -27,6 +27,10 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import spock.lang.Issue
 
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
+import java.util.jar.JarOutputStream
+
 class ApplicationPluginIntegrationTest extends WellBehavedPluginTest {
     @Override
     String getMainTask() {
@@ -436,7 +440,7 @@ dependencies {
         run "installDist"
 
         then:
-        file('build/install/sample/lib').allDescendants() == ['sample.jar', 'compile-1.0.jar'] as Set
+        file('build/install/sample/lib').allDescendants() == ['sample.jar', 'compile-1.0.jar', 'gradle-application-classpath.jar'] as Set
     }
 
     def "executables can be placed at the root of the distribution"() {
@@ -516,11 +520,56 @@ application.executableDir = 'foo/bar'
         run "installDist"
 
         then:
-        file('build/install/sample/lib').allDescendants() == ['sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
+        file('build/install/sample/lib').allDescendants() == ['gradle-application-classpath.jar', 'sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
 
         and:
         unixClasspath('sample') == ['sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
-        windowsClasspath('sample') == ['sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
+        windowsClasspath('sample') == ['gradle-application-classpath.jar'] as Set
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39732")
+    def "Windows launcher uses a relative manifest classpath beyond the batch command length limit"() {
+        given:
+        def names = (1..200).collect { "dependency-number-#$it-with-a-very-long-name.jar".toString() }
+        names.each { name ->
+            file(name).withOutputStream { stream ->
+                new JarOutputStream(stream).withCloseable { jar ->
+                    if (name == names.last()) {
+                        jar.putNextEntry(new JarEntry("last.txt"))
+                    }
+                }
+            }
+        }
+        buildFile << """
+            dependencies {
+                runtimeOnly files(${names.inspect()})
+            }
+        """
+
+        when:
+        succeeds("installDist")
+
+        then:
+        windowsClasspath('sample') == ['gradle-application-classpath.jar'] as Set
+        def jar = file('build/install/sample/lib/gradle-application-classpath.jar')
+        def entries = new JarFile(jar).withCloseable { archive ->
+            assert archive.size() == 1
+            archive.manifest.mainAttributes.getValue('Class-Path')
+        }
+        entries.length() > 8191
+        entries.split(' ').collect { new URI(it).path } == ['sample.jar'] + names
+        // ensure classpath is all there: find last.txt
+        def jarClassLoader = new URLClassLoader([jar.toURI().toURL()] as URL[], (ClassLoader) null)
+        def resource = jarClassLoader.withCloseable { loader ->
+            loader.getResource('last.txt')
+        }
+        resource != null
+
+        when:
+        runViaStartScript()
+
+        then:
+        outputContains("Hello World!")
     }
 
     def "includes transitive runtime dependencies in runtime classpath"() {
@@ -843,7 +892,7 @@ rootProject.name = 'sample'
         succeeds("installDist")
 
         then:
-        file('build/install/sample/').allDescendants() == ["not-the-root/bin/sample", "not-the-root/bin/sample.bat", "not-the-root/lib/sample.jar"] as Set
+        file('build/install/sample/').allDescendants() == ["not-the-root/bin/sample", "not-the-root/bin/sample.bat", "not-the-root/lib/sample.jar", "not-the-root/lib/gradle-application-classpath.jar"] as Set
         assert file("build/install/sample/not-the-root/bin/sample").permissions == "rwxr-xr-x"
     }
 
