@@ -331,6 +331,50 @@ class ConfigurationCacheLambdaIntegrationTest extends AbstractConfigurationCache
         succeeds("a", "b")
     }
 
+    def "lambda serialization can handle references to Object methods through an interface type"() {
+        given:
+        javaFile("buildSrc/src/main/java/my/LambdaPlugin.java", """
+            package my;
+
+            import org.gradle.api.Plugin;
+            import org.gradle.api.Project;
+            import java.util.Collections;
+            import java.util.List;
+            import java.util.function.Function;
+
+            public class LambdaPlugin implements Plugin<Project> {
+                @Override
+                public void apply(Project project) {
+                    Function<List<String>, Integer> hash = List::hashCode;
+                    Function<CharSequence, String> string = CharSequence::toString;
+                    project.getTasks().register("ok", task -> task.doLast(t -> {
+                        System.out.println("hash = " + hash.apply(Collections.<String>emptyList()));
+                        System.out.println("string = " + string.apply("value"));
+                    }));
+                }
+            }
+        """)
+        buildFile """
+            apply plugin: my.LambdaPlugin
+        """
+
+        when:
+        configurationCacheRun("ok")
+
+        then:
+        fixture.assertStateStored()
+        outputContains("hash = 1")
+        outputContains("string = value")
+
+        when:
+        configurationCacheRun("ok")
+
+        then:
+        fixture.assertStateLoaded()
+        outputContains("hash = 1")
+        outputContains("string = value")
+    }
+
     def "lambda serialization can handle methods with the same name and signature in different classes"() {
         given:
         javaFile("buildSrc/src/main/java/my/LambdaPlugin.java", """
