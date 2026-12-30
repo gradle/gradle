@@ -16,7 +16,6 @@
 
 package org.gradle.internal.file
 
-import com.google.common.collect.ImmutableSet
 import org.apache.tools.ant.DirectoryScanner
 import org.gradle.internal.file.excludes.GradleDefaultExcludes
 import spock.lang.Specification
@@ -33,6 +32,6 @@ class GradleDefaultExcludesTest extends Specification {
         DirectoryScanner.resetDefaultExcludes()
 
         expect:
-        ImmutableSet.copyOf(GradleDefaultExcludes.DEFAULT_EXCLUDES) == ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes())
+        GradleDefaultExcludes.DEFAULT_EXCLUDES == (DirectoryScanner.getDefaultExcludes() as Set<String>)
     }
 }

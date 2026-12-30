@@ -532,7 +532,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         ServiceRegistry buildScopeServices,
         ScriptPluginFactory scriptPluginFactory,
         ScriptHandlerFactory scriptHandlerFactory,
-        Instantiator instantiator,
+        InstantiatorFactory instantiatorFactory,
         GradleProperties gradleProperties,
         BuildOperationRunner buildOperationRunner,
         TextFileResourceLoader textFileResourceLoader,
@@ -544,7 +544,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             new ScriptEvaluatingSettingsProcessor(
                 scriptPluginFactory,
                 new SettingsFactory(
-                    instantiator,
+                    instantiatorFactory.decorateLenient(buildScopeServices),
                     buildScopeServices,
                     scriptHandlerFactory
                 ),

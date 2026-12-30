@@ -16,12 +16,14 @@
 
 package org.gradle.api.tasks.util
 
+import com.google.common.collect.ImmutableSet
 import groovy.transform.CompileStatic
 import org.apache.tools.ant.DirectoryScanner
 import org.gradle.api.InvalidUserCodeException
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.file.RelativePath
 import org.gradle.api.specs.Spec
+import org.gradle.api.tasks.util.internal.DirectoryScannerExcludes
 import org.gradle.api.tasks.util.internal.PatternSpecFactory
 import spock.lang.Issue
 
@@ -117,6 +119,7 @@ class PatternSetTest extends AbstractTestForPatternSet {
 
     def "fails if default excludes are updated without changing the settings defaults"() {
         given:
+        updateSettingsDefaults()
         def previousExcludes = (DirectoryScanner.defaultExcludes as List).sort()
         DirectoryScanner.defaultExcludes.each {
             DirectoryScanner.removeDefaultExclude(it)
@@ -129,7 +132,7 @@ class PatternSetTest extends AbstractTestForPatternSet {
         InvalidUserCodeException ex = thrown()
 
         and:
-        ex.message == "Cannot change default excludes during the build. They were changed from ${previousExcludes} to []. Configure default excludes in the settings script instead."
+        ex.message == "Cannot change default excludes during the build. They were changed from ${previousExcludes} to []. Use settings.fileSystem in settings.gradle(.kts) instead."
     }
 
     def createsSpecForIncludePatterns() {
@@ -399,6 +402,8 @@ class PatternSetTest extends AbstractTestForPatternSet {
 
     @CompileStatic
     private static void updateSettingsDefaults() {
-        PatternSpecFactory.INSTANCE.setDefaultExcludesFromSettings(DirectoryScanner.getDefaultExcludes())
+        def excludes = DirectoryScanner.getDefaultExcludes().toList()
+        DirectoryScannerExcludes.freeze(ImmutableSet.copyOf(excludes))
+        PatternSpecFactory.INSTANCE.onDefaultExcludesChanged(excludes)
     }
 }

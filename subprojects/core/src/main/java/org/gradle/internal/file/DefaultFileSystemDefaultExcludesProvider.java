@@ -16,11 +16,16 @@
 
 package org.gradle.internal.file;
 
-import com.google.common.collect.ImmutableList;
-import org.apache.tools.ant.DirectoryScanner;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Sets;
 import org.gradle.BuildAdapter;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.initialization.Settings;
+import org.gradle.api.initialization.files.FileSystemSettings;
+import org.gradle.api.provider.SetProperty;
+import org.gradle.api.tasks.util.internal.DirectoryScannerExcludes;
 import org.gradle.initialization.RootBuildLifecycleListener;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
@@ -31,19 +36,17 @@ import java.util.Set;
 
 public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefaultExcludesProvider {
 
-    private ImmutableList<String> currentDefaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
-
+    private final FileSystemExcludesState state;
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
 
-    public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
+    public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager, FileSystemExcludesState state) {
+        this.state = state;
         broadcast = listenerManager.createAnonymousBroadcaster(FileSystemDefaultExcludesListener.class);
 
         listenerManager.addListener(new RootBuildLifecycleListener() {
             @Override
             public void afterStart() {
-                DirectoryScanner.resetDefaultExcludes();
-                currentDefaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
-                broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+                state.reset(broadcast.getSource());
             }
         });
 
@@ -51,29 +54,59 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
             @Override
             public void settingsEvaluated(Settings settings) {
-                currentDefaultExcludes = ImmutableList.copyOf(DirectoryScanner.getDefaultExcludes());
-                broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+                FileSystemSettings fileSystem = settings.getFileSystem();
+                Set<String> disabled = finalValueOf(fileSystem.getDisabledDefaultExcludePatterns());
+                Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
+                validateDisabledPatterns(disabled);
+                boolean changedInAnt = DirectoryScannerExcludes.hasUserChanges();
+                state.update(
+                    current -> {
+                        Set<String> withAnt = DirectoryScannerExcludes.applyUserChanges(current);
+                        return Sets.union(Sets.difference(withAnt, disabled), excluded).immutableCopy();
+                    },
+                    broadcast.getSource()
+                );
+                if (changedInAnt) {
+                    warnAntMutationDeprecated();
+                }
             }
         });
     }
 
+    /**
+     * Reads the property and locks it, so that a later change fails.
+     */
+    private static Set<String> finalValueOf(SetProperty<String> property) {
+        property.finalizeValue();
+        return property.get();
+    }
+
+    private static void validateDisabledPatterns(Set<String> disabled) {
+        Set<String> unknown = Sets.difference(disabled, GradleDefaultExcludes.DEFAULT_EXCLUDES);
+        if (!unknown.isEmpty()) {
+            throw new InvalidUserDataException(String.format(
+                "Cannot disable default exclude patterns %s, because they are not built-in patterns. The built-in patterns are %s.",
+                unknown, GradleDefaultExcludes.DEFAULT_EXCLUDES));
+        }
+    }
+
     @Override
     public List<String> getCurrentDefaultExcludes() {
-        return currentDefaultExcludes;
+        return state.getExcludes();
     }
 
     @Override
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
-            if (!excludes.contains(oldExclude)) {
-                DirectoryScanner.removeDefaultExclude(oldExclude);
-            }
-        }
-        for (String exclude : excludes) {
-            DirectoryScanner.addDefaultExclude(exclude);
-        }
+        state.update(current -> ImmutableSet.copyOf(excludes), broadcast.getSource());
+    }
 
-        currentDefaultExcludes = ImmutableList.copyOf(excludes);
-        broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+    private static void warnAntMutationDeprecated() {
+        DeprecationLogger.deprecateAction("Mutating org.apache.tools.ant.DirectoryScanner default excludes")
+            .withAdvice("Use settings.fileSystem in settings.gradle(.kts) instead. " +
+                "For example: fileSystem.disabledDefaultExcludePatterns.add(\"**/.gitignore\") to disable a built-in default exclude, " +
+                "or fileSystem.excludedPatterns.add(\"**/node_modules/**\") to exclude files.")
+            .willBecomeAnErrorInGradle10()
+            .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
+            .nagUser();
     }
 }
