@@ -16,6 +16,7 @@
 
 package org.gradle.launcher
 
+import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
@@ -161,6 +162,20 @@ class SupportedBuildJvmVersionIntegrationTest extends AbstractIntegrationSpec im
 
         then:
         failure.assertHasDescription(SupportedJavaVersionsExpectations.getMisconfiguredDaemonJavaVersionErrorMessage(jdk.javaVersionMajor))
+
+        where:
+        noDaemon << [false, true]
+    }
+
+    def "rejects a daemon toolchain with an unsupported version before looking for a matching JDK"() {
+        given:
+        writeJvmCriteria(JavaVersion.VERSION_16)
+
+        when:
+        fails(["help"] + (noDaemon ? ["--no-daemon"] : []))
+
+        then:
+        failure.assertHasDescription(SupportedJavaVersionsExpectations.getMisconfiguredDaemonJavaVersionErrorMessage(16))
 
         where:
         noDaemon << [false, true]
