@@ -16,15 +16,11 @@
 
 package org.gradle.api.tasks.util
 
-import com.google.common.collect.ImmutableSet
-import groovy.transform.CompileStatic
-import org.apache.tools.ant.DirectoryScanner
-import org.gradle.api.InvalidUserCodeException
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.file.RelativePath
 import org.gradle.api.specs.Spec
-import org.gradle.api.tasks.util.internal.DirectoryScannerExcludes
 import org.gradle.api.tasks.util.internal.PatternSpecFactory
+import org.gradle.internal.file.excludes.GradleDefaultExcludes
 import spock.lang.Issue
 
 import static org.gradle.util.Matchers.strictlyEquals
@@ -35,8 +31,7 @@ class PatternSetTest extends AbstractTestForPatternSet {
     PatternSet patternSet = new PatternSet()
 
     def cleanup() {
-        DirectoryScanner.resetDefaultExcludes()
-        updateSettingsDefaults()
+        defaultExcludes(GradleDefaultExcludes.DEFAULT_EXCLUDES)
     }
 
     def testConstructionFromMap() {
@@ -97,12 +92,9 @@ class PatternSetTest extends AbstractTestForPatternSet {
         excluded file('foo', '.DS_Store')
     }
 
-    def takesGlobalExcludesFromAnt() {
+    def "follows the default excludes that Gradle broadcasts"() {
         when:
-        DirectoryScanner.defaultExcludes.each {
-            DirectoryScanner.removeDefaultExclude(it)
-        }
-        updateSettingsDefaults()
+        defaultExcludes([])
 
         then:
         included dir('.svn')
@@ -110,29 +102,10 @@ class PatternSetTest extends AbstractTestForPatternSet {
         included file('foo', '.DS_Store')
 
         when:
-        DirectoryScanner.addDefaultExclude('*X*')
-        updateSettingsDefaults()
+        defaultExcludes(['*X*'])
 
         then:
         excluded file('X')
-    }
-
-    def "fails if default excludes are updated without changing the settings defaults"() {
-        given:
-        updateSettingsDefaults()
-        def previousExcludes = (DirectoryScanner.defaultExcludes as List).sort()
-        DirectoryScanner.defaultExcludes.each {
-            DirectoryScanner.removeDefaultExclude(it)
-        }
-
-        when:
-        included dir('.svn')
-
-        then:
-        InvalidUserCodeException ex = thrown()
-
-        and:
-        ex.message == "Cannot change default excludes during the build. They were changed from ${previousExcludes} to []. Use settings.fileSystem in settings.gradle(.kts) instead."
     }
 
     def createsSpecForIncludePatterns() {
@@ -363,11 +336,7 @@ class PatternSetTest extends AbstractTestForPatternSet {
 
     def "can handle removal of exclude"() {
         when:
-        DirectoryScanner.removeDefaultExclude("**/.gitignore")
-        DirectoryScanner.removeDefaultExclude("**/.git")
-        DirectoryScanner.removeDefaultExclude("**/.git/**")
-
-        updateSettingsDefaults()
+        defaultExcludes(GradleDefaultExcludes.DEFAULT_EXCLUDES - ["**/.gitignore", "**/.git", "**/.git/**"])
 
         then:
         included file('.gitignore')
@@ -400,10 +369,7 @@ class PatternSetTest extends AbstractTestForPatternSet {
         element(false, elements)
     }
 
-    @CompileStatic
-    private static void updateSettingsDefaults() {
-        def excludes = DirectoryScanner.getDefaultExcludes().toList()
-        DirectoryScannerExcludes.freeze(ImmutableSet.copyOf(excludes))
-        PatternSpecFactory.INSTANCE.onDefaultExcludesChanged(excludes)
+    private static void defaultExcludes(Collection<String> excludes) {
+        PatternSpecFactory.INSTANCE.onDefaultExcludesChanged(excludes as List)
     }
 }

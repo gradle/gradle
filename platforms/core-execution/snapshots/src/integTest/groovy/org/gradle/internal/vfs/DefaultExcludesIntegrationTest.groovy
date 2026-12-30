@@ -16,9 +16,7 @@
 
 package org.gradle.internal.vfs
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 import static org.hamcrest.CoreMatchers.containsString
@@ -26,51 +24,6 @@ import static org.hamcrest.CoreMatchers.containsString
 class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
     private static final EXCLUDED_FILE_NAME = "my-excluded-file.txt"
-    private static final DIRECTORY_SCANNER_DEPRECATION =
-        "Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated. " +
-        "This will fail with an error in Gradle 10. " +
-        "Use settings.fileSystem in settings.gradle(.kts) instead. " +
-        "For example: fileSystem.disabledDefaultExcludePatterns.add(\"**/.gitignore\") to disable a built-in default exclude, " +
-        "or fileSystem.excludedPatterns.add(\"**/node_modules/**\") to exclude files. " +
-        "Consult the upgrading guide for further information: " +
-        "https://docs.gradle.org/current/userguide/upgrading_version_9.html#directoryscanner_default_excludes_deprecation"
-    private static final DEFAULT_EXCLUDES = [
-        "**/%*%",
-        "**/.#*",
-        "**/._*",
-        "**/#*#",
-        "**/*~",
-        "**/.DS_Store",
-
-        "**/CVS",
-        "**/CVS/**",
-        "**/.cvsignore",
-
-        "**/SCCS",
-        "**/SCCS/**",
-
-        "**/.bzr",
-        "**/.bzr/**",
-        "**/.bzrignore",
-
-        "**/vssver.scc",
-
-        "**/.hg",
-        "**/.hg/**",
-        "**/.hgtags",
-        "**/.hgignore",
-        "**/.hgsubstate",
-        "**/.hgsub",
-
-        "**/.svn",
-        "**/.svn/**",
-
-        "**/.git",
-        "**/.git/**",
-        "**/.gitignore",
-        "**/.gitmodules",
-        "**/.gitattributes"
-    ]
 
     def outputDir = file("build/output")
     def excludedFile = file("input/${EXCLUDED_FILE_NAME}")
@@ -87,39 +40,12 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         """
     }
 
-    def "default excludes defined in settings.gradle are used"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
-
-        def outputDir = file("build/output")
-        file("input/inputFile.txt").text = "input"
-        def excludedFile = file("input/${EXCLUDED_FILE_NAME}")
-        excludedFile.text = "initial"
-        def copyOfExcludedFile = outputDir.file(EXCLUDED_FILE_NAME)
-
-        when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
-
-        when:
-        excludedFile.text = "changed"
-        if (!GradleContextualExecuter.configCache) {
-            // settingsEvaluated re-runs on every non-CC build, so the deprecation re-fires.
-            // On a CC hit, settings come from cache and the user's DirectoryScanner mutation is not re-executed.
-            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        }
-        run "copyTask"
-        then:
-        skipped(":copyTask")
-    }
-
     def "default excludes are reset if nothing is defined in settings"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
 
         when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
@@ -127,9 +53,6 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
         when:
         excludedFile.text = "changed"
-        if (!GradleContextualExecuter.configCache) {
-            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        }
         run "copyTask"
         then:
         skipped(":copyTask")
@@ -143,38 +66,17 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         copyOfExcludedFile.exists()
     }
 
-    def "fails when default excludes are changed during the build"() {
-        settingsFile << addDefaultExclude(EXCLUDED_FILE_NAME)
-
-        buildFile << """
-            copyTask.doFirst {
-                ${removeDefaultExclude(EXCLUDED_FILE_NAME)}
-            }
-            copyTask.doLast {
-                ${DirectoryScanner.name}.resetDefaultExcludes()
-            }
-        """
-        List<String> defaultExcludesFromSettings = (DEFAULT_EXCLUDES  + ['**/' + EXCLUDED_FILE_NAME]).toSorted()
-        List<String> defaultExcludesInTask = DEFAULT_EXCLUDES.toSorted()
-
-        when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        fails "copyTask"
-
-        then:
-        failure.assertHasCause "Cannot change default excludes during the build. They were changed from ${defaultExcludesFromSettings} to ${defaultExcludesInTask}. Use settings.fileSystem in settings.gradle(.kts) instead."
-    }
-
     @Issue("https://github.com/gradle/gradle/issues/27225")
     def "default excludes are removed properly"() {
         def defaultExclude = '.gitignore'
         def defaultExcludeFile = file("input/$defaultExclude")
         defaultExcludeFile << "some content"
 
-        settingsFile << removeDefaultExclude(defaultExclude)
+        settingsFile """
+            fileSystem.disabledDefaultExcludePatterns.add('**/${defaultExclude}')
+        """
 
         when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
@@ -182,9 +84,6 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
         when:
         defaultExcludeFile.text = "changed"
-        if (!GradleContextualExecuter.configCache) {
-            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        }
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
@@ -357,33 +256,6 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         buildDirs["buildSrc"].file("copied").assertHasDescendants("included.txt")
     }
 
-    def "Ant code sees the patterns of the settings"() {
-        settingsFile """
-            fileSystem {
-                disabledDefaultExcludePatterns.add("**/.gitignore")
-                excludedPatterns.add("**/${EXCLUDED_FILE_NAME}")
-            }
-        """
-        buildFile """
-            tasks.register("scan") {
-                doLast {
-                    def patterns = ${DirectoryScanner.name}.defaultExcludes as List
-                    println("excluded: " + patterns.contains("**/${EXCLUDED_FILE_NAME}") + ", gitignore: " + patterns.contains("**/.gitignore"))
-                }
-            }
-        """
-
-        when:
-        run("scan")
-        then:
-        outputContains("excluded: true, gitignore: false")
-
-        when:
-        run("scan")
-        then:
-        outputContains("excluded: true, gitignore: false")
-    }
-
     def "the patterns are already locked when settingsEvaluated actions run"() {
         initScriptFile "init.gradle", """
             settingsEvaluated { settings ->
@@ -468,7 +340,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         !copyOfExcludedFile.exists()
     }
 
-    def "a build run by a GradleBuild task takes over the patterns without a deprecation (#outerSettings)"() {
+    def "a build run by a GradleBuild task takes over the patterns (#outerSettings)"() {
         settingsFile """
             $outerSettings
         """
@@ -500,7 +372,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "fileSystem.disabledDefaultExcludePatterns.add('**/.gitignore')" | true               | true
     }
 
-    def "the patterns of a build that a GradleBuild task runs early apply to the outer build without a deprecation"() {
+    def "the patterns of a build that a GradleBuild task runs early apply to the outer build"() {
         settingsFile """
             pluginManagement {
                 includeBuild("build-logic")
@@ -531,113 +403,6 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         !copyOfExcludedFile.exists()
     }
 
-    def "legacy DirectoryScanner mutation can clear all default excludes (deprecated)"() {
-        // The original andstatus idiom: wipe every default exclude via the deprecated Ant API.
-        // Verifies the legacy clear-all path still results in 'include everything', end-to-end.
-        given:
-        file("input/.gitignore") << "ignored"
-        file("input/.git/config") << "gitdir"
-
-        settingsFile """
-            ${DirectoryScanner.name}.defaultExcludes.each { ${DirectoryScanner.name}.removeDefaultExclude(it) }
-        """
-
-        when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        file("build/output/.gitignore").exists()
-        file("build/output/.git/config").exists()
-
-        when: "a now-included file changes, the task re-runs"
-        file("input/.gitignore").text = "changed"
-        if (!GradleContextualExecuter.configCache) {
-            // settingsEvaluated re-runs on every non-CC build, so the deprecation re-fires.
-            // On a CC hit, settings come from cache and the user's DirectoryScanner mutation is not re-executed.
-            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        }
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        file("build/output/.gitignore").text == "changed"
-    }
-
-    def "a DirectoryScanner change in an init script applies when an included build uses settings.fileSystem"() {
-        initScriptFile "init.gradle", addDefaultExclude("legacy-excluded.txt")
-        file('input/legacy-excluded.txt') << "from legacy API"
-        settingsFile """
-            pluginManagement {
-                includeBuild("build-logic")
-            }
-            plugins {
-                id("my-settings")
-            }
-        """
-        settingsFile "build-logic/settings.gradle", """
-            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
-        """
-        buildFile "build-logic/build.gradle", """
-            plugins {
-                id("groovy-gradle-plugin")
-            }
-        """
-        groovyFile "build-logic/src/main/groovy/my-settings.settings.gradle", ""
-
-        when:
-        executer.usingInitScript(file("init.gradle"))
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
-        !outputDir.file('legacy-excluded.txt').exists()
-    }
-
-    def "a DirectoryScanner change in the settings of #build applies to the root build"() {
-        file("input/.gitignore") << "ignored"
-        if (build == "other") {
-            settingsFile """
-                includeBuild("other")
-            """
-        }
-        settingsFile "$build/settings.gradle", addDefaultExclude() + removeDefaultExclude(".gitignore")
-        buildFile "$build/build.gradle", ""
-
-        when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
-        outputDir.file(".gitignore").text == "ignored"
-
-        when: "only a file that the change makes visible reruns the task"
-        excludedFile.text = "changed"
-        expectDirectoryScannerDeprecationWhenSettingsRun()
-        run "copyTask"
-        then:
-        skipped(":copyTask")
-
-        when:
-        file("input/.gitignore").text = "changed"
-        expectDirectoryScannerDeprecationWhenSettingsRun()
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        outputDir.file(".gitignore").text == "changed"
-
-        where:
-        build << ["buildSrc", "other"]
-    }
-
-    private void expectDirectoryScannerDeprecationWhenSettingsRun() {
-        // With a configuration cache hit, the settings scripts do not run
-        if (!GradleContextualExecuter.configCache) {
-            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        }
-    }
-
     @Issue(["https://github.com/gradle/gradle/issues/26600", "https://github.com/gradle/gradle/issues/28802"])
     def "a pattern set created without a service follows a change of the default excludes between builds"() {
         given:
@@ -659,41 +424,11 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         outputContains("matches: true")
 
         when:
-        settingsFile addDefaultExclude()
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        settingsFile """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
         run "usePatternSet"
         then:
         outputContains("matches: false")
-    }
-
-    def "a change of the DirectoryScanner in a settings script applies after the settings are evaluated"() {
-        given:
-        settingsFile addDefaultExclude()
-        def matches = """new PatternSet().asSpec.isSatisfiedBy([getRelativePath: { new RelativePath(true, "${EXCLUDED_FILE_NAME}") }] as FileTreeElement)"""
-        settingsFile """
-            println("matches in settings: " + ${matches})
-        """
-        buildFile """
-            println("matches in build: " + ${matches})
-        """
-
-        when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
-        run("help")
-        then:
-        outputContains("matches in settings: true")
-        outputContains("matches in build: false")
-    }
-
-    private static String addDefaultExclude(String excludedFileName = EXCLUDED_FILE_NAME) {
-        """
-            ${DirectoryScanner.name}.addDefaultExclude('**/${ excludedFileName}')
-        """
-    }
-
-    private static String removeDefaultExclude(String defaultExcludedFileName) {
-        """
-            ${DirectoryScanner.name}.removeDefaultExclude('**/${defaultExcludedFileName}')
-        """
     }
 }

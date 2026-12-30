@@ -18,8 +18,6 @@ package org.gradle.internal.file;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import org.apache.tools.ant.DirectoryScanner;
-import org.gradle.api.tasks.util.internal.DirectoryScannerExcludes;
 import org.gradle.api.tasks.util.internal.PatternSpecFactory;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
@@ -35,9 +33,6 @@ import java.util.function.UnaryOperator;
  * the patterns that the previous scripts left. Every root build, including those in a continuous build, starts from
  * {@link GradleDefaultExcludes}.
  * <p>
- * Until Gradle 10, this class also copies the patterns to Ant's {@link DirectoryScanner}, for Ant code that runs in
- * the build.
- * <p>
  * Callers pass the listener to notify, because scopes below the cross-build session have listeners too.
  */
 @ServiceScope(Scope.CrossBuildSession.class)
@@ -50,21 +45,18 @@ public class FileSystemExcludesState {
     }
 
     /**
-     * Restores the built-in patterns. Users may change the {@link DirectoryScanner} until the next {@link #update}.
+     * Restores the built-in patterns.
      */
     public synchronized void reset(FileSystemDefaultExcludesListener listener) {
         this.excludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
-        DirectoryScannerExcludes.reset(GradleDefaultExcludes.DEFAULT_EXCLUDES);
         notifyListeners(excludes.asList(), listener);
     }
 
     /**
-     * Replaces the patterns with the result of the function. The function receives the existing patterns. Users may
-     * not change the {@link DirectoryScanner} after this call.
+     * Replaces the patterns with the result of the function. The function receives the existing patterns.
      */
     public synchronized void update(UnaryOperator<ImmutableSet<String>> change, FileSystemDefaultExcludesListener listener) {
         this.excludes = change.apply(excludes);
-        DirectoryScannerExcludes.freeze(excludes);
         notifyListeners(excludes.asList(), listener);
     }
 

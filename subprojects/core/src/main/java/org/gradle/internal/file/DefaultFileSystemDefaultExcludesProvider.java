@@ -23,9 +23,7 @@ import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.initialization.files.FileSystemSettings;
 import org.gradle.api.provider.SetProperty;
-import org.gradle.api.tasks.util.internal.DirectoryScannerExcludes;
 import org.gradle.initialization.RootBuildLifecycleListener;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
@@ -58,17 +56,10 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 Set<String> disabled = finalValueOf(fileSystem.getDisabledDefaultExcludePatterns());
                 Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
                 validateDisabledPatterns(disabled);
-                boolean changedInAnt = DirectoryScannerExcludes.hasUserChanges();
                 state.update(
-                    current -> {
-                        Set<String> withAnt = DirectoryScannerExcludes.applyUserChanges(current);
-                        return Sets.union(Sets.difference(withAnt, disabled), excluded).immutableCopy();
-                    },
+                    current -> Sets.union(Sets.difference(current, disabled), excluded).immutableCopy(),
                     broadcast.getSource()
                 );
-                if (changedInAnt) {
-                    warnAntMutationDeprecated();
-                }
             }
         });
     }
@@ -98,15 +89,5 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     @Override
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
         state.update(current -> ImmutableSet.copyOf(excludes), broadcast.getSource());
-    }
-
-    private static void warnAntMutationDeprecated() {
-        DeprecationLogger.deprecateAction("Mutating org.apache.tools.ant.DirectoryScanner default excludes")
-            .withAdvice("Use settings.fileSystem in settings.gradle(.kts) instead. " +
-                "For example: fileSystem.disabledDefaultExcludePatterns.add(\"**/.gitignore\") to disable a built-in default exclude, " +
-                "or fileSystem.excludedPatterns.add(\"**/node_modules/**\") to exclude files.")
-            .willBecomeAnErrorInGradle10()
-            .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
-            .nagUser();
     }
 }

@@ -88,7 +88,6 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     }
 
     private synchronized Spec<FileTreeElement> getDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
-        DirectoryScannerExcludes.assertUnchanged();
         return defaultExcludeSpecCache.computeIfAbsent(caseSensitivity, it -> createSpec(defaultExcludes, false, it.isCaseSensitive()));
     }
 
