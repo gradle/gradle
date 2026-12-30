@@ -17,7 +17,6 @@
 package org.gradle.internal.jacoco;
 
 import com.google.common.base.Joiner;
-import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.GradleException;
 import org.gradle.api.internal.project.antbuilder.AntBuilderDelegate;
@@ -38,12 +37,6 @@ import static com.google.common.collect.Sets.filter;
 
 public abstract class AntJacocoCheck extends AntWorkAction<JacocoCoverageParameters> {
     private static final String VIOLATIONS_ANT_PROPERTY = "jacocoViolations";
-    private static final Predicate<JacocoViolationRule> RULE_ENABLED_PREDICATE = new Predicate<JacocoViolationRule>() {
-        @Override
-        public boolean apply(JacocoViolationRule rule) {
-            return rule.isEnabled();
-        }
-    };
 
     @Override
     protected String getActionName() {
@@ -77,7 +70,7 @@ public abstract class AntJacocoCheck extends AntWorkAction<JacocoCoverageParamet
                     });
                 });
 
-                Set<JacocoViolationRule> rules = filter(params.getRules().get(), RULE_ENABLED_PREDICATE);
+                Set<JacocoViolationRule> rules = filter(params.getRules().get(), JacocoViolationRule::isEnabled);
                 if (!rules.isEmpty()) {
                     Map<String, Object> checkArgs = ImmutableMap.of(
                         "failonviolation", params.getFailOnViolation().get(),

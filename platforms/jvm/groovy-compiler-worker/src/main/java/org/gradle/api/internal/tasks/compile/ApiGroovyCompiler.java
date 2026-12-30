@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.tasks.compile;
 
-import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
 import groovy.lang.Binding;
@@ -256,12 +255,7 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
                             spec.getCompileOptions().setSourcepath(sourcepathBuilder.build());
                         }
 
-                        spec.setSourceFiles(Iterables.filter(spec.getSourceFiles(), new Predicate<File>() {
-                            @Override
-                            public boolean apply(File file) {
-                                return hasExtension(file, ".java");
-                            }
-                        }));
+                        spec.setSourceFiles(Iterables.filter(spec.getSourceFiles(), file -> hasExtension(file, ".java")));
 
                         try {
                             WorkResult javaCompilerResult = javaCompiler.execute(spec);

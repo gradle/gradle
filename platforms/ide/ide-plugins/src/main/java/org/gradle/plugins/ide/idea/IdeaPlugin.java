@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea;
 
-import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -93,13 +92,6 @@ import java.util.function.Function;
  * @since 1.0
  */
 public abstract class IdeaPlugin extends IdePlugin {
-    private static final Predicate<Project> HAS_IDEA_AND_JAVA_PLUGINS = new Predicate<Project>() {
-        @Override
-        public boolean apply(Project project) {
-            return project.getPlugins().hasPlugin(IdeaPlugin.class) && project.getPlugins().hasPlugin(JavaBasePlugin.class);
-        }
-    };
-
     private static final String IDEA_MODULE_TASK_NAME = "ideaModule";
     private static final String IDEA_PROJECT_TASK_NAME = "ideaProject";
     private static final String IDEA_WORKSPACE_TASK_NAME = "ideaWorkspace";
@@ -226,13 +218,10 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("modules", new Callable<List<IdeaModule>>() {
                 @Override
                 public List<IdeaModule> call() {
-                    return Lists.newArrayList(Iterables.transform(Sets.filter(project.getRootProject().getAllprojects(), new Predicate<Project>() {
-                        @Override
-                        public boolean apply(Project p) {
-                            return p.getPlugins().hasPlugin(IdeaPlugin.class);
-                        }
-
-                    }), p -> ideaModelFor(p).getModule()));
+                    return Lists.newArrayList(Iterables.transform(
+                        Sets.filter(project.getRootProject().getAllprojects(), p -> p.getPlugins().hasPlugin(IdeaPlugin.class)),
+                        p -> ideaModelFor(p).getModule()
+                    ));
                 }
             });
 
@@ -262,12 +251,16 @@ public abstract class IdeaPlugin extends IdePlugin {
         }
     }
 
+    private static boolean hasIdeaAndJavaPlugins(Project project) {
+        return project.getPlugins().hasPlugin(IdeaPlugin.class) && project.getPlugins().hasPlugin(JavaBasePlugin.class);
+    }
+
     private List<Project> getAllJavaProjects() {
         if (allJavaProjects != null) {
             // cache result because it is pretty expensive to compute
             return allJavaProjects;
         }
-        allJavaProjects = Lists.newArrayList(Iterables.filter(project.getRootProject().getAllprojects(), HAS_IDEA_AND_JAVA_PLUGINS));
+        allJavaProjects = Lists.newArrayList(Iterables.filter(project.getRootProject().getAllprojects(), IdeaPlugin::hasIdeaAndJavaPlugins));
         return allJavaProjects;
     }
 

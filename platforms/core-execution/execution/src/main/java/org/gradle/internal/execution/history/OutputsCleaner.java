@@ -16,7 +16,6 @@
 
 package org.gradle.internal.execution.history;
 
-import com.google.common.collect.Ordering;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.file.FileType;
 import org.gradle.internal.snapshot.FileSystemLocationSnapshot;
@@ -31,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
@@ -57,7 +57,7 @@ public class OutputsCleaner {
         this.deleter = deleter;
         this.fileSafeToDelete = fileSafeToDelete;
         this.dirSafeToDelete = dirSafeToDelete;
-        this.directoriesToDelete = new PriorityQueue<>(10, Ordering.natural().reverse());
+        this.directoriesToDelete = new PriorityQueue<>(10, Comparator.reverseOrder());
     }
 
     /**

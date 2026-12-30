@@ -15,8 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse;
 
-import com.google.common.base.Function;
-import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
@@ -226,13 +224,10 @@ public abstract class EclipsePlugin extends IdePlugin {
         project.getPlugins().withType(ScalaBasePlugin.class, new Action<ScalaBasePlugin>() {
             @Override
             public void execute(ScalaBasePlugin scalaBasePlugin) {
-                projectModel.getBuildCommands().set(Iterables.indexOf(projectModel.getBuildCommands(), new Predicate<BuildCommand>() {
-                    @Override
-                    public boolean apply(BuildCommand buildCommand) {
-                        return buildCommand.getName().equals("org.eclipse.jdt.core.javabuilder");
-                    }
-
-                }), new BuildCommand("org.scala-ide.sdt.core.scalabuilder"));
+                projectModel.getBuildCommands().set(
+                    Iterables.indexOf(projectModel.getBuildCommands(), buildCommand -> buildCommand.getName().equals("org.eclipse.jdt.core.javabuilder")),
+                    new BuildCommand("org.scala-ide.sdt.core.scalabuilder")
+                );
                 projectModel.getNatures().add(projectModel.getNatures().indexOf("org.eclipse.jdt.core.javanature"), "org.scala-ide.sdt.core.scalanature");
             }
 
@@ -406,14 +401,10 @@ public abstract class EclipsePlugin extends IdePlugin {
                 // exclude the dependencies already provided by SCALA_CONTAINER; prevents problems with Eclipse Scala plugin
                 project.getGradle().projectsEvaluated(gradle -> {
                     Set<String> provided = ImmutableSet.of("scala-library", "scala-swing", "scala-dbc");
-                    Predicate<Dependency> dependencyInProvided = dependency -> provided.contains(dependency.getName());
-                    List<Dependency> dependencies = Lists.newArrayList(Iterables.filter(Iterables.concat(Iterables.transform(model.getClasspath().getPlusConfigurations(), new Function<Configuration, Iterable<Dependency>>() {
-                        @Override
-                        public Iterable<Dependency> apply(Configuration config) {
-                            return config.getAllDependencies();
-                        }
-
-                    })), dependencyInProvided));
+                    List<Dependency> dependencies = Lists.newArrayList(Iterables.filter(
+                        Iterables.concat(Iterables.transform(model.getClasspath().getPlusConfigurations(), Configuration::getAllDependencies)),
+                        dependency -> provided.contains(dependency.getName())
+                    ));
                     if (!dependencies.isEmpty()) {
                         Configuration detachedScalaConfiguration = project.getConfigurations().detachedConfiguration(dependencies.toArray(new Dependency[0]));
                         jvmPluginServices.configureAsRuntimeClasspath(detachedScalaConfiguration);

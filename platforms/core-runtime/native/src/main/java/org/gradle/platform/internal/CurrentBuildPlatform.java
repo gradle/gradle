@@ -16,10 +16,9 @@
 
 package org.gradle.platform.internal;
 
-import com.google.common.base.Supplier;
-import com.google.common.base.Suppliers;
 import net.rubygrapefruit.platform.SystemInfo;
 import org.gradle.api.GradleException;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.platform.Architecture;
@@ -35,18 +34,13 @@ import javax.inject.Inject;
 @ServiceScope(Scope.Global.class)
 public class CurrentBuildPlatform {
 
-    private final Supplier<Architecture> architecture;
+    private final Lazy<Architecture> architecture;
 
     private final OperatingSystem operatingSystem;
 
     @Inject
     public CurrentBuildPlatform(final SystemInfo systemInfo, final org.gradle.internal.os.OperatingSystem operatingSystem) {
-        this.architecture = Suppliers.memoize(new Supplier<Architecture>() {
-            @Override
-            public Architecture get() {
-                return getArchitecture(systemInfo);
-            }
-        });
+        this.architecture = Lazy.locking().of(() -> getArchitecture(systemInfo));
         this.operatingSystem = getOperatingSystem(operatingSystem);
     }
 

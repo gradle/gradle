@@ -35,13 +35,13 @@ dependencies {
     api(projects.concurrent)
     api(projects.stdlibJavaExtensions)
 
-    api(libs.guava)
     api(libs.jspecify)
 
     implementation(projects.baseServices)
     implementation(projects.coreApi)
     implementation(projects.problemsApi)
 
+    implementation(libs.guava)
     implementation(libs.jacksonCore)
     implementation(libs.jacksonDatabind)
     implementation(libs.jacksonDatatypeJdk8)

@@ -16,7 +16,6 @@
 
 package org.gradle.api.reflect;
 
-import com.google.common.base.Function;
 import com.google.common.collect.ImmutableList;
 import org.gradle.internal.Cast;
 import org.gradle.model.internal.type.ModelType;
@@ -336,21 +335,11 @@ public abstract class TypeOf<T> {
     }
 
     private static List<ModelType<?>> modelTypeListFrom(TypeOf<?>[] typeOfs) {
-        return map(asList(typeOfs), new Function<TypeOf<?>, ModelType<?>>() {
-            @Override
-            public ModelType<?> apply(TypeOf<?> it) {
-                return it.type;
-            }
-        });
+        return ImmutableList.copyOf(transform(asList(typeOfs), it -> it.type));
     }
 
     private static List<TypeOf<?>> typeOfListFrom(List<ModelType<?>> modelTypes) {
-        return map(modelTypes, new Function<ModelType<?>, TypeOf<?>>() {
-            @Override
-            public TypeOf<?> apply(ModelType<?> it) {
-                return typeOf(it);
-            }
-        });
+        return ImmutableList.copyOf(transform(modelTypes, it -> typeOf(it)));
     }
 
     private static <U> TypeOf<U> typeOf(ModelType<U> componentType) {
@@ -368,9 +357,5 @@ public abstract class TypeOf<T> {
         return type != null
             ? typeOf(type)
             : null;
-    }
-
-    private static <T, U> List<U> map(Iterable<T> iterable, Function<T, U> function) {
-        return ImmutableList.copyOf(transform(iterable, function));
     }
 }

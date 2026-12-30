@@ -16,11 +16,10 @@
 
 package org.gradle.internal.operations.trace;
 
-import com.google.common.base.Function;
-import com.google.common.collect.Ordering;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +29,8 @@ import static org.gradle.internal.Cast.uncheckedCast;
 
 public final class BuildOperationRecord {
 
-    public static final Ordering<BuildOperationRecord> ORDERING = Ordering.natural()
-        .onResultOf((Function<BuildOperationRecord, Comparable<Long>>) input -> input.startTime)
-        .compound(Ordering.natural().onResultOf(input -> input.id));
+    public static final Comparator<BuildOperationRecord> ORDERING = Comparator.<BuildOperationRecord>comparingLong(record -> record.startTime)
+        .thenComparingLong(record -> record.id);
 
     public final Long id;
     public final Long parentId;

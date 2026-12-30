@@ -18,6 +18,7 @@ dependencies {
     api(libs.jspecify)
 
     implementation(projects.baseServices)
+    implementation(projects.functional)
     implementation(projects.hashing)
     implementation(projects.loggingApi)
 

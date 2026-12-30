@@ -16,9 +16,9 @@
 
 package org.gradle.internal.tools.api.impl;
 
+import com.google.common.collect.Comparators;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSortedSet;
-import com.google.common.collect.Ordering;
 import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.TypeReference;
@@ -27,13 +27,14 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
 public class MethodMember extends TypedMember implements Comparable<MethodMember> {
-    private static final Ordering<Iterable<String>> LEXICOGRAPHICAL_ORDERING = Ordering.<String>natural().lexicographical();
+    private static final Comparator<Iterable<String>> LEXICOGRAPHICAL_ORDER = Comparators.lexicographical(Comparator.<String>naturalOrder());
     private final SortedSet<String> exceptions = new TreeSet<>();
     private final List<String> declaredExceptions;
     private final List<ParameterMember> parameters = new ArrayList<>();
@@ -103,7 +104,7 @@ public class MethodMember extends TypedMember implements Comparable<MethodMember
     @Override
     public int compareTo(MethodMember o) {
         return super.compare(o)
-            .compare(exceptions, o.exceptions, LEXICOGRAPHICAL_ORDERING)
+            .compare(exceptions, o.exceptions, LEXICOGRAPHICAL_ORDER)
             .result();
     }
 

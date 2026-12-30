@@ -19,32 +19,20 @@ package org.gradle.internal.resource.transport.aws.s3;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.CommonPrefix;
 import software.amazon.awssdk.services.s3.model.S3Object;
-import com.google.common.base.Function;
-import com.google.common.base.Predicates;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class S3ResourceResolver {
 
     private static final Pattern FILENAME_PATTERN = Pattern.compile("[^/]+\\.*$");
-
-    private static final Function<S3Object, String> EXTRACT_FILE_NAME = new Function<S3Object, String>() {
-        @Override
-        public String apply(S3Object input) {
-            Matcher matcher = FILENAME_PATTERN.matcher(input.key());
-            if (matcher.find()) {
-                String group = matcher.group(0);
-                return group.contains(".") ? group : null;
-            }
-            return null;
-        }
-    };
 
     public List<String> resolveResourceNames(ListObjectsV2Response objectListing) {
         List<String> results = new ArrayList<String>();
@@ -58,12 +46,22 @@ public class S3ResourceResolver {
         List<S3Object> objectSummaries = objectListing.contents();
         if (null != objectSummaries) {
             return ImmutableList.copyOf(Iterables.filter(
-                Iterables.transform(objectSummaries, EXTRACT_FILE_NAME),
-                Predicates.notNull()
+                Iterables.transform(objectSummaries, S3ResourceResolver::extractFileName),
+                Objects::nonNull
             ));
         }
         return Collections.emptyList();
 
+    }
+
+    @Nullable
+    private static String extractFileName(S3Object input) {
+        Matcher matcher = FILENAME_PATTERN.matcher(input.key());
+        if (matcher.find()) {
+            String group = matcher.group(0);
+            return group.contains(".") ? group : null;
+        }
+        return null;
     }
 
     private List<String> resolveDirectoryResourceNames(ListObjectsV2Response objectListing) {

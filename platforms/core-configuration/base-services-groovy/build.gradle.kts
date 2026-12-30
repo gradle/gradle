@@ -10,7 +10,8 @@ dependencies {
 
     api(libs.jspecify)
     api(libs.groovy)
-    api(libs.guava)
+
+    implementation(libs.guava)
 
     testImplementation(testFixtures(projects.core))
 }

@@ -34,7 +34,6 @@ dependencies {
     implementation(projects.loggingApi)
 
     implementation(libs.commonsLang)
-    implementation(libs.guava)
 
     runtimeOnly(projects.dependencyManagement)
     runtimeOnly(libs.groovy)

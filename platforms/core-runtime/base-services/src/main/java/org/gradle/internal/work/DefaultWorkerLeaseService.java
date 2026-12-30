@@ -16,9 +16,7 @@
 
 package org.gradle.internal.work;
 
-import com.google.common.base.Supplier;
 import com.google.common.collect.Lists;
-import org.gradle.api.specs.Spec;
 import org.gradle.internal.Factories;
 import org.gradle.internal.Factory;
 import org.gradle.internal.concurrent.Stoppable;
@@ -44,6 +42,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import static org.gradle.internal.resources.DefaultResourceLockCoordinationService.lock;
 import static org.gradle.internal.resources.DefaultResourceLockCoordinationService.tryLock;
@@ -488,17 +487,9 @@ public class DefaultWorkerLeaseService implements WorkerLeaseService, ProjectPar
     }
 
     private boolean allLockedByCurrentThread(final Iterable<? extends ResourceLock> locks) {
-        return coordinationService.withStateLock(new Supplier<Boolean>() {
-            @Override
-            public Boolean get() {
-                return CollectionUtils.every(locks, new Spec<ResourceLock>() {
-                    @Override
-                    public boolean isSatisfiedBy(ResourceLock lock) {
-                        return lock.isLockedByCurrentThread();
-                    }
-                });
-            }
-        });
+        return coordinationService.withStateLock((Supplier<Boolean>) () ->
+            CollectionUtils.every(locks, ResourceLock::isLockedByCurrentThread)
+        );
     }
 
     private static abstract class Registries {

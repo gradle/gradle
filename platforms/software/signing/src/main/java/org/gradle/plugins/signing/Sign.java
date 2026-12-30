@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.signing;
 
-import com.google.common.base.Predicates;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import org.gradle.api.Buildable;
@@ -347,7 +346,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
     @NotToBeReplacedByLazyProperty(because = "Read-only file collection", willBeDeprecated = true)
     public FileCollection getFilesToSign() {
         return getFileCollectionFactory().fixed("Task \'" + getPath() + "\' files to sign",
-            Lists.newLinkedList(Iterables.filter(Iterables.transform(getSignatures(), Signature::getToSign), Predicates.notNull())));
+            Lists.newLinkedList(Iterables.filter(Iterables.transform(getSignatures(), Signature::getToSign), Objects::nonNull)));
     }
 
     /**
@@ -358,7 +357,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
     @NotToBeReplacedByLazyProperty(because = "Read-only file collection", willBeDeprecated = true)
     public FileCollection getSignatureFiles() {
         return getFileCollectionFactory().fixed("Task \'" + getPath() + "\' signature files",
-            Lists.newLinkedList(Iterables.filter(Iterables.transform(getSignatures(), Signature::getFile), Predicates.notNull())));
+            Lists.newLinkedList(Iterables.filter(Iterables.transform(getSignatures(), Signature::getFile), Objects::nonNull)));
     }
 
     @Override

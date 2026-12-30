@@ -17,9 +17,9 @@
 package org.gradle.util.internal;
 
 import com.google.common.base.Objects;
-import com.google.common.collect.Ordering;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.Locale;
 
 /**
@@ -37,6 +37,7 @@ import java.util.Locale;
 public class VersionNumber implements Comparable<VersionNumber> {
     private static final DefaultScheme DEFAULT_SCHEME = new DefaultScheme();
     private static final SchemeWithPatchVersion PATCH_SCHEME = new SchemeWithPatchVersion();
+    private static final Comparator<@Nullable String> QUALIFIER_COMPARATOR = Comparator.nullsLast(Comparator.naturalOrder());
     public static final VersionNumber UNKNOWN = version(0);
 
     private final int major;
@@ -102,8 +103,7 @@ public class VersionNumber implements Comparable<VersionNumber> {
         if (patch != other.patch) {
             return patch - other.patch;
         }
-        Ordering<@Nullable Comparable<String>> comparableOrdering = Ordering.natural().nullsLast();
-        return comparableOrdering.compare(toLowerCase(qualifier), toLowerCase(other.qualifier));
+        return QUALIFIER_COMPARATOR.compare(toLowerCase(qualifier), toLowerCase(other.qualifier));
     }
 
     @Override

@@ -16,13 +16,13 @@
 
 package org.gradle.internal.resources;
 
-import com.google.common.base.Supplier;
 import org.gradle.api.Action;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 @ServiceScope(Scope.CrossBuildSession.class)
 public interface ResourceLockCoordinationService {

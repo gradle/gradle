@@ -17,7 +17,6 @@ package org.gradle.api.internal.artifacts;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Ordering;
 import org.gradle.api.Action;
 import org.gradle.api.ActionConfiguration;
 import org.gradle.api.attributes.AttributeCompatibilityRule;
@@ -36,6 +35,7 @@ import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
 import org.gradle.api.model.ObjectFactory;
 
 import javax.inject.Inject;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
 
@@ -116,8 +116,8 @@ public abstract class JavaEcosystemSupport {
 
     private static void configureTargetPlatform(AttributesSchema attributesSchema) {
         AttributeMatchingStrategy<Integer> targetPlatformSchema = attributesSchema.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE);
-        targetPlatformSchema.getCompatibilityRules().ordered(Ordering.natural());
-        targetPlatformSchema.getDisambiguationRules().pickLast(Ordering.natural());
+        targetPlatformSchema.getCompatibilityRules().ordered(Comparator.naturalOrder());
+        targetPlatformSchema.getDisambiguationRules().pickLast(Comparator.naturalOrder());
     }
 
     private static void configureTargetEnvironment(AttributesSchema attributesSchema) {
