@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.provider;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
@@ -25,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 
 public class MapCollectors {
 
@@ -79,12 +79,12 @@ public class MapCollectors {
                 return false;
             }
             SingleEntry<?, ?> that = (SingleEntry<?, ?>) o;
-            return Objects.equal(key, that.key) && Objects.equal(value, that.value);
+            return Objects.equals(key, that.key) && Objects.equals(value, that.value);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(key, value);
+            return Objects.hash(key, value);
         }
 
         @Override

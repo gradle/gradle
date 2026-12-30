@@ -17,8 +17,9 @@
 package org.gradle.internal.logging.console;
 
 import com.google.common.base.MoreObjects;
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * A virtual console screen cursor. This class avoid complex screen position management.
@@ -59,7 +60,7 @@ public class Cursor {
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(col, row);
+        return Objects.hash(col, row);
     }
 
     @Override

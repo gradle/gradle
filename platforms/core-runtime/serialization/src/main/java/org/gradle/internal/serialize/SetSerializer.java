@@ -16,11 +16,11 @@
 
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Sets;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.Objects;
 import java.util.Set;
 
 public class SetSerializer<T> extends AbstractCollectionSerializer<T, Set<T>> implements Serializer<Set<T>> {
@@ -56,7 +56,7 @@ public class SetSerializer<T> extends AbstractCollectionSerializer<T, Set<T>> im
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), linkedHashSet);
+        return Objects.hash(super.hashCode(), linkedHashSet);
     }
 
 }

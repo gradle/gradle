@@ -16,13 +16,13 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A project facet.
@@ -181,12 +181,12 @@ public class Facet {
             return false;
         }
         Facet facet = (Facet) o;
-        return type == facet.type && Objects.equal(name, facet.name) && Objects.equal(version, facet.version);
+        return type == facet.type && Objects.equals(name, facet.name) && Objects.equals(version, facet.version);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(type, name, version);
+        return Objects.hash(type, name, version);
     }
 
     @Override

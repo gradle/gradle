@@ -16,7 +16,6 @@
 
 package org.gradle.api.publish.internal.metadata;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import org.gradle.api.InvalidUserCodeException;
@@ -35,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -183,13 +183,13 @@ public class InvalidPublicationChecker {
                 return false;
             }
             VariantIdentity that = (VariantIdentity) o;
-            return Objects.equal(attributes, that.attributes) &&
-                Objects.equal(capabilities, that.capabilities);
+            return Objects.equals(attributes, that.attributes) &&
+                Objects.equals(capabilities, that.capabilities);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(attributes, capabilities);
+            return Objects.hash(attributes, capabilities);
         }
     }
 }

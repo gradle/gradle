@@ -15,13 +15,13 @@
  */
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.Sets;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -67,11 +67,11 @@ public class SortedSetSerializer<T extends Comparable<T>> extends AbstractSerial
             return false;
         }
         SortedSetSerializer<?> rhs = (SortedSetSerializer<?>) obj;
-        return Objects.equal(entrySerializer, rhs.entrySerializer);
+        return Objects.equals(entrySerializer, rhs.entrySerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), entrySerializer);
+        return Objects.hash(super.hashCode(), entrySerializer);
     }
 }

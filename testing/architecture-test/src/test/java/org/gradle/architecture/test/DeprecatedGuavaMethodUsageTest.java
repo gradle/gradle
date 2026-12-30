@@ -20,19 +20,30 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import java.util.Comparator;
+import java.util.Map;
+import java.util.SortedMap;
+
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * Tests that various Guava collection factory methods are not used.
+ * Tests that Guava methods whose Javadoc says they should be treated as deprecated are not used.
  *
- * The Javadoc for these methods notes that they should be treated as deprecated.  This applies
- * only to the no-argument versions of these methods; there are legitimate uses of the other
- * overloaded versions.
+ * Other overloads of the collection factory methods have legitimate uses, so only specific signatures are banned.
  *
- * Note that some methods matching this pattern, such as {@code Sets.newConcurrentHashSet()}, are not deprecated.
+ * Note that some similar methods, such as {@code Sets.newConcurrentHashSet()}, are not deprecated.
  */
 @AnalyzeClasses(packages = "org.gradle")
-public class GuavaCollectionFactoryUsageTest {
+public class DeprecatedGuavaMethodUsageTest {
+    @ArchTest
+    public static final ArchRule guava_objects_methods_are_deprecated =
+        noClasses()
+            .should()
+            .callMethod(com.google.common.base.Objects.class, "equal", Object.class, Object.class)
+            .orShould()
+            .callMethod(com.google.common.base.Objects.class, "hashCode", Object[].class)
+            .because("These methods are deprecated in favor of java.util.Objects, see the notes on their Javadoc");
+
     @ArchTest
     public static final ArchRule guava_new_list_factories_are_deprecated =
         noClasses()
@@ -50,7 +61,7 @@ public class GuavaCollectionFactoryUsageTest {
             .callMethod(com.google.common.collect.Lists.class, "newCopyOnWriteArrayList")
             .orShould()
             .callMethod(com.google.common.collect.Lists.class, "newLinkedList")
-            .because("The no-argument versions of these List creation factory methods are deprecated, see the notes on their Javadoc");
+            .because("These List creation factory methods are deprecated, see the notes on their Javadoc");
 
     @ArchTest
     public static final ArchRule guava_new_map_factories_are_deprecated =
@@ -60,12 +71,24 @@ public class GuavaCollectionFactoryUsageTest {
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newHashMap")
             .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newHashMap", Map.class)
+            .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newLinkedHashMap")
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newLinkedHashMap", Map.class)
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newIdentityHashMap")
             .orShould()
             .callMethod(com.google.common.collect.Maps.class, "newTreeMap")
-            .because("The no-argument versions of these Map creation factory methods are deprecated, see the notes on their Javadoc");
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newTreeMap", SortedMap.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newTreeMap", Comparator.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newEnumMap", Class.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Maps.class, "newEnumMap", Map.class)
+            .because("These Map creation factory methods are deprecated, see the notes on their Javadoc");
 
     @ArchTest
     public static final ArchRule guava_new_set_factories_are_deprecated =
@@ -78,5 +101,9 @@ public class GuavaCollectionFactoryUsageTest {
             .callMethod(com.google.common.collect.Sets.class, "newLinkedHashSet")
             .orShould()
             .callMethod(com.google.common.collect.Sets.class, "newTreeSet")
-            .because("The no-argument versions of these Set creation factory methods are deprecated, see the notes on their Javadoc");
+            .orShould()
+            .callMethod(com.google.common.collect.Sets.class, "newTreeSet", Iterable.class)
+            .orShould()
+            .callMethod(com.google.common.collect.Sets.class, "newTreeSet", Comparator.class)
+            .because("These Set creation factory methods are deprecated, see the notes on their Javadoc");
 }

@@ -15,9 +15,10 @@
  */
 package org.gradle.internal.resolve;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class RejectedByRuleVersion extends RejectedVersion {
     private final String reason;
@@ -33,7 +34,7 @@ public class RejectedByRuleVersion extends RejectedVersion {
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getId(), reason);
+        return Objects.hash(getId(), reason);
     }
 
     @Override
@@ -46,6 +47,6 @@ public class RejectedByRuleVersion extends RejectedVersion {
         }
 
         RejectedByRuleVersion that = (RejectedByRuleVersion) o;
-        return getId().equals(that.getId()) && Objects.equal(reason, that.reason);
+        return getId().equals(that.getId()) && Objects.equals(reason, that.reason);
     }
 }

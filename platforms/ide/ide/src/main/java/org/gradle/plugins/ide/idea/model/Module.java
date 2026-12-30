@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.internal.Cast;
@@ -28,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -663,21 +663,21 @@ public class Module extends XmlPersistableConfigurationObject {
             return false;
         }
         Module module = (Module) o;
-        return Objects.equal(dependencies, module.dependencies)
-            && Objects.equal(excludeFolders, module.excludeFolders)
-            && Objects.equal(outputDir, module.outputDir)
-            && Objects.equal(sourceFolders, module.sourceFolders)
-            && Objects.equal(generatedSourceFolders, module.generatedSourceFolders)
-            && Objects.equal(jdkName, module.jdkName)
-            && Objects.equal(testOutputDir, module.testOutputDir)
-            && Objects.equal(testSourceFolders, module.testSourceFolders)
-            && Objects.equal(resourceFolders, module.resourceFolders)
-            && Objects.equal(testResourceFolders, module.testResourceFolders);
+        return Objects.equals(dependencies, module.dependencies)
+            && Objects.equals(excludeFolders, module.excludeFolders)
+            && Objects.equals(outputDir, module.outputDir)
+            && Objects.equals(sourceFolders, module.sourceFolders)
+            && Objects.equals(generatedSourceFolders, module.generatedSourceFolders)
+            && Objects.equals(jdkName, module.jdkName)
+            && Objects.equals(testOutputDir, module.testOutputDir)
+            && Objects.equals(testSourceFolders, module.testSourceFolders)
+            && Objects.equals(resourceFolders, module.resourceFolders)
+            && Objects.equals(testResourceFolders, module.testResourceFolders);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(sourceFolders,
+        return Objects.hash(sourceFolders,
             generatedSourceFolders,
             testSourceFolders,
             resourceFolders,

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.Cast;
 import org.jspecify.annotations.Nullable;
 
@@ -27,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
@@ -181,14 +181,14 @@ public class DefaultSerializerRegistry implements SerializerRegistry {
             }
 
             TaggedTypeSerializer<?> rhs = (TaggedTypeSerializer<?>) obj;
-            return Objects.equal(serializersByType, rhs.serializersByType)
-                && Objects.equal(typeHierarchies, rhs.typeHierarchies)
+            return Objects.equals(serializersByType, rhs.serializersByType)
+                && Objects.equals(typeHierarchies, rhs.typeHierarchies)
                 && Arrays.equals(serializersByTag, rhs.serializersByTag);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(super.hashCode(), serializersByType, typeHierarchies, Arrays.hashCode(serializersByTag));
+            return Objects.hash(super.hashCode(), serializersByType, typeHierarchies, Arrays.hashCode(serializersByTag));
         }
 
         private TypeInfo map(Class<?> valueType) {

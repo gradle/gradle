@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.dependencies;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import org.gradle.api.Action;
@@ -41,6 +40,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.gradle.util.internal.ConfigureUtil.configureUsing;
@@ -183,12 +183,12 @@ public abstract class AbstractModuleDependency implements ModuleDependency {
     }
 
     protected boolean isCommonContentEquals(ModuleDependency dependencyRhs) {
-        return Objects.equal(getTargetConfiguration(), dependencyRhs.getTargetConfiguration()) &&
+        return Objects.equals(getTargetConfiguration(), dependencyRhs.getTargetConfiguration()) &&
             isTransitive() == dependencyRhs.isTransitive() &&
             isEndorsingStrictVersions() == dependencyRhs.isEndorsingStrictVersions() &&
-            Objects.equal(getReason(), dependencyRhs.getReason()) &&
-            Objects.equal(getArtifacts(), dependencyRhs.getArtifacts()) &&
-            Objects.equal(getExcludeRules(), dependencyRhs.getExcludeRules()) &&
+            Objects.equals(getReason(), dependencyRhs.getReason()) &&
+            Objects.equals(getArtifacts(), dependencyRhs.getArtifacts()) &&
+            Objects.equals(getExcludeRules(), dependencyRhs.getExcludeRules()) &&
             getAttributes().equals(dependencyRhs.getAttributes()) &&
             getCapabilitySelectors().equals(dependencyRhs.getCapabilitySelectors());
     }
@@ -295,7 +295,7 @@ public abstract class AbstractModuleDependency implements ModuleDependency {
     }
 
     protected void validateMutation(@Nullable Object currentValue, @Nullable Object newValue) {
-        if (!Objects.equal(currentValue, newValue)) {
+        if (!Objects.equals(currentValue, newValue)) {
             validateMutation();
         }
     }

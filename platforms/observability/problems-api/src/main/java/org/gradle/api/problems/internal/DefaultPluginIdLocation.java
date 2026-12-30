@@ -16,8 +16,9 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Represents an applied plugin ID.
@@ -41,7 +42,7 @@ public class DefaultPluginIdLocation implements PluginIdLocation {
             return false;
         }
         DefaultPluginIdLocation that = (DefaultPluginIdLocation) o;
-        return Objects.equal(pluginId, that.pluginId);
+        return Objects.equals(pluginId, that.pluginId);
     }
 
     @Override

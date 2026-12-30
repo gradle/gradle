@@ -15,10 +15,11 @@
  */
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 import static com.google.common.base.Strings.emptyToNull;
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -131,10 +132,10 @@ public class Link {
             return false;
         }
         Link link = (Link) o;
-        return Objects.equal(name, link.name)
-            && Objects.equal(type, link.type)
-            && Objects.equal(location, link.location)
-            && Objects.equal(locationUri, link.locationUri);
+        return Objects.equals(name, link.name)
+            && Objects.equals(type, link.type)
+            && Objects.equals(location, link.location)
+            && Objects.equals(locationUri, link.locationUri);
     }
 
     @Override

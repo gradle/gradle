@@ -16,11 +16,11 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.api.problems.FileLocation;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class DefaultFileLocation implements FileLocation, Serializable {
     private final String path;
@@ -44,7 +44,7 @@ public class DefaultFileLocation implements FileLocation, Serializable {
             return false;
         }
         DefaultFileLocation that = (DefaultFileLocation) o;
-        return Objects.equal(path, that.path);
+        return Objects.equals(path, that.path);
     }
 
     @Override

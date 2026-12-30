@@ -16,7 +16,6 @@
 
 package org.gradle.internal.execution.history.impl;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Interner;
 import org.gradle.internal.file.FileType;
@@ -32,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Objects;
 
 public class FingerprintMapSerializer extends AbstractSerializer<Map<String, FileSystemLocationFingerprint>> {
     private static final byte DEFAULT_NORMALIZATION = 1;
@@ -120,12 +120,12 @@ public class FingerprintMapSerializer extends AbstractSerializer<Map<String, Fil
         }
 
         FingerprintMapSerializer rhs = (FingerprintMapSerializer) obj;
-        return Objects.equal(hashCodeSerializer, rhs.hashCodeSerializer);
+        return Objects.equals(hashCodeSerializer, rhs.hashCodeSerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), hashCodeSerializer);
+        return Objects.hash(super.hashCode(), hashCodeSerializer);
     }
 
     private void writeFingerprint(Encoder encoder, FileSystemLocationFingerprint value) throws IOException {

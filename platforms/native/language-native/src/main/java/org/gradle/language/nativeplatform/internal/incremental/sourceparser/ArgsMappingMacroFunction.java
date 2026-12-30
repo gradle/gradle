@@ -16,7 +16,6 @@
 
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
-import com.google.common.base.Objects;
 import org.gradle.language.nativeplatform.internal.Expression;
 import org.gradle.language.nativeplatform.internal.IncludeType;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 class ArgsMappingMacroFunction extends AbstractMacroFunction {
     // Keep the argument from this expression
@@ -104,7 +104,7 @@ class ArgsMappingMacroFunction extends AbstractMacroFunction {
         }
 
         ArgsMappingMacroFunction other = (ArgsMappingMacroFunction) obj;
-        return type == other.type && Objects.equal(value, other.value) && Arrays.equals(argsMap, other.argsMap) && arguments.equals(other.arguments);
+        return type == other.type && Objects.equals(value, other.value) && Arrays.equals(argsMap, other.argsMap) && arguments.equals(other.arguments);
     }
 
     @Override

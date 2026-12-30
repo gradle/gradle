@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.provider;
 
-import com.google.common.base.Objects;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
@@ -27,6 +26,7 @@ import org.gradle.internal.state.ManagedFactory;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Objects;
 
 public class ManagedFactories {
     public static class ProviderManagedFactory implements ManagedFactory {

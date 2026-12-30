@@ -15,9 +15,10 @@
  */
 package org.gradle.plugins.ide.idea.model;
 
-import com.google.common.base.Objects;
 import org.gradle.api.JavaVersion;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Java language level used by IDEA projects.
@@ -67,7 +68,7 @@ public class IdeaLanguageLevel {
             return false;
         }
         IdeaLanguageLevel that = (IdeaLanguageLevel) o;
-        return Objects.equal(level, that.level);
+        return Objects.equals(level, that.level);
     }
 
     @Override

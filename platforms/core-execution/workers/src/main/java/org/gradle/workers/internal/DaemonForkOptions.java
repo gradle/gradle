@@ -17,13 +17,13 @@
 package org.gradle.workers.internal;
 
 import com.google.common.base.MoreObjects;
-import com.google.common.base.Objects;
 import org.gradle.process.internal.EffectiveJavaForkOptions;
 import org.gradle.process.internal.EffectiveJavaForkOptions.ReadOnlyJvmOptions;
 import org.gradle.process.internal.JavaExecHandleBuilder;
 
 import java.io.File;
 import java.util.Map;
+import java.util.Objects;
 
 public class DaemonForkOptions {
     private final EffectiveJavaForkOptions forkOptions;
@@ -71,7 +71,7 @@ public class DaemonForkOptions {
     public boolean isCompatibleWith(DaemonForkOptions other) {
         return forkOptions.isCompatibleWith(other.forkOptions)
             && keepAliveMode == other.getKeepAliveMode()
-            && Objects.equal(classLoaderStructure, other.getClassLoaderStructure());
+            && Objects.equals(classLoaderStructure, other.getClassLoaderStructure());
     }
 
     @Override

@@ -15,11 +15,11 @@
  */
 package org.gradle.plugins.ear.descriptor.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.plugins.ear.descriptor.EarSecurityRole;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.util.Objects;
 
 public class DefaultEarSecurityRole implements EarSecurityRole {
 
@@ -76,6 +76,6 @@ public class DefaultEarSecurityRole implements EarSecurityRole {
             return false;
         }
         DefaultEarSecurityRole that = (DefaultEarSecurityRole) o;
-        return Objects.equal(description, that.description) && Objects.equal(roleName, that.roleName);
+        return Objects.equals(description, that.description) && Objects.equals(roleName, that.roleName);
     }
 }

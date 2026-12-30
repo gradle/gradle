@@ -16,7 +16,6 @@
 
 package org.gradle.internal.component.external.model;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -32,6 +31,7 @@ import org.gradle.internal.component.model.ModuleSources;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 abstract class AbstractModuleComponentResolveMetadata implements ModuleComponentResolveMetadata {
@@ -219,17 +219,17 @@ abstract class AbstractModuleComponentResolveMetadata implements ModuleComponent
             && missing == that.missing
             && externalVariant == that.externalVariant
             && isComponentMetadataRuleCachingEnabled == that.isComponentMetadataRuleCachingEnabled
-            && Objects.equal(moduleVersionIdentifier, that.moduleVersionIdentifier)
-            && Objects.equal(componentIdentifier, that.componentIdentifier)
-            && Objects.equal(statusScheme, that.statusScheme)
-            && Objects.equal(moduleSources, that.moduleSources)
-            && Objects.equal(attributes, that.attributes)
-            && Objects.equal(variants, that.variants);
+            && Objects.equals(moduleVersionIdentifier, that.moduleVersionIdentifier)
+            && Objects.equals(componentIdentifier, that.componentIdentifier)
+            && Objects.equals(statusScheme, that.statusScheme)
+            && Objects.equals(moduleSources, that.moduleSources)
+            && Objects.equals(attributes, that.attributes)
+            && Objects.equals(variants, that.variants);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(
+        return Objects.hash(
             moduleVersionIdentifier,
             componentIdentifier,
             changing,

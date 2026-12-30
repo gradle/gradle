@@ -15,8 +15,9 @@
  */
 package org.gradle.internal.component.local.model;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 @SuppressWarnings("deprecation")
 public class DefaultLibraryBinaryIdentifier implements org.gradle.api.artifacts.component.LibraryBinaryIdentifier {
@@ -65,14 +66,14 @@ public class DefaultLibraryBinaryIdentifier implements org.gradle.api.artifacts.
             return false;
         }
         DefaultLibraryBinaryIdentifier that = (DefaultLibraryBinaryIdentifier) o;
-        return Objects.equal(projectPath, that.projectPath)
-            && Objects.equal(libraryName, that.libraryName)
-            && Objects.equal(variant, that.variant);
+        return Objects.equals(projectPath, that.projectPath)
+            && Objects.equals(libraryName, that.libraryName)
+            && Objects.equals(variant, that.variant);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(projectPath, libraryName, variant);
+        return Objects.hash(projectPath, libraryName, variant);
     }
 
     @Override

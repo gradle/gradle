@@ -15,7 +15,6 @@
  */
 package org.gradle.internal.component.external.model.ivy;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
@@ -41,6 +40,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * {@link AbstractLazyModuleComponentResolveMetadata Lazy version} of a {@link IvyModuleResolveMetadata}.
@@ -183,17 +183,17 @@ public class DefaultIvyModuleResolveMetadata extends AbstractLazyModuleComponent
         }
 
         DefaultIvyModuleResolveMetadata that = (DefaultIvyModuleResolveMetadata) o;
-        return Objects.equal(dependencies, that.dependencies)
-            && Objects.equal(artifactDefinitions, that.artifactDefinitions)
-            && Objects.equal(excludes, that.excludes)
-            && Objects.equal(extraAttributes, that.extraAttributes)
-            && Objects.equal(branch, that.branch)
-            && Objects.equal(artifacts, that.artifacts);
+        return Objects.equals(dependencies, that.dependencies)
+            && Objects.equals(artifactDefinitions, that.artifactDefinitions)
+            && Objects.equals(excludes, that.excludes)
+            && Objects.equals(extraAttributes, that.extraAttributes)
+            && Objects.equals(branch, that.branch)
+            && Objects.equals(artifacts, that.artifacts);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(),
+        return Objects.hash(super.hashCode(),
             dependencies,
             artifactDefinitions,
             excludes,

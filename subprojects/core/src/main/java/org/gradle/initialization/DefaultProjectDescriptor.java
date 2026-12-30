@@ -15,7 +15,6 @@
  */
 package org.gradle.initialization;
 
-import com.google.common.base.Objects;
 import org.gradle.api.initialization.ProjectDescriptor;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.internal.DocumentationRegistry;
@@ -37,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
@@ -213,13 +213,13 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
 
         DefaultProjectDescriptor that = (DefaultProjectDescriptor) o;
 
-        return Objects.equal(this.getParent(), that.getParent())
-            && Objects.equal(this.getName(), that.getName());
+        return Objects.equals(this.getParent(), that.getParent())
+            && Objects.equals(this.getName(), that.getName());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(this.getParent(), this.getName());
+        return Objects.hash(this.getParent(), this.getName());
     }
 
     @Override

@@ -15,12 +15,12 @@
  */
 package org.gradle.internal.serialize;
 
-import com.google.common.base.Objects;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 import java.io.EOFException;
 import java.util.Collection;
+import java.util.Objects;
 
 public abstract class AbstractCollectionSerializer<T, C extends Collection<T>> implements Serializer<C> {
     protected final Serializer<T> entrySerializer;
@@ -43,12 +43,12 @@ public abstract class AbstractCollectionSerializer<T, C extends Collection<T>> i
         }
 
         AbstractCollectionSerializer<?, ?> rhs = (AbstractCollectionSerializer<?, ?>) obj;
-        return Objects.equal(entrySerializer, rhs.entrySerializer);
+        return Objects.equals(entrySerializer, rhs.entrySerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(getClass(), entrySerializer);
+        return Objects.hash(getClass(), entrySerializer);
     }
 
     protected abstract C createCollection(int size);

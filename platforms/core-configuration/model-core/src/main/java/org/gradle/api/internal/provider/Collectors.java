@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.provider;
 
-import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
@@ -24,6 +23,7 @@ import org.gradle.api.provider.Provider;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.transformer;
 
@@ -69,7 +69,7 @@ public class Collectors {
                 return false;
             }
             SingleElement<?> that = (SingleElement<?>) o;
-            return Objects.equal(element, that.element);
+            return Objects.equals(element, that.element);
         }
 
         @Override
@@ -113,7 +113,7 @@ public class Collectors {
 
         @Override
         public boolean isProvidedBy(Provider<?> provider) {
-            return Objects.equal(provider, this.provider);
+            return Objects.equals(provider, this.provider);
         }
 
         @Override
@@ -136,7 +136,7 @@ public class Collectors {
                 return false;
             }
             ElementFromProvider<?> that = (ElementFromProvider<?>) o;
-            return Objects.equal(provider, that.provider);
+            return Objects.equals(provider, that.provider);
         }
 
         @Override
@@ -203,7 +203,7 @@ public class Collectors {
             if (o == null || getClass() != o.getClass()) {
                 return false;
             }
-            return Objects.equal(value, ((ElementsFromCollection<?>) o).value);
+            return Objects.equals(value, ((ElementsFromCollection<?>) o).value);
         }
 
         @Override
@@ -261,7 +261,7 @@ public class Collectors {
 
         @Override
         public boolean isProvidedBy(Provider<?> provider) {
-            return Objects.equal(this.provider, provider);
+            return Objects.equals(this.provider, provider);
         }
 
         @Override
@@ -273,7 +273,7 @@ public class Collectors {
                 return false;
             }
             ElementsFromCollectionProvider<?> that = (ElementsFromCollectionProvider<?>) o;
-            return Objects.equal(provider, that.provider);
+            return Objects.equals(provider, that.provider);
         }
 
         @Override
@@ -396,13 +396,13 @@ public class Collectors {
                 return false;
             }
             TypedCollector<?> that = (TypedCollector<?>) o;
-            return Objects.equal(type, that.type) &&
-                Objects.equal(delegate, that.delegate);
+            return Objects.equals(type, that.type) &&
+                Objects.equals(delegate, that.delegate);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hashCode(type, delegate);
+            return Objects.hash(type, delegate);
         }
 
         @Override

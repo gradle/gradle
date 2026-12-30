@@ -17,7 +17,6 @@
 package org.gradle.api.tasks.util.internal;
 
 import com.google.common.base.MoreObjects;
-import com.google.common.base.Objects;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ImmutableList;
@@ -29,6 +28,7 @@ import org.gradle.internal.UncheckedException;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
@@ -99,7 +99,7 @@ public class CachingPatternSpecFactory extends PatternSpecFactory {
             this.patterns = patterns;
             this.include = include;
             this.caseSensitive = caseSensitive;
-            this.hashCode = Objects.hashCode(patterns, include, caseSensitive);
+            this.hashCode = Objects.hash(patterns, include, caseSensitive);
         }
 
         @Override
@@ -113,7 +113,7 @@ public class CachingPatternSpecFactory extends PatternSpecFactory {
 
             SpecKey that = (SpecKey) o;
 
-            return Objects.equal(this.patterns, that.patterns)
+            return Objects.equals(this.patterns, that.patterns)
                 && this.include == that.include
                 && this.caseSensitive == that.caseSensitive;
         }

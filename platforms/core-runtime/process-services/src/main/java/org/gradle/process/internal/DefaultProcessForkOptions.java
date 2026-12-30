@@ -15,7 +15,6 @@
  */
 package org.gradle.process.internal;
 
-import com.google.common.collect.Maps;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemLocation;
@@ -155,7 +154,7 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
 
     @Override
     public void setEnvironment(Map<String, ?> environmentVariables) {
-        environment = Maps.newHashMap(environmentVariables);
+        environment = new HashMap<>(environmentVariables);
     }
 
     @Override

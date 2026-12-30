@@ -16,8 +16,9 @@
 
 package org.gradle.api.problems.internal;
 
-import com.google.common.base.Objects;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class DefaultDeprecationData implements DeprecationData {
 

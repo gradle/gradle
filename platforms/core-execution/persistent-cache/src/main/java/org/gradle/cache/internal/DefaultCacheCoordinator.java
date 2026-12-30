@@ -16,7 +16,6 @@
 package org.gradle.cache.internal;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Objects;
 import org.gradle.api.GradleException;
 import org.gradle.cache.AsyncCacheAccess;
 import org.gradle.cache.CacheDecorator;
@@ -48,6 +47,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
@@ -532,7 +532,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         }
 
         private void checkCacheNameMatch(Collection<String> faultMessages, String cacheName) {
-            if (!Objects.equal(cacheName, parameters.getCacheName())) {
+            if (!Objects.equals(cacheName, parameters.getCacheName())) {
                 faultMessages.add(
                     String.format(" * Requested cache name (%s) doesn't match current cache name (%s)", cacheName,
                         parameters.getCacheName()));
@@ -540,7 +540,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         }
 
         private void checkCompatibleKeySerializer(Collection<String> faultMessages, Serializer<K> keySerializer) {
-            if (!Objects.equal(keySerializer, parameters.getKeySerializer())) {
+            if (!Objects.equals(keySerializer, parameters.getKeySerializer())) {
                 faultMessages.add(
                     String.format(" * Requested key serializer type (%s) doesn't match current cache type (%s)",
                         keySerializer.getClass().getCanonicalName(),
@@ -549,7 +549,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         }
 
         private void checkCompatibleValueSerializer(Collection<String> faultMessages, Serializer<V> valueSerializer) {
-            if (!Objects.equal(valueSerializer, parameters.getValueSerializer())) {
+            if (!Objects.equals(valueSerializer, parameters.getValueSerializer())) {
                 faultMessages.add(
                     String.format(" * Requested value serializer type (%s) doesn't match current cache type (%s)",
                         valueSerializer.getClass().getCanonicalName(),
@@ -558,7 +558,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         }
 
         private void checkCompatibleCacheDecorator(Collection<String> faultMessages, @Nullable CacheDecorator cacheDecorator) {
-            if (!Objects.equal(cacheDecorator, parameters.getCacheDecorator())) {
+            if (!Objects.equals(cacheDecorator, parameters.getCacheDecorator())) {
                 faultMessages.add(
                     String.format(" * Requested cache decorator type (%s) doesn't match current cache type (%s)",
                         cacheDecorator, parameters.getCacheDecorator()));

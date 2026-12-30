@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.metadata;
 
-import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentIdentifierSerializer;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.IvyArtifactNameSerializer;
@@ -27,6 +26,8 @@ import org.gradle.internal.serialize.AbstractSerializer;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class ComponentArtifactMetadataSerializer extends AbstractSerializer<ComponentArtifactMetadata> {
     private final ComponentIdentifierSerializer componentIdentifierSerializer = new ComponentIdentifierSerializer();
@@ -56,11 +57,11 @@ public class ComponentArtifactMetadataSerializer extends AbstractSerializer<Comp
         }
 
         ComponentArtifactMetadataSerializer rhs = (ComponentArtifactMetadataSerializer) obj;
-        return Objects.equal(componentIdentifierSerializer, rhs.componentIdentifierSerializer);
+        return Objects.equals(componentIdentifierSerializer, rhs.componentIdentifierSerializer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(super.hashCode(), componentIdentifierSerializer);
+        return Objects.hash(super.hashCode(), componentIdentifierSerializer);
     }
 }

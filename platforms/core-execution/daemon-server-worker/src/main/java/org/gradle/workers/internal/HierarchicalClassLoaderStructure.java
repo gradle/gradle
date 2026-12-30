@@ -16,9 +16,10 @@
 
 package org.gradle.workers.internal;
 
-import com.google.common.base.Objects;
 import org.gradle.internal.classloader.ClassLoaderSpec;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 public class HierarchicalClassLoaderStructure implements ClassLoaderStructure {
     private final ClassLoaderSpec self;
@@ -57,13 +58,13 @@ public class HierarchicalClassLoaderStructure implements ClassLoaderStructure {
             return false;
         }
         HierarchicalClassLoaderStructure that = (HierarchicalClassLoaderStructure) o;
-        return Objects.equal(self, that.self) &&
-                Objects.equal(parent, that.parent);
+        return Objects.equals(self, that.self) &&
+                Objects.equals(parent, that.parent);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(self, parent);
+        return Objects.hash(self, parent);
     }
 
     @Override

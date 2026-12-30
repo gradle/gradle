@@ -15,7 +15,6 @@
  */
 package org.gradle.api.internal.artifacts.repositories;
 
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.gradle.api.Action;
 import org.gradle.api.artifacts.repositories.MavenRepositoryContentDescriptor;
@@ -23,6 +22,7 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.MavenVersi
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser;
 import org.gradle.internal.Actions;
 
+import java.util.HashMap;
 import java.util.function.Supplier;
 
 class DefaultMavenRepositoryContentDescriptor extends DefaultRepositoryContentDescriptor implements MavenRepositoryContentDescriptor {
@@ -85,7 +85,7 @@ class DefaultMavenRepositoryContentDescriptor extends DefaultRepositoryContentDe
             copy.setExcludeSpecs(Sets.newHashSet(getExcludeSpecs()));
         }
         if (getRequiredAttributes() != null) {
-            copy.setRequiredAttributes(Maps.newHashMap(getRequiredAttributes()));
+            copy.setRequiredAttributes(new HashMap<>(getRequiredAttributes()));
         }
         copy.releases = releases;
         copy.snapshots = snapshots;

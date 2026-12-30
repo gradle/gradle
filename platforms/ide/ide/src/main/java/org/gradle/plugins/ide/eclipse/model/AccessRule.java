@@ -16,9 +16,10 @@
 
 package org.gradle.plugins.ide.eclipse.model;
 
-import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Access rule associated to a classpath entry.
@@ -83,12 +84,12 @@ public class AccessRule {
             return false;
         }
         AccessRule that = (AccessRule) o;
-        return Objects.equal(kind, that.kind) && Objects.equal(pattern, that.pattern);
+        return Objects.equals(kind, that.kind) && Objects.equals(pattern, that.pattern);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(kind, pattern);
+        return Objects.hash(kind, pattern);
     }
 
     @Override
