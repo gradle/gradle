@@ -157,14 +157,16 @@ This timeline provides a comprehensive overview of the Gradle build flow **when 
 | *Configuration*
 | 8
 | <<before_project,`gradle.lifecycle.beforeProject`>>
-| init script or `build.gradle(.kts)`
-| *Not recommended.* Fires immediately before *each* project starts evaluating.
+| init script or `settings.gradle(.kts)`
+| Fires immediately before *each* project starts evaluating.
 
 |
 | 9
 | link:{javadocPath}/org/gradle/api/Project.html#beforeEvaluate(groovy.lang.Closure)[`project.beforeEvaluate`]
 | init script or parent project's `build.gradle(.kts)`
-| Runs before a specific project's build script is evaluated.
+| *Not recommended.* Runs before a specific project's build script is evaluated.
+As with `afterEvaluate`, the result depends on the order in which callbacks are registered.
+See <<best_practices_general.adoc#avoid_after_evaluate,Avoid `afterEvaluate`>>.
 
 |
 | 10
@@ -188,14 +190,14 @@ This timeline provides a comprehensive overview of the Gradle build flow **when 
 | 13
 | link:{javadocPath}/org/gradle/api/Project.html#afterEvaluate(groovy.lang.Closure)[`project.afterEvaluate`]
 | `build.gradle(.kts)`
-| *Not recommended.* Runs after a specific project is evaluated; useful for reacting to another project's configuration.
+| *Not recommended.* Runs after a specific project is evaluated.
 The result depends on the order in which callbacks are registered.
 See <<best_practices_general.adoc#avoid_after_evaluate,Avoid `afterEvaluate`>>.
 
 |
 | 14
 | <<after_project,`gradle.lifecycle.afterProject`>>
-| init script or root `build.gradle(.kts)`
+| init script or `settings.gradle(.kts)`
 | Fires immediately after *each* project finishes evaluating.
 
 |
