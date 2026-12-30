@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import gradlebuild.basics.FileLocationProvider
+import gradlebuild.testcleanup.TaskReportsCollector
 import gradlebuild.testcleanup.TestFilesCleanupService
 import gradlebuild.testcleanup.extension.TestFileCleanUpExtension
 import org.gradle.kotlin.dsl.support.serviceOf
+import javax.inject.Inject
 
 /**
  * When run from a Continuous Integration environment, we only want to archive a subset of reports, mostly for
@@ -31,6 +32,22 @@ val testFilesCleanup = project.extensions.create<TestFileCleanUpExtension>("test
     reportOnly.convention(false)
 }
 
+abstract class TestAndHtmlReportsCollector : TaskReportsCollector<Task>() {
+
+    @get:Inject
+    abstract val layout: ProjectLayout
+
+    override fun reportsOf(task: Task): List<File> = buildList {
+        if (task is Test) {
+            // e.g. build/test-results/embeddedIntegTest/trace.json
+            add(layout.buildDirectory.file("test-results/${task.name}/trace.json").get().asFile)
+        }
+        if (task is Reporting<*>) {
+            task.reports.findByName("html")?.let { add(it.outputLocation.get().asFile) }
+        }
+    }
+}
+
 // TODO:isolated:incremental the service won't track up-to-date projects (project configuration skipped) that still run tests
 if ("CI" in System.getenv() && project.name != "gradle-kotlin-dsl-accessors") {
     val testFilesCleanupServiceProvider = project.gradle.sharedServices.registerIfAbsent("testFilesCleanupBuildService", TestFilesCleanupService::class.java) {
@@ -39,25 +56,12 @@ if ("CI" in System.getenv() && project.name != "gradle-kotlin-dsl-accessors") {
     }
     if (project.path == ":") {
         project.gradle.serviceOf<BuildEventsListenerRegistry>().onTaskCompletion(testFilesCleanupServiceProvider)
-        project.gradle.taskGraph.whenReady {
-            testFilesCleanupServiceProvider.get().onTaskGraphReady()
-        }
     }
-    val testFilesCleanupService = testFilesCleanupServiceProvider.get()
-    testFilesCleanupService.addProjectState(project.path, project.layout.buildDirectory.asFile, testFilesCleanup.reportOnly)
+    testFilesCleanupServiceProvider.get().addProjectState(project.path, project.layout.buildDirectory.asFile, testFilesCleanup.reportOnly)
 
     project.tasks.configureEach {
-        if (this is Test) {
-            testFilesCleanupService.addTestBinaryResultsDir(path, binaryResultsDirectory.asFile)
-            testFilesCleanupService.addTaskReports(path, traceJson())
-        }
-        if (this is Reporting<*>) {
-            testFilesCleanupService.addTaskReports(path, genericHtmlReports())
+        if (this is Test || this is Reporting<*>) {
+            addLifecycleListener(TestAndHtmlReportsCollector::class.java)
         }
     }
 }
-
-// e.g. build/test-results/embeddedIntegTest/trace.json
-fun Test.traceJson(): List<FileLocationProvider> = listOf(project.layout.buildDirectory.file("test-results/$name/trace.json"))
-
-fun Reporting<*>.genericHtmlReports(): List<FileLocationProvider> = listOfNotNull(reports.findByName("html")?.outputLocation)

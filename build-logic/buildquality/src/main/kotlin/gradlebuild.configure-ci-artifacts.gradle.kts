@@ -14,46 +14,42 @@
  * limitations under the License.
  */
 import gradlebuild.basics.BuildEnvironment
-import gradlebuild.basics.FileLocationProvider
 import gradlebuild.docs.FindBrokenInternalLinks
 import gradlebuild.integrationtests.tasks.DistributionTest
 import gradlebuild.performance.tasks.PerformanceTest
-import gradlebuild.testcleanup.TestFilesCleanupService
+import gradlebuild.testcleanup.TaskReportsCollector
 import me.champeau.gradle.japicmp.JapicmpTask
 
-if (BuildEnvironment.isCiServer && project.name != "gradle-kotlin-dsl-accessors") {
-    val testFilesCleanupService = project.gradle.sharedServices.registerIfAbsent("testFilesCleanupBuildService", TestFilesCleanupService::class.java) {
-        throw IllegalStateException("Must be already created")
-    }
+abstract class ValidatePluginsReportsCollector : TaskReportsCollector<ValidatePlugins>() {
+    override fun reportsOf(task: ValidatePlugins): List<File> = listOf(task.outputFile.get().asFile)
+}
 
-    project.tasks.withType<ValidatePlugins>().configureEach {
-        testFilesCleanupService.get().addTaskReports(path, validatePluginsReports())
-    }
+abstract class FindBrokenInternalLinksReportsCollector : TaskReportsCollector<FindBrokenInternalLinks>() {
+    override fun reportsOf(task: FindBrokenInternalLinks): List<File> = listOf(task.reportFile.get().asFile)
+}
 
-    project.tasks.withType<FindBrokenInternalLinks>().configureEach {
-        testFilesCleanupService.get().addTaskReports(path, findBrokenInternalLinksReports())
-    }
-    project.tasks.withType<DistributionTest>().configureEach {
-        testFilesCleanupService.get().addTaskReports(path, distributionReports())
-    }
-    project.tasks.withType<JapicmpTask>().configureEach {
-        testFilesCleanupService.get().addTaskReports(path, japicmpReports())
-    }
-    project.tasks.withType<PerformanceTest>().configureEach {
-        testFilesCleanupService.get().addTaskReports(path, performanceTestReports())
+abstract class DistributionTestReportsCollector : TaskReportsCollector<DistributionTest>() {
+    override fun reportsOf(task: DistributionTest): List<File> = with(task.gradleInstallationForTest) {
+        listOf(
+            gradleUserHomeDir.dir("test-kit-daemon"),
+            gradleUserHomeDir.dir("kotlin-compiler-daemon"),
+            daemonRegistry,
+        ).map { it.get().asFile }
     }
 }
 
-fun ValidatePlugins.validatePluginsReports(): List<FileLocationProvider> = listOf(outputFile)
+abstract class JapicmpReportsCollector : TaskReportsCollector<JapicmpTask>() {
+    override fun reportsOf(task: JapicmpTask): List<File> = listOf(task.richReport.flatMap { it.destinationDir.file(it.reportName) }.get().asFile)
+}
 
-fun FindBrokenInternalLinks.findBrokenInternalLinksReports(): List<FileLocationProvider> = listOf(reportFile)
+abstract class PerformanceTestReportsCollector : TaskReportsCollector<PerformanceTest>() {
+    override fun reportsOf(task: PerformanceTest): List<File> = listOf(task.reportDir.parentFile)
+}
 
-fun DistributionTest.distributionReports(): List<FileLocationProvider> = listOf(
-    gradleInstallationForTest.gradleUserHomeDir.dir("test-kit-daemon"),
-    gradleInstallationForTest.gradleUserHomeDir.dir("kotlin-compiler-daemon"),
-    gradleInstallationForTest.daemonRegistry,
-)
-
-fun JapicmpTask.japicmpReports(): List<FileLocationProvider> = listOf(richReport.flatMap { it.destinationDir.file(it.reportName) })
-
-fun PerformanceTest.performanceTestReports(): List<FileLocationProvider> = listOf(layout.file(provider { reportDir.parentFile }))
+if (BuildEnvironment.isCiServer && project.name != "gradle-kotlin-dsl-accessors") {
+    tasks.withType<ValidatePlugins>().addLifecycleListener(ValidatePluginsReportsCollector::class.java)
+    tasks.withType<FindBrokenInternalLinks>().addLifecycleListener(FindBrokenInternalLinksReportsCollector::class.java)
+    tasks.withType<DistributionTest>().addLifecycleListener(DistributionTestReportsCollector::class.java)
+    tasks.withType<JapicmpTask>().addLifecycleListener(JapicmpReportsCollector::class.java)
+    tasks.withType<PerformanceTest>().addLifecycleListener(PerformanceTestReportsCollector::class.java)
+}

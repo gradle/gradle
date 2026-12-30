@@ -16,21 +16,20 @@
 
 package gradlebuild.testcleanup
 
-import gradlebuild.basics.FileLocationProvider
 import org.gradle.api.GradleException
+import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore
 import org.gradle.api.provider.Provider
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.TaskState
+import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.internal.exceptions.DefaultMultiCauseException
 import org.gradle.tooling.events.FinishEvent
 import org.gradle.tooling.events.OperationCompletionListener
-import org.gradle.tooling.events.task.TaskFailureResult
-import org.gradle.tooling.events.task.TaskFinishEvent
-import org.gradle.tooling.events.task.TaskSuccessResult
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -43,7 +42,6 @@ import java.util.stream.Collectors
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
-import kotlin.concurrent.Volatile
 
 
 typealias LeftoverFiles = Map<File, List<String>>
@@ -74,20 +72,11 @@ abstract class TestFilesCleanupService @Inject constructor(
     private val projectStates: ConcurrentHashMap<String, TestFilesCleanupProjectState> = ConcurrentHashMap()
 
     /**
-     * Key is the path of a task, value is the possible report dirs it generates.
+     * Key is the path of a finished task, value is the possible report dirs it generates.
      */
-    private val taskPathToReports: ConcurrentHashMap<String, List<ReportLocation>> = ConcurrentHashMap()
+    private val taskPathToReports: ConcurrentHashMap<String, List<File>> = ConcurrentHashMap()
 
-    /**
-     * @see ReportLocation.resolve
-     */
-    @Volatile
-    private var resolveReportLocationsOnAdd: Boolean = false
-
-    /**
-     * Key is the path of the test, value is Test.binaryResultsDir
-     */
-    private val testTaskPathToBinaryResultsDir: ConcurrentHashMap<String, Provider<File>> = ConcurrentHashMap()
+    private val testTaskPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val projectPathToExecutedTaskPaths: ConcurrentMultiMap<String, String> = ConcurrentMultiMap()
     private val projectPathToFailedTaskPaths: ConcurrentMultiMap<String, String> = ConcurrentMultiMap()
@@ -97,58 +86,58 @@ abstract class TestFilesCleanupService @Inject constructor(
         projectStates[projectPath] = TestFilesCleanupProjectState(projectPath, projectBuildDir, reportOnly)
     }
 
-    fun addTestBinaryResultsDir(testTaskPath: String, binaryResultsDir: Provider<File>) {
-        testTaskPathToBinaryResultsDir[testTaskPath] = binaryResultsDir
-    }
-
-    fun addTaskReports(taskPath: String, reports: Collection<FileLocationProvider>) {
-        val reportLocations = reports.map(::ReportLocation)
-        if (resolveReportLocationsOnAdd) {
-            reportLocations.forEach { it.resolve() }
+    /**
+     * Called by a [TaskReportsCollector] after the task has finished.
+     * Several listeners can add reports of the same task.
+     */
+    fun addReportsOfFinishedTask(task: Task, state: TaskState, reports: Collection<File>) {
+        val taskPath = task.path
+        val isFirstCallForTask = !taskPathToReports.containsKey(taskPath)
+        taskPathToReports.merge(taskPath, reports.toList(), { prev, next -> prev + next })
+        if (!isFirstCallForTask) {
+            return
         }
-        taskPathToReports.merge(taskPath, reportLocations, { prev, next -> prev + next })
-    }
+        if (task is Test) {
+            testTaskPaths.add(taskPath)
+        }
+        when {
+            state.failure != null -> {
+                addExecutedTaskPath(taskPath)
+                addFailedTaskPath(taskPath)
+            }
 
-    fun onTaskGraphReady() {
-        resolveReportLocationsOnAdd = true
-        taskPathToReports.values.asSequence()
-            .flatMap { it }
-            .forEach { it.resolve() }
-    }
+            // A task that is up-to-date or loaded from the build cache also counts as skipped, but it has reports
+            state.skipped && !state.upToDate -> {
+            }
 
-    private val rootBuildDir: File get() = parameters.rootBuildDir.get().asFile
-
-    override fun onFinish(event: FinishEvent) {
-        if (event is TaskFinishEvent && taskPathToReports.containsKey(event.descriptor.taskPath)) {
-            val taskPath = event.descriptor.taskPath
-            when (event.result) {
-                is TaskSuccessResult -> {
-                    val testResults = readTestResults(taskPath)
-                    // A task that isn't a test task has no result store to inspect, so archive its reports as before.
-                    if (testResults == null || testResults.ranAnyTest) {
-                        addExecutedTaskPath(taskPath)
-                        if (testResults?.containsFailedTest == true) {
-                            addFailedTaskPath(taskPath)
-                        }
-                    }
-                }
-
-                is TaskFailureResult -> {
+            else -> {
+                val testResults = if (task is Test) readTestResults(task) else null
+                // A task that isn't a test task has no result store to inspect, so archive its reports as before.
+                if (testResults == null || testResults.ranAnyTest) {
                     addExecutedTaskPath(taskPath)
-                    addFailedTaskPath(taskPath)
-                }
-
-                else -> {
+                    if (testResults?.containsFailedTest == true) {
+                        addFailedTaskPath(taskPath)
+                    }
                 }
             }
         }
     }
 
+    private val rootBuildDir: File get() = parameters.rootBuildDir.get().asFile
+
+    /**
+     * The service is registered as a build event listener only so that Gradle keeps this instance until the end of the build.
+     * The projects add their state to the instance that exists when they are configured.
+     * Gradle discards any other build service after storing the configuration cache entry,
+     * and the tasks would then add their reports to a new instance.
+     */
+    override fun onFinish(event: FinishEvent) = Unit
+
     private
     class TestTaskResults(val ranAnyTest: Boolean, val containsFailedTest: Boolean)
 
     /**
-     * Reads what a test task recorded, or `null` if the task isn't a test task.
+     * Reads what a test task recorded.
      *
      * A test task can finish successfully without running a single test, because a filter excluded
      * every test it would have run. `-PflakyTests=ONLY` does that to almost every task of the flaky
@@ -164,9 +153,8 @@ abstract class TestFilesCleanupService @Inject constructor(
      * written last, so a result with a parent is an actual test class or test case.
      */
     private
-    fun readTestResults(taskPath: String): TestTaskResults? {
-        val binaryResultsDir = testTaskPathToBinaryResultsDir[taskPath] ?: return null
-        val store = openResultStore(binaryResultsDir.get().toPath())
+    fun readTestResults(task: Test): TestTaskResults {
+        val store = openResultStore(task.binaryResultsDirectory.get().asFile.toPath())
         if (!store.hasResults()) {
             return TestTaskResults(ranAnyTest = false, containsFailedTest = false)
         }
@@ -255,7 +243,7 @@ abstract class TestFilesCleanupService @Inject constructor(
     }
 
     private
-    fun isPathForTestTask(taskPath: String) = testTaskPathToBinaryResultsDir.containsKey(taskPath)
+    fun isPathForTestTask(taskPath: String) = taskPath in testTaskPaths
 
     private
     fun isAnyTestTaskFailed(projectPath: String) = getFailedTaskPaths(projectPath).any { isPathForTestTask(it) }
@@ -315,7 +303,6 @@ abstract class TestFilesCleanupService @Inject constructor(
     fun TestFilesCleanupProjectState.prepareReportsForCiPublishing(executedTaskPaths: Set<String>, tmpTestFiles: Collection<File>) {
         val reports: List<File> = executedTaskPaths.asSequence()
             .flatMap { taskPathToReports.getOrDefault(it, emptyList()) }
-            .map { it.file }
             .toList()
         if (isAnyTestTaskFailed(projectPath) || tmpTestFiles.isNotEmpty()) {
             prepareReportForCiPublishing(tmpTestFiles + reports)
@@ -406,18 +393,5 @@ abstract class TestFilesCleanupService @Inject constructor(
     private
     fun taskPathToProjectPath(taskPath: String): String {
         return taskPath.substringBeforeLast(":").ifEmpty { ":" }
-    }
-
-    private class ReportLocation(provider: FileLocationProvider) {
-        val file: File by lazy(LazyThreadSafetyMode.NONE) {
-            provider.get().asFile
-        }
-
-        // Some providers for the report files (Japicmp) are not memoizable internally and require project services to be resolved.
-        // That's why we have to manually resolve them at the right point in time and explicitly memoize the results
-        fun resolve() {
-            // This makes `lazy` store the resolved value
-            file
-        }
     }
 }
