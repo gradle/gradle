@@ -42,6 +42,7 @@ import org.gradle.internal.rules.RuleActionAdapter
 import org.gradle.internal.rules.RuleActionValidationException
 import org.gradle.internal.serialize.Serializer
 import org.gradle.internal.snapshot.ValueSnapshotter
+import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
@@ -256,6 +257,7 @@ class DefaultComponentMetadataHandlerTest extends Specification {
         e.cause == failure
     }
 
+    @ExpectDeprecation("Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated.")
     def "all rules get evaluated"() {
         def metadata = ivyMetadata()
         def closuresCalled = []
@@ -294,6 +296,7 @@ class DefaultComponentMetadataHandlerTest extends Specification {
         }
     }
 
+    @ExpectDeprecation("Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated.")
     def "supports rule with typed IvyModuleDescriptor parameter"() {
         def metadata = ivyMetadata()
         def id1 = new NamespaceId('namespace', 'info1')
@@ -322,6 +325,7 @@ class DefaultComponentMetadataHandlerTest extends Specification {
         }
     }
 
+    @ExpectDeprecation("Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated.")
     def "rule with IvyModuleDescriptor parameter sees original status"() {
         def metadata = ivyMetadata()
         def id1 = new NamespaceId('namespace', 'info1')
@@ -348,6 +352,7 @@ class DefaultComponentMetadataHandlerTest extends Specification {
         capturedDescriptor instanceof IvyModuleDescriptor
     }
 
+    @ExpectDeprecation("Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated.")
     def "rule with IvyModuleDescriptor parameter does not get invoked for non-Ivy components"() {
         def metadata = mavenMetadata()
 
@@ -385,6 +390,7 @@ class DefaultComponentMetadataHandlerTest extends Specification {
         e.cause.message == "Rule may not have an input parameter of type: java.lang.String. Second parameter must be of type: org.gradle.api.artifacts.ivy.IvyModuleDescriptor or org.gradle.api.artifacts.maven.PomModuleDescriptor."
     }
 
+    @ExpectDeprecation("Passing a closure with more than one parameter to ComponentMetadataHandler.all(Closure) has been deprecated.")
     def "supports rule with multiple inputs in arbitrary order"() {
         def metadata = ivyMetadata()
         def id1 = new NamespaceId('namespace', 'info1')
