@@ -35,16 +35,16 @@ Starting with Gradle is easy with these essential resources. Follow these to ins
 
 - **[Installing Gradle](https://docs.gradle.org/current/userguide/installation.html)**
 - **Build Projects for Popular Languages and Frameworks**:
-  - [Java Applications](https://docs.gradle.org/current/samples/sample_building_java_applications.html)
-  - [Java Modules](https://docs.gradle.org/current/samples/sample_java_modules_multi_project.html)
+  - Java Applications
+  - Java Modules
   - [Android Apps](https://developer.android.com/studio/build/index.html)
-  - [Groovy Applications](https://docs.gradle.org/current/samples/sample_building_groovy_applications.html)
-  - [Kotlin Libraries](https://docs.gradle.org/current/samples/sample_building_kotlin_libraries.html)
-  - [Scala Applications](https://docs.gradle.org/current/samples/sample_building_scala_applications.html)
-  - [Spring Boot Web Apps](https://docs.gradle.org/current/samples/sample_building_spring_boot_web_applications.html)
-  - [C++ Libraries](https://docs.gradle.org/current/samples/sample_building_cpp_libraries.html)
-  - [Swift Apps](https://docs.gradle.org/current/samples/sample_building_swift_applications.html)
-  - [Swift Libraries](https://docs.gradle.org/current/samples/sample_building_swift_libraries.html)
+  - Groovy Applications
+  - Kotlin Libraries
+  - Scala Applications
+  - Spring Boot Web Apps
+  - C++ Libraries
+  - Swift Apps
+  - Swift Libraries
 
 > 📘 Explore Gradle’s full array of resources through the [Gradle Documentation](https://docs.gradle.org/).
 
@@ -64,7 +64,7 @@ Gradle is built to work smoothly with a variety of Integrated Development Enviro
 Kickstart your Gradle knowledge with courses, guides, and community support tailored to various experience levels:
 
 - **[DPE University Free Courses](https://dpeuniversity.gradle.com/app/catalog)**: A collection of hands-on courses for learning Gradle, complete with project-based tasks to improve real-world skills.
-- **[Gradle Community Resources](https://community.gradle.org/resources/)**: Discover a range of resources, tutorials, and guides to support your Gradle journey, from foundational concepts to advanced practices.
+- **Gradle Community Resources**: Discover a range of resources, tutorials, and guides to support your Gradle journey, from foundational concepts to advanced practices.
 
 ---
 
