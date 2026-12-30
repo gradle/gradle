@@ -97,7 +97,8 @@ fileSystem {
 }
 ```
 
-Mutating the Ant `DirectoryScanner` excludes is now deprecated, and all Ant types will be removed in Gradle 10.
+Gradle 10 takes its default excludes only from `fileSystem`: a build that changes the default excludes of `DirectoryScanner` has no effect on Gradle.
+See the [upgrade guide](userguide/upgrading_major_version_10.html#removal_of_directoryscanner_default_excludes) for how to migrate.
 
 See the [Working with Files](userguide/working_with_files.html#sec:change_default_excludes) section in the Gradle User Manual for more information.
 
