@@ -65,8 +65,6 @@ class KotlinDslParentProjectPropertyLookupIntegrationTest : AbstractKotlinIntegr
         withFile(
             "a/build.gradle.kts",
             """
-            @file:Suppress("DEPRECATION")
-
             val foo: String by project
             val bar: String? by project
 
@@ -75,19 +73,6 @@ class KotlinDslParentProjectPropertyLookupIntegrationTest : AbstractKotlinIntegr
             """
         )
 
-        // The `by project` syntax itself is independently deprecated.
-        executer.expectDocumentedDeprecationWarning(
-            "The 'val name: Type by project' property delegate syntax has been deprecated. " +
-                "This is scheduled to be removed in Gradle 10. " +
-                "Use 'val property = project.property(name)' instead. " +
-                "${commonUpgradePart}kotlin_dsl_delegated_properties"
-        )
-        executer.expectDocumentedDeprecationWarning(
-            "The 'val name: Type? by project' property delegate syntax has been deprecated. " +
-                "This is scheduled to be removed in Gradle 10. " +
-                "Use 'val property = project.findProperty(name)' instead. " +
-                "${commonUpgradePart}kotlin_dsl_delegated_properties"
-        )
         // The parent walk is annotated with the Kotlin-delegation caller context.
         expectParentLookupDeprecation("foo")
         expectParentLookupDeprecation("bar")
