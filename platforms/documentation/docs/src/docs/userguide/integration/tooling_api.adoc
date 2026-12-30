@@ -55,6 +55,25 @@ The Tooling API always uses the Gradle daemon.
 This means that subsequent calls to the Tooling API, be it model building requests or task executing requests will be executed in the same long-living process.
 <<gradle_daemon.adoc#gradle_daemon,Gradle Daemon>> contains more details about the daemon, specifically information on situations when new daemons are forked.
 
+[[sec:embedding_stop_daemons]]
+==== Stopping daemons incubating-label:[]
+
+Starting with Gradle 9.10, you can stop daemons from the Tooling API with `ProjectConnection.stopDaemons()`, which works like `gradle --stop`.
+It stops all daemons of the target Gradle version that use the connection's Gradle user home, including daemons that the Tooling API did not start.
+
+[source,java]
+----
+try (ProjectConnection connection = GradleConnector.newConnector()
+        .forProjectDirectory(new File("someFolder"))
+        .connect()) {
+    connection.stopDaemons();
+}
+----
+
+Any build running in those daemons fails, including builds started through the same connection.
+The connection stays usable, and the next operation starts a new daemon.
+To cancel the call, pass a `CancellationToken` to `stopDaemons(CancellationToken)`.
+
 [[sec:embedding_quickstart]]
 === Quickstart
 

@@ -27,7 +27,7 @@ class StopDaemonActionTest extends Specification {
         action.run()
 
         then:
-        1 * client.stop()
+        1 * client.stop(_)
         0 * _._
     }
 }

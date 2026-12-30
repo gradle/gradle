@@ -102,6 +102,7 @@ public class ConnectionScopeServices implements ServiceRegistrationProvider {
         FileCollectionFactory fileCollectionFactory,
         ShutdownCoordinator shutdownCoordinator,
         NotifyDaemonClientExecuter notifyDaemonClientExecuter,
+        DaemonStopClientExecuter daemonStopClientExecuter,
         IsolatableSerializerRegistry isolatableSerializerRegistry
     ) {
         ClassLoaderCache classLoaderCache = new ClassLoaderCache();
@@ -135,6 +136,7 @@ public class ConnectionScopeServices implements ServiceRegistrationProvider {
             fileCollectionFactory,
             shutdownCoordinator,
             notifyDaemonClientExecuter,
+            daemonStopClientExecuter,
             isolatableSerializerRegistry
         );
     }

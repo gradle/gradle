@@ -18,6 +18,7 @@ package org.gradle.tooling.internal.provider;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
+import org.gradle.api.BuildCancelledException;
 import org.gradle.api.internal.StartParameterInternal;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.tasks.userinput.UserInputReader;
@@ -32,6 +33,7 @@ import org.gradle.initialization.layout.BuildLayoutFactory;
 import org.gradle.internal.build.event.BuildEventSubscriptions;
 import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
+import org.gradle.internal.exceptions.DefaultMultiCauseException;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.internal.logging.LoggingManagerFactory;
@@ -54,6 +56,7 @@ import org.gradle.launcher.configuration.BuildLayoutResult;
 import org.gradle.launcher.configuration.InitialProperties;
 import org.gradle.launcher.daemon.client.DaemonClient;
 import org.gradle.launcher.daemon.client.DaemonClientFactory;
+import org.gradle.launcher.daemon.client.DaemonStopClientExecuter;
 import org.gradle.launcher.daemon.client.NotifyDaemonClientExecuter;
 import org.gradle.launcher.daemon.configuration.DaemonBuildOptions;
 import org.gradle.launcher.daemon.configuration.DaemonParameters;
@@ -119,6 +122,7 @@ public class ProviderConnection {
     private final FileCollectionFactory fileCollectionFactory;
     private final ShutdownCoordinator shutdownCoordinator;
     private final NotifyDaemonClientExecuter notifyDaemonClientExecuter;
+    private final DaemonStopClientExecuter daemonStopClientExecuter;
     private final IsolatableSerializerRegistry isolatableSerializerRegistry;
 
     private GradleVersion consumerVersion;
@@ -131,6 +135,7 @@ public class ProviderConnection {
         FileCollectionFactory fileCollectionFactory,
         ShutdownCoordinator shutdownCoordinator,
         NotifyDaemonClientExecuter notifyDaemonClientExecuter,
+        DaemonStopClientExecuter daemonStopClientExecuter,
         IsolatableSerializerRegistry isolatableSerializerRegistry
     ) {
         this.buildLayoutFactory = buildLayoutFactory;
@@ -140,6 +145,7 @@ public class ProviderConnection {
         this.fileCollectionFactory = fileCollectionFactory;
         this.shutdownCoordinator = shutdownCoordinator;
         this.notifyDaemonClientExecuter = notifyDaemonClientExecuter;
+        this.daemonStopClientExecuter = daemonStopClientExecuter;
         this.isolatableSerializerRegistry = isolatableSerializerRegistry;
     }
 
@@ -263,6 +269,21 @@ public class ProviderConnection {
         ServiceRegistry requestSpecificLoggingServices = LoggingServiceRegistry.newNestedLogging();
         Parameters params = initParams(providerParameters);
         shutdownCoordinator.stopStartedDaemons(requestSpecificLoggingServices, params.daemonParams.getBaseDir());
+    }
+
+    public void stopDaemons(BuildCancellationToken cancellationToken, ProviderOperationParameters providerParameters) {
+        ServiceRegistry requestSpecificLoggingServices = LoggingServiceRegistry.newNestedLogging();
+        Parameters params = initParams(providerParameters);
+        try {
+            daemonStopClientExecuter.execute(requestSpecificLoggingServices, params.daemonParams.getBaseDir(), client -> {
+                List<Throwable> failures = client.stop(cancellationToken);
+                if (!failures.isEmpty()) {
+                    throw new DefaultMultiCauseException("Could not stop all daemons.", failures);
+                }
+            });
+        } catch (BuildCancelledException e) {
+            throw new InternalBuildCancelledException(e);
+        }
     }
 
     private Object run(

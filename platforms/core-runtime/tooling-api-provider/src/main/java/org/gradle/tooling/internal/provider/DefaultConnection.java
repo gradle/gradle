@@ -46,6 +46,7 @@ import org.gradle.tooling.internal.protocol.InternalInvalidatableVirtualFileSyst
 import org.gradle.tooling.internal.protocol.InternalParameterAcceptingConnection;
 import org.gradle.tooling.internal.protocol.InternalPhasedAction;
 import org.gradle.tooling.internal.protocol.InternalPhasedActionConnection;
+import org.gradle.tooling.internal.protocol.InternalStopDaemonsConnection;
 import org.gradle.tooling.internal.protocol.InternalStopWhenIdleConnection;
 import org.gradle.tooling.internal.protocol.InternalUnsupportedModelException;
 import org.gradle.tooling.internal.protocol.ModelIdentifier;
@@ -78,7 +79,8 @@ import java.util.List;
  */
 public class DefaultConnection implements ConnectionVersion4,
     ConfigurableConnection, InternalCancellableConnection, InternalParameterAcceptingConnection,
-    StoppableConnection, InternalTestExecutionConnection, InternalPhasedActionConnection, InternalInvalidatableVirtualFileSystemConnection, InternalStopWhenIdleConnection {
+    StoppableConnection, InternalTestExecutionConnection, InternalPhasedActionConnection, InternalInvalidatableVirtualFileSystemConnection, InternalStopWhenIdleConnection,
+    InternalStopDaemonsConnection {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DefaultConnection.class);
 
@@ -253,6 +255,16 @@ public class DefaultConnection implements ConnectionVersion4,
     public void stopWhenIdle(BuildParameters operationParameters) {
         ProviderOperationParameters providerParameters = validateAndConvert(operationParameters);
         getConnection(providerParameters).stopWhenIdle(providerParameters);
+    }
+
+    /**
+     * This is used by consumers 9.10 and later
+     */
+    @Override
+    public void stopDaemons(InternalCancellationToken cancellationToken, BuildParameters operationParameters) {
+        ProviderOperationParameters providerParameters = validateAndConvert(operationParameters);
+        BuildCancellationToken buildCancellationToken = new InternalCancellationTokenAdapter(cancellationToken);
+        getConnection(providerParameters).stopDaemons(buildCancellationToken, providerParameters);
     }
 
     private ProviderConnection getConnection(ProviderOperationParameters providerParameters) {

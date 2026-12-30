@@ -25,29 +25,31 @@ public class StopDispatcherTest extends Specification {
     def dispatcher = new StopDispatcher()
     def connection = Mock(Connection)
 
-    def "ignores failed dispatch and does not receive"() {
+    def "returns failed dispatch and does not receive"() {
         given:
         def message = new Stop(UUID.randomUUID())
-        connection.dispatch(message) >> { throw new RuntimeException("Cannot dispatch") }
+        def dispatchFailure = new RuntimeException("Cannot dispatch")
+        connection.dispatch(message) >> { throw dispatchFailure }
 
         when:
-        dispatcher.dispatch(connection, message)
+        def failure = dispatcher.dispatch(connection, message)
 
         then:
         0 * connection.receive()
-        noExceptionThrown()
+        failure == dispatchFailure
     }
 
-    def "ignores failed receive"() {
+    def "returns failed receive"() {
         given:
         def message = new Stop(UUID.randomUUID())
-        connection.receive() >> { throw new RuntimeException("Cannot dispatch") }
+        def receiveFailure = new RuntimeException("Cannot receive")
+        connection.receive() >> { throw receiveFailure }
 
         when:
-        dispatcher.dispatch(connection, message)
+        def failure = dispatcher.dispatch(connection, message)
 
         then:
         1 * connection.dispatch(_)
-        noExceptionThrown()
+        failure == receiveFailure
     }
 }

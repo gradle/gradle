@@ -15,7 +15,9 @@
  */
 package org.gradle.launcher.daemon.client
 
+import org.gradle.api.BuildCancelledException
 import org.gradle.api.internal.specs.ExplainingSpec
+import org.gradle.initialization.DefaultBuildCancellationToken
 import org.gradle.internal.id.UUIDGenerator
 import org.gradle.launcher.daemon.context.DaemonConnectDetails
 import org.gradle.launcher.daemon.context.DaemonContext
@@ -31,6 +33,7 @@ class DaemonStopClientTest extends ConcurrentSpecification {
     final DaemonClientConnection connection = Mock()
     final def idGenerator = new UUIDGenerator()
     final def client = new DaemonStopClient(connector, idGenerator)
+    final def cancellationToken = new DefaultBuildCancellationToken()
 
     def "requests daemons stop gracefully"() {
         def daemon1 = Stub(DaemonConnectDetails)
@@ -59,7 +62,7 @@ class DaemonStopClientTest extends ConcurrentSpecification {
 
     def stopsTheDaemonWhenRunning() {
         when:
-        client.stop()
+        def failures = client.stop(cancellationToken)
 
         then:
         _ * connection.daemon >> daemon('1')
@@ -69,22 +72,28 @@ class DaemonStopClientTest extends ConcurrentSpecification {
         1 * connection.dispatch({it instanceof Finished})
         1 * connection.stop()
         0 * _
+
+        and:
+        failures.empty
     }
 
     def stopsTheDaemonWhenNotRunning() {
         when:
-        client.stop()
+        def failures = client.stop(cancellationToken)
 
         then:
         1 * connector.maybeConnect(_) >> null
         0 * _
+
+        and:
+        failures.empty
     }
 
     def "stops all compatible daemons"() {
         DaemonClientConnection connection2 = Mock()
 
         when:
-        client.stop()
+        def failures = client.stop(cancellationToken)
 
         then:
         _ * connection.daemon >> daemon('1')
@@ -99,6 +108,9 @@ class DaemonStopClientTest extends ConcurrentSpecification {
         1 * connection2.dispatch({it instanceof Finished})
         1 * connection2.stop()
         0 * _
+
+        and:
+        failures.empty
     }
 
     def "stops each connection at most once"() {
@@ -107,7 +119,7 @@ class DaemonStopClientTest extends ConcurrentSpecification {
         def connection2 = Mock(DaemonClientConnection)
 
         when:
-        client.stop()
+        client.stop(cancellationToken)
 
         then:
         _ * connection.daemon >> daemon('1')
@@ -141,11 +153,12 @@ class DaemonStopClientTest extends ConcurrentSpecification {
         0 * _
     }
 
-    def "handles failed stop"() {
+    def "returns failed stop"() {
         def d1 = daemonContext('1')
+        def stopFailure = new RuntimeException()
 
         when:
-        client.stop()
+        def failures = client.stop(cancellationToken)
 
         then:
         _ * connection.daemon >> daemon('1')
@@ -155,7 +168,7 @@ class DaemonStopClientTest extends ConcurrentSpecification {
             connection
         }
         1 * connection.dispatch({it instanceof Stop})
-        1 * connection.receive() >> new Failure(new RuntimeException())
+        1 * connection.receive() >> new Failure(stopFailure)
         1 * connection.dispatch({it instanceof Finished})
         1 * connection.stop()
 
@@ -163,6 +176,39 @@ class DaemonStopClientTest extends ConcurrentSpecification {
             assert !spec.isSatisfiedBy(d1)
             null
         }
+        0 * _
+
+        and:
+        failures*.cause == [stopFailure]
+    }
+
+    def "does not contact daemons when cancelled before stopping"() {
+        given:
+        cancellationToken.cancel()
+
+        when:
+        client.stop(cancellationToken)
+
+        then:
+        thrown(BuildCancelledException)
+        0 * _
+    }
+
+    def "stops contacting daemons once cancelled"() {
+        DaemonClientConnection connection2 = Mock()
+
+        when:
+        client.stop(cancellationToken)
+
+        then:
+        _ * connection.daemon >> daemon('1')
+        2 * connector.maybeConnect(_) >>> [connection, connection2]
+        1 * connection.dispatch({it instanceof Stop})
+        1 * connection.receive() >> new Success(null)
+        1 * connection.dispatch({it instanceof Finished})
+        1 * connection.stop() >> { cancellationToken.cancel() }
+        1 * connection2.stop()
+        thrown(BuildCancelledException)
         0 * _
     }
 
