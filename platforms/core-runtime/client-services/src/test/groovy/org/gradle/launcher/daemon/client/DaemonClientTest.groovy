@@ -19,6 +19,7 @@ import org.gradle.api.BuildCancelledException
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.initialization.BuildCancellationToken
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext
+import org.gradle.internal.deprecation.ClientDeprecationLogger
 import org.gradle.internal.id.UUIDGenerator
 import org.gradle.internal.invocation.BuildAction
 import org.gradle.internal.logging.console.GlobalUserInputReceiver
@@ -48,7 +49,8 @@ class DaemonClientTest extends ConcurrentSpecification {
     final def idGenerator = new UUIDGenerator()
     final ProcessEnvironment processEnvironment = Mock()
     final GlobalUserInputReceiver userInput = Stub()
-    final DaemonClient client = new DaemonClient(connector, outputEventListener, compatibilitySpec, new ByteArrayInputStream(new byte[0]), userInput, idGenerator, processEnvironment)
+    final ClientDeprecationLogger clientDeprecationLogger = new ClientDeprecationLogger()
+    final DaemonClient client = new DaemonClient(connector, outputEventListener, compatibilitySpec, new ByteArrayInputStream(new byte[0]), userInput, idGenerator, processEnvironment, clientDeprecationLogger)
 
     def "executes action"() {
         def resultMessage = Stub(BuildActionResult)
@@ -231,5 +233,46 @@ class DaemonClientTest extends ConcurrentSpecification {
         exception.message.contains 'A new daemon was started but could not be connected to. This is unexpected.'
         exception.resolutions[0].contains new DocumentationRegistry().getDocumentationRecommendationFor("information", "troubleshooting", "network_connection")
         exception.causes.size() == 2
+    }
+
+    def "client deprecations can be reported until a daemon starts the build"() {
+        given:
+        def resultMessage = Stub(BuildActionResult)
+        def parameters = Stub(BuildActionParameters) {
+            getClientDeprecations() >> clientDeprecationLogger.deprecations
+        }
+        DaemonClientConnection connection2 = Mock()
+        connector.connect(compatibilitySpec) >>> [connection, null]
+        connection.daemon >> Stub(DaemonConnectDetails)
+        connection.receive() >> Stub(DaemonUnavailable)
+        connection2.daemon >> Stub(DaemonConnectDetails)
+        connection2.receive() >>> [Stub(BuildStarted), new Success(resultMessage)]
+        int deprecationsSentToStartedDaemon = -1
+
+        when:
+        def result = client.execute(Stub(BuildAction), parameters, Stub(ClientBuildRequestContext))
+
+        then:
+        result == resultMessage
+        // The busy daemon did not start the build, so the client can still report a deprecation while it starts a new one
+        1 * connector.startDaemon(compatibilitySpec) >> {
+            reportDeprecation("starting a daemon")
+            connection2
+        }
+        1 * connection2.dispatch({ it instanceof Build }) >> { Build build -> deprecationsSentToStartedDaemon = build.parameters.clientDeprecations.size() }
+        deprecationsSentToStartedDaemon == 1
+
+        when:
+        reportDeprecation("after the build started")
+
+        then:
+        def e = thrown(IllegalStateException)
+        e.message.startsWith("A client deprecation was reported after the build started, so it cannot reach the user.")
+        e.message.contains("Doing after the build started has been deprecated.")
+        clientDeprecationLogger.deprecations.size() == 1
+    }
+
+    private void reportDeprecation(String what) {
+        clientDeprecationLogger.deprecateAction("Doing ${what}").willBeRemovedInGradle10().undocumented().nagUser()
     }
 }

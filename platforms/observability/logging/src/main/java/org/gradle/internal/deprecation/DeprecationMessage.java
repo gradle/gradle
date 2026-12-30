@@ -47,6 +47,33 @@ class DeprecationMessage {
         this.problemName = problemName;
     }
 
+    String getSummary() {
+        return summary;
+    }
+
+    String getRemovalDetails() {
+        return removalDetails;
+    }
+
+    @Nullable
+    String getAdvice() {
+        return advice;
+    }
+
+    @Nullable
+    String getContext() {
+        return context;
+    }
+
+    @Nullable
+    DocLink getDocumentation() {
+        return documentation;
+    }
+
+    String getProblemName() {
+        return problemName;
+    }
+
     DeprecatedFeatureUsage toDeprecatedFeatureUsage(Class<?> calledFrom) {
         return new DeprecatedFeatureUsage(summary, removalDetails, advice, context, documentation, usageType, problemName, calledFrom);
     }

@@ -63,7 +63,7 @@ public class BuildSessionLifecycleBuildActionExecutor implements BuildActionExec
         ActionImpl actionWrapper = new ActionImpl(action, requestContext);
         try {
             try (CrossBuildSessionState crossBuildSessionState = new CrossBuildSessionState(globalServices, startParameter, userActionRoot)) {
-                try (BuildSessionState buildSessionState = new BuildSessionState(userHomeServiceRegistry, crossBuildSessionState, startParameter, requestContext, actionParameters.getInjectedPluginClasspath(), requestContext.getCancellationToken(), requestContext.getClient(), requestContext.getEventConsumer())) {
+                try (BuildSessionState buildSessionState = new BuildSessionState(userHomeServiceRegistry, crossBuildSessionState, startParameter, requestContext, actionParameters.getInjectedPluginClasspath(), requestContext.getCancellationToken(), requestContext.getClient(), requestContext.getEventConsumer(), actionParameters.getClientDeprecations())) {
                     return buildSessionState.run(actionWrapper);
                 }
             }

@@ -19,6 +19,7 @@ package org.gradle.launcher.daemon.client;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.internal.specs.ExplainingSpec;
 import org.gradle.api.internal.specs.ExplainingSpecs;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.logging.console.GlobalUserInputReceiver;
 import org.gradle.internal.logging.events.OutputEventListener;
@@ -47,9 +48,10 @@ public class SingleUseDaemonClientServices extends DaemonClientServicesSupport {
         GlobalUserInputReceiver globalUserInputReceiver,
         IdGenerator<UUID> idGenerator,
         DocumentationRegistry documentationRegistry,
-        ProcessEnvironment processEnvironment
+        ProcessEnvironment processEnvironment,
+        ClientDeprecationLogger clientDeprecationLogger
     ) {
         ExplainingSpec<DaemonContext> matchNone = ExplainingSpecs.satisfyNone();
-        return new SingleUseDaemonClient(daemonConnector, outputEventListener, matchNone, getBuildStandardInput(), globalUserInputReceiver, idGenerator, documentationRegistry, processEnvironment);
+        return new SingleUseDaemonClient(daemonConnector, outputEventListener, matchNone, getBuildStandardInput(), globalUserInputReceiver, idGenerator, documentationRegistry, processEnvironment, clientDeprecationLogger);
     }
 }

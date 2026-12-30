@@ -29,6 +29,7 @@ import org.gradle.cache.internal.scopes.DefaultGlobalScopedCacheBuilderFactory;
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory;
 import org.gradle.initialization.layout.GlobalCacheDir;
 import org.gradle.internal.concurrent.ExecutorFactory;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.id.UUIDGenerator;
@@ -141,13 +142,13 @@ public abstract class DaemonClientServicesSupport implements ServiceRegistration
     }
 
     @Provides
-    DaemonStarter createDaemonStarter(DaemonDir daemonDir, DaemonParameters daemonParameters, JvmVersionDetector jvmVersionDetector, DaemonRequestContext daemonRequestContext, PropertyFactory propertyFactory, ServiceRegistry serviceRegistry) {
+    DaemonStarter createDaemonStarter(DaemonDir daemonDir, DaemonParameters daemonParameters, JvmVersionDetector jvmVersionDetector, DaemonRequestContext daemonRequestContext, PropertyFactory propertyFactory, ClientDeprecationLogger clientDeprecationLogger, ServiceRegistry serviceRegistry) {
         // The creation of this service is deemed expensive enough in the context of the launcher.
         // We defer it, because it is only needed if daemon toolchains are active and there is no compatible running daemon.
         // The service registry does not currently support lazy service injection out-of-the-box.
         // Caveat of this hack: the service registry does not observe the dependency between these two services, so there is no closing order guarantee
         Lazy<JavaToolchainQueryService> javaToolchainQueryService = Lazy.unsafe().of(() -> serviceRegistry.get(JavaToolchainQueryService.class));
-        return new DefaultDaemonStarter(daemonDir, daemonParameters, daemonRequestContext, jvmVersionDetector, javaToolchainQueryService, propertyFactory);
+        return new DefaultDaemonStarter(daemonDir, daemonParameters, daemonRequestContext, jvmVersionDetector, javaToolchainQueryService, propertyFactory, clientDeprecationLogger);
     }
 
     @Provides

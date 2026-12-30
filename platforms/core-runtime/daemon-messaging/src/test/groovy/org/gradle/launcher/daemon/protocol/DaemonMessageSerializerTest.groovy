@@ -20,6 +20,7 @@ import org.gradle.api.internal.StartParameterInternal
 import org.gradle.api.logging.LogLevel
 import org.gradle.configuration.GradleLauncherMetaData
 import org.gradle.internal.classpath.ClassPath
+import org.gradle.internal.deprecation.ClientDeprecationLogger
 import org.gradle.internal.invocation.BuildAction
 import org.gradle.internal.logging.events.BooleanQuestionPromptEvent
 import org.gradle.internal.logging.events.IntQuestionPromptEvent
@@ -290,7 +291,18 @@ class DaemonMessageSerializerTest extends SerializerSpec {
         expect:
         def action = new TestAction()
         def clientMetadata = new GradleLauncherMetaData()
-        def params = new DefaultBuildActionParameters([:], [:], new File("some-dir"), LogLevel.ERROR, true, ClassPath.EMPTY)
+        def clientDeprecationLogger = new ClientDeprecationLogger()
+        clientDeprecationLogger.deprecateBuildInvocationFeature("Documented feature")
+            .withContext("Some context.")
+            .withAdvice("Some advice.")
+            .willBeRemovedInGradle10()
+            .withUpgradeGuideSection(9, "some_section")
+            .nagUser()
+        clientDeprecationLogger.deprecateBehaviour("Undocumented behaviour.")
+            .willBeRemovedInGradle10()
+            .undocumented()
+            .nagUser()
+        def params = new DefaultBuildActionParameters([:], [:], new File("some-dir"), LogLevel.ERROR, true, ClassPath.EMPTY, clientDeprecationLogger.deprecations)
         def message = new Build(UUID.randomUUID(), [1, 2, 3] as byte[], action, clientMetadata, 1234L, true, params)
         def result = serialize(message, serializer)
         result instanceof Build
@@ -301,6 +313,9 @@ class DaemonMessageSerializerTest extends SerializerSpec {
         result.action
         result.buildClientMetaData
         result.parameters
+        result.parameters.clientDeprecations.size() == 2
+        result.parameters.clientDeprecations == clientDeprecationLogger.deprecations
+        result.parameters.clientDeprecations*.toString() == clientDeprecationLogger.deprecations*.toString()
     }
 
     def "can serialize DaemonUnavailable message"() {

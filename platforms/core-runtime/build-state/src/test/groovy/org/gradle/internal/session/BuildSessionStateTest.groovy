@@ -50,7 +50,7 @@ class BuildSessionStateTest extends Specification {
         services.add(BuildSessionActionExecutor, actionExecutor)
         services.add(listenerManager)
         _ * crossBuildState.services >> services
-        state = new BuildSessionState(userHomeServiceRegistry, crossBuildState, startParameter, buildRequestMetadata, classPath, cancellationToken, clientMetadata, eventConsumer)
+        state = new BuildSessionState(userHomeServiceRegistry, crossBuildState, startParameter, buildRequestMetadata, classPath, cancellationToken, clientMetadata, eventConsumer, [])
     }
 
     def "does nothing when function does nothing"() {

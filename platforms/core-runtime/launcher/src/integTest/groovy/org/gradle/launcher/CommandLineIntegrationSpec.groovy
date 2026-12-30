@@ -100,6 +100,31 @@ class CommandLineIntegrationSpec extends AbstractIntegrationSpec {
         output.contains("Listening for transport dt_socket at address")
     }
 
+    @Requires(TestExecutionPreconditions.NotEmbeddedExecutor)
+    def "deprecates org.gradle.daemon.debug"() {
+        given:
+        Assume.assumeTrue(debugPortIsFree())
+        JDWPUtil jdwpClient = new JDWPUtil(5005)
+        // A launcher system property, so it has to be set for the client JVM
+        executer.withCommandLineGradleOpts("-Dorg.gradle.daemon.debug=true")
+        executer.expectDocumentedDeprecationWarning(
+            "The org.gradle.daemon.debug launcher system property has been deprecated. " +
+                "This is scheduled to be removed in Gradle 10. " +
+                "Please use the org.gradle.debug daemon system property instead. " +
+                "For more information, please refer to https://docs.gradle.org/current/userguide/command_line_interface.html#sec:command_line_debugging in the Gradle documentation."
+        )
+
+        when:
+        def gradle = executer.withTasks("help").start()
+
+        then:
+        ConcurrentTestUtil.poll() {
+            // The new daemon waits for a debugger: connect, resume threads, and disconnect from VM
+            jdwpClient.connect().dispose()
+        }
+        gradle.waitForFinish()
+    }
+
     @Issue('https://github.com/gradle/gradle/issues/18084')
     @Requires(TestExecutionPreconditions.NotEmbeddedExecutor)
     @Flaky(because = "https://github.com/gradle/gradle-private/issues/3636")

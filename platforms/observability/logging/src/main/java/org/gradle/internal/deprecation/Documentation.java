@@ -53,12 +53,53 @@ public abstract class Documentation implements DocLinkInternal {
         return new KotlinDslExtensionReference(extensionName);
     }
 
+    /**
+     * A reference whose URL and message are already resolved, for example by another process.
+     */
+    static Documentation resolved(String url, String consultDocumentationMessage) {
+        return new Resolved(url, consultDocumentationMessage);
+    }
+
     @Override
     public String getConsultDocumentationMessage() {
         return String.format(RECOMMENDATION, "information", getUrl());
     }
 
     private static abstract class SerializableDocumentation extends Documentation {
+    }
+
+    private static class Resolved extends SerializableDocumentation {
+        private final String url;
+        private final String consultDocumentationMessage;
+
+        private Resolved(String url, String consultDocumentationMessage) {
+            this.url = Preconditions.checkNotNull(url);
+            this.consultDocumentationMessage = Preconditions.checkNotNull(consultDocumentationMessage);
+        }
+
+        @Override
+        public String getUrl() {
+            return url;
+        }
+
+        @Override
+        public String getConsultDocumentationMessage() {
+            return consultDocumentationMessage;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            if (!(o instanceof Resolved)) {
+                return false;
+            }
+            Resolved that = (Resolved) o;
+            return url.equals(that.url) && consultDocumentationMessage.equals(that.consultDocumentationMessage);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(url, consultDocumentationMessage);
+        }
     }
 
     public static abstract class AbstractBuilder<T> {

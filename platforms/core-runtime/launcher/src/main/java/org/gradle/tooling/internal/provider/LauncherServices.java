@@ -45,6 +45,7 @@ import org.gradle.internal.buildtree.ProblemReportingBuildActionRunner;
 import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.concurrent.ExecutorFactory;
 import org.gradle.internal.enterprise.core.GradleEnterprisePluginManager;
+import org.gradle.internal.deprecation.ClientDeprecations;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.exception.ExceptionAnalyser;
 import org.gradle.internal.execution.WorkInputListeners;
@@ -218,7 +219,8 @@ public class LauncherServices extends AbstractGradleModuleServices {
             FailureFactory failureFactory,
             ProblemsInternal problemsService,
             ProblemStream problemStream,
-            ExceptionProblemRegistry registry
+            ExceptionProblemRegistry registry,
+            ClientDeprecations clientDeprecations
         ) {
             return new RootBuildLifecycleBuildActionExecutor(
                 buildModelParameters,
@@ -227,6 +229,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
                 problemsService,
                 eventEmitter,
                 problemStream,
+                clientDeprecations,
                 buildStateRegistry,
                 new BuildCompletionNotifyingBuildActionRunner(
                     gradleEnterprisePluginManager,
