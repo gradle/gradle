@@ -133,110 +133,110 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         failure.assertHasDescription("Could not determine the dependencies of task ':forceResolution'.")
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         failure.assertHasErrorOutput("""   > Found multiple transformation chains that produce a variant of 'root project 'test'' with requested attributes:
-       - color 'red'
-       - matter 'liquid'
-       - shape 'round'
+       - color=red
+       - matter=liquid
+       - shape=round
      Found the following transformation chains:
        - From configuration ':squareBlueLiquidElements':
            - With source attributes:
-               - artifactType 'txt'
-               - color 'blue'
-               - matter 'liquid'
-               - shape 'square'
-               - texture 'unknown'
+               - artifactType=txt
+               - color=blue
+               - matter=liquid
+               - shape=square
+               - texture=unknown
            - Candidate transformation chains:
                - Transformation chain: 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'square'
+                           - shape=square
                        - To attributes:
-                           - shape 'triangle'
+                           - shape=triangle
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'triangle'
+                           - shape=triangle
                        - To attributes:
-                           - shape 'round'
+                           - shape=round
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'unknown'
+                           - color=blue
+                           - texture=unknown
                        - To attributes:
-                           - color 'purple'
-                           - texture 'rough'
+                           - color=purple
+                           - texture=rough
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'purple'
+                           - color=purple
                        - To attributes:
-                           - color 'red'
+                           - color=red
                - Transformation chain: 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'square'
+                           - shape=square
                        - To attributes:
-                           - shape 'flat'
+                           - shape=flat
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'flat'
+                           - shape=flat
                        - To attributes:
-                           - shape 'round'
+                           - shape=round
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'unknown'
+                           - color=blue
+                           - texture=unknown
                        - To attributes:
-                           - color 'purple'
-                           - texture 'rough'
+                           - color=purple
+                           - texture=rough
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'purple'
+                           - color=purple
                        - To attributes:
-                           - color 'red'
+                           - color=red
                - Transformation chain: 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'unknown'
+                           - color=blue
+                           - texture=unknown
                        - To attributes:
-                           - color 'yellow'
-                           - texture 'smooth'
+                           - color=yellow
+                           - texture=smooth
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'yellow'
+                           - color=yellow
                        - To attributes:
-                           - color 'red'
+                           - color=red
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'square'
+                           - shape=square
                        - To attributes:
-                           - shape 'triangle'
+                           - shape=triangle
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'triangle'
+                           - shape=triangle
                        - To attributes:
-                           - shape 'round'
+                           - shape=round
                - Transformation chain: 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform' -> 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'square'
+                           - shape=square
                        - To attributes:
-                           - shape 'flat'
+                           - shape=flat
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - shape 'flat'
+                           - shape=flat
                        - To attributes:
-                           - shape 'round'
+                           - shape=round
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'unknown'
+                           - color=blue
+                           - texture=unknown
                        - To attributes:
-                           - color 'yellow'
-                           - texture 'smooth'
+                           - color=yellow
+                           - texture=smooth
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'yellow'
+                           - color=yellow
                        - To attributes:
-                           - color 'red'""")
+                           - color=red""")
     }
 
     def "multiple distinct transformation chains fails with a reasonable message with different transform types and non-corresponding from-to attribute pairs"() {
@@ -337,46 +337,46 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         failure.assertHasDescription("Could not determine the dependencies of task ':forceResolution'.")
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         failure.assertHasErrorOutput("""   > Found multiple transformation chains that produce a variant of 'root project 'test'' with requested attributes:
-       - color 'red'
-       - matter 'liquid'
-       - shape 'round'
+       - color=red
+       - matter=liquid
+       - shape=round
      Found the following transformation chains:
        - From configuration ':squareBlueLiquidSmoothElements':
            - With source attributes:
-               - artifactType 'txt'
-               - color 'blue'
-               - matter 'liquid'
-               - shape 'square'
-               - texture 'smooth'
+               - artifactType=txt
+               - color=blue
+               - matter=liquid
+               - shape=square
+               - texture=smooth
            - Candidate transformation chains:
                - Transformation chain: 'BrokenColorTransform' -> 'BrokenShapeTransform':
                    - 'BrokenColorTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'smooth'
+                           - color=blue
+                           - texture=smooth
                        - To attributes:
-                           - color 'red'
-                           - texture 'bumpy'
+                           - color=red
+                           - texture=bumpy
                    - 'BrokenShapeTransform':
                        - Converts from attributes:
-                           - shape 'square'
-                           - texture 'bumpy'
+                           - shape=square
+                           - texture=bumpy
                        - To attributes:
-                           - shape 'round'
+                           - shape=round
                - Transformation chain: 'BrokenColorTransform' -> 'BrokenShapeTransform':
                    - 'BrokenColorTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'smooth'
+                           - color=blue
+                           - texture=smooth
                        - To attributes:
-                           - color 'red'
-                           - texture 'rough'
+                           - color=red
+                           - texture=rough
                    - 'BrokenShapeTransform':
                        - Converts from attributes:
-                           - shape 'square'
-                           - texture 'rough'
+                           - shape=square
+                           - texture=rough
                        - To attributes:
-                           - shape 'round'""")
+                           - shape=round""")
     }
 
     def "multiple identical attribute transformations of distinct types should fail"() {
@@ -457,30 +457,30 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         failure.assertHasDescription("Could not determine the dependencies of task ':forceResolution'.")
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         failure.assertHasErrorOutput("""   > Found multiple transformation chains that produce a variant of 'root project 'test'' with requested attributes:
-       - color 'red'
-       - texture 'smooth'
+       - color=red
+       - texture=smooth
      Found the following transformation chains:
        - From configuration ':squareBlueSmoothElements':
            - With source attributes:
-               - artifactType 'txt'
-               - color 'blue'
-               - shape 'square'
-               - texture 'smooth'
+               - artifactType=txt
+               - color=blue
+               - shape=square
+               - texture=smooth
            - Candidate transformation chains:
                - Transformation chain: 'BrokenColorTransform':
                    - 'BrokenColorTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'smooth'
+                           - color=blue
+                           - texture=smooth
                        - To attributes:
-                           - color 'red'
+                           - color=red
                - Transformation chain: 'BrokenColorTransform2':
                    - 'BrokenColorTransform2':
                        - Converts from attributes:
-                           - color 'blue'
-                           - texture 'smooth'
+                           - color=blue
+                           - texture=smooth
                        - To attributes:
-                           - color 'red'""")
+                           - color=red""")
         failure.assertHasResolution("Remove one or more registered transforms, or add additional attributes to them to ensure only a single valid transformation chain exists.")
     }
 

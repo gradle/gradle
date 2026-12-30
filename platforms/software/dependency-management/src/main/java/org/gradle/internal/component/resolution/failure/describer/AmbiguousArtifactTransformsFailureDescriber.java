@@ -108,7 +108,7 @@ public abstract class AmbiguousArtifactTransformsFailureDescriber extends Abstra
     private void formatSortedAttributes(TreeFormatter formatter, AttributeContainer attributes) {
         formatter.startChildren();
         for (Attribute<?> attribute : Ordering.usingToString().sortedCopy(attributes.keySet())) {
-            formatter.node(attribute.getName() + " '" + attributes.getAttribute(attribute) + "'");
+            formatter.node(attribute.getName() + "=" + attributes.getAttribute(attribute));
         }
         formatter.endChildren();
     }

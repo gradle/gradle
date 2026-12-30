@@ -414,8 +414,8 @@ abstract class AbstractConfigurationAttributesResolveIntegrationTest extends Abs
 
         then:
         failure.assertHasCause """Configuration 'bar' in project ':b' does not match the consumer attributes
-Configuration 'bar' declares attribute 'flavor' with value 'free':
-  - Incompatible because this component declares attribute 'buildType' with value 'release' and the consumer needed attribute 'buildType' with value 'debug'"""
+Configuration 'bar' declares flavor=free:
+  - Incompatible because this component declares buildType=release and the consumer needed buildType=debug"""
 
         when:
         run ':a:checkRelease'
@@ -557,13 +557,13 @@ Configuration 'bar' declares attribute 'flavor' with value 'free':
         failure.assertHasDescription("Could not determine the dependencies of task ':a:checkDebug'.")
         failure.assertHasCause("Could not resolve all dependencies for configuration ':a:_compileFreeDebug'.")
         failure.assertHasCause("Could not resolve project ':b'.")
-        failure.assertHasCause("""No matching variant of project ':b' was found. The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free' but:
+        failure.assertHasCause("""No matching variant of project ':b' was found. The consumer was configured to find buildType=debug, flavor=free but:
   - Variant 'bar':
-      - Incompatible because this component declares attribute 'buildType' with value 'release' and the consumer needed attribute 'buildType' with value 'debug'
+      - Incompatible because this component declares buildType=release and the consumer needed buildType=debug
       - Other compatible attribute:
           - Doesn't say anything about flavor (required 'free')
-  - Variant 'foo' declares attribute 'flavor' with value 'free':
-      - Incompatible because this component declares attribute 'buildType' with value 'release' and the consumer needed attribute 'buildType' with value 'debug'""")
+  - Variant 'foo' declares flavor=free:
+      - Incompatible because this component declares buildType=release and the consumer needed buildType=debug""")
     }
 
     def "does not select default configuration when consumer has no attributes and configurations with attributes"() {
@@ -611,11 +611,11 @@ Configuration 'bar' declares attribute 'flavor' with value 'free':
 All of them match the consumer attributes:
   - Variant 'bar' capability 'test:b:unspecified':
       - Unmatched attribute:
-          - Provides buildType 'release' but the consumer didn't ask for it
+          - Provides buildType=release but the consumer didn't ask for it
   - Variant 'foo' capability 'test:b:unspecified':
       - Unmatched attributes:
-          - Provides buildType 'release' but the consumer didn't ask for it
-          - Provides flavor 'free' but the consumer didn't ask for it""")
+          - Provides buildType=release but the consumer didn't ask for it
+          - Provides flavor=free but the consumer didn't ask for it""")
     }
 
     def "does not select default configuration when no configurations with attributes and default configuration is not consumable"() {
@@ -654,7 +654,7 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free' but:
+        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find buildType=debug, flavor=free but:
   - No variants exist."""
     }
 
@@ -684,7 +684,7 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free' but:
+        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find buildType=debug, flavor=free but:
   - No variants exist."""
     }
 
@@ -766,11 +766,11 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free' but:
+        failure.assertHasCause """No matching variant of project ':b' was found. The consumer was configured to find buildType=debug, flavor=free but:
   - Variant 'bar':
-      - Incompatible because this component declares attribute 'buildType' with value 'release', attribute 'flavor' with value 'paid' and the consumer needed attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'
-  - Variant 'foo' declares attribute 'flavor' with value 'free':
-      - Incompatible because this component declares attribute 'buildType' with value 'release' and the consumer needed attribute 'buildType' with value 'debug'"""
+      - Incompatible because this component declares buildType=release, flavor=paid and the consumer needed buildType=debug, flavor=free
+  - Variant 'foo' declares flavor=free:
+      - Incompatible because this component declares buildType=release and the consumer needed buildType=debug"""
     }
 
     def "chooses a configuration when partial match is found"() {
@@ -890,14 +890,14 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause("""The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'. However we cannot choose between the following variants of project ':b':
+        failure.assertHasCause("""The consumer was configured to find buildType=debug, flavor=free. However we cannot choose between the following variants of project ':b':
   - bar
   - foo
 All of them match the consumer attributes:
-  - Variant 'bar' capability 'test:b:unspecified' declares attribute 'flavor' with value 'free':
+  - Variant 'bar' capability 'test:b:unspecified' declares flavor=free:
       - Unmatched attribute:
           - Doesn't say anything about buildType (required 'debug')
-  - Variant 'foo' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug':
+  - Variant 'foo' capability 'test:b:unspecified' declares buildType=debug:
       - Unmatched attribute:
           - Doesn't say anything about flavor (required 'free')""")
     }
@@ -989,12 +989,12 @@ All of them match the consumer attributes:
         fails ':a:check'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'debug'. However we cannot choose between the following variants of project ':b':
+        failure.assertHasCause """The consumer was configured to find buildType=debug. However we cannot choose between the following variants of project ':b':
   - bar
   - foo
 All of them match the consumer attributes:
-  - Variant 'bar' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug'
-  - Variant 'foo' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug'"""
+  - Variant 'bar' capability 'test:b:unspecified' declares buildType=debug
+  - Variant 'foo' capability 'test:b:unspecified' declares buildType=debug"""
     }
 
     def "fails when multiple configurations match but have more attributes than requested"() {
@@ -1041,7 +1041,7 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'. There are several available matching variants of project ':b'
+        failure.assertHasCause """The consumer was configured to find buildType=debug, flavor=free. There are several available matching variants of project ':b'
 The only attribute distinguishing these variants is 'extra'. Add this attribute to the consumer's configuration to resolve the ambiguity:
   - Value: 'extra 2' selects variant: 'bar'
   - Value: 'extra' selects variant: 'foo'"""
@@ -1113,14 +1113,14 @@ The only attribute distinguishing these variants is 'extra'. Add this attribute 
         fails ':a:check'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'. However we cannot choose between the following variants of project ':b':
+        failure.assertHasCause """The consumer was configured to find buildType=debug, flavor=free. However we cannot choose between the following variants of project ':b':
   - compile
   - debug
 All of them match the consumer attributes:
-  - Variant 'compile' capability 'test:b:unspecified' declares attribute 'flavor' with value 'free':
+  - Variant 'compile' capability 'test:b:unspecified' declares flavor=free:
       - Unmatched attribute:
           - Doesn't say anything about buildType (required 'debug')
-  - Variant 'debug' capability 'test:b:unspecified' declares attribute 'buildType' with value 'debug':
+  - Variant 'debug' capability 'test:b:unspecified' declares buildType=debug:
       - Unmatched attribute:
           - Doesn't say anything about flavor (required 'free')"""
     }
@@ -1432,7 +1432,7 @@ All of them match the consumer attributes:
         fails ':a:checkDebug'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'debug', attribute 'flavor' with value 'free'. There are several available matching variants of project ':c'
+        failure.assertHasCause """The consumer was configured to find buildType=debug, flavor=free. There are several available matching variants of project ':c'
 The only attribute distinguishing these variants is 'extra'. Add this attribute to the consumer's configuration to resolve the ambiguity:
   - Value: 'extra' selects variant: 'foo'
   - Value: 'extra 2' selects variant: 'foo2'"""
@@ -1441,7 +1441,7 @@ The only attribute distinguishing these variants is 'extra'. Add this attribute 
         fails ':a:checkRelease'
 
         then:
-        failure.assertHasCause """The consumer was configured to find attribute 'buildType' with value 'release', attribute 'flavor' with value 'free'. There are several available matching variants of project ':c'
+        failure.assertHasCause """The consumer was configured to find buildType=release, flavor=free. There are several available matching variants of project ':c'
 The only attribute distinguishing these variants is 'extra'. Add this attribute to the consumer's configuration to resolve the ambiguity:
   - Value: 'extra' selects variant: 'bar'
   - Value: 'extra 2' selects variant: 'bar2'"""

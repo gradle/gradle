@@ -325,15 +325,15 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
 
         expect:
         fails("show")
-        failure.assertHasCause("""The consumer was configured to find attribute 'usage' with value 'compile'. However we cannot choose between the following variants of project ':a':
-  - Configuration ':a:compile' variant 'free' declares attribute 'usage' with value 'compile':
+        failure.assertHasCause("""The consumer was configured to find usage=compile. However we cannot choose between the following variants of project ':a':
+  - Configuration ':a:compile' variant 'free' declares usage=compile:
       - Unmatched attributes:
-          - Provides artifactType 'jar' but the consumer didn't ask for it
-          - Provides flavor 'free' but the consumer didn't ask for it
-  - Configuration ':a:compile' variant 'paid' declares attribute 'usage' with value 'compile':
+          - Provides artifactType=jar but the consumer didn't ask for it
+          - Provides flavor=free but the consumer didn't ask for it
+  - Configuration ':a:compile' variant 'paid' declares usage=compile:
       - Unmatched attributes:
-          - Provides artifactType 'jar' but the consumer didn't ask for it
-          - Provides flavor 'paid' but the consumer didn't ask for it""")
+          - Provides artifactType=jar but the consumer didn't ask for it
+          - Provides flavor=paid but the consumer didn't ask for it""")
 
         where:
         expression << ALL_EXPRESSIONS
@@ -396,24 +396,24 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
         expect:
         fails("show")
         failure.assertHasCause("""No variants of project ':a' match the consumer attributes:
-  - Configuration ':a:compile' variant 'free' declares attribute 'usage' with value 'compile':
-      - Incompatible because this component declares attribute 'artifactType' with value 'jar', attribute 'flavor' with value 'free' and the consumer needed attribute 'artifactType' with value 'dll', attribute 'flavor' with value 'preview'
-  - Configuration ':a:compile' variant 'paid' declares attribute 'usage' with value 'compile':
-      - Incompatible because this component declares attribute 'artifactType' with value 'jar', attribute 'flavor' with value 'paid' and the consumer needed attribute 'artifactType' with value 'dll', attribute 'flavor' with value 'preview'""")
+  - Configuration ':a:compile' variant 'free' declares usage=compile:
+      - Incompatible because this component declares artifactType=jar, flavor=free and the consumer needed artifactType=dll, flavor=preview
+  - Configuration ':a:compile' variant 'paid' declares usage=compile:
+      - Incompatible because this component declares artifactType=jar, flavor=paid and the consumer needed artifactType=dll, flavor=preview""")
 
         // Eager expressions (Set<File>) resolve all transitive dependencies and report all failures.
         // Lazy FileCollection expressions only report the direct dependency failure.
         if (FILE_EXPRESSION_LIST.contains(expression)) {
             failure.assertHasCause("""No variants of test:test:1.2 match the consumer attributes:
   - test:test:1.2 configuration default:
-      - Incompatible because this component declares attribute 'artifactType' with value 'jar' and the consumer needed attribute 'artifactType' with value 'dll'
+      - Incompatible because this component declares artifactType=jar and the consumer needed artifactType=dll
       - Other compatible attributes:
           - Doesn't say anything about flavor (required 'preview')
           - Doesn't say anything about usage (required 'compile')""")
 
             failure.assertHasCause("""No variants of things.jar match the consumer attributes:
   - things.jar:
-      - Incompatible because this component declares attribute 'artifactType' with value 'jar' and the consumer needed attribute 'artifactType' with value 'dll'
+      - Incompatible because this component declares artifactType=jar and the consumer needed artifactType=dll
       - Other compatible attributes:
           - Doesn't say anything about flavor (required 'preview')
           - Doesn't say anything about usage (required 'compile')""")
@@ -601,7 +601,7 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
             failure.assertHasCause("Could not find test-1.0.jar (org:test:1.0).")
             failure.assertHasCause("Could not download test2-2.0.jar (org:test2:2.0)")
             failure.assertHasCause("broken 2")
-            failure.assertHasCause("The consumer was configured to find attribute 'usage' with value 'compile'. However we cannot choose between the following variants of project ':a':")
+            failure.assertHasCause("The consumer was configured to find usage=compile. However we cannot choose between the following variants of project ':a':")
         } else {
             failure.assertHasDescription("Could not determine the dependencies of task ':show'.")
         }

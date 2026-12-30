@@ -21,7 +21,6 @@ import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
 import org.gradle.api.attributes.java.TargetJvmVersion
 import org.gradle.api.internal.artifacts.JavaEcosystemSupport
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchema
 import org.gradle.api.internal.attributes.matching.AttributeMatcher
@@ -42,12 +41,11 @@ import spock.lang.Specification
  */
 class JavaEcosystemAttributeMatcherTest extends Specification {
 
-    def describers = Mock(AttributeDescriberRegistry)
     def matcher = newMatcher()
 
     AttributeMatcher newMatcher() {
         def schema = AttributeTestUtil.immutableSchema {
-            JavaEcosystemSupport.configureServices(it, describers, TestUtil.objectFactory())
+            JavaEcosystemSupport.configureServices(it, TestUtil.objectFactory())
         }
         return AttributeTestUtil.services().getMatcher(schema, ImmutableAttributesSchema.EMPTY)
     }

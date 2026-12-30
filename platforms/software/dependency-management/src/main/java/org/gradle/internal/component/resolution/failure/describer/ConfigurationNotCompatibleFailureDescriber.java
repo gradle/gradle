@@ -16,9 +16,6 @@
 
 package org.gradle.internal.component.resolution.failure.describer;
 
-import org.gradle.api.internal.attributes.AttributeDescriber;
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
-import org.gradle.internal.component.model.AttributeDescriberSelector;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor.AssessedCandidate;
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByNameException;
@@ -26,7 +23,6 @@ import org.gradle.internal.component.resolution.failure.type.ConfigurationNotCom
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.TreeFormatter;
 
-import javax.inject.Inject;
 import java.util.List;
 
 import static org.gradle.internal.exceptions.StyledException.style;
@@ -39,44 +35,30 @@ public abstract class ConfigurationNotCompatibleFailureDescriber extends Abstrac
     private static final String INCOMPATIBLE_VARIANTS_PAGE = "variant_aware_resolution";
     private static final String INCOMPATIBLE_VARIANTS_SECTION = "sec:step_6_failure_condition";
 
-    private final AttributeDescriberRegistry attributeDescribers;
-
-    @Inject
-    public ConfigurationNotCompatibleFailureDescriber(
-        AttributeDescriberRegistry attributeDescribers
-    ) {
-        this.attributeDescribers = attributeDescribers;
-    }
-
     @Override
     public VariantSelectionByNameException describeFailure(ConfigurationNotCompatibleFailure failure) {
-        AttributeDescriber describer = AttributeDescriberSelector.selectDescriber(failure.getRequestedAttributes(), attributeDescribers.getDescribers());
-        String message = buildFailureMsg(failure, describer);
+        String message = buildFailureMsg(failure);
         List<String> resolutions = buildResolutions(suggestSpecificDocumentation(INCOMPATIBLE_VARIANTS_PREFIX, INCOMPATIBLE_VARIANTS_PAGE, INCOMPATIBLE_VARIANTS_SECTION), suggestReviewAlgorithm());
         return new VariantSelectionByNameException(message, failure, resolutions);
     }
 
-    private String buildFailureMsg(
-        ConfigurationNotCompatibleFailure failure,
-        AttributeDescriber describer
-    ) {
+    private String buildFailureMsg(ConfigurationNotCompatibleFailure failure) {
         ResolutionCandidateAssessor.AssessedCandidate assessedCandidate = failure.getCandidates().get(0);
         TreeFormatter formatter = new TreeFormatter();
         String candidateName = assessedCandidate.getDisplayName();
         formatter.node("Configuration '" + candidateName + "' in " + style(StyledTextOutput.Style.Info, failure.getTargetComponent().getDisplayName()) + " does not match the consumer attributes");
-        formatUnselectable(assessedCandidate, formatter, describer);
+        formatUnselectable(assessedCandidate, formatter);
         return formatter.toString();
     }
 
     private void formatUnselectable(
         AssessedCandidate assessedCandidate,
-        TreeFormatter formatter,
-        AttributeDescriber describer
+        TreeFormatter formatter
     ) {
         formatter.node("Configuration '");
         formatter.append(assessedCandidate.getDisplayName());
         formatter.append("'");
 
-        formatAttributeMatchesForIncompatibility(assessedCandidate, formatter, describer);
+        formatAttributeMatchesForIncompatibility(assessedCandidate, formatter);
     }
 }

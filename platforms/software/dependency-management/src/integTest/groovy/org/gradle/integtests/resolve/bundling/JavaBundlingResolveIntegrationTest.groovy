@@ -156,7 +156,7 @@ class JavaBundlingResolveIntegrationTest extends AbstractModuleDependencyResolve
 
         then:
         if (shouldFail) {
-            failure.assertHasCause("No matching variant of org:producer:1.0 was found. The consumer was configured to find a component for use during compile-time, and its dependencies repackaged (shadow jar) but:")
+            failure.assertHasCause("No matching variant of org:producer:1.0 was found. The consumer was configured to find org.gradle.dependency.bundling=shadowed, org.gradle.usage=java-api but:")
         } else {
             String status = defaultStatus()
             resolve.expectGraph {

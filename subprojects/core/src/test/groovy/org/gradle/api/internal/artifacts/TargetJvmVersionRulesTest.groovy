@@ -17,7 +17,6 @@
 package org.gradle.api.internal.artifacts
 
 import org.gradle.api.attributes.java.TargetJvmVersion
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry
 import org.gradle.api.internal.attributes.matching.DefaultAttributeSelectionSchema
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
@@ -28,7 +27,7 @@ class TargetJvmVersionRulesTest extends Specification {
 
     def schema = new DefaultAttributeSelectionSchema(
         AttributeTestUtil.immutableSchema {
-            JavaEcosystemSupport.configureServices(it, Mock(AttributeDescriberRegistry), TestUtil.objectFactory())
+            JavaEcosystemSupport.configureServices(it, TestUtil.objectFactory())
         }
     )
 

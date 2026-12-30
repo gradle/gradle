@@ -24,7 +24,6 @@ dependencies {
 
     api(libs.jspecify)
     api(libs.groovy)
-    api(libs.guava)
     api(libs.inject)
 
     implementation(projects.baseServicesGroovy)
@@ -32,6 +31,7 @@ dependencies {
 
     implementation(libs.ant)
     implementation(libs.commonsLang)
+    implementation(libs.guava)
     implementation(libs.jsr305)
     implementation(libs.slf4jApi)
 

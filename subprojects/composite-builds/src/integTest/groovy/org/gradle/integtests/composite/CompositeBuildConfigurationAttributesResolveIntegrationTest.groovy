@@ -780,23 +780,23 @@ class CompositeBuildConfigurationAttributesResolveIntegrationTest extends Abstra
 
         then:
         failure.assertHasCause("Could not resolve project ':includedBuild' (Requested: com.acme.external:external:1.0).")
-        failure.assertHasCause("""No matching variant of project ':includedBuild' was found. The consumer was configured to find attribute 'flavor' with value 'free' but:
+        failure.assertHasCause("""No matching variant of project ':includedBuild' was found. The consumer was configured to find flavor=free but:
   - Variant 'bar':
-      - Incompatible because this component declares attribute 'flavor' with value 'blue' and the consumer needed attribute 'flavor' with value 'free'
+      - Incompatible because this component declares flavor=blue and the consumer needed flavor=free
   - Variant 'foo':
-      - Incompatible because this component declares attribute 'flavor' with value 'red' and the consumer needed attribute 'flavor' with value 'free'""")
+      - Incompatible because this component declares flavor=red and the consumer needed flavor=free""")
 
         when:
         fails ':a:check_compilePaid'
 
         then:
         failure.assertHasCause("Could not resolve project ':includedBuild' (Requested: com.acme.external:external:1.0).")
-        failure.assertHasCause("""The consumer was configured to find attribute 'flavor' with value 'paid'. However we cannot choose between the following variants of project ':includedBuild':
+        failure.assertHasCause("""The consumer was configured to find flavor=paid. However we cannot choose between the following variants of project ':includedBuild':
   - bar
   - foo
 All of them match the consumer attributes:
-  - Variant 'bar' capability 'com.acme.external:external:2.0-SNAPSHOT' declares attribute 'flavor' with value 'blue'
-  - Variant 'foo' capability 'com.acme.external:external:2.0-SNAPSHOT' declares attribute 'flavor' with value 'red'""")
+  - Variant 'bar' capability 'com.acme.external:external:2.0-SNAPSHOT' declares flavor=blue
+  - Variant 'foo' capability 'com.acme.external:external:2.0-SNAPSHOT' declares flavor=red""")
     }
 
     def "context travels down to transitive dependencies with typed attributes using plugin"() {
