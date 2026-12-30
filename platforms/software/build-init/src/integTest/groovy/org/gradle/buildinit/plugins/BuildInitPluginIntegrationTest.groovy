@@ -377,6 +377,55 @@ dependencies {
         failure.assertHasCause("Package name is not supported for 'basic' build type.")
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gives decent error message when Java version option is not supported by #type"() {
+        when:
+        fails('init', '--type', type, '--java-version', '17')
+
+        then:
+        failure.assertHasCause("Java version is not supported for '$type' build type.")
+
+        where:
+        type << ['basic', 'cpp-application', 'swift-library']
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "generates a Java toolchain for #type with #scriptDsl build scripts"() {
+        when:
+        run('init', '--type', type, '--dsl', scriptDsl.id, '--java-version', '21')
+
+        then:
+        targetDir.file("plugin/${scriptDsl.fileNameFor('build')}").text.contains("languageVersion = JavaLanguageVersion.of(21)")
+        targetDir.file(scriptDsl.fileNameFor('settings')).text.contains("org.gradle.toolchains.foojay-resolver-convention")
+
+        where:
+        [type, scriptDsl] << [['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin'], ScriptDslFixture.SCRIPT_DSLS].combinations()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gives decent error message when Java version is too low for #type"() {
+        when:
+        fails('init', '--type', type, '--java-version', '16')
+
+        then:
+        failure.assertHasCause("Target Java version: '16' is not a supported target version. It must be equal to or greater than 17")
+
+        where:
+        type << ['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin']
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "targets Java 17 by default for #type"() {
+        when:
+        run('init', '--type', type, '--dsl', 'kotlin')
+
+        then:
+        targetDir.file("plugin/build.gradle.kts").text.contains("languageVersion = JavaLanguageVersion.of(17)")
+
+        where:
+        type << ['java-gradle-plugin', 'kotlin-gradle-plugin', 'groovy-gradle-plugin']
+    }
+
     def "displays all build types and modifiers in help command output"() {
         when:
         targetDir.file("settings.gradle").touch()

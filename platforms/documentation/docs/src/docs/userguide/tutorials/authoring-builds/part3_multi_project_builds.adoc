@@ -411,6 +411,10 @@ It's important to note that this is an entirely separate build with its own sett
 .gradle/license-plugin/settings.gradle.kts
 [source,kotlin]
 ----
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 rootProject.name = "license"
 include("plugin")
 ----
@@ -420,6 +424,10 @@ include("plugin")
 .gradle/license-plugin/settings.gradle
 [source, groovy]
 ----
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'license'
 include('plugin')
 ----
