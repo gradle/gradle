@@ -63,6 +63,13 @@ public class TestState {
         return completeEvent.getEndTime() - startEvent.getStartTime();
     }
 
+    /**
+     * Whether the test was executed by a retry of the built-in test retry.
+     */
+    public boolean isRetried() {
+        return completeEvent.isRetried();
+    }
+
     public void completed(TestCompleteEvent event) {
         this.completeEvent = event;
         if (event.isChildFailuresResolved()) {

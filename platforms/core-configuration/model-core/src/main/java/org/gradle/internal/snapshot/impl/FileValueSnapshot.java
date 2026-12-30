@@ -65,6 +65,7 @@ public class FileValueSnapshot extends AbstractScalarValueSnapshot<String> imple
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.FILE.appendTo(hasher);
         hasher.putString(getValue());
     }
 }

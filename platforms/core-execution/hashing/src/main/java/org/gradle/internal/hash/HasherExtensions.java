@@ -44,7 +44,8 @@ public class HasherExtensions {
     public static void putFloats(Hasher hasher, float[] array) {
         hasher.putInt(array.length);
         for (float f : array) {
-            hasher.putInt(Float.floatToRawIntBits(f));
+            // Canonical NaN bits, as Float.equals() treats all NaNs as equal
+            hasher.putInt(Float.floatToIntBits(f));
         }
     }
 

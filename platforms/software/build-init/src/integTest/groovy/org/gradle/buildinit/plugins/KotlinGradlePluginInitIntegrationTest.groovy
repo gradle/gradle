@@ -16,7 +16,7 @@
 
 package org.gradle.buildinit.plugins
 
-
+import org.gradle.api.JavaVersion
 import org.gradle.buildinit.plugins.fixtures.ScriptDslFixture
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.precondition.Requires
@@ -50,7 +50,7 @@ class KotlinGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
         def dslFixture = dslFixtureFor(scriptDsl)
 
         when:
-        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/kotlin").assertHasDescendants("org/example/SomeThingPlugin.kt")
@@ -77,7 +77,7 @@ class KotlinGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
         def dslFixture = dslFixtureFor(scriptDsl)
 
         when:
-        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--incubating')
+        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--incubating', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/kotlin").assertHasDescendants("org/example/SomeThingPlugin.kt")
@@ -103,7 +103,7 @@ class KotlinGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "creates with gradle.properties when using #scriptDsl build scripts with --incubating"() {
         when:
-        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--incubating')
+        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--incubating', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         gradlePropertiesGenerated {
@@ -127,7 +127,7 @@ class KotlinGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "re-running check succeeds with #scriptDsl"() {
         given:
-        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'kotlin-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         when:
         run('check')
@@ -151,7 +151,7 @@ class KotlinGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "does not contain junit specific kotlin test dependencies"() {
         when:
-        run ('init', '--type', 'kotlin-gradle-plugin')
+        run ('init', '--type', 'kotlin-gradle-plugin', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         def dslFixture = dslFixtureFor(KOTLIN)

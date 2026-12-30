@@ -20,10 +20,12 @@ import org.jspecify.annotations.Nullable;
 
 public interface ManagedFactory {
     /**
-     * Creates an instance of a managed object from the given state, if possible.
+     * Creates an instance of a managed object from the given type arguments and state, if possible.
+     *
+     * @see Managed#typeArguments()
      */
     @Nullable
-    <T> T fromState(Class<T> type, Object state);
+    <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state);
 
     /**
      * Returns an id for this factory that can be used to retrieve it from a {@link ManagedFactoryRegistry}.

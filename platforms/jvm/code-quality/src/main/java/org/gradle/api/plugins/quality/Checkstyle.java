@@ -40,6 +40,8 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Describables;
+import org.gradle.internal.deprecation.DeprecationLogger;
+import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.workers.WorkQueue;
@@ -59,7 +61,7 @@ import java.util.Map;
 @CacheableTask
 public abstract class Checkstyle extends AbstractCodeQualityTask implements Reporting<CheckstyleReports> {
     private FileCollection checkstyleClasspath;
-    private FileCollection classpath;
+    private @Nullable FileCollection classpath;
     private TextResource config;
     private Map<String, Object> configProperties = new LinkedHashMap<String, Object>();
     private final CheckstyleReports reports;
@@ -223,20 +225,45 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
 
     /**
      * The class path containing the compiled classes for the source files to be analyzed.
+     * <p>
+     * This property has no effect.
+     * Checkstyle analyzes source files only, and Gradle does not pass this class path to Checkstyle.
+     * It is not an input of the task and the Checkstyle plugin no longer sets it.
+     *
+     * @deprecated This property has no effect and will be removed in Gradle 11.
+     * There is no replacement.
      * @since 0.8
      */
-    @Classpath
-    @ToBeReplacedByLazyProperty
+    @Deprecated
+    @Internal
+    @Nullable
     public FileCollection getClasspath() {
+        nagClasspathDeprecation();
         return classpath;
     }
 
     /**
      * The class path containing the compiled classes for the source files to be analyzed.
+     * <p>
+     * This property has no effect.
+     * Checkstyle analyzes source files only, and Gradle does not pass this class path to Checkstyle.
+     *
+     * @deprecated This property has no effect and will be removed in Gradle 11.
+     * There is no replacement.
      * @since 0.8
      */
-    public void setClasspath(FileCollection classpath) {
+    @Deprecated
+    public void setClasspath(@Nullable FileCollection classpath) {
+        nagClasspathDeprecation();
         this.classpath = classpath;
+    }
+
+    private static void nagClasspathDeprecation() {
+        DeprecationLogger.deprecateProperty(Checkstyle.class, "classpath")
+            .withAdvice("Checkstyle analyzes source files only and does not use this class path. Remove any use of the property.")
+            .willBeRemovedInGradle11()
+            .withDocumentation(Documentation.upgradeMajorGuide(10, "checkstyle_classpath"))
+            .nagUser();
     }
 
     /**

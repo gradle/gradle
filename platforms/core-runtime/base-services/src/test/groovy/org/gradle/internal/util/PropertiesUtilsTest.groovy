@@ -16,10 +16,10 @@
 
 package org.gradle.internal.util
 
-import com.google.common.base.Charsets
 import spock.lang.Specification
 
 import java.nio.charset.Charset
+import java.nio.charset.StandardCharsets
 
 class PropertiesUtilsTest extends Specification {
     def "empty properties are written properly"() {
@@ -46,7 +46,7 @@ class PropertiesUtilsTest extends Specification {
 
     def "unicode characters are escaped when #description"() {
         expect:
-        write([név: "Rezső"], "Eső leső", Charsets.ISO_8859_1) == normalize("""
+        write([név: "Rezső"], "Eső leső", StandardCharsets.ISO_8859_1) == normalize("""
             #Es\\u0151 les\\u0151
             n\\u00E9v=Rezs\\u0151
             """)
@@ -54,7 +54,7 @@ class PropertiesUtilsTest extends Specification {
 
     def "unicode characters are not escaped when encoding utf-8 encoding is used"() {
         expect:
-        write([név: "Rezső"], "Eső leső", Charsets.UTF_8) == normalize("""
+        write([név: "Rezső"], "Eső leső", StandardCharsets.UTF_8) == normalize("""
             #Es\\u0151 les\\u0151
             név=Rezső
             """)
@@ -62,7 +62,7 @@ class PropertiesUtilsTest extends Specification {
 
     def "specified line separator is used"() {
         expect:
-        write([one: "1", two: "2", three: "three"], "Line comment", Charsets.ISO_8859_1, "EOL") == normalize("""
+        write([one: "1", two: "2", three: "three"], "Line comment", StandardCharsets.ISO_8859_1, "EOL") == normalize("""
             #Line comment
             one=1
             three=three
@@ -70,7 +70,7 @@ class PropertiesUtilsTest extends Specification {
             """).split("\n", -1).join("EOL")
     }
 
-    private static String write(Map<?, ?> properties, String comment = null, Charset charset = Charsets.ISO_8859_1, String lineSeparator = "\n") {
+    private static String write(Map<?, ?> properties, String comment = null, Charset charset = StandardCharsets.ISO_8859_1, String lineSeparator = "\n") {
         def props = new Properties()
         props.putAll(properties)
         def data = new ByteArrayOutputStream()

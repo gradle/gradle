@@ -32,6 +32,7 @@ import com.fasterxml.jackson.databind.ser.BeanSerializerModifier;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.base.Throwables;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
@@ -540,7 +541,7 @@ public class BuildOperationTrace implements Stoppable {
                             finish.resultClassName,
                             finish.failureMsg,
                             pending.progress,
-                            BuildOperationRecord.ORDERING.immutableSortedCopy(children)
+                            ImmutableList.sortedCopyOf(BuildOperationRecord.ORDERING, children)
                         );
 
                         if (start.parentId == null) {

@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.tasks.testing.report.generic;
 
-import com.google.common.base.Predicates;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.Iterables;
@@ -281,7 +280,7 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
                     // Skip generating separate HTML files for leaves that don't need them
                     if (child.hasUsefulDetails() || !renderersByRun.isEmpty()) {
                         // Leaves have no children to link to
-                        renderPage(child, renderersByRun, Predicates.alwaysFalse());
+                        renderPage(child, renderersByRun, childModel -> false);
                         leavesWithPages.add(child);
                     }
                 }

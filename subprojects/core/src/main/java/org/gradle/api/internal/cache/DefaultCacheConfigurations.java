@@ -17,8 +17,6 @@
 package org.gradle.api.internal.cache;
 
 import com.google.common.annotations.VisibleForTesting;
-import org.gradle.api.Action;
-import org.gradle.api.cache.CacheResourceConfiguration;
 import org.gradle.api.cache.Cleanup;
 import org.gradle.api.cache.MarkingStrategy;
 import org.gradle.api.internal.DocumentationRegistry;
@@ -86,18 +84,8 @@ abstract public class DefaultCacheConfigurations implements CacheConfigurationsI
     }
 
     @Override
-    public void releasedWrappers(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(releasedWrappersConfiguration);
-    }
-
-    @Override
     public CacheResourceConfigurationInternal getReleasedWrappers() {
         return releasedWrappersConfiguration;
-    }
-
-    @Override
-    public void snapshotWrappers(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(snapshotWrappersConfiguration);
     }
 
     @Override
@@ -106,28 +94,13 @@ abstract public class DefaultCacheConfigurations implements CacheConfigurationsI
     }
 
     @Override
-    public void downloadedResources(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(downloadedResourcesConfiguration);
-    }
-
-    @Override
     public CacheResourceConfigurationInternal getDownloadedResources() {
         return downloadedResourcesConfiguration;
     }
 
     @Override
-    public void createdResources(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(createdResourcesConfiguration);
-    }
-
-    @Override
     public CacheResourceConfigurationInternal getCreatedResources() {
         return createdResourcesConfiguration;
-    }
-
-    @Override
-    public void buildCache(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(buildCacheConfiguration);
     }
 
     @Override
@@ -138,11 +111,6 @@ abstract public class DefaultCacheConfigurations implements CacheConfigurationsI
     @Override
     public CacheResourceConfigurationInternal getDaemonLogs() {
         return daemonLogsConfiguration;
-    }
-
-    @Override
-    public void daemonLogs(Action<? super CacheResourceConfiguration> cacheConfiguration) {
-        cacheConfiguration.execute(daemonLogsConfiguration);
     }
 
     @Override

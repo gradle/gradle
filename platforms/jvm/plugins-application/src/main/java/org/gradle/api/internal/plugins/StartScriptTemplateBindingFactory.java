@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.plugins;
 
-import com.google.common.base.Function;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Streams;
@@ -132,12 +131,7 @@ public class StartScriptTemplateBindingFactory implements Transformer<Map<String
                 return "";
             }
 
-            Iterable<String> quotedDefaultJvmOpts = Iterables.transform(CollectionUtils.toStringList(defaultJvmOpts), new Function<String, String>() {
-                @Override
-                public String apply(String jvmOpt) {
-                    return "\"" + escapeWindowsJvmOpt(jvmOpt) + "\"";
-                }
-            });
+            Iterable<String> quotedDefaultJvmOpts = Iterables.transform(CollectionUtils.toStringList(defaultJvmOpts), jvmOpt -> "\"" + escapeWindowsJvmOpt(jvmOpt) + "\"");
 
             Joiner spaceJoiner = Joiner.on(" ");
             return spaceJoiner.join(quotedDefaultJvmOpts);
@@ -146,17 +140,14 @@ public class StartScriptTemplateBindingFactory implements Transformer<Map<String
                 return "";
             }
 
-            Iterable<String> quotedDefaultJvmOpts = Iterables.transform(CollectionUtils.toStringList(defaultJvmOpts), new Function<String, String>() {
-                @Override
-                public String apply(String jvmOpt) {
-                    //quote ', ", \, $. Probably not perfect. TODO: identify non-working cases, fail-fast on them
-                    jvmOpt = jvmOpt.replace("\\", "\\\\");
-                    jvmOpt = jvmOpt.replace("\"", "\\\"");
-                    jvmOpt = jvmOpt.replace("'", "'\"'\"'");
-                    jvmOpt = jvmOpt.replace("`", "'\"`\"'");
-                    jvmOpt = jvmOpt.replace("$", "\\$");
-                    return "\"" + jvmOpt + "\"";
-                }
+            Iterable<String> quotedDefaultJvmOpts = Iterables.transform(CollectionUtils.toStringList(defaultJvmOpts), jvmOpt -> {
+                //quote ', ", \, $. Probably not perfect. TODO: identify non-working cases, fail-fast on them
+                jvmOpt = jvmOpt.replace("\\", "\\\\");
+                jvmOpt = jvmOpt.replace("\"", "\\\"");
+                jvmOpt = jvmOpt.replace("'", "'\"'\"'");
+                jvmOpt = jvmOpt.replace("`", "'\"`\"'");
+                jvmOpt = jvmOpt.replace("$", "\\$");
+                return "\"" + jvmOpt + "\"";
             });
 
             //put the whole arguments string in single quotes, unless defaultJvmOpts was empty,

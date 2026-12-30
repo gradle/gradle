@@ -34,12 +34,17 @@ public class DefaultTestResult implements TestResult, Serializable {
     private final long testCount;
     private final long successfulCount;
     private final long failedCount;
+    private final boolean retried;
 
     public DefaultTestResult(TestState state) {
-        this(state.resultType, state.getStartTime(), state.getEndTime(), state.testCount, state.successfulCount, state.failedCount, state.failures, state.assumptionFailure);
+        this(state.resultType, state.getStartTime(), state.getEndTime(), state.testCount, state.successfulCount, state.failedCount, state.failures, state.assumptionFailure, state.isRetried());
     }
 
     public DefaultTestResult(ResultType resultType, long startTime, long endTime, long testCount, long successfulCount, long failedCount, List<TestFailure> failures, @Nullable TestFailure assumptionFailure) {
+        this(resultType, startTime, endTime, testCount, successfulCount, failedCount, failures, assumptionFailure, false);
+    }
+
+    public DefaultTestResult(ResultType resultType, long startTime, long endTime, long testCount, long successfulCount, long failedCount, List<TestFailure> failures, @Nullable TestFailure assumptionFailure, boolean retried) {
         this.resultType = resultType;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -48,6 +53,7 @@ public class DefaultTestResult implements TestResult, Serializable {
         this.failedCount = failedCount;
         this.failures = failures;
         this.assumptionFailure = assumptionFailure;
+        this.retried = retried;
     }
 
     @Override
@@ -104,6 +110,11 @@ public class DefaultTestResult implements TestResult, Serializable {
     @Override
     public long getFailedTestCount() {
         return failedCount;
+    }
+
+    @Override
+    public boolean isRetried() {
+        return retried;
     }
 
     @Override

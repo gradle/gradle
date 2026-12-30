@@ -115,10 +115,59 @@ nav li a:hover {
 }
 
 .chart {
-    width: 1000px;
-    height: 280px;
+    max-width: 1000px;
     margin-top: 20px;
     margin-bottom: 20px;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 9pt;
+}
+
+.chart .axis .tick line {
+    stroke: #e5e5e5;
+}
+
+.chart .axis .domain {
+    stroke: #a0a0a0;
+}
+
+.series-line {
+    fill: none;
+    stroke-width: 2px;
+}
+
+.series-point {
+    fill: white;
+    stroke-width: 2px;
+}
+
+.hover-marker {
+    fill: none;
+    stroke-width: 3px;
+    stroke-opacity: 0.5;
+}
+
+.chart-legend-container {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    gap: 2px 12px;
+    font-size: 10pt;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+table.history tr.highlighted {
+    background-color: orange;
 }
 
 .chart p {
@@ -150,13 +199,22 @@ a.compare-link {
     padding: 3px 5px;
 }
 
-a.chart-legend {
-    text-decoration: none;
+.chart-legend {
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     color: #444;
     padding: 3px 5px;
 }
 
-a:hover.commit-link, a:hover.compare-link, a:hover.chart-legend {
+.chart-legend.hidden-series {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+a:hover.commit-link, a:hover.compare-link, .chart-legend:hover {
     background-color: #00c489;
     color: white;
 }

@@ -16,6 +16,8 @@
 
 package org.gradle.internal.cc.impl.isolated
 
+import org.gradle.util.internal.ToBeImplemented
+import spock.lang.Issue
 
 class IsolatedProjectsToolingApiGradleLifecycleIntegrationTest extends AbstractIsolatedProjectsToolingApiIntegrationTest {
 
@@ -135,6 +137,62 @@ class IsolatedProjectsToolingApiGradleLifecycleIntegrationTest extends AbstractI
         outputContains("Callback before root project 'root'")
         outputContains("Callback before project ':a'")
         outputDoesNotContain("Callback before project ':b'")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    @ToBeImplemented
+    def "invalidates all projects reading a value source carried by lifecycle callback when its value changes"() {
+        given:
+        withSomeToolingModelBuilderPluginInBuildSrc()
+        settingsFile """
+            include("a")
+            include("b")
+
+            def carried = providers.systemProperty("some.property")
+            gradle.lifecycle.beforeProject { project ->
+                project.extensions.extraProperties.set("carried", carried.get())
+            }
+        """
+        buildFile """
+            plugins.apply(my.MyPlugin)
+            myExtension.message = "\${project.path} \${carried}"
+        """
+        buildFile "a/build.gradle", """
+            plugins.apply(my.MyPlugin)
+            myExtension.message = "\${project.path} \${carried}"
+        """
+        buildFile "b/build.gradle", """
+            plugins.apply(my.MyPlugin)
+            myExtension.message = "\${project.path} \${carried}"
+        """
+
+        when:
+        withIsolatedProjects("-Dsome.property=one")
+        def model = runBuildAction(new FetchCustomModelForEachProject())
+
+        then:
+        model*.message == [": one", ":a one", ":b one"]
+        fixture.assertModelStored {
+            projectConfigured(":buildSrc")
+            buildModelCreated()
+            modelsCreated(":", ":a", ":b")
+        }
+
+        when:
+        withIsolatedProjects("-Dsome.property=two")
+        def model2 = runBuildAction(new FetchCustomModelForEachProject())
+
+        then:
+        // The value is obtained once, so only the project that reads it first records it as an input
+        // TODO:isolated desired behavior
+        // model2*.message == [": two", ":a two", ":b two"]
+        model2*.message == [": two", ":a one", ":b one"]
+        fixture.assertModelUpdated {
+            systemPropertyChanged("some.property")
+            projectConfigured(":buildSrc")
+            modelsCreated(":")
+            modelsReused(":a", ":b", ":buildSrc")
+        }
     }
 
 }

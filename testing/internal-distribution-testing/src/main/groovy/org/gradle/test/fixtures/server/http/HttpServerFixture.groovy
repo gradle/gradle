@@ -143,7 +143,7 @@ trait HttpServerFixture {
         }
         ensureDispatcher()
         if (httpServer == null) {
-            httpServer = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress(0), 0)
+            httpServer = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0)
             httpServer.setExecutor(getExecutor())
             httpServer.createContext("/", dispatcher)
             httpServer.start()
@@ -185,7 +185,7 @@ trait HttpServerFixture {
         configureServer.execute(configuration)
         String[] protocols = configuration.effectiveProtocols as String[]
 
-        httpsServer = HttpsServer.create(new InetSocketAddress(0), 0)
+        httpsServer = HttpsServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0)
         httpsServer.setHttpsConfigurator(new FixtureHttpsConfigurator(sslContext, protocols, needClientAuth))
         httpsServer.setExecutor(getExecutor())
         httpsServer.createContext("/", dispatcher)

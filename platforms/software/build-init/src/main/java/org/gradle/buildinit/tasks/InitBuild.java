@@ -87,8 +87,6 @@ import static com.google.common.base.Strings.isNullOrEmpty;
 public abstract class InitBuild extends DefaultTask {
     private static final String SOURCE_PACKAGE_DEFAULT = "org.example";
     private static final String SOURCE_PACKAGE_PROPERTY = "org.gradle.buildinit.source.package";
-    private static final int MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API = 7;
-    private static final int DEFAULT_JAVA_VERSION = 21;
 
     private String type;
     private String dsl;
@@ -384,6 +382,10 @@ public abstract class InitBuild extends DefaultTask {
 
         BuildInitializer initializer = typeInitializer.forDsl(dsl);
 
+        if (!isNullOrEmpty(getJavaVersion().getOrNull()) && typeInitializer.supportsJavaTargets() && !initializer.supportsJavaTargets()) {
+            throw new GradleException("Java version is not supported for '" + initializer.getId() + "' build type with the '" + dsl.getId() + "' DSL.");
+        }
+
         JavaLanguageVersion javaLanguageVersion = getJavaLanguageVersion(userQuestions, initializer);
 
         String projectName = getEffectiveProjectName(userQuestions, initializer);
@@ -496,19 +498,23 @@ public abstract class InitBuild extends DefaultTask {
     @VisibleForTesting
     @Nullable
     JavaLanguageVersion getJavaLanguageVersion(UserQuestions userQuestions, BuildInitializer initializer) {
+        String version = getJavaVersion().getOrNull();
         if (!initializer.supportsJavaTargets()) {
+            if (!isNullOrEmpty(version)) {
+                throw new GradleException("Java version is not supported for '" + initializer.getId() + "' build type.");
+            }
             return null;
         }
 
-        String version = getJavaVersion().getOrNull();
+        int minimumVersion = initializer.getMinimumJavaVersion();
         if (isNullOrEmpty(version)) {
-            return JavaLanguageVersion.of(userQuestions.askIntQuestion("Enter target Java version", MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API, DEFAULT_JAVA_VERSION));
+            return JavaLanguageVersion.of(userQuestions.askIntQuestion("Enter target Java version", minimumVersion, initializer.getDefaultJavaVersion()));
         }
 
         try {
             int parsedVersion = Integer.parseInt(version);
-            if (parsedVersion < MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API) {
-                throw new GradleException("Target Java version: '" + version + "' is not a supported target version. It must be equal to or greater than " + MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API);
+            if (parsedVersion < minimumVersion) {
+                throw new GradleException("Target Java version: '" + version + "' is not a supported target version. It must be equal to or greater than " + minimumVersion);
             }
             return JavaLanguageVersion.of(parsedVersion);
         } catch (NumberFormatException e) {

@@ -1,3 +1,4 @@
+import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.TaskAction;
@@ -6,6 +7,8 @@ import org.gradle.api.tasks.TaskAction;
 public abstract class Download extends DefaultTask {
     @Nested
     public abstract Resource getResource(); // Use an abstract getter method annotated with @Nested
+
+    public abstract void resource(Action<? super Resource> action); // Gradle implements this method to configure the `resource` property
 
     @TaskAction
     void run() {

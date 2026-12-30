@@ -158,6 +158,71 @@ class ValueSourceParametersIntegrationTest extends AbstractIntegrationSpec {
         configurationCache.assertStateLoaded()
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/31123")
+    def "can use unset property parameter via #description"() {
+        given:
+        buildFile """
+            import org.gradle.api.provider.*
+
+            interface Params extends ValueSourceParameters {
+                Property<String> getRemote()
+                Property<String> getOther()
+            }
+
+            abstract class Probe implements ValueSource<String, Params> {
+                @Override String obtain() {
+                    $usage
+                }
+            }
+
+            println("probe = " + providers.of(Probe) { parameters.other = "other" }.get())
+        """
+
+        when:
+        run("help")
+
+        then:
+        outputContains("probe = $expected")
+
+        where:
+        description    | usage                                                                     | expected
+        "set provider" | 'parameters.remote.set(parameters.other); return parameters.remote.get()' | "other"
+        "set"          | 'parameters.remote.set("value"); return parameters.remote.get()'          | "value"
+        "toString"     | 'return parameters.remote.toString()'                                     | "property(java.lang.String, undefined)"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/31123")
+    def "reports missing value of unset property parameter"() {
+        given:
+        buildFile """
+            import org.gradle.api.provider.*
+
+            interface Params extends ValueSourceParameters {
+                Property<String> getRemote()
+            }
+
+            abstract class Probe implements ValueSource<String, Params> {
+                @Override String obtain() {
+                    return parameters.remote.get()
+                }
+            }
+
+            tasks.register("probe") {
+                def probe = providers.of(Probe) {}
+                doLast {
+                    println("probe = " + probe.get())
+                }
+            }
+        """
+
+        when:
+        fails("probe")
+
+        then:
+        failure.assertHasDescription("Execution failed for task ':probe' (registered in build file 'build.gradle').")
+        failure.assertHasCause("Cannot query the value of this property because it has no value available.")
+    }
+
     private String probeWithInjectedProviders(String label) {
         buildScriptSnippet """
             import org.gradle.api.provider.*

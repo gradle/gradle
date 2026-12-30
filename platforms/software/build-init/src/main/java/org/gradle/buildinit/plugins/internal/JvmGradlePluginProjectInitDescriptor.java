@@ -38,6 +38,11 @@ public abstract class JvmGradlePluginProjectInitDescriptor extends LanguageLibra
     }
 
     @Override
+    public boolean isJvmLanguage() {
+        return true;
+    }
+
+    @Override
     public boolean supportsPackage() {
         return true;
     }
@@ -54,6 +59,8 @@ public abstract class JvmGradlePluginProjectInitDescriptor extends LanguageLibra
             .fileComment(documentationRegistry.getDocumentationRecommendationFor("details on writing Custom Plugins", "custom_plugins"));
 
         buildScriptBuilder.plugin("Apply the Java Gradle plugin development plugin to add support for developing Gradle plugins", "java-gradle-plugin");
+
+        settings.getJavaLanguageVersion().ifPresent(buildScriptBuilder::javaToolchainFor);
 
         buildScriptBuilder.block(null, "gradlePlugin", b -> b.containerElement("Define the plugin", "plugins", "greeting", null, g -> {
             g.propertyAssignment(null, "id", pluginId, true);

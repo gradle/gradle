@@ -81,7 +81,5 @@ public abstract class ReportingExtension {
      * @since 9.1.0
      */
     @Incubating
-    public void reports(Action<? super ExtensiblePolymorphicDomainObjectContainer<ReportSpec>> action) {
-        action.execute(getReports());
-    }
+    public abstract void reports(Action<? super ExtensiblePolymorphicDomainObjectContainer<ReportSpec>> action);
 }

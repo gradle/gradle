@@ -1704,6 +1704,108 @@ Hello, subproject1
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34667")
+    def "can use file system location Property with #valueType value as service parameter"() {
+        buildFile """
+            abstract class PrintService implements BuildService<PrintService.Params> {
+                interface Params extends BuildServiceParameters {
+                    Property<FileSystemLocation> getLocation()
+                }
+
+                void printValue() {
+                    println("location = " + parameters.location.get().asFile)
+                }
+            }
+
+            tasks.register("print") {
+                def serviceProvider = gradle.sharedServices.registerIfAbsent("printService", PrintService) {
+                    parameters.location = $value
+                }
+                usesService(serviceProvider)
+
+                doLast {
+                    serviceProvider.get().printValue()
+                }
+            }
+        """
+
+        when:
+        succeeds("print")
+
+        then:
+        outputContains(File.separator + "foo")
+
+        where:
+        valueType     | value
+        "Directory"   | "layout.projectDirectory.dir('foo')"
+        "RegularFile" | "layout.projectDirectory.file('foo')"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/33966")
+    def "can pass collection properties of service parameters to a value source"() {
+        buildFile """
+            interface Spec {
+                Property<String> getContent()
+                ListProperty<String> getContentList()
+                SetProperty<String> getContentSet()
+                MapProperty<String, String> getContentMap()
+            }
+
+            abstract class SpecValueSource implements ValueSource<String, SpecValueSource.Params> {
+                interface Params extends ValueSourceParameters, Spec {
+                }
+
+                String obtain() {
+                    return "\${parameters.content.get()} \${parameters.contentList.get()} \${parameters.contentSet.get()} \${parameters.contentMap.get()}"
+                }
+            }
+
+            abstract class SpecService implements BuildService<SpecService.Params> {
+                interface Params extends BuildServiceParameters {
+                    Property<Spec> getSpec()
+                }
+
+                @Inject
+                abstract ProviderFactory getProviders()
+
+                Provider<String> getDescription() {
+                    return parameters.spec.flatMap { spec ->
+                        providers.of(SpecValueSource) { valueSourceSpec ->
+                            valueSourceSpec.parameters.content.set(spec.content)
+                            valueSourceSpec.parameters.contentList.set(spec.contentList)
+                            valueSourceSpec.parameters.contentSet.set(spec.contentSet)
+                            valueSourceSpec.parameters.contentMap.set(spec.contentMap)
+                        }
+                    }
+                }
+            }
+
+            def spec = objects.newInstance(Spec)
+            spec.content = "c"
+            spec.contentList.addAll("a", "b")
+            spec.contentSet.add("x")
+            spec.contentMap.put("k", "v")
+
+            def serviceProvider = gradle.sharedServices.registerIfAbsent("specService", SpecService) {
+                parameters.spec = spec
+            }
+
+            tasks.register("print") {
+                usesService(serviceProvider)
+                def description = serviceProvider.flatMap { it.description }
+                doLast {
+                    println("description = " + description.get())
+                }
+            }
+        """
+
+        when:
+        succeeds("print")
+
+        then:
+        outputContains("description = c [a, b] [x] [k:v]")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34667")
     def "can use Property with #valueType value in a managed object as service parameter"() {
         buildFile """
             interface MyManagedObject {

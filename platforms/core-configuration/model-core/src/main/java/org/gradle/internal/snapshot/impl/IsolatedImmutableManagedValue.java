@@ -51,7 +51,7 @@ public class IsolatedImmutableManagedValue extends AbstractIsolatableScalarValue
         if (factory == null) {
             return null;
         } else {
-            return type.cast(factory.fromState(type, getValue().unpackState()));
+            return type.cast(factory.fromState(type, Managed.NO_TYPE_ARGUMENTS, getValue().unpackState()));
         }
     }
 }

@@ -15,8 +15,6 @@
  */
 package org.gradle.plugins.ide.idea;
 
-import com.google.common.base.Function;
-import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -84,6 +82,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 /**
  * Adds a GenerateIdeaModule task. When applied to a root project, also adds a GenerateIdeaProject task. For projects that have the Java plugin applied, the tasks receive additional Java-specific
@@ -93,35 +92,6 @@ import java.util.concurrent.Callable;
  * @since 1.0
  */
 public abstract class IdeaPlugin extends IdePlugin {
-    private static final Predicate<Project> HAS_IDEA_AND_JAVA_PLUGINS = new Predicate<Project>() {
-        @Override
-        public boolean apply(Project project) {
-            return project.getPlugins().hasPlugin(IdeaPlugin.class) && project.getPlugins().hasPlugin(JavaBasePlugin.class);
-        }
-    };
-    /**
-     * The source compatibility.
-     *
-     * @since 3.2
-     */
-    public static final Function<Project, JavaVersion> SOURCE_COMPATIBILITY = new Function<Project, JavaVersion>() {
-        @Override
-        public JavaVersion apply(Project p) {
-            return p.getExtensions().getByType(JavaPluginExtension.class).getSourceCompatibility();
-        }
-    };
-    /**
-     * The target compatibility.
-     *
-     * @since 3.2
-     */
-    public static final Function<Project, JavaVersion> TARGET_COMPATIBILITY = new Function<Project, JavaVersion>() {
-        @Override
-        public JavaVersion apply(Project p) {
-            return p.getExtensions().getByType(JavaPluginExtension.class).getTargetCompatibility();
-        }
-    };
-
     private static final String IDEA_MODULE_TASK_NAME = "ideaModule";
     private static final String IDEA_PROJECT_TASK_NAME = "ideaProject";
     private static final String IDEA_WORKSPACE_TASK_NAME = "ideaWorkspace";
@@ -231,7 +201,7 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("languageLevel", new Callable<IdeaLanguageLevel>() {
                 @Override
                 public IdeaLanguageLevel call() {
-                    JavaVersion maxSourceCompatibility = getMaxJavaModuleCompatibilityVersionFor(SOURCE_COMPATIBILITY);
+                    JavaVersion maxSourceCompatibility = getMaxJavaModuleCompatibilityVersionFor(JavaPluginExtension::getSourceCompatibility);
                     return new IdeaLanguageLevel(maxSourceCompatibility);
                 }
 
@@ -239,7 +209,7 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("targetBytecodeVersion", new Callable<JavaVersion>() {
                 @Override
                 public JavaVersion call() {
-                    return getMaxJavaModuleCompatibilityVersionFor(TARGET_COMPATIBILITY);
+                    return getMaxJavaModuleCompatibilityVersionFor(JavaPluginExtension::getTargetCompatibility);
                 }
 
             });
@@ -248,18 +218,10 @@ public abstract class IdeaPlugin extends IdePlugin {
             conventionMapping.map("modules", new Callable<List<IdeaModule>>() {
                 @Override
                 public List<IdeaModule> call() {
-                    return Lists.newArrayList(Iterables.transform(Sets.filter(project.getRootProject().getAllprojects(), new Predicate<Project>() {
-                        @Override
-                        public boolean apply(Project p) {
-                            return p.getPlugins().hasPlugin(IdeaPlugin.class);
-                        }
-
-                    }), new Function<Project, IdeaModule>() {
-                        @Override
-                        public IdeaModule apply(Project p) {
-                            return ideaModelFor(p).getModule();
-                        }
-                    }));
+                    return Lists.newArrayList(Iterables.transform(
+                        Sets.filter(project.getRootProject().getAllprojects(), p -> p.getPlugins().hasPlugin(IdeaPlugin.class)),
+                        p -> ideaModelFor(p).getModule()
+                    ));
                 }
             });
 
@@ -280,13 +242,17 @@ public abstract class IdeaPlugin extends IdePlugin {
         return project.getExtensions().getByType(IdeaModel.class);
     }
 
-    private JavaVersion getMaxJavaModuleCompatibilityVersionFor(Function<Project, JavaVersion> toJavaVersion) {
+    private JavaVersion getMaxJavaModuleCompatibilityVersionFor(Function<JavaPluginExtension, JavaVersion> toJavaVersion) {
         List<Project> allJavaProjects = getAllJavaProjects();
         if (allJavaProjects.isEmpty()) {
             return IdeaModuleSupport.FALLBACK_MODULE_JAVA_COMPATIBILITY_VERSION;
         } else {
-            return Collections.max(Lists.transform(allJavaProjects, toJavaVersion));
+            return Collections.max(Lists.transform(allJavaProjects, p -> toJavaVersion.apply(p.getExtensions().getByType(JavaPluginExtension.class))));
         }
+    }
+
+    private static boolean hasIdeaAndJavaPlugins(Project project) {
+        return project.getPlugins().hasPlugin(IdeaPlugin.class) && project.getPlugins().hasPlugin(JavaBasePlugin.class);
     }
 
     private List<Project> getAllJavaProjects() {
@@ -294,7 +260,7 @@ public abstract class IdeaPlugin extends IdePlugin {
             // cache result because it is pretty expensive to compute
             return allJavaProjects;
         }
-        allJavaProjects = Lists.newArrayList(Iterables.filter(project.getRootProject().getAllprojects(), HAS_IDEA_AND_JAVA_PLUGINS));
+        allJavaProjects = Lists.newArrayList(Iterables.filter(project.getRootProject().getAllprojects(), IdeaPlugin::hasIdeaAndJavaPlugins));
         return allJavaProjects;
     }
 

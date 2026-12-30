@@ -16,14 +16,12 @@
 
 package org.gradle.language.cpp.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.NamedDomainObjectProvider;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConsumableConfiguration;
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.attributes.Usage;
-import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
@@ -111,10 +109,6 @@ public abstract class DefaultCppLibrary extends DefaultCppComponent implements C
         return dependencies;
     }
 
-    public void dependencies(Action<? super LibraryDependencies> action) {
-        action.execute(dependencies);
-    }
-
     public NamedDomainObjectProvider<ConsumableConfiguration> getApiElements() {
         return apiElements;
     }
@@ -122,11 +116,6 @@ public abstract class DefaultCppLibrary extends DefaultCppComponent implements C
     @Override
     public MainLibraryVariant getMainPublication() {
         return mainVariant;
-    }
-
-    @Override
-    public void publicHeaders(Action<? super ConfigurableFileCollection> action) {
-        action.execute(getPublicHeaders());
     }
 
     @Override

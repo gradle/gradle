@@ -25,6 +25,7 @@ public class TestCompleteEvent {
     private final long endTime;
     private final TestResult.ResultType resultType;
     private final boolean childFailuresResolved;
+    private final boolean retried;
 
     @UsedByScanPlugin("test-distribution")
     public TestCompleteEvent(long endTime) {
@@ -33,13 +34,14 @@ public class TestCompleteEvent {
 
     @UsedByScanPlugin("test-distribution")
     public TestCompleteEvent(long endTime, TestResult.ResultType resultType) {
-        this(endTime, resultType, false);
+        this(endTime, resultType, false, false);
     }
 
-    private TestCompleteEvent(long endTime, TestResult.@Nullable ResultType resultType, boolean childFailuresResolved) {
+    private TestCompleteEvent(long endTime, TestResult.@Nullable ResultType resultType, boolean childFailuresResolved, boolean retried) {
         this.endTime = endTime;
         this.resultType = resultType;
         this.childFailuresResolved = childFailuresResolved;
+        this.retried = retried;
     }
 
     /**
@@ -47,7 +49,23 @@ public class TestCompleteEvent {
      * for example because the tests that failed passed when they ran again.
      */
     public static TestCompleteEvent withChildFailuresResolved(long endTime) {
-        return new TestCompleteEvent(endTime, null, true);
+        return new TestCompleteEvent(endTime, null, true, false);
+    }
+
+    /**
+     * Returns a copy of this event that marks the completed test as executed by a retry of the built-in test retry.
+     */
+    public TestCompleteEvent asRetried() {
+        return new TestCompleteEvent(endTime, resultType, childFailuresResolved, true);
+    }
+
+    /**
+     * Whether the completed test was executed by a retry of the built-in test retry.
+     *
+     * @see TestResult#isRetried()
+     */
+    public boolean isRetried() {
+        return retried;
     }
 
     /**
@@ -67,6 +85,6 @@ public class TestCompleteEvent {
 
     @Override
     public String toString() {
-        return "complete(" + resultType + ")=" + endTime;
+        return "complete(" + resultType + (retried ? ", retried" : "") + ")=" + endTime;
     }
 }

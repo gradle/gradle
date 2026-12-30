@@ -16,7 +16,7 @@
 
 package org.gradle.internal.component.resolution.failure.describer;
 
-import com.google.common.collect.Ordering;
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.internal.component.resolution.failure.exception.ArtifactSelectionException;
@@ -107,7 +107,7 @@ public abstract class AmbiguousArtifactTransformsFailureDescriber extends Abstra
 
     private void formatSortedAttributes(TreeFormatter formatter, AttributeContainer attributes) {
         formatter.startChildren();
-        for (Attribute<?> attribute : Ordering.usingToString().sortedCopy(attributes.keySet())) {
+        for (Attribute<?> attribute : ImmutableList.sortedCopyOf(Comparator.comparing(Object::toString), attributes.keySet())) {
             formatter.node(attribute.getName() + " '" + attributes.getAttribute(attribute) + "'");
         }
         formatter.endChildren();

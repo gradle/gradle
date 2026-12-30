@@ -81,7 +81,7 @@ public class ValidatingIvyPublisher implements IvyPublisher {
 
         field(publication, "status", metadata.getStatus())
                 .optionalNotEmpty()
-                .validInFileName();
+                .doesNotContainSpecialCharacters(false);
     }
 
     private MutableIvyModuleResolveMetadata parseIvyFile(IvyNormalizedPublication publication) {

@@ -65,7 +65,7 @@ public final class SerializableTestResultStore {
      * This version is only written to the results file, as the two are written together.
      * </p>
      */
-    private static final int STORE_VERSION = 2;
+    private static final int STORE_VERSION = 3;
 
     private static final Logger LOGGER = Logging.getLogger(SerializableTestResultStore.class);
 
@@ -180,7 +180,8 @@ public final class SerializableTestResultStore {
                 .source(testDescriptor.getSource())
                 .startTime(testResult.getStartTime())
                 .endTime(testResult.getEndTime())
-                .resultType(testResult.getResultType());
+                .resultType(testResult.getResultType())
+                .retried(testResult.isRetried());
 
             if (testResult.getAssumptionFailure() != null) {
                 testNodeBuilder.assumptionFailure(convertToSerializableFailure(testResult.getAssumptionFailure()));

@@ -21,6 +21,7 @@ import org.gradle.buildinit.plugins.internal.modifiers.BuildInitTestFramework;
 import org.gradle.buildinit.plugins.internal.modifiers.ComponentType;
 import org.gradle.buildinit.plugins.internal.modifiers.Language;
 import org.gradle.buildinit.plugins.internal.modifiers.ModularizationOption;
+import org.gradle.internal.jvm.SupportedJavaVersions;
 
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,22 @@ public class SourceGeneratingBuildGenerator extends AbstractBuildGenerator imple
     @Override
     public boolean supportsJavaTargets() {
         return descriptor.isJvmLanguage();
+    }
+
+    @Override
+    public int getMinimumJavaVersion() {
+        // The tests of a plugin load Gradle classes and start a Gradle daemon on the target Java version
+        return getComponentType() == ComponentType.GRADLE_PLUGIN
+            ? SupportedJavaVersions.MINIMUM_DAEMON_JAVA_VERSION
+            : MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API;
+    }
+
+    @Override
+    public int getDefaultJavaVersion() {
+        // A plugin runs in the JVM of the build that applies it, so target the lowest version that Gradle supports
+        return getComponentType() == ComponentType.GRADLE_PLUGIN
+            ? SupportedJavaVersions.MINIMUM_DAEMON_JAVA_VERSION
+            : DEFAULT_JAVA_VERSION;
     }
 
     @Override

@@ -16,7 +16,6 @@
 
 package org.gradle.nativeplatform.test.cpp.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.Describables;
@@ -69,10 +68,6 @@ public abstract class DefaultCppTestSuite extends DefaultCppComponent implements
     @Override
     public ComponentDependencies getDependencies() {
         return dependencies;
-    }
-
-    public void dependencies(Action<? super ComponentDependencies> action) {
-        action.execute(dependencies);
     }
 
     public Property<CppComponent> getTestedComponent() {

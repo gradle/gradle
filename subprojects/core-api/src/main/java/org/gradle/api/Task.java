@@ -587,6 +587,19 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
     Task configure(Closure configureClosure);
 
     /**
+     * <p>Applies the given action to this task object.</p>
+     *
+     * @param configureAction The action to be applied.
+     * @return This task
+     * @see #configure(Closure)
+     * @since 9.10.0
+     */
+    default Task configure(Action<? super Task> configureAction) {
+        configureAction.execute(this);
+        return this;
+    }
+
+    /**
      * <p>Returns the logger for this task. You can use this in your build file to write log messages.</p>
      *
      * @return The logger. Never returns null.

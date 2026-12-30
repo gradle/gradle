@@ -401,9 +401,7 @@ public abstract class Javadoc extends SourceTask {
      * @param action The action for Javadoc generation options.
      * @since 3.5
      */
-    public void options(Action<? super MinimalJavadocOptions> action) {
-        action.execute(getOptions());
-    }
+    public abstract void options(Action<? super MinimalJavadocOptions> action);
 
     /**
      * Specifies whether this task should fail when errors are encountered during Javadoc generation. When {@code true},

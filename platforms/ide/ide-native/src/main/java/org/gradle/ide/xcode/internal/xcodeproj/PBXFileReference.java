@@ -16,8 +16,9 @@
 
 package org.gradle.ide.xcode.internal.xcodeproj;
 
-import com.google.common.base.Optional;
 import com.google.common.io.Files;
+
+import java.util.Optional;
 
 /**
  * Reference to a concrete file.
@@ -31,8 +32,8 @@ public class PBXFileReference extends PBXReference {
 
         // this is necessary to prevent O(n^2) behavior in xcode project loading
         String fileType = FileTypes.FILE_EXTENSION_TO_UTI.get(Files.getFileExtension(name));
-        explicitFileType = Optional.fromNullable(fileType);
-        lastKnownFileType = Optional.absent();
+        explicitFileType = Optional.ofNullable(fileType);
+        lastKnownFileType = Optional.empty();
     }
 
     public Optional<String> getExplicitFileType() {

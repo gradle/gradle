@@ -29,6 +29,7 @@ dependencies {
     api(projects.workers)
 
     implementation(projects.buildInitSpecsApi)
+    implementation(projects.buildProcessServices)
     implementation(projects.loggingApi)
     implementation(projects.platformNative)
     implementation(projects.pluginsJvmTestSuite)

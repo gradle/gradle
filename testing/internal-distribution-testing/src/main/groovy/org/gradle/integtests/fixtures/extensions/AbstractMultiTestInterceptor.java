@@ -16,6 +16,7 @@
 package org.gradle.integtests.fixtures.extensions;
 
 import org.spockframework.runtime.extension.AbstractMethodInterceptor;
+import org.spockframework.runtime.DataIteratorFactory;
 import org.spockframework.runtime.extension.IDataDriver;
 import org.spockframework.runtime.extension.IMethodInvocation;
 import org.spockframework.runtime.model.FeatureInfo;
@@ -74,7 +75,7 @@ public abstract class AbstractMultiTestInterceptor extends AbstractMethodInterce
                     if (execution.isTestEnabled(testDetails)) {
                         currentExecution = execution;
                         try {
-                            iterationRunner.runIteration(actualArguments);
+                            iterationRunner.runIteration(actualArguments, DataIteratorFactory.UNKNOWN_ITERATIONS);
                         } catch (Throwable t) {
                             currentExecution = null;
                         }

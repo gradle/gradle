@@ -159,7 +159,7 @@ class ArchiveTreePerformanceTest extends AbstractCrossVersionPerformanceTest {
         }
     }
 
-    private static sampleFileContent = RandomStringUtils.random(1500)
+    private static sampleFileContent = RandomStringUtils.secure().next(1500)
 
     private static generateArchiveContents(File target) {
         (1..10000).each { i ->

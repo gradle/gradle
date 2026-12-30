@@ -230,6 +230,11 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     }
 
     @Override
+    public Class<?>[] typeArguments() {
+        return new Class<?>[]{elementType};
+    }
+
+    @Override
     public Class<T> getElementType() {
         return elementType;
     }

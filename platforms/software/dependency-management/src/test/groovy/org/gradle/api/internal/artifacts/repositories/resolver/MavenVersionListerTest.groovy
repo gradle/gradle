@@ -74,6 +74,33 @@ class MavenVersionListerTest extends Specification {
         0 * resource._
     }
 
+    def "ignores listed versions that are not valid in a path"() {
+        LocallyAvailableExternalResource resource = Mock()
+
+        when:
+        lister.listVersions(module, [pattern], result)
+
+        then:
+        result.versions == ['1.1', '1.2'] as Set
+
+        and:
+        1 * resourceAccessor.getResource(metaDataResource, null, _, null) >> resource
+        1 * resource.withContent(_) >> { Action action -> action.execute(new ByteArrayInputStream("""
+<metadata>
+    <versioning>
+        <versions>
+            <version>1.1</version>
+            <version>..</version>
+            <version>2.0/../../../other</version>
+            <version>2.0\\..\\other</version>
+            <version>2.0&#9;other</version>
+            <version>1.2</version>
+        </versions>
+    </versioning>
+</metadata>""".bytes))
+        }
+    }
+
     def "builds union of versions"() {
         LocallyAvailableExternalResource resource1 = Mock()
         LocallyAvailableExternalResource resource2 = Mock()

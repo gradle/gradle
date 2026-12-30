@@ -195,7 +195,15 @@ class SnapshotSerializerTest extends Specification {
     }
 
     def "serializes managed type properties"() {
-        def original = new ManagedValueSnapshot("named", integer(123))
+        def original = new ManagedValueSnapshot("named", [], integer(123))
+        write(original)
+
+        expect:
+        original == written
+    }
+
+    def "serializes managed type properties with type arguments"() {
+        def original = new ManagedValueSnapshot("property", ["java.lang.String", "java.lang.Integer"], integer(123))
         write(original)
 
         expect:

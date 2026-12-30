@@ -16,13 +16,14 @@
 
 package org.gradle.api.internal.resources
 
-import com.google.common.base.Charsets
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
+
+import java.nio.charset.StandardCharsets
 
 class FileCollectionBackedTextResourceTest extends AbstractTextResourceTest {
     def setup() {
         def file = project.file("file.txt")
         file.text = "contents"
-        resource = new FileCollectionBackedTextResource(project.services.get(TemporaryFileProvider), project.layout.files(file), Charsets.UTF_8)
+        resource = new FileCollectionBackedTextResource(project.services.get(TemporaryFileProvider), project.layout.files(file), StandardCharsets.UTF_8)
     }
 }

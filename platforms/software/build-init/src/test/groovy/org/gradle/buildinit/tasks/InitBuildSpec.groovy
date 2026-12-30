@@ -34,6 +34,7 @@ import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.TextUtil
+import spock.lang.Issue
 import spock.lang.Specification
 
 import static java.util.Optional.empty
@@ -270,9 +271,11 @@ class InitBuildSpec extends Specification {
     def "get java language version for #language"() {
         given:
         def userQuestions = Mock(UserQuestions)
-        userQuestions.askIntQuestion(_ as String, InitBuild.MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API, InitBuild.DEFAULT_JAVA_VERSION) >> 11
+        userQuestions.askIntQuestion(_ as String, 7, 21) >> 11
         def buildInitializer = Mock(BuildInitializer)
         buildInitializer.supportsJavaTargets() >> isJvmLanguage
+        buildInitializer.minimumJavaVersion >> 7
+        buildInitializer.defaultJavaVersion >> 21
 
         when:
         def languageVersion = init.getJavaLanguageVersion(userQuestions, buildInitializer)
@@ -304,6 +307,23 @@ class InitBuildSpec extends Specification {
         version.asInt() == 11
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40298")
+    def "gets useful error when requesting Java target for a build type that does not support it"() {
+        given:
+        def userQuestions = Mock(UserQuestions)
+        def buildInitializer = Mock(BuildInitializer)
+        buildInitializer.supportsJavaTargets() >> false
+        buildInitializer.id >> "some-type"
+        init.javaVersion = "11"
+
+        when:
+        init.getJavaLanguageVersion(userQuestions, buildInitializer)
+
+        then:
+        def e = thrown(GradleException)
+        e.message == "Java version is not supported for 'some-type' build type."
+    }
+
     def "gets useful error when requesting invalid Java target"() {
         given:
         def userQuestions = Mock(UserQuestions)
@@ -325,6 +345,7 @@ class InitBuildSpec extends Specification {
         def userQuestions = Mock(UserQuestions)
         def buildInitializer = Mock(BuildInitializer)
         buildInitializer.supportsJavaTargets() >> true
+        buildInitializer.minimumJavaVersion >> 7
 
         init.getJavaVersion().set("5")
 

@@ -73,6 +73,7 @@ public final class SerializableTestResult {
         private Long endTime;
         @Nullable
         private SerializableFailure assumptionFailure;
+        private boolean retried;
         private final ImmutableList.Builder<SerializableFailure> failures = ImmutableList.builder();
         private final ImmutableList.Builder<TestMetadataEvent> metadatas = ImmutableList.builder();
 
@@ -116,6 +117,11 @@ public final class SerializableTestResult {
             return this;
         }
 
+        public Builder retried(boolean retried) {
+            this.retried = retried;
+            return this;
+        }
+
         @SuppressWarnings("UnusedReturnValue")
         public Builder addFailure(SerializableFailure failure) {
             failures.add(failure);
@@ -144,7 +150,7 @@ public final class SerializableTestResult {
             if (endTime == null) {
                 throw new IllegalStateException("endTime is required");
             }
-            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, assumptionFailure, failures.build(), metadatas.build());
+            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, retried, assumptionFailure, failures.build(), metadatas.build());
         }
     }
 
@@ -178,6 +184,7 @@ public final class SerializableTestResult {
             encoder.writeSmallInt(result.resultType.ordinal());
             encoder.writeLong(result.startTime);
             encoder.writeLong(result.endTime);
+            encoder.writeBoolean(result.retried);
 
             boolean hasAssumptionFailure = result.assumptionFailure != null;
             encoder.writeBoolean(hasAssumptionFailure);
@@ -200,6 +207,7 @@ public final class SerializableTestResult {
             TestResult.ResultType resultType = TestResult.ResultType.values()[decoder.readSmallInt()];
             long startTime = decoder.readLong();
             long endTime = decoder.readLong();
+            boolean retried = decoder.readBoolean();
 
             SerializableFailure assumptionFailure = null;
             boolean hasAssumptionFailure = decoder.readBoolean();
@@ -210,7 +218,7 @@ public final class SerializableTestResult {
             ImmutableList<SerializableFailure> failures = deserializeFailures(decoder);
             ImmutableList<TestMetadataEvent> metadatas = deserializeMetadatas(decoder);
 
-            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, assumptionFailure, failures, metadatas);
+            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, retried, assumptionFailure, failures, metadatas);
         }
 
         private static void serializeFailures(SerializableTestResult result, Encoder encoder) throws IOException {
@@ -277,6 +285,7 @@ public final class SerializableTestResult {
     private final TestResult.ResultType resultType;
     private final long startTime;
     private final long endTime;
+    private final boolean retried;
     @Nullable
     private final SerializableFailure assumptionFailure;
     private final ImmutableList<SerializableFailure> failures;
@@ -290,6 +299,7 @@ public final class SerializableTestResult {
         TestResult.ResultType resultType,
         long startTime,
         long endTime,
+        boolean retried,
         @Nullable SerializableFailure assumptionFailure,
         ImmutableList<SerializableFailure> failures,
         ImmutableList<TestMetadataEvent> metadatas
@@ -301,6 +311,7 @@ public final class SerializableTestResult {
         this.resultType = resultType;
         this.startTime = startTime;
         this.endTime = endTime;
+        this.retried = retried;
         this.assumptionFailure = assumptionFailure;
         this.failures = failures;
         this.metadatas = metadatas;
@@ -337,6 +348,15 @@ public final class SerializableTestResult {
 
     public long getDuration() {
         return endTime - startTime;
+    }
+
+    /**
+     * Whether the test was executed by a retry of the built-in test retry.
+     *
+     * @see TestResult#isRetried()
+     */
+    public boolean isRetried() {
+        return retried;
     }
 
     @Nullable

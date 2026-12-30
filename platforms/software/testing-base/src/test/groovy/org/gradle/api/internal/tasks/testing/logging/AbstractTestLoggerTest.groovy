@@ -118,6 +118,55 @@ OuterSuiteClass > InnerSuiteClass > TestClass > a test {failure}FAILED{normal}
 """
     }
 
+    def "log #event event of retried test"() {
+        createLogger(LogLevel.LIFECYCLE)
+
+        when:
+        logger.logEvent(methodDescriptor, event, true, null)
+
+        then:
+        textOutputFactory.output == """
+OuterSuiteClass > InnerSuiteClass > TestClass > a test {${style}}${event}{normal} (retried)
+"""
+
+        where:
+        event                  | style
+        TestLogEvent.PASSED    | "identifier"
+        TestLogEvent.FAILED    | "failure"
+        TestLogEvent.SKIPPED   | "info"
+    }
+
+    def "logs details of retried test after a single event line"() {
+        createLogger(LogLevel.LIFECYCLE)
+
+        when:
+        logger.logEvent(methodDescriptor, TestLogEvent.FAILED, true, "first details\n")
+        logger.logEvent(methodDescriptor, TestLogEvent.FAILED, true, "more details\n")
+
+        then:
+        textOutputFactory.output == """
+OuterSuiteClass > InnerSuiteClass > TestClass > a test {failure}FAILED{normal} (retried)
+first details
+more details
+"""
+    }
+
+    def "logs event of retried execution of a test that was logged before"() {
+        createLogger(LogLevel.LIFECYCLE)
+        def retriedMethodDescriptor = new SimpleTestDescriptor(name: "testMethod", displayName: "a test", className: "foo.bar.TestClass", parent: classDescriptor)
+
+        when:
+        logger.logEvent(methodDescriptor, TestLogEvent.FAILED)
+        logger.logEvent(retriedMethodDescriptor, TestLogEvent.FAILED, true, null)
+
+        then:
+        textOutputFactory.output == """
+OuterSuiteClass > InnerSuiteClass > TestClass > a test {failure}FAILED{normal}
+
+OuterSuiteClass > InnerSuiteClass > TestClass > a test {failure}FAILED{normal} (retried)
+"""
+    }
+
     def "log standard out event"() {
         createLogger(LogLevel.INFO)
 

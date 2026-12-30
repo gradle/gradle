@@ -17,10 +17,11 @@
 package org.gradle.ide.xcode.internal.xcodeproj;
 
 import com.google.common.base.CharMatcher;
-import com.google.common.base.Optional;
 import com.google.common.base.Preconditions;
 import org.gradle.api.Named;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * Superclass for file, directories, and groups. Xcode's virtual file hierarchy are made of these
@@ -149,7 +150,7 @@ public class PBXReference extends PBXContainerItem implements Named {
                 case "DEVELOPER_DIR":
                     return Optional.of(DEVELOPER_DIR);
                 default:
-                    return Optional.absent();
+                    return Optional.empty();
             }
         }
 

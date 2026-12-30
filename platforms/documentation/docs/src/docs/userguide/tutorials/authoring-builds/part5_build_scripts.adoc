@@ -83,8 +83,9 @@ include::sample[dir="snippets/tutorials/authoring-builds/buildScripts-pluginBuil
 <5> Use link:https://repo.maven.apache.org/maven2/[Maven Central] for resolving dependencies
 <6> Use `Project.dependencies()` to configure the dependencies for this project
 <7> Add test dependencies
-<8> Use the `gradlePlugin{}` block to configure plugin development
-<9> Define the plugin `id` and `implementationClass`
+<8> Define the toolchain version
+<9> Use the `gradlePlugin{}` block to configure plugin development
+<10> Define the plugin `id` and `implementationClass`
 
 Plugins, which enhance your build capabilities, are included like this:
 

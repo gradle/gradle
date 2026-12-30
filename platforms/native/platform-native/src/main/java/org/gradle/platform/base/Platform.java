@@ -22,8 +22,9 @@ import org.gradle.api.tasks.Internal;
 
 /**
  * The platform or runtime that a binary is designed to run on.
+ * <p>
+ * For example, {@link org.gradle.nativeplatform.platform.NativePlatform} defines the operating system and architecture for a native binary.
  *
- * Examples: the JvmPlatform defines a java runtime, while the NativePlatform defines the Operating System and Architecture for a native app.
  * @since 2.2
  */
 public interface Platform extends Named {

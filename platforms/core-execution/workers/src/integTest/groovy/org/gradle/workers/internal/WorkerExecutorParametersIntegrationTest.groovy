@@ -104,6 +104,123 @@ class WorkerExecutorParametersIntegrationTest extends AbstractIntegrationSpec {
         isolationMode << ISOLATION_MODES
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34704")
+    def "can set unset property parameters with isolation mode #isolationMode"() {
+        buildFile """
+            ${parameterWorkAction('Property<String>', 'parameters.testParam.set("bar"); println("testParam = " + parameters.testParam.get())')}
+
+            task runWork(type: ParameterTask) {
+                isolationMode = ${isolationMode}
+            }
+        """
+
+        when:
+        succeeds("runWork")
+
+        then:
+        outputContains("testParam = bar")
+
+        where:
+        isolationMode << ISOLATION_MODES
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34704")
+    def "keeps declared types of unset property parameters with isolation mode #isolationMode"() {
+        buildFile """
+            interface Greeting {
+                String getText()
+            }
+
+            import org.gradle.workers.WorkAction
+            import org.gradle.workers.WorkParameters
+
+            interface TestParameters extends WorkParameters {
+                Property<Greeting> getGreeting()
+                ListProperty<Greeting> getGreetings()
+                MapProperty<String, Greeting> getGreetingsByName()
+            }
+
+            abstract class ParameterWorkAction implements WorkAction<TestParameters> {
+                @Inject
+                abstract ObjectFactory getObjects()
+
+                void execute() {
+                    Greeting hello = { "hello" } as Greeting
+                    parameters.greeting.set(hello)
+                    parameters.greetings.add(hello)
+                    parameters.greetingsByName.put("en", hello)
+                    // Typed properties reject providers with a less specific element type
+                    def greeting = objects.property(Greeting).value(parameters.greeting)
+                    def greetings = objects.listProperty(Greeting).value(parameters.greetings)
+                    def greetingsByName = objects.mapProperty(String, Greeting).value(parameters.greetingsByName)
+                    println("greeting = " + greeting.get().text)
+                    println("greetings = " + greetings.get()*.text)
+                    println("greetingsByName = " + greetingsByName.get().collectEntries { k, v -> [k, v.text] })
+                }
+            }
+
+            task runWork(type: ParameterTask) {
+                isolationMode = ${isolationMode}
+            }
+        """
+
+        when:
+        succeeds("runWork")
+
+        then:
+        outputContains("greeting = hello")
+        outputContains("greetings = [hello]")
+        outputContains("greetingsByName = [en:hello]")
+
+        where:
+        isolationMode << ISOLATION_MODES
+    }
+
+    def "can provide #elementType array property parameters with isolation mode #isolationMode"() {
+        buildFile """
+            import org.gradle.workers.WorkAction
+            import org.gradle.workers.WorkParameters
+
+            interface TestParameters extends WorkParameters {
+                Property<${elementType}[]> getValue()
+                Property<${elementType}[]> getUnset()
+                ListProperty<${elementType}[]> getList()
+            }
+
+            abstract class ParameterWorkAction implements WorkAction<TestParameters> {
+                void execute() {
+                    parameters.unset.set(parameters.value)
+                    println("value = " + parameters.value.get().toList() + " of " + parameters.value.get().class.simpleName)
+                    println("unset = " + parameters.unset.get().toList())
+                    println("list = " + parameters.list.get()*.toList())
+                }
+            }
+
+            task runWork(type: ParameterTask) {
+                isolationMode = ${isolationMode}
+                parameters {
+                    value.set(${value})
+                    list.add(${value})
+                }
+            }
+        """
+
+        when:
+        succeeds("runWork")
+
+        then:
+        outputContains("value = [1, 2] of ${elementType}[]")
+        outputContains("unset = [1, 2]")
+        outputContains("list = [[1, 2]]")
+
+        where:
+        isolationMode << ISOLATION_MODES
+        combined:
+        elementType | value
+        "String"    | "['1', '2'] as String[]"
+        "int"       | "[1, 2] as int[]"
+    }
+
     def "can provide file collection parameters with isolation mode #isolationMode"() {
         buildFile << """
             ${parameterWorkAction('ConfigurableFileCollection', 'parameters.testParam.files.each { println it.name }')}
@@ -344,6 +461,35 @@ class WorkerExecutorParametersIntegrationTest extends AbstractIntegrationSpec {
         ]].combinations { mode, valueData ->
             [mode] + valueData
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34667")
+    def "can provide file system location property with #valueType value with isolation mode #isolationMode"() {
+        buildFile """
+            ${parameterWorkAction('Property<FileSystemLocation>', 'println(parameters.testParam.get().asFile)')}
+
+            task runWork(type: ParameterTask) {
+                isolationMode = ${isolationMode}
+                def value = $value
+                parameters {
+                    testParam.set(value)
+                }
+            }
+        """
+
+        when:
+        succeeds("runWork")
+
+        then:
+        outputContains(File.separator + "foo")
+
+        where:
+        isolationMode << ISOLATION_MODES
+
+        combined:
+        valueType     | value
+        "Directory"   | "layout.projectDirectory.dir('foo')"
+        "RegularFile" | "layout.projectDirectory.file('foo')"
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34667")

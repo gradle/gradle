@@ -16,7 +16,6 @@
 
 package org.gradle.language.swift.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.provider.Property;
@@ -63,10 +62,6 @@ public abstract class DefaultSwiftLibrary extends DefaultSwiftComponent<SwiftBin
     @Override
     public LibraryDependencies getDependencies() {
         return dependencies;
-    }
-
-    public void dependencies(Action<? super LibraryDependencies> action) {
-        action.execute(dependencies);
     }
 
     public SwiftStaticLibrary addStaticLibrary(NativeVariantIdentity identity, boolean testable, SwiftPlatform targetPlatform, NativeToolChainInternal toolChain, PlatformToolProvider platformToolProvider) {

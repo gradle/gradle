@@ -16,7 +16,6 @@
 
 package org.gradle.testing.jacoco.tasks;
 
-import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import org.gradle.api.Action;
 import org.gradle.api.Incubating;
@@ -65,12 +64,7 @@ public abstract class JacocoReportBase extends JacocoBase {
         onlyIf("Any of the execution data files exists", new Spec<Task>() {
             @Override
             public boolean isSatisfiedBy(Task element) {
-                return Iterables.any(getExecutionData(), new Predicate<File>() {
-                    @Override
-                    public boolean apply(File file) {
-                        return file.exists();
-                    }
-                });
+                return Iterables.any(getExecutionData(), File::exists);
             }
         });
     }

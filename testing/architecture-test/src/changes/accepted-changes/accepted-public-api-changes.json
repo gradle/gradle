@@ -401,6 +401,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.plugins.quality.Checkstyle",
+            "member": "Method org.gradle.api.plugins.quality.Checkstyle.getClasspath()",
+            "acceptation": "Deprecated property has no effect and the Checkstyle plugin no longer sets it, so it is null unless the build sets it",
+            "changes": [
+                "From non-null returning to null returning breaking change"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
@@ -889,6 +897,46 @@
             ]
         },
         {
+            "type": "org.gradle.api.tasks.compile.CompileOptions",
+            "member": "Method org.gradle.api.tasks.compile.CompileOptions.debugOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.compile.CompileOptions",
+            "member": "Method org.gradle.api.tasks.compile.CompileOptions.forkOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.compile.GroovyCompileOptions",
+            "member": "Method org.gradle.api.tasks.compile.GroovyCompileOptions.forkOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.javadoc.Javadoc",
+            "member": "Method org.gradle.api.tasks.javadoc.Javadoc.options(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.scala.ScalaDoc",
+            "member": "Method org.gradle.api.tasks.scala.ScalaDoc.scalaDocOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
             "type": "org.gradle.api.tasks.testing.AbstractTestTask",
             "member": "Method org.gradle.api.tasks.testing.AbstractTestTask.afterSuite(groovy.lang.Closure)",
             "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
@@ -926,6 +974,22 @@
             "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.testing.AbstractTestTask",
+            "member": "Method org.gradle.api.tasks.testing.AbstractTestTask.testLogging(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.testing.Test",
+            "member": "Method org.gradle.api.tasks.testing.Test.filter(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
             ]
         },
         {
@@ -1215,6 +1279,22 @@
             ]
         },
         {
+            "type": "org.gradle.language.scala.tasks.BaseScalaCompileOptions",
+            "member": "Method org.gradle.language.scala.tasks.BaseScalaCompileOptions.forkOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.language.scala.tasks.BaseScalaCompileOptions",
+            "member": "Method org.gradle.language.scala.tasks.BaseScalaCompileOptions.incrementalOptions(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
             "type": "org.gradle.nativeplatform.NativeExecutableBinarySpec$TasksCollection",
             "member": "Class org.gradle.nativeplatform.NativeExecutableBinarySpec$TasksCollection",
             "acceptation": "Removed as part of the software model removal",
@@ -1348,6 +1428,30 @@
             "acceptation": "Removed as part of the software model removal",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugin.devel.GradlePluginDevelopmentExtension",
+            "member": "Method org.gradle.plugin.devel.GradlePluginDevelopmentExtension.plugins(org.gradle.api.Action)",
+            "acceptation": "Gradle now generates Action methods for read-only properties, so the hand-written implementation was replaced by an abstract method",
+            "changes": [
+                "Method is now abstract"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Field SOURCE_COMPATIBILITY",
+            "acceptation": "Removed accidentally public internal helper that exposed a Guava type",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Field TARGET_COMPATIBILITY",
+            "acceptation": "Removed accidentally public internal helper that exposed a Guava type",
+            "changes": [
+                "Field has been removed"
             ]
         },
         {

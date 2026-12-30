@@ -2310,6 +2310,29 @@ class CopyTaskIntegrationSpec extends AbstractIntegrationSpec {
         method << ["from", "into"]
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34807")
+    @ToBeFixedForConfigurationCache(because = "The configuration cache does not preserve the CopySpec custom actions flag")
+    def "reports custom CopySpec actions as the reason for disabling caching"() {
+        given:
+        file("src.txt").createFile()
+        buildFile """
+            tasks.register("copy", Copy) {
+                outputs.cacheIf { true }
+                from("src.txt") {
+                    eachFile { it.name = "renamed.txt" }
+                }
+                into "destination"
+            }
+        """
+
+        when:
+        withBuildCache().run "copy", "--info"
+
+        then:
+        outputContains("""|Caching disabled for task ':copy' because:
+            |  'CopySpec has custom actions' satisfied""".stripMargin())
+    }
+
     @ToBeFixedForConfigurationCache(
         because = "eachFile, expand, filter and rename",
         skipBecause = "flaky"

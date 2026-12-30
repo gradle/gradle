@@ -447,10 +447,10 @@ abstract class AbstractFileLockManagerTest extends Specification {
     def "long descriptor strings are trimmed when written to information region"() {
         setup:
         def customMetaDataProvider = Mock(ProcessMetaDataProvider)
-        def processIdentifier = RandomStringUtils.randomAlphanumeric(1000)
+        def processIdentifier = RandomStringUtils.secure().nextAlphanumeric(1000)
         1 * customMetaDataProvider.processIdentifier >> processIdentifier
         def customManager = new DefaultFileLockManager(customMetaDataProvider, 5000, contentionHandler, generator)
-        def operationalDisplayName = RandomStringUtils.randomAlphanumeric(1000)
+        def operationalDisplayName = RandomStringUtils.secure().nextAlphanumeric(1000)
 
         when:
         def lock = customManager.lock(testFile, options().copyWithMode(Exclusive), "targetDisplayName", operationalDisplayName)

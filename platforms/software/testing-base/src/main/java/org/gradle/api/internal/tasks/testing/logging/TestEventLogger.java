@@ -109,7 +109,7 @@ public class TestEventLogger extends AbstractTestLogger implements TestListener,
         boolean bypassGranularity = hasFrameworkFailure(result) || hasOwnFailureOnComposite(descriptor, result);
         if (shouldLogEvent(descriptor, event, bypassGranularity)) {
             String details = shouldLogExceptions(result) ? exceptionFormatter.format(descriptor, result.getExceptions()) : null;
-            logEvent(descriptor, event, details);
+            logEvent(descriptor, event, result.isRetried(), details);
         }
     }
 

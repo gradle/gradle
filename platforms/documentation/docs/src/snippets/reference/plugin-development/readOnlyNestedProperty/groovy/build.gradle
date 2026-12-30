@@ -1,4 +1,6 @@
 tasks.register('download', Download) {
-    resource.hostName = "gradle.org"
-    resource.path =  "training"
+    resource {
+        hostName = "gradle.org"
+        path = "training"
+    }
 }

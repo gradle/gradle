@@ -16,14 +16,13 @@
 
 package org.gradle.external.javadoc.internal
 
-import com.google.common.collect.Maps
 import spock.lang.Specification
 
 class GroupsJavadocOptionFileOptionTest extends Specification {
     private JavadocOptionFileWriterContext writerContextMock = Mock()
     private final String optionName = "testOption"
 
-    private GroupsJavadocOptionFileOption groupsFile = new GroupsJavadocOptionFileOption(optionName, Maps.<String, List<String>>newLinkedHashMap())
+    private GroupsJavadocOptionFileOption groupsFile = new GroupsJavadocOptionFileOption(optionName, new LinkedHashMap<String, List<String>>())
 
 
     def testWriteNullValue() throws IOException {

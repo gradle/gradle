@@ -316,6 +316,11 @@ When creating a java project you must set the java version. You can do that by s
 gradle init --type java-application  --java-version 11 --dsl kotlin # and other parameters
 ----
 
+This option works with JVM application, library, and Gradle plugin builds.
+For Gradle plugin builds, the version must be 17 or higher, and the default is 17.
+For the other builds, the version must be 7 or higher, and the default is 21.
+It fails for builds that do not support a Java version, such as `basic` or builds that use the XDL DSL.
+
 [[sec:java_library]]
 === `java-library` build type
 

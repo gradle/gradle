@@ -364,6 +364,12 @@ Every execution of a test is reported.
 A test that failed and passed when it was retried is listed in the test reports once as failed and once as passed.
 To report such a test once in the JUnit XML results, enable <<sec:merge_reruns,`mergeReruns`>>.
 
+The executions of tests by a retry are marked as retried.
+Every test that runs in a retry is marked, including tests that did not fail but run again with a failed test, for example when a class is <<sec:test_retry_class,retried as a whole>>.
+The console output of <<sec:test_logging,test logging>> adds `(retried)` to the result of such an execution, for example `FlakyTest > flaky() PASSED (retried)`.
+The HTML test report marks such an execution with the symbol ↻.
+Build logic can check link:{javadocPath}/org/gradle/api/tasks/testing/TestResult.html#isRetried()[`TestResult.isRetried()`] in a test listener.
+
 [[sec:test_retry_limitations]]
 === Limitations
 

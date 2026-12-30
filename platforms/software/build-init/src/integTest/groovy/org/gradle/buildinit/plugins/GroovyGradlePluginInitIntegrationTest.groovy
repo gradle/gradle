@@ -16,7 +16,7 @@
 
 package org.gradle.buildinit.plugins
 
-
+import org.gradle.api.JavaVersion
 import org.gradle.buildinit.plugins.fixtures.ScriptDslFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
@@ -44,7 +44,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
         def dslFixture = dslFixtureFor(scriptDsl)
 
         when:
-        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/groovy").assertHasDescendants("org/example/SomeThingPlugin.groovy")
@@ -71,7 +71,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
         def dslFixture = dslFixtureFor(scriptDsl)
 
         when:
-        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--incubating')
+        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--incubating', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         subprojectDir.file("src/main/groovy").assertHasDescendants("org/example/SomeThingPlugin.groovy")
@@ -97,7 +97,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "creates with gradle.properties when using #scriptDsl build scripts with --incubating"() {
         when:
-        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--incubating')
+        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--incubating', '--java-version', JavaVersion.current().majorVersion)
 
         then:
         gradlePropertiesGenerated {
@@ -121,7 +121,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "re-running check succeeds"() {
         given:
-        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         when:
         run('check')
@@ -145,7 +145,7 @@ class GroovyGradlePluginInitIntegrationTest extends AbstractInitIntegrationSpec 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_RUNNING_ON_EMBEDDED_EXECUTER_REASON)
     def "running TestKit functional test in test source set succeeds"() {
         given:
-        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id)
+        run('init', '--type', 'groovy-gradle-plugin', '--dsl', scriptDsl.id, '--java-version', JavaVersion.current().majorVersion)
 
         // Copy functional test contents into default source set test
         def projectTest = subprojectDir.file('src/test/groovy/org/example/SomeThingPluginTest.groovy')

@@ -34,7 +34,8 @@ object WarmupEc2Agent : BuildType({
             tasks = "resolveAllDependencies"
             gradleParams =
                 (
-                    buildToolGradleParameters(isContinue = false) + listOf("--dependency-verification", "lenient")
+                    buildToolGradleParameters(isContinue = false) +
+                        listOf("--dependency-verification", "lenient", "-Dorg.gradle.isolated-projects=false")
                 ).joinToString(separator = " ")
         }
     }

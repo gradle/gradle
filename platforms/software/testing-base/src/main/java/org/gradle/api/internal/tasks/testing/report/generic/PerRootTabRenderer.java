@@ -53,6 +53,12 @@ import java.util.stream.Collectors;
 import static org.gradle.reporting.HtmlWriterTools.addClipboardCopyButton;
 
 public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, SimpleHtmlWriter> {
+    /**
+     * The marker of a test run that was executed by a retry: U+21BB CLOCKWISE OPEN CIRCLE ARROW.
+     */
+    private static final String RETRIED_MARKER = "\u21BB";
+    private static final String RETRIED_LABEL = "retried";
+
     private final static DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS z").withZone(ZoneId.systemDefault());
 
     protected final int rootIndex;
@@ -123,6 +129,19 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
         };
     }
 
+    /**
+     * Renders the marker of a test run that was executed by a retry, see {@link PerRootInfo#isRetried()}.
+     */
+    private static void renderRetriedMarker(SimpleHtmlWriter htmlWriter) throws IOException {
+        htmlWriter.startElement("span")
+            .attribute("class", "retried")
+            .attribute("role", "img")
+            .attribute("title", RETRIED_LABEL)
+            .attribute("aria-label", RETRIED_LABEL)
+            .characters(RETRIED_MARKER)
+            .endElement();
+    }
+
     private static String getFormattedSuccessRate(PerRootInfo info) {
         int percent = getSuccessRatePercent(info);
         return percent < 0 ? "-" : percent + "%";
@@ -138,6 +157,11 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
 
         @Override
         protected void render(PerRootInfo info, SimpleHtmlWriter htmlWriter) throws IOException {
+            if (info.isRetried()) {
+                htmlWriter.startElement("div").attribute("class", "retried");
+                renderRetriedMarker(htmlWriter);
+                htmlWriter.endElement();
+            }
             htmlWriter.startElement("div").attribute("class", "summary");
             htmlWriter.startElement("table");
             htmlWriter.startElement("tr");
@@ -336,6 +360,10 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
                             .characters(displayName).endElement();
                     } else {
                         htmlWriter.characters(displayName);
+                    }
+                    if (perRootInfo.isRetried()) {
+                        htmlWriter.characters(" ");
+                        renderRetriedMarker(htmlWriter);
                     }
                     htmlWriter.endElement();
 

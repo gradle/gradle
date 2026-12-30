@@ -18,6 +18,8 @@ dependencies {
     api(libs.jspecify)
     api(libs.nativePlatform)
 
+    implementation(projects.functional)
+
     implementation(libs.gradleFileEvents)
     implementation(libs.slf4jApi)
     implementation(libs.guava)

@@ -129,7 +129,7 @@ public class DefaultValueSnapshotter extends AbstractValueProcessor implements V
 
         @Override
         public ValueSnapshot managedValue(Managed value, ValueSnapshot state) {
-            return new ManagedValueSnapshot(value.publicType().getName(), state);
+            return new ManagedValueSnapshot(value.publicType(), value.typeArguments(), state);
         }
 
         @Override

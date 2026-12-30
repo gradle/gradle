@@ -16,7 +16,6 @@
 
 package org.gradle.api.publish.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.dsl.RepositoryHandler;
 import org.gradle.api.publish.PublicationContainer;
 import org.gradle.api.publish.PublishingExtension;
@@ -39,17 +38,7 @@ public abstract class DefaultPublishingExtension implements PublishingExtension 
     }
 
     @Override
-    public void repositories(Action<? super RepositoryHandler> configure) {
-        configure.execute(repositories);
-    }
-
-    @Override
     public PublicationContainer getPublications() {
         return publications;
-    }
-
-    @Override
-    public void publications(Action<? super PublicationContainer> configure) {
-        configure.execute(publications);
     }
 }

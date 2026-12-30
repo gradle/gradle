@@ -66,8 +66,6 @@ public class TestPageGenerator extends HtmlPageGenerator<PerformanceTestHistory>
             p().text("Tasks: " + getTasks(testHistory)).end();
             p().text("Clean tasks: " + getCleanTasks(testHistory)).end();
 
-            div().id("tooltip").end();
-
             addPerformanceGraphs();
 
             h3().text("Test details").end();

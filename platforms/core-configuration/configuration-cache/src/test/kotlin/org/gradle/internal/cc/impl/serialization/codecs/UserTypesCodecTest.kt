@@ -287,7 +287,7 @@ class UserTypesCodecTest : AbstractUserTypeCodecTest() {
     object TestNamedFactory : ManagedFactoryRegistry, ManagedFactory {
         override fun lookup(id: Int): ManagedFactory = this
         override fun getId(): Int = 42
-        override fun <T : Any?> fromState(type: Class<T>, state: Any): T = type.cast(TestNamed(state as String))
+        override fun <T : Any?> fromState(type: Class<T>, typeArguments: Array<Class<*>>, state: Any): T = type.cast(TestNamed(state as String))
     }
 
     enum class EnumSuperType {

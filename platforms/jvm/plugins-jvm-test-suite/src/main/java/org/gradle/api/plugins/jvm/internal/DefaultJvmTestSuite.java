@@ -165,11 +165,6 @@ public abstract class DefaultJvmTestSuite implements JvmTestSuite {
     }
 
     @Override
-    public void sources(Action<? super SourceSet> configuration) {
-        configuration.execute(getSources());
-    }
-
-    @Override
     public abstract ExtensiblePolymorphicDomainObjectContainer<JvmTestSuiteTarget> getTargets();
 
     @Override
@@ -286,11 +281,6 @@ public abstract class DefaultJvmTestSuite implements JvmTestSuite {
         JvmTestToolchain<T> toolchain = toolchainFactory.getOrCreate(toolchainType);
         getTestToolchain().set(toolchain);
         action.execute(toolchain.getParameters());
-    }
-
-    @Override
-    public void dependencies(Action<? super JvmComponentDependencies> action) {
-        action.execute(getDependencies());
     }
 
     @Override

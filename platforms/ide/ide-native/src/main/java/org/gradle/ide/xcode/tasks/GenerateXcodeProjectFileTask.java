@@ -19,7 +19,6 @@ package org.gradle.ide.xcode.tasks;
 import com.dd.plist.NSDictionary;
 import com.dd.plist.NSString;
 import com.google.common.base.Joiner;
-import com.google.common.base.Optional;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileSystemLocation;
@@ -58,6 +57,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 

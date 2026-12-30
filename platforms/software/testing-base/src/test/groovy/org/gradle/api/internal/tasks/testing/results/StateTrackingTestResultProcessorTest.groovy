@@ -178,6 +178,26 @@ class StateTrackingTestResultProcessorTest extends Specification {
         0 * _
     }
 
+    def "result of test completed by retried event is retried"() {
+        given:
+        def suite = new DefaultTestSuiteDescriptor("suiteId", "FastTests")
+        def test = new DefaultTestDescriptor("testId", "DogTest", "shouldBarkAtStrangers")
+        def testCompleteEvent = new TestCompleteEvent(200L, ResultType.SUCCESS).asRetried()
+
+        when:
+        adapter.started(suite, new TestStartEvent(100L))
+        adapter.started(test, new TestStartEvent(100L, "suiteId"))
+        adapter.completed("testId", testCompleteEvent)
+        adapter.completed("suiteId", new TestCompleteEvent(300L))
+
+        then:
+        1 * listener.started({ it.descriptor == suite }, _)
+        1 * listener.started({ it.descriptor == test }, _)
+        1 * listener.completed({ it.descriptor == test }, { it.retried && it.resultType == ResultType.SUCCESS }, testCompleteEvent)
+        1 * listener.completed({ it.descriptor == suite }, { !it.retried }, _)
+        0 * _
+    }
+
     void createsAnAggregateResultForTestSuiteWithFailedTest() {
         given:
         def suite = new DefaultTestSuiteDescriptor("suiteId", "FastTests");
