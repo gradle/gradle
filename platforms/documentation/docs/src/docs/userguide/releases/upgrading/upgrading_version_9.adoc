@@ -555,6 +555,38 @@ Using them does not emit a deprecation warning at runtime.
 
 To get the same values, call link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getSourceCompatibility()[`getSourceCompatibility()`] or link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getTargetCompatibility()[`getTargetCompatibility()`] on the project's `JavaPluginExtension`.
 
+[[directoryscanner_default_excludes_deprecation]]
+==== Deprecation of configuring default file-system excludes via Ant's `DirectoryScanner`
+
+As part of the <<deprecated_ant_builder,removal of the Ant integration>>, changing Gradle's default file-system excludes through Ant's `DirectoryScanner` is deprecated and will fail with an error in Gradle 10.
+
+Use `Settings.fileSystem` instead by replacing `DirectoryScanner.removeDefaultExclude(pattern)` with `disabledDefaultExcludePatterns.add(pattern)`, and `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`:
+
+=====
+[.multi-language-sample]
+======
+.settings.gradle.kts
+[source,kotlin]
+----
+fileSystem {
+    disabledDefaultExcludePatterns.add("**/.gitignore")
+    excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+[.multi-language-sample]
+======
+.settings.gradle
+[source,groovy]
+----
+fileSystem {
+    disabledDefaultExcludePatterns.add("**/.gitignore")
+    excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+=====
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
