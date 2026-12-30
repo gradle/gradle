@@ -487,7 +487,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * when scanning the file system for file collections (copy, archive, file trees, etc.).
      *
      * @return the file-system settings
-     * @since 9.10.0
+     * @since 10.0.0
      */
     @Incubating
     @HiddenInDefinition
@@ -506,7 +506,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * </pre>
      *
      * @param action the configuration to apply
-     * @since 9.10.0
+     * @since 10.0.0
      */
     @Incubating
     @HiddenInDefinition

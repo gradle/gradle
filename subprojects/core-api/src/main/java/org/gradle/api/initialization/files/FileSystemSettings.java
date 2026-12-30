@@ -31,7 +31,7 @@ import org.gradle.api.provider.SetProperty;
  * {@linkplain #getExcludedPatterns() excluded patterns}. Excludes configured by one build may
  * affect other builds in the same composite.
  *
- * @since 9.10.0
+ * @since 10.0.0
  */
 @Incubating
 public interface FileSystemSettings {
@@ -74,7 +74,7 @@ public interface FileSystemSettings {
      *     <code>**&#47;.DS_Store</code></li>
      * </ul>
      *
-     * @since 9.10.0
+     * @since 10.0.0
      */
     SetProperty<String> getDisabledDefaultExcludePatterns();
 
@@ -89,7 +89,7 @@ public interface FileSystemSettings {
      * }
      * </pre>
      *
-     * @since 9.10.0
+     * @since 10.0.0
      */
     SetProperty<String> getExcludedPatterns();
 
