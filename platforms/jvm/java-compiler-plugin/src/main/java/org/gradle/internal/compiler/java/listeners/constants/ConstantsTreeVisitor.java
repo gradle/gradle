@@ -23,6 +23,7 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.ModuleTree;
 import com.sun.source.tree.VariableTree;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.Trees;
 
@@ -103,6 +104,15 @@ public class ConstantsTreeVisitor extends TreePathScanner<ConstantsVisitorContex
         Element element = trees.getElement(getCurrentPath());
         if (isPrimitiveConstantVariable(element)) {
             context.addConstantOrigin(getBinaryClassName(Objects.requireNonNull((TypeElement) element.getEnclosingElement())));
+            // Also record the type named in the source (e.g. Limits in Limits.MAX) when it
+            // differs from the declaring class because the constant is inherited. Case labels
+            // and annotation arguments leave no class reference to the named type in the
+            // bytecode, so without this the dependent would not be recompiled if the named
+            // type later declares its own constant or changes where it inherits it from.
+            Element qualifier = trees.getElement(new TreePath(getCurrentPath(), node.getExpression()));
+            if (qualifier instanceof TypeElement) {
+                context.addConstantOrigin(getBinaryClassName((TypeElement) qualifier));
+            }
         }
         return super.visitMemberSelect(node, context);
     }

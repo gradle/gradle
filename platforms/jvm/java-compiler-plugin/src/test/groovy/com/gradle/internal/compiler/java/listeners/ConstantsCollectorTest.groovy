@@ -507,7 +507,7 @@ interface A {
         accessibleDependentToConstants.isEmpty()
     }
 
-    def "inherited constants points to original class"() {
+    def "inherited constants point to declaring and named class"() {
         given:
         String clazz = """
 class A {
@@ -525,8 +525,38 @@ class C {
         compiler.compile(classes)
 
         then:
-        accessibleDependentToConstants["C"] == ["A"] as Set
+        // B is recorded as well as A: if B later declares its own constant or changes
+        // where it inherits it from, C must be recompiled even though the constant
+        // value C inlined was declared in A.
+        accessibleDependentToConstants["C"] == ["A", "B"] as Set
         privateDependentToConstants["C"] == null
+    }
+
+    def "inherited constant used in case label points to declaring and named class"() {
+        given:
+        String clazz = """
+class Defaults {
+    public static final int MAX = 10;
+}
+class Limits extends Defaults {
+}
+class Check {
+    static String of(int n) {
+        switch (n) {
+            case Limits.MAX: return "max";
+            default: return "other";
+        }
+    }
+}
+"""
+        List<File> classes = toSourceFile(clazz)
+
+        when:
+        compiler.compile(classes)
+
+        then:
+        privateDependentToConstants["Check"] == ["Defaults", "Limits"] as Set
+        accessibleDependentToConstants["Check"] == null
     }
 
     def "collect all constants for package-info class"() {
