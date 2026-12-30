@@ -18,6 +18,8 @@ package org.gradle.api.internal.file.archive;
 
 import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.file.collections.FileSystemMirroringFileTree;
+import org.gradle.api.internal.provider.Providers;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.provider.Provider;
@@ -43,7 +45,15 @@ import java.io.File;
     }
 
     @Override
+    public void finalizeUpstream() {
+        Providers.internal(getBackingFileProvider()).calculateValue(ValueSupplier.ValueConsumer.DisallowUnsafeRead);
+    }
+
+    @Override
     public void visitStructure(MinimalFileTreeStructureVisitor visitor, FileTreeInternal owner) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            finalizeUpstream();
+        }
         File backingFile = getBackingFile();
         visitor.visitFileTreeBackedByFile(backingFile, owner, this);
     }

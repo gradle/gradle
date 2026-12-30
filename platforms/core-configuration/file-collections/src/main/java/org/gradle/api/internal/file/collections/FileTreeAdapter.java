@@ -21,6 +21,7 @@ import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.AbstractFileTree;
 import org.gradle.api.internal.file.FileCollectionStructureVisitor;
 import org.gradle.api.internal.file.FileTreeInternal;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
@@ -117,8 +118,18 @@ public final class FileTreeAdapter extends AbstractFileTree {
     }
 
     @Override
+    public void finalizeUpstream() {
+        tree.finalizeUpstream();
+    }
+
+    @Override
     protected void visitContents(FileCollectionStructureVisitor visitor) {
         tree.visitStructure(new MinimalFileTree.MinimalFileTreeStructureVisitor() {
+
+            @Override
+            public ValueSupplier.ValueConsumer getValueConsumer() {
+                return visitor.getValueConsumer();
+            }
 
             @Override
             public void visitFileTree(File root, PatternSet patterns, FileTreeInternal fileTree) {

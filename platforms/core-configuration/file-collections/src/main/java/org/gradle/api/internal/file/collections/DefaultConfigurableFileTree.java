@@ -23,6 +23,9 @@ import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.CompositeFileTree;
 import org.gradle.api.internal.file.FileCollectionInternal;
+import org.gradle.api.internal.file.FileCollectionStructureVisitor;
+import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
@@ -186,6 +189,22 @@ public class DefaultConfigurableFileTree extends CompositeFileTree implements Co
     protected void visitChildren(Consumer<FileCollectionInternal> visitor) {
         File dir = getDir();
         visitor.accept(new FileTreeAdapter(directoryFileTreeFactory.create(dir, patternSet), listener, taskDependencyFactory, patternSetFactory));
+    }
+
+    @Override
+    public void finalizeUpstream() {
+        if (dir instanceof ProviderInternal) {
+            ((ProviderInternal<?>) dir).calculateValue(ValueSupplier.ValueConsumer.DisallowUnsafeRead);
+        }
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The base directory is not visited, it is resolved later
+            finalizeUpstream();
+        }
+        super.visitContents(visitor);
     }
 
     @Override

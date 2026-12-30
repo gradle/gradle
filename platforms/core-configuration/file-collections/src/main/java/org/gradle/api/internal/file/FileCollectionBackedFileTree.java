@@ -21,6 +21,7 @@ import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.collections.DirectoryFileTree;
 import org.gradle.api.internal.file.collections.FileSystemMirroringFileTree;
 import org.gradle.api.internal.file.collections.FileTreeAdapter;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.tasks.util.PatternFilterable;
@@ -90,9 +91,19 @@ public class FileCollectionBackedFileTree extends AbstractFileTree {
     }
 
     @Override
+    public void finalizeUpstream() {
+        collection.finalizeUpstream();
+    }
+
+    @Override
     protected void visitContents(FileCollectionStructureVisitor visitor) {
         collection.visitStructure(new FileCollectionStructureVisitor() {
             final Set<File> seen = new HashSet<>();
+
+            @Override
+            public ValueSupplier.ValueConsumer getValueConsumer() {
+                return visitor.getValueConsumer();
+            }
 
             @Override
             public void visitCollection(Source source, Iterable<File> contents) {

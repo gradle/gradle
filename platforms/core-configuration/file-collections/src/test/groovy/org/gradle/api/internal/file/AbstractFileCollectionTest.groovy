@@ -21,6 +21,7 @@ import org.gradle.api.file.FileTree
 import org.gradle.api.file.FileVisitorUtil
 import org.gradle.api.internal.provider.ProviderAssertions
 import org.gradle.api.internal.provider.ProviderInternal
+import org.gradle.api.internal.provider.ValueSupplier
 import org.gradle.api.internal.tasks.TaskDependencyInternal
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.specs.Spec
@@ -196,6 +197,7 @@ class AbstractFileCollectionTest extends FileCollectionSpec implements ProviderA
 
         then:
         1 * visitor.startVisit(FileCollectionInternal.OTHER, difference) >> true
+        1 * visitor.getValueConsumer() >> ValueSupplier.ValueConsumer.IgnoreUnsafeRead
         1 * visitor.visitCollection(FileCollectionInternal.OTHER, difference)
         0 * visitor._
     }
@@ -278,6 +280,7 @@ class AbstractFileCollectionTest extends FileCollectionSpec implements ProviderA
 
         then:
         1 * visitor.startVisit(FileCollectionInternal.OTHER, filtered) >> true
+        1 * visitor.getValueConsumer() >> ValueSupplier.ValueConsumer.IgnoreUnsafeRead
         1 * visitor.visitCollection(FileCollectionInternal.OTHER, filtered)
         0 * _
     }

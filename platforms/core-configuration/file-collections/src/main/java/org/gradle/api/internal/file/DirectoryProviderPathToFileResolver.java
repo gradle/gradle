@@ -17,6 +17,8 @@
 package org.gradle.api.internal.file;
 
 import org.gradle.api.file.Directory;
+import org.gradle.api.internal.provider.Providers;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.file.PathToFileResolver;
 
@@ -31,6 +33,15 @@ public class DirectoryProviderPathToFileResolver implements PathToFileResolver {
     public DirectoryProviderPathToFileResolver(Provider<Directory> directoryProvider, PathToFileResolver parentResolver) {
         this.directoryProvider = directoryProvider;
         this.parentResolver = parentResolver;
+    }
+
+    /**
+     * Finalizes the properties the directory is calculated from.
+     *
+     * @see FileCollectionInternal#finalizeUpstream()
+     */
+    void finalizeDirectory() {
+        Providers.internal(directoryProvider).calculateValue(ValueSupplier.ValueConsumer.DisallowUnsafeRead);
     }
 
     private PathToFileResolver createResolver() {

@@ -18,10 +18,13 @@ package org.gradle.api.internal.file;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.collections.FileSystemMirroringFileTree;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.specs.Spec;
+import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.logging.text.TreeFormatter;
 
@@ -104,4 +107,38 @@ public abstract class CompositeFileCollection extends AbstractFileCollection imp
     protected void visitContents(FileCollectionStructureVisitor visitor) {
         visitChildren(child -> child.visitStructure(visitor));
     }
+
+    @Override
+    public void finalizeUpstream() {
+        visitContents(FINALIZE_UPSTREAM_VISITOR);
+    }
+
+    /**
+     * Reads the lazy values of the visited collection with {@link ValueSupplier.ValueConsumer#DisallowUnsafeRead}, and finalizes each of its children.
+     * Does not visit the contents of the children, so that their files are calculated only once, by the actual read.
+     */
+    private static final FileCollectionStructureVisitor FINALIZE_UPSTREAM_VISITOR = new FileCollectionStructureVisitor() {
+        @Override
+        public ValueSupplier.ValueConsumer getValueConsumer() {
+            return ValueSupplier.ValueConsumer.DisallowUnsafeRead;
+        }
+
+        @Override
+        public boolean startVisit(Source source, FileCollectionInternal fileCollection) {
+            fileCollection.finalizeUpstream();
+            return false;
+        }
+
+        @Override
+        public void visitCollection(Source source, Iterable<File> contents) {
+        }
+
+        @Override
+        public void visitFileTree(File root, PatternSet patterns, FileTreeInternal fileTree) {
+        }
+
+        @Override
+        public void visitFileTreeBackedByFile(File file, FileTreeInternal fileTree, FileSystemMirroringFileTree sourceTree) {
+        }
+    };
 }

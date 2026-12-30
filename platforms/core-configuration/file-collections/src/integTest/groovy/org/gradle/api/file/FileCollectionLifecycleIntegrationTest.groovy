@@ -19,6 +19,7 @@ package org.gradle.api.file
 import groovy.test.NotYetImplemented
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import spock.lang.Issue
 
 class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec implements TasksWithInputsAndOutputs {
     def "UPGRADED task #annotation configurable file collection is LENIENTLY implicitly finalized when task starts execution UNTIL NEXT MAJOR"() {
@@ -389,6 +390,150 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         then:
         outputContains("finalize failed with: Cannot finalize the value of extension 'thing' property 'prop' because configuration of root project 'broken' has not completed yet.")
         output.count("value = [${file('some-file')}]") == 2
+    }
+
+    private static final Map<String, String> CHANGE_UPSTREAM = [
+        files: "thing.files.from('b')",
+        dir: "thing.dir = layout.projectDirectory.dir('b')",
+        zip: "thing.zip = layout.projectDirectory.file('b.zip')",
+        tar: "thing.tar = layout.projectDirectory.file('b.tar')"
+    ]
+
+    private static final Map<String, String> READ_STRICT = [
+        "property": "thing.strictProperty.get()",
+        "file collection": "thing.strictFiles.files"
+    ]
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes '#upstream' when strict #strict derived from #derived is read"() {
+        given:
+        file("content/a.txt").createFile()
+        file("content").zipTo(file("a.zip"))
+        file("content").tarTo(file("a.tar"))
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getFiles()
+                DirectoryProperty getDir()
+                RegularFileProperty getZip()
+                RegularFileProperty getTar()
+
+                ListProperty<String> getStrictProperty()
+                ConfigurableFileCollection getStrictFiles()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.files.from("a")
+            thing.dir = layout.projectDirectory.dir("a")
+            thing.zip = layout.projectDirectory.file("a.zip")
+            thing.tar = layout.projectDirectory.file("a.tar")
+
+            thing.strictProperty.disallowUnsafeRead()
+            thing.strictProperty = (${derived}).elements.map { elements -> elements.collect { it.asFile.name } }
+            thing.strictFiles.disallowUnsafeRead()
+            thing.strictFiles.from(${derived})
+
+            gradle.taskGraph.whenReady {
+                ${READ_STRICT[strict]}
+                ${CHANGE_UPSTREAM[upstream]}
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property '${upstream}' is final and cannot be changed any further.")
+
+        where:
+        derived                                                                                                   | upstream
+        "thing.files"                                                                                             | "files"
+        "thing.files + files('c')"                                                                                | "files"
+        "files('c') + thing.files"                                                                                | "files"
+        "thing.files.filter { true }"                                                                             | "files"
+        "thing.files.minus(files('c'))"                                                                           | "files"
+        "files('c').minus(thing.files)"                                                                           | "files"
+        "thing.files.asFileTree"                                                                                  | "files"
+        "thing.files.asFileTree.matching { include '**' }"                                                        | "files"
+        "files(thing.dir)"                                                                                        | "dir"
+        "fileTree(thing.dir)"                                                                                     | "dir"
+        "fileTree(thing.dir).matching { include '**' }"                                                           | "dir"
+        "thing.dir.asFileTree"                                                                                    | "dir"
+        "thing.dir.files('x')"                                                                                    | "dir"
+        "objects.sourceDirectorySet('s', 's').srcDir(thing.dir)"                                                  | "dir"
+        "objects.sourceDirectorySet('s', 's').srcDir(thing.dir).sourceDirectories"                                | "dir"
+        "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('s', 's').srcDir(thing.dir))" | "dir"
+        "zipTree(thing.zip)"                                                                                      | "zip"
+        "zipTree(thing.zip).matching { include '**' }"                                                            | "zip"
+        "tarTree(thing.tar)"                                                                                      | "tar"
+
+        combined:
+        strict << ["property", "file collection"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes '#upstream' when strict file collection is read using #method"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                ConfigurableFileCollection getFiles()
+                DirectoryProperty getDir()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.files)
+            thing.files.from(thing.dir)
+            thing.dir = layout.projectDirectory.dir("a")
+
+            gradle.taskGraph.whenReady {
+                thing.strict.${method}
+                ${CHANGE_UPSTREAM[upstream]}
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property '${upstream}' is final and cannot be changed any further.")
+
+        where:
+        method << ["getFiles()", "getElements().get()", "finalizeValue()"]
+
+        combined:
+        upstream << ["files", "dir"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "strict file collection reports upstream property with no value"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                RegularFileProperty getFile()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.file)
+
+            gradle.taskGraph.whenReady {
+                thing.strict.files
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("Cannot query the value of extension 'thing' property 'file' because it has no value available.")
     }
 
     @NotYetImplemented

@@ -17,6 +17,7 @@
 package org.gradle.api.internal.file;
 
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 
 import java.io.File;
@@ -50,6 +51,21 @@ public class SubtractingFileCollection extends AbstractOpaqueFileCollection {
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
         left.visitDependencies(context);
+    }
+
+    @Override
+    public void finalizeUpstream() {
+        left.finalizeUpstream();
+        ((FileCollectionInternal) right).finalizeUpstream();
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The source collections are not visited, the files are calculated from them later
+            finalizeUpstream();
+        }
+        super.visitContents(visitor);
     }
 
     @Override
