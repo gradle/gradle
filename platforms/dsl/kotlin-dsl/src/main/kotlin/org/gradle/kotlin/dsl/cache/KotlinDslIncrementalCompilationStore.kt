@@ -79,7 +79,7 @@ internal class KotlinDslIncrementalCompilationStore(
 
     init {
         if (cleanupIsDue()) {
-            lazyCache.value
+            val _ = lazyCache.value
         }
     }
 

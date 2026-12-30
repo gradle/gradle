@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:MustUseReturnValues
+
 package org.gradle.kotlin.dsl
 
 import org.gradle.api.Action
@@ -37,6 +39,7 @@ import kotlin.reflect.KProperty
  *
  * @since 6.8
  */
+@IgnorableReturnValue
 @Suppress("nothing_to_inline")
 inline operator fun <T : Any, C : NamedDomainObjectContainer<T>> C.invoke(
     configuration: Action<NamedDomainObjectContainerScope<T>>
@@ -400,6 +403,7 @@ internal constructor(
      *
      * @since 4.1
      */
+    @IgnorableReturnValue
     operator fun String.invoke(configuration: T.() -> Unit): NamedDomainObjectProvider<T> =
         named(this).apply { configure(configuration) }
 
@@ -411,6 +415,7 @@ internal constructor(
      *
      * @since 4.1
      */
+    @IgnorableReturnValue
     operator fun <U : T> String.invoke(type: KClass<U>, configuration: U.() -> Unit): NamedDomainObjectProvider<U> =
         delegate.named(this, type, configuration)
 
@@ -421,6 +426,7 @@ internal constructor(
      *
      * @since 4.1
      */
+    @IgnorableReturnValue
     operator fun <U : T> String.invoke(type: KClass<U>): NamedDomainObjectProvider<U> =
         delegate.named(this, type)
 

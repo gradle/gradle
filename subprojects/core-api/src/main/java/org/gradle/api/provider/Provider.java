@@ -25,6 +25,7 @@ import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
 import org.gradle.internal.HasInternalProtocol;
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.Callable;
@@ -194,6 +195,7 @@ public interface Provider<T> {
      * @param transformer The transformer to apply to values. May return {@code null}, in which case the provider will have no value.
      * @since 4.3
      */
+    @CheckReturnValue
     <S> Provider<S> map(Transformer<? extends @Nullable S, ? super T> transformer);
 
     /**
@@ -208,6 +210,7 @@ public interface Provider<T> {
      * @param spec The spec to test the value.
      * @since 8.5
      */
+    @CheckReturnValue
     @Incubating
     Provider<T> filter(Spec<? super T> spec);
 
@@ -266,6 +269,7 @@ public interface Provider<T> {
      * provider will have no value.
      * @since 5.0
      */
+    @CheckReturnValue
     <S> Provider<S> flatMap(Transformer<? extends @Nullable Provider<? extends S>, ? super T> transformer);
 
     /**
@@ -283,6 +287,7 @@ public interface Provider<T> {
      * @param value The default value to use when this provider has no value.
      * @since 5.6
      */
+    @CheckReturnValue
     Provider<T> orElse(T value);
 
     /**
@@ -292,6 +297,7 @@ public interface Provider<T> {
      * @param provider The provider whose value should be used when this provider has no value.
      * @since 5.6
      */
+    @CheckReturnValue
     Provider<T> orElse(Provider<? extends T> provider);
 
     /**
@@ -317,5 +323,6 @@ public interface Provider<T> {
      * @return a combined provider
      * @since 6.6
      */
+    @CheckReturnValue
     <U, R> Provider<R> zip(Provider<U> right, BiFunction<? super T, ? super U, ? extends @Nullable R> combiner);
 }

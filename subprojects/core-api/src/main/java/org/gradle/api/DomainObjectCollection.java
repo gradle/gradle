@@ -19,6 +19,7 @@ import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
+import org.jetbrains.annotations.CheckReturnValue;
 
 import java.util.Collection;
 
@@ -95,6 +96,7 @@ public interface DomainObjectCollection<T> extends Collection<T> {
      * @return The matching objects. Returns an empty collection if there are no such objects in this collection.
      * @since 0.7
      */
+    @CheckReturnValue
     <S extends T> DomainObjectCollection<S> withType(Class<S> type);
 
     /**
@@ -135,6 +137,7 @@ public interface DomainObjectCollection<T> extends Collection<T> {
      *         collection.
      * @since 0.7
      */
+    @CheckReturnValue
     DomainObjectCollection<T> matching(Spec<? super T> spec);
 
     /**
@@ -149,6 +152,7 @@ public interface DomainObjectCollection<T> extends Collection<T> {
      *         collection.
      * @since 0.9
      */
+    @CheckReturnValue
     DomainObjectCollection<T> matching(Closure spec);
 
     /**

@@ -183,6 +183,12 @@ gradleModule {
     }
 }
 
+// Required to use @MustUseReturnValues and @IgnorableReturnValue with Kotlin language versions before 2.5.
+// TODO: remove once Gradle is built with language version 2.5, which enables the checker by default, see https://github.com/gradle/gradle/issues/40190
+tasks.compileKotlin {
+    compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=check")
+}
+
 // Relocate kotlin-metadata-jvm
 configurations.compileOnly {
     extendsFrom(configurations.shadow)
