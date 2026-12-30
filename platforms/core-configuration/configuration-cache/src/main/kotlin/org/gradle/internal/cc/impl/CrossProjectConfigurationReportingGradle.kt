@@ -336,6 +336,9 @@ class CrossProjectConfigurationReportingGradle(
     override fun includedBuild(name: String): IncludedBuild =
         delegate.includedBuild(name)
 
+    override fun getBuildLogicIncludedBuilds(): MutableCollection<IncludedBuild> =
+        delegate.buildLogicIncludedBuilds
+
     override fun getConfigurationTargetIdentifier(): ConfigurationTargetIdentifier =
         delegate.configurationTargetIdentifier
 

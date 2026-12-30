@@ -426,6 +426,11 @@ public interface Gradle extends PluginAware, ExtensionAware {
     /**
      * Returns the included builds for this build.
      *
+     * <p>The {@code buildSrc} build, if present, is not included in the returned collection,
+     * even though it can be looked up by name via {@link #includedBuild(String)}. Use
+     * {@link #getBuildLogicIncludedBuilds()} to obtain the builds that contribute build logic,
+     * including {@code buildSrc}.</p>
+     *
      * @since 3.1
      */
     Collection<IncludedBuild> getIncludedBuilds();
@@ -433,10 +438,29 @@ public interface Gradle extends PluginAware, ExtensionAware {
     /**
      * Returns the included build with the specified name for this build.
      *
+     * <p>If this build has a {@code buildSrc} build, it can be looked up by passing
+     * {@code "buildSrc"} as the name, even though it does not appear in
+     * {@link #getIncludedBuilds()}. This allows referencing tasks in {@code buildSrc} via
+     * {@link IncludedBuild#task(String)} the same way as for any other included build.</p>
+     *
      * @throws UnknownDomainObjectException when there is no build with the given name
      * @since 3.1
      */
     IncludedBuild includedBuild(String name) throws UnknownDomainObjectException;
+
+    /**
+     * Returns the builds that contribute build logic to this build.
+     *
+     * <p>This is the subset of builds that exist to provide plugins rather than libraries, namely
+     * the builds registered via {@code pluginManagement { includeBuild(...) }} together with the
+     * {@code buildSrc} build, if present. Unlike {@link #getIncludedBuilds()}, this collection
+     * includes {@code buildSrc} and excludes regular library {@code includeBuild(...)} builds.</p>
+     *
+     * @return the build logic builds for this build
+     * @since 9.7.0
+     */
+    @Incubating
+    Collection<IncludedBuild> getBuildLogicIncludedBuilds();
 
     /**
      * Provides access to methods to create various kinds of {@link org.gradle.api.provider.Provider} instances.
