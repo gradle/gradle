@@ -25,7 +25,6 @@ import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal;
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenUniqueSnapshotComponentIdentifier;
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier;
-import org.gradle.internal.component.local.model.DefaultLibraryBinaryIdentifier;
 import org.gradle.internal.component.local.model.OpaqueComponentArtifactIdentifier;
 import org.gradle.internal.component.local.model.OpaqueComponentIdentifier;
 import org.gradle.internal.serialize.AbstractSerializer;
@@ -62,8 +61,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
                 long instanceId = decoder.readLong();
                 return new DefaultRootComponentIdentifier(instanceId);
             }
-            case LIBRARY:
-                return new DefaultLibraryBinaryIdentifier(decoder.readString(), decoder.readString(), decoder.readString());
             case OPAQUE:
                 return new OpaqueComponentArtifactIdentifier(new File(decoder.readString()));
             case OPAQUE_NOTATION:
@@ -74,7 +71,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public void write(Encoder encoder, ComponentIdentifier value) throws IOException {
         if (value == null) {
             throw new IllegalArgumentException("Provided component identifier may not be null");
@@ -108,12 +104,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
                 encoder.writeLong(rootComponentIdentifier.getInstanceId());
                 break;
             }
-            case LIBRARY:
-                org.gradle.api.artifacts.component.LibraryBinaryIdentifier libraryIdentifier = (org.gradle.api.artifacts.component.LibraryBinaryIdentifier) value;
-                encoder.writeString(libraryIdentifier.getProjectPath());
-                encoder.writeString(libraryIdentifier.getLibraryName());
-                encoder.writeString(libraryIdentifier.getVariant());
-                break;
             case OPAQUE: {
                 OpaqueComponentArtifactIdentifier opaqueIdentifier = (OpaqueComponentArtifactIdentifier) value;
                 encoder.writeString(opaqueIdentifier.getFile().getPath());
@@ -138,7 +128,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
         return DependencyFactoryInternal.ClassPathNotation.values()[ordinal];
     }
 
-    @SuppressWarnings("deprecation")
     private static Implementation resolveImplementation(ComponentIdentifier value) {
         if (value instanceof MavenUniqueSnapshotComponentIdentifier) {
             return Implementation.SNAPSHOT;
@@ -148,8 +137,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
             return Implementation.PROJECT;
         } else if (value instanceof DefaultRootComponentIdentifier) {
             return Implementation.ROOT_COMPONENT;
-        } else if (value instanceof org.gradle.api.artifacts.component.LibraryBinaryIdentifier) {
-            return Implementation.LIBRARY;
         } else if (value instanceof OpaqueComponentArtifactIdentifier) {
             return Implementation.OPAQUE;
         } else if (value instanceof OpaqueComponentIdentifier) {
@@ -162,7 +149,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
     private enum Implementation {
         MODULE(1),
         PROJECT(2),
-        LIBRARY(6),
         SNAPSHOT(7),
         OPAQUE(8),
         OPAQUE_NOTATION(9),
@@ -173,7 +159,6 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
             switch (id) {
                 case 1: return MODULE;
                 case 2: return PROJECT;
-                case 6: return LIBRARY;
                 case 7: return SNAPSHOT;
                 case 8: return OPAQUE;
                 case 9: return OPAQUE_NOTATION;

@@ -25,7 +25,6 @@ import org.gradle.api.internal.artifacts.capability.CapabilitySelectorSerializer
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
-import org.gradle.internal.component.local.model.DefaultLibraryComponentSelector;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
 import org.gradle.internal.serialize.AbstractSerializer;
 import org.gradle.internal.serialize.Decoder;
@@ -67,8 +66,6 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
             return new DefaultProjectComponentSelector(projectId, attributes, capabilitySelectors);
         } else if (Implementation.MODULE.getId() == id) {
             return moduleComponentSelectorSerializer.read(decoder);
-        } else if (Implementation.LIBRARY.getId() == id) {
-            return new DefaultLibraryComponentSelector(decoder.readString(), decoder.readNullableString(), decoder.readNullableString());
         }
 
         throw new IllegalArgumentException("Unable to find component selector with id: " + id);
@@ -98,7 +95,6 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public void write(Encoder encoder, ComponentSelector value) throws IOException {
         if (value == null) {
             throw new IllegalArgumentException("Provided component selector may not be null");
@@ -115,11 +111,6 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
             projectIdentitySerializer.write(encoder, projectComponentSelector.getProjectIdentity());
             writeAttributes(encoder, projectComponentSelector.getAttributes());
             writeCapabilitySelectors(encoder, projectComponentSelector.getCapabilitySelectors());
-        } else if (implementation == Implementation.LIBRARY) {
-            org.gradle.api.artifacts.component.LibraryComponentSelector libraryComponentSelector = (org.gradle.api.artifacts.component.LibraryComponentSelector) value;
-            encoder.writeString(libraryComponentSelector.getProjectPath());
-            encoder.writeNullableString(libraryComponentSelector.getLibraryName());
-            encoder.writeNullableString(libraryComponentSelector.getVariant());
         } else {
             throw new IllegalStateException("Unsupported implementation type: " + implementation);
         }
@@ -134,15 +125,13 @@ public class ComponentSelectorSerializer extends AbstractSerializer<ComponentSel
             return Implementation.MODULE;
         } else if (value instanceof DefaultProjectComponentSelector) {
             return Implementation.PROJECT;
-        } else if (value instanceof DefaultLibraryComponentSelector) {
-            return Implementation.LIBRARY;
         } else {
             throw new IllegalArgumentException("Unsupported component selector class: " + value.getClass());
         }
     }
 
     private enum Implementation {
-        MODULE(1), PROJECT(2), LIBRARY(6);
+        MODULE(1), PROJECT(2);
 
         private final byte id;
 

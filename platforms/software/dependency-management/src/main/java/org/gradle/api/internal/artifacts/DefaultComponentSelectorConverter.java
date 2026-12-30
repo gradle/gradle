@@ -22,7 +22,6 @@ import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentRegistry;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
-import org.gradle.util.internal.GUtil;
 
 public class DefaultComponentSelectorConverter implements ComponentSelectorConverter {
 
@@ -33,7 +32,6 @@ public class DefaultComponentSelectorConverter implements ComponentSelectorConve
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ModuleVersionIdentifier getModuleVersionId(ComponentSelector selector) {
         if (selector instanceof ModuleComponentSelector) {
             ModuleComponentSelector moduleSelector = (ModuleComponentSelector) selector;
@@ -44,11 +42,6 @@ public class DefaultComponentSelectorConverter implements ComponentSelectorConve
             ProjectComponentIdentifier projectId = projectSelector.toIdentifier();
             LocalComponentGraphResolveState projectComponent = localComponentRegistry.getComponent(projectId);
             return projectComponent.getMetadata().getModuleVersionId();
-        }
-        if (selector instanceof org.gradle.api.artifacts.component.LibraryComponentSelector) {
-            org.gradle.api.artifacts.component.LibraryComponentSelector libraryComponentSelector = (org.gradle.api.artifacts.component.LibraryComponentSelector) selector;
-            String libraryName = GUtil.elvis(libraryComponentSelector.getLibraryName(), "");
-            return DefaultModuleVersionIdentifier.newId(DefaultModuleIdentifier.newId(libraryComponentSelector.getProjectPath(), libraryName), "undefined");
         }
         throw new IllegalArgumentException("Unrecognized component selector: " + selector);
     }

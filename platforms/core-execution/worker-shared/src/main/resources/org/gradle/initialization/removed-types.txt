@@ -25,3 +25,5 @@ org.gradle.api.artifacts.transform.VariantTransform
 org.gradle.api.tasks.incremental.IncrementalTaskInputs
 org.gradle.workers.WorkerConfiguration
 org.gradle.internal.execution.steps.CaptureStateBeforeExecutionStep$Operation$Details
+org.gradle.api.artifacts.component.LibraryBinaryIdentifier
+org.gradle.api.artifacts.component.LibraryComponentSelector

@@ -265,6 +265,70 @@
             ]
         },
         {
+            "type": "org.gradle.api.artifacts.component.LibraryBinaryIdentifier",
+            "member": "Class org.gradle.api.artifacts.component.LibraryBinaryIdentifier",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryBinaryIdentifier",
+            "member": "Method org.gradle.api.artifacts.component.LibraryBinaryIdentifier.getLibraryName()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryBinaryIdentifier",
+            "member": "Method org.gradle.api.artifacts.component.LibraryBinaryIdentifier.getProjectPath()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryBinaryIdentifier",
+            "member": "Method org.gradle.api.artifacts.component.LibraryBinaryIdentifier.getVariant()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryComponentSelector",
+            "member": "Class org.gradle.api.artifacts.component.LibraryComponentSelector",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryComponentSelector",
+            "member": "Method org.gradle.api.artifacts.component.LibraryComponentSelector.getLibraryName()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryComponentSelector",
+            "member": "Method org.gradle.api.artifacts.component.LibraryComponentSelector.getProjectPath()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.component.LibraryComponentSelector",
+            "member": "Method org.gradle.api.artifacts.component.LibraryComponentSelector.getVariant()",
+            "acceptation": "Removed deprecated type (deprecated in 9.10, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.artifacts.dsl.ComponentMetadataHandler",
             "member": "Method org.gradle.api.artifacts.dsl.ComponentMetadataHandler.all(java.lang.Object)",
             "acceptation": "Removed as part of the software model removal",
