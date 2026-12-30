@@ -44,32 +44,32 @@ public class UnauthorizedFileVisitDetails implements FileVisitDetails {
 
     @Override
     public boolean isDirectory() {
-        throw new UnsupportedOperationException();
+        throw cannot("determine whether '%s' is a directory");
     }
 
     @Override
     public long getLastModified() {
-        throw new UnsupportedOperationException();
+        throw cannot("determine the last modified time of '%s'");
     }
 
     @Override
     public long getSize() {
-        throw new UnsupportedOperationException();
+        throw cannot("determine the size of '%s'");
     }
 
     @Override
     public InputStream open() {
-        throw new UnsupportedOperationException();
+        throw cannot("open '%s'");
     }
 
     @Override
     public void copyTo(OutputStream output) {
-        throw new UnsupportedOperationException();
+        throw cannot("copy '%s' to an output stream");
     }
 
     @Override
     public boolean copyTo(File target) {
-        throw new UnsupportedOperationException();
+        throw cannot("copy '%s' to a file");
     }
 
     @Override
@@ -89,6 +89,10 @@ public class UnauthorizedFileVisitDetails implements FileVisitDetails {
 
     @Override
     public FilePermissions getPermissions() {
-        throw new UnsupportedOperationException();
+        throw cannot("determine the permissions of '%s'");
+    }
+
+    private UnsupportedOperationException cannot(String operation) {
+        return new UnsupportedOperationException("Cannot " + String.format(operation, file) + " because the path could not be visited.");
     }
 }
