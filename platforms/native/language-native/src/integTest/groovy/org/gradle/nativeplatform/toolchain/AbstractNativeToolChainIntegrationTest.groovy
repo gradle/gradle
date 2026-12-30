@@ -63,6 +63,7 @@ abstract class AbstractNativeToolChainIntegrationTest extends AbstractHandWiredN
 
         buildFile << """
             import org.gradle.nativeplatform.platform.internal.Architectures
+            import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
             import org.gradle.nativeplatform.platform.internal.DefaultOperatingSystem
 
             // Registers the tasks that build the executable for the given platform, using the tool chain that is selected for that platform
@@ -112,7 +113,7 @@ abstract class AbstractNativeToolChainIntegrationTest extends AbstractHandWiredN
      */
     void buildExecutableForHost() {
         buildFile << """
-            buildExecutableFor("", hostPlatform)
+            buildExecutableFor("", DefaultNativePlatform.host())
         """
     }
 

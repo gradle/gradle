@@ -44,17 +44,15 @@ class AssembleIntegrationTest extends AbstractHandWiredNativeTaskIntegrationTest
 
         buildFile << """
             tasks.register("assembleAsm", Assemble) {
-                ${toolChainWiring}
                 source(fileTree("src/main/asm"))
-                includes(systemIncludesFor(ToolType.ASSEMBLER))
+                includes(systemIncludesFor(it, ToolType.ASSEMBLER))
                 objectFileDir = layout.buildDirectory.dir("obj/asm").get().asFile
                 assemblerArgs = []
             }
 
             tasks.register("compile", CCompile) {
-                ${toolChainWiring}
                 source(fileTree("src/main/c"))
-                systemIncludes.from(systemIncludesFor(ToolType.C_COMPILER))
+                systemIncludes.from(systemIncludesFor(it, ToolType.C_COMPILER))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
             }
         """

@@ -42,6 +42,7 @@ import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationCo
 import org.gradle.api.internal.artifacts.transform.UnzipTransform;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.plugins.ExtensionContainer;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.publish.PublishingExtension;
 import org.gradle.api.publish.maven.MavenPublication;
@@ -54,6 +55,7 @@ import org.gradle.language.ComponentWithBinaries;
 import org.gradle.language.ComponentWithOutputs;
 import org.gradle.language.ComponentWithTargetMachines;
 import org.gradle.language.ProductionComponent;
+import org.gradle.language.assembler.tasks.Assemble;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import org.gradle.language.nativeplatform.internal.ComponentWithNames;
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithExecutable;
@@ -63,11 +65,16 @@ import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithShar
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithStaticLibrary;
 import org.gradle.language.nativeplatform.internal.Names;
 import org.gradle.language.nativeplatform.internal.PublicationAwareComponent;
+import org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask;
+import org.gradle.language.rc.tasks.WindowsResourceCompile;
+import org.gradle.language.swift.tasks.SwiftCompile;
 import org.gradle.nativeplatform.Linkage;
 import org.gradle.nativeplatform.TargetMachine;
 import org.gradle.nativeplatform.TargetMachineFactory;
 import org.gradle.nativeplatform.internal.DefaultTargetMachineFactory;
 import org.gradle.nativeplatform.platform.NativePlatform;
+import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform;
+import org.gradle.nativeplatform.platform.internal.NativePlatformInternal;
 import org.gradle.nativeplatform.tasks.AbstractLinkTask;
 import org.gradle.nativeplatform.tasks.CreateStaticLibrary;
 import org.gradle.nativeplatform.tasks.ExtractSymbols;
@@ -76,6 +83,9 @@ import org.gradle.nativeplatform.tasks.LinkExecutable;
 import org.gradle.nativeplatform.tasks.LinkSharedLibrary;
 import org.gradle.nativeplatform.tasks.StripSymbols;
 import org.gradle.nativeplatform.toolchain.NativeToolChain;
+import org.gradle.nativeplatform.toolchain.NativeToolChainRegistry;
+import org.gradle.nativeplatform.toolchain.internal.NativeLanguage;
+import org.gradle.nativeplatform.toolchain.internal.NativeToolChainRegistryInternal;
 import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider;
 
 import javax.inject.Inject;
@@ -138,6 +148,8 @@ public abstract class NativeBasePlugin implements Plugin<Project> {
 
         addLifecycleTasks(project, tasks, components);
 
+        addToolChainConventions(tasks, ((ProjectInternal) project).getServices().get(NativeToolChainRegistry.class));
+
         // Add tasks to build various kinds of components
 
         addTasksForComponentWithExecutable(tasks, buildDirectory, components);
@@ -162,6 +174,30 @@ public abstract class NativeBasePlugin implements Plugin<Project> {
 
     private static void addTargetMachineFactoryAsExtension(ExtensionContainer extensions, TargetMachineFactory targetMachineFactory) {
         extensions.add(TargetMachineFactory.class, "machines", targetMachineFactory);
+    }
+
+    /**
+     * Makes each native task build for the host, with the tool chain that is selected for the target platform of the task, unless it is configured otherwise.
+     */
+    private static void addToolChainConventions(TaskContainer tasks, NativeToolChainRegistry toolChains) {
+        NativeToolChainRegistryInternal registry = (NativeToolChainRegistryInternal) toolChains;
+        // Use the same instance for all tasks, as the tool chains keep the tools they select for each platform instance
+        NativePlatform host = DefaultNativePlatform.host();
+
+        tasks.withType(AbstractNativeCompileTask.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(Assemble.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(WindowsResourceCompile.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(SwiftCompile.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.SWIFT, host));
+        tasks.withType(AbstractLinkTask.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(CreateStaticLibrary.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(ExtractSymbols.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(StripSymbols.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(InstallExecutable.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+    }
+
+    private static void conventions(Property<NativeToolChain> toolChain, Property<NativePlatform> targetPlatform, NativeToolChainRegistryInternal registry, NativeLanguage language, NativePlatform host) {
+        targetPlatform.convention(host);
+        toolChain.convention(targetPlatform.map(platform -> registry.getForPlatform(language, (NativePlatformInternal) platform)));
     }
 
     private void addLifecycleTasks(final Project project, final TaskContainer tasks, final SoftwareComponentContainer components) {
