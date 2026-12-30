@@ -22,6 +22,7 @@ import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.file.FileVisitor;
 import org.gradle.api.file.RelativePath;
 import org.gradle.api.internal.file.AttributeBasedFileVisitDetailsFactory;
+import org.gradle.api.internal.file.UnauthorizedFileVisitDetails;
 import org.gradle.api.specs.Spec;
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.jspecify.annotations.Nullable;
@@ -101,7 +102,9 @@ class PathVisitor implements java.nio.file.FileVisitor<Path> {
 
     @Override
     public FileVisitResult visitFileFailed(Path file, IOException exc) {
-        FileVisitDetails details = getFileVisitDetails(file, null);
+        FileVisitDetails parent = directoryDetailsHolder.peek();
+        RelativePath relativePath = parent == null ? rootPath : parent.getRelativePath().append(true, file.getFileName().toString());
+        FileVisitDetails details = new UnauthorizedFileVisitDetails(file.toFile(), relativePath, exc);
         if (isNotFileSystemLoopException(exc) && shouldVisit(details)) {
             throw new GradleException(String.format("Could not read path '%s'.", file), exc);
         }

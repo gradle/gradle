@@ -19,18 +19,27 @@ package org.gradle.api.internal.file;
 import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.file.FilePermissions;
 import org.gradle.api.file.RelativePath;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.FileSystemException;
 
 public class UnauthorizedFileVisitDetails implements FileVisitDetails {
     private File file;
     private RelativePath relativePath;
+    private final @Nullable IOException failure;
 
     public UnauthorizedFileVisitDetails(File file, RelativePath relativePath) {
+        this(file, relativePath, null);
+    }
+
+    public UnauthorizedFileVisitDetails(File file, RelativePath relativePath, @Nullable IOException failure) {
         this.file = file;
         this.relativePath = relativePath;
+        this.failure = failure;
     }
 
     @Override
@@ -93,6 +102,17 @@ public class UnauthorizedFileVisitDetails implements FileVisitDetails {
     }
 
     private UnsupportedOperationException cannot(String operation) {
-        return new UnsupportedOperationException("Cannot " + String.format(operation, file) + " because the path could not be visited.");
+        String message = "Cannot " + String.format(operation, file) + " because the path could not be visited";
+        if (failure == null) {
+            return new UnsupportedOperationException(message + ".");
+        }
+
+        Class<?> type = failure.getClass();
+        String diagnostic = type.isAnonymousClass() ? type.getSuperclass().getSimpleName() : type.getSimpleName();
+        String reason = failure instanceof FileSystemException ? ((FileSystemException) failure).getReason() : failure.getMessage();
+        if (reason != null && !reason.isEmpty() && !reason.equals(file.getPath())) {
+            diagnostic += ": " + reason;
+        }
+        return new UnsupportedOperationException(message + " (" + diagnostic + ").", failure);
     }
 }
