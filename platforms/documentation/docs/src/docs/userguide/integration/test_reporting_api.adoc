@@ -60,7 +60,7 @@ Tasks that use the API also appear in the <<java_testing.adoc#sec:aggregate_test
 A reporter can add custom entries to the HTML test report it generates, which are shown as extra tabs next to the built-in ones, like the standard output.
 Each entry has a name, and a link:{javadocPath}/org/gradle/api/tasks/testing/TestReportEntryContributor.html[`TestReportEntryContributor`] that provides its content.
 
-To support custom entries, a task declares a link:{javadocPath}/org/gradle/api/tasks/testing/CustomHtmlReportEntries.html[`CustomHtmlReportEntries`] <<properties_providers.adoc#read_only_managed_nested_properties,managed nested property>>, using an abstract getter annotated with `@Nested`, so the entries, including their contributors and parameters, are inputs of the task.
+To support custom entries, a task declares a link:{javadocPath}/org/gradle/api/tasks/testing/CustomHtmlReportEntries.html[`CustomHtmlReportEntries`] <<properties_providers.adoc#mutable_managed_properties,managed property>>, using an abstract getter annotated with `@Nested`, so the entries, including their contributors and parameters, are inputs of the task.
 The task sets it on the link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] when it creates the reporter, as the `CustomTest` task above does.
 
 Entries are registered on the property like any other configuration of the task, for example in a build script, or by a plugin.
