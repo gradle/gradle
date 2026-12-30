@@ -16,7 +16,6 @@
 
 package org.gradle.internal.file.excludes;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.jspecify.annotations.NullMarked;
 
@@ -37,8 +36,10 @@ public final class GradleDefaultExcludes {
     /**
      * The default exclude patterns. Ported verbatim from Ant 1.10.17's
      * {@code DirectoryScanner.DEFAULTEXCLUDES} to preserve behavioral parity.
+     *
+     * <p>The Javadoc of {@code FileSystemSettings} lists these patterns for users. Keep it in step.</p>
      */
-    public static final ImmutableList<String> DEFAULT_EXCLUDES = ImmutableList.<String>builder().add(
+    public static final ImmutableSet<String> DEFAULT_EXCLUDES = ImmutableSet.of(
         // Miscellaneous typical temporary files
         "**/*~",
         "**/#*#",
@@ -84,7 +85,6 @@ public final class GradleDefaultExcludes {
 
         // Mac OSX
         "**/.DS_Store"
-    ).build();
+    );
 
-    public static final ImmutableSet<String> DEFAULT_EXCLUDES_SET = ImmutableSet.copyOf(DEFAULT_EXCLUDES);
 }
