@@ -111,7 +111,7 @@ For example, the `project.tasks` object used to manage the tasks of a project is
 
 You can create a container instance using the link:{javadocPath}/org/gradle/api/model/ObjectFactory.html[ObjectFactory] service, which provides the link:{javadocPath}/org/gradle/api/model/ObjectFactory.html#domainObjectContainer(java.lang.Class)[ObjectFactory.domainObjectContainer()] method.
 
-You can also create a container instance using a <<properties_providers.adoc#read_only_managed_properties,read-only managed property>>.
+You can also create a container instance using a <<properties_providers.adoc#mutable_managed_properties,managed property>>.
 
 ====
 include::sample[dir="snippets/reference/gradle-types/collections/kotlin",files="build.gradle.kts[tags=ndoc]"]
