@@ -13,10 +13,16 @@ dependencies {                                                      // <6>
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-gradlePlugin {                                                      // <8>
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)                // <8>
+    }
+}
+
+gradlePlugin {                                                      // <9>
     plugins {
         greeting {
-            id = 'license.greeting'                                 // <9>
+            id = 'license.greeting'                                 // <10>
             implementationClass = 'license.LicensePlugin'
         }
     }
