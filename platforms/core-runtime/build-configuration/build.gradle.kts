@@ -17,6 +17,7 @@ dependencies {
     api(projects.stdlibJavaExtensions)
 
     implementation(projects.baseServices)
+    implementation(projects.buildProcessServices)
     implementation(projects.daemonProtocol)
     implementation(projects.logging)
     implementation(projects.serviceLookup)

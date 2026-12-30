@@ -129,19 +129,7 @@ tasks.named("updateDaemonJvm") {
         assertToolchainDownloadUrlsProperties(fromConstantUrl())
 
         where:
-        version << [JavaVersion.VERSION_11, JavaVersion.VERSION_15, JavaVersion.VERSION_HIGHER]
-    }
-
-    def "When execute updateDaemonJvm for valid Java 8 versions Then daemon jvm properties are populated with expected values"() {
-        given:
-        settingsFile << applyToolchainResolverPlugin("CustomToolchainResolver", constantUrlResolverCode())
-
-        when:
-        run "updateDaemonJvm", "--jvm-version=8"
-
-        then:
-        assertJvmCriteria(JavaVersion.VERSION_1_8)
-        assertToolchainDownloadUrlsProperties(fromConstantUrl())
+        version << [JavaVersion.VERSION_17, JavaVersion.VERSION_21, JavaVersion.VERSION_HIGHER]
     }
 
     def "When execute updateDaemonJvm with invalid argument --jvm-version option Then fails with expected exception message"() {
@@ -164,11 +152,15 @@ tasks.named("updateDaemonJvm") {
         settingsFile << applyToolchainResolverPlugin("CustomToolchainResolver", constantUrlResolverCode())
 
         when:
-        fails "updateDaemonJvm", "--jvm-version=7"
+        fails "updateDaemonJvm", "--jvm-version=$unsupportedVersion"
 
         then:
         failureDescriptionContains("Execution failed for task ':updateDaemonJvm'.")
-        failureHasCause("Unsupported Java version '7' provided for the 'jvm-version' option. Gradle can only run with Java 8 and above.")
+        failureHasCause("Unsupported Java version '$unsupportedVersion' provided for the 'jvm-version' option. Gradle can only run with Java 17 and above.")
+        !daemonJvmPropertiesFile.exists()
+
+        where:
+        unsupportedVersion << [7, 8, 11, 16]
     }
 
     def "When execute updateDaemonJvm with unsupported future Java version"() {

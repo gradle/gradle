@@ -37,13 +37,13 @@ class DaemonJvmPropertiesModifierTest extends Specification {
         given:
         def propertiesModifier = new DaemonJvmPropertiesModifier()
         when:
-        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(11), "IBM", true,
+        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(17), "IBM", true,
                 [(createBuildPlatform(Architecture.AARCH64, OperatingSystem.LINUX)): new URI("https://server/whatever1"),
                  (createBuildPlatform(Architecture.X86_64, OperatingSystem.MAC_OS)): new URI("https://server/whatever2"),
                  (createBuildPlatform(Architecture.X86_64, OperatingSystem.WINDOWS)): new URI("https://server/whatever3")])
         then:
         def props = daemonJvmPropertiesFile.properties
-        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "11"
+        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "17"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VENDOR_PROPERTY] == "IBM"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_NATIVE_IMAGE_CAPABLE_PROPERTY] == "true"
         props[String.format(DaemonJvmPropertiesDefaults.TOOLCHAIN_URL_PROPERTY_FORMAT, OperatingSystem.LINUX, Architecture.AARCH64)] == "https://server/whatever1"
@@ -56,10 +56,10 @@ class DaemonJvmPropertiesModifierTest extends Specification {
         given:
         def propertiesModifier = new DaemonJvmPropertiesModifier()
         when:
-        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(11), null, false, [:])
+        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(17), null, false, [:])
         then:
         def props = daemonJvmPropertiesFile.properties
-        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "11"
+        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "17"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VENDOR_PROPERTY] == null
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_NATIVE_IMAGE_CAPABLE_PROPERTY] == null
     }
@@ -68,10 +68,10 @@ class DaemonJvmPropertiesModifierTest extends Specification {
         given:
         def propertiesModifier = new DaemonJvmPropertiesModifier()
         when:
-        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(11), null, false, [:])
+        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(17), null, false, [:])
         then:
         def props = daemonJvmPropertiesFile.properties
-        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "11"
+        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "17"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VENDOR_PROPERTY] == null
     }
 
@@ -84,10 +84,10 @@ class DaemonJvmPropertiesModifierTest extends Specification {
             ${DaemonJvmPropertiesDefaults.TOOLCHAIN_IMPLEMENTATION_PROPERTY}=vendor-specific
         """
         when:
-        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(15), null, false, [:])
+        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(21), null, false, [:])
         then:
         def props = daemonJvmPropertiesFile.properties
-        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "15"
+        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "21"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VENDOR_PROPERTY] == null
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_IMPLEMENTATION_PROPERTY] == null
     }
@@ -101,11 +101,11 @@ class DaemonJvmPropertiesModifierTest extends Specification {
             ${DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY}=15
         """
         when:
-        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(11), "IBM", false, [:])
+        propertiesModifier.updateJvmCriteria(daemonJvmPropertiesFile, JavaLanguageVersion.of(17), "IBM", false, [:])
         then:
         def props = daemonJvmPropertiesFile.properties
         props.size() == 2
-        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "11"
+        props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VERSION_PROPERTY] == "17"
         props[DaemonJvmPropertiesDefaults.TOOLCHAIN_VENDOR_PROPERTY] == "IBM"
         !daemonJvmPropertiesFile.text.contains("# this comment is not preserved")
     }
