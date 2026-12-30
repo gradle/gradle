@@ -25,6 +25,7 @@ import org.gradle.internal.service.PrivateService
 import org.gradle.internal.service.Provides
 import org.gradle.internal.service.ServiceRegistration
 import org.gradle.internal.service.ServiceRegistrationProvider
+import org.gradle.internal.time.Clock
 
 
 internal
@@ -58,8 +59,9 @@ object GradleUserHomeServices : ServiceRegistrationProvider {
         fileAccessTimeJournal: FileAccessTimeJournal,
         cacheConfigurations: CacheConfigurationsInternal,
         cacheCleanupStrategyFactory: CacheCleanupStrategyFactory,
+        clock: Clock,
     ): KotlinDslClasspathEntrySnapshotStore =
-        KotlinDslClasspathEntrySnapshotStore(cacheBuilderFactory, fileAccessTimeJournal, cacheConfigurations, cacheCleanupStrategyFactory)
+        KotlinDslClasspathEntrySnapshotStore(cacheBuilderFactory, fileAccessTimeJournal, cacheConfigurations, cacheCleanupStrategyFactory, clock)
 
     @Provides
     fun createKotlinDslClasspathEntrySnapshotCache(
