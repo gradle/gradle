@@ -20,7 +20,7 @@ import org.gradle.api.logging.LogLevel
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.nullValue
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class ExperimentalCompilerWarningSilencerTest {

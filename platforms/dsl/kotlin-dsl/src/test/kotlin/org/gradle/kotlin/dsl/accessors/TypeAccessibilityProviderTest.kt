@@ -3,7 +3,7 @@ package org.gradle.kotlin.dsl.accessors
 import org.gradle.internal.classpath.ClassPath
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 internal

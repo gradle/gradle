@@ -30,13 +30,12 @@ import org.gradle.kotlin.dsl.support.KOTLIN_DSL_LANGUAGE_VERSION
 import org.gradle.test.fixtures.dsl.GradleDsl.KOTLIN
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume.assumeTrue
-import org.junit.ClassRule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 
 /**
@@ -60,15 +59,10 @@ import org.junit.runners.Parameterized
  * For example, KGP 2.1.21 for Kotlin 1.8.
  * Kotlin 1.4 is the exception: every KGP that runs on current Gradle deprecates it, so the test uses the newest KGP that still accepts it.
  */
-@RunWith(Parameterized::class)
-class KotlinPluginAppliedWithOlderGradleVersionsIntegrationTest(
-    private val gradleVersion: String,
-    private val kgpVersion: String,
-    private val kotlinLanguageVersion: String
-) : AbstractIntegrationTest() {
+class KotlinPluginAppliedWithOlderGradleVersionsIntegrationTest : AbstractIntegrationTest() {
 
     companion object {
-        @ClassRule
+        @Rule
         @JvmField
         val pluginsDirectoryProvider = TestNameTestDirectoryProvider(KotlinPluginAppliedWithOlderGradleVersionsIntegrationTest::class.java)
 
@@ -84,7 +78,6 @@ class KotlinPluginAppliedWithOlderGradleVersionsIntegrationTest(
             KOTLIN_DSL_LANGUAGE_VERSION to embeddedKotlinVersion,
         )
 
-        @Parameterized.Parameters(name = "KGP {1} targeting Kotlin {2} applied on Gradle {0}")
         @JvmStatic
         fun scenarios(): List<Array<Any>> {
             val embeddedKotlinVersions = EmbeddedKotlinVersions()
@@ -120,13 +113,22 @@ class KotlinPluginAppliedWithOlderGradleVersionsIntegrationTest(
                 .sorted()
     }
 
-    private val pluginVersion = "1.0-kgp$kgpVersion-kotlin$kotlinLanguageVersion"
+    private lateinit var gradleVersion: String
+    private lateinit var kgpVersion: String
+    private lateinit var kotlinLanguageVersion: String
+
+    private val pluginVersion
+        get() = "1.0-kgp$kgpVersion-kotlin$kotlinLanguageVersion"
 
     private val pluginRepoUri
         get() = pluginsDirectoryProvider.testDirectory.file("maven-repo").toURI()
 
-    @Test
-    fun `plugin built with current Gradle can be applied with an older Gradle version`() {
+    @ParameterizedTest(name = "KGP {1} targeting Kotlin {2} applied on Gradle {0}")
+    @MethodSource("scenarios")
+    fun `plugin built with current Gradle can be applied with an older Gradle version`(gradleVersion: String, kgpVersion: String, kotlinLanguageVersion: String) {
+        this.gradleVersion = gradleVersion
+        this.kgpVersion = kgpVersion
+        this.kotlinLanguageVersion = kotlinLanguageVersion
         val gradleDistribution = buildContext.distribution(gradleVersion)
         val applyJdk = getHighestAvailableSupportedJdkForGradleVersion(gradleDistribution)
 

@@ -17,8 +17,8 @@
 package org.gradle.kotlin.dsl.support
 
 import org.jetbrains.kotlin.scripting.definitions.getEnvironment
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 import kotlin.script.experimental.host.ScriptingHostConfiguration
 import kotlin.script.experimental.host.getRefinementEnvironment

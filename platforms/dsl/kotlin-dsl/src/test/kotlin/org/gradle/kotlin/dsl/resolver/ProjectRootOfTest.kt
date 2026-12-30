@@ -5,23 +5,22 @@ import org.gradle.kotlin.dsl.fixtures.FolderBasedTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 
-@RunWith(Parameterized::class)
-class ProjectRootOfTest(private val settingsFileName: String) : FolderBasedTest() {
+class ProjectRootOfTest : FolderBasedTest() {
 
     companion object {
-        @Parameterized.Parameters(name = "{0}")
         @JvmStatic
         fun testCases() =
-            listOf(arrayOf("settings.gradle"), arrayOf("settings.gradle.kts"))
+            listOf("settings.gradle", "settings.gradle.kts")
     }
 
-    @Test
-    fun `given a script file under a nested project it should return the nested project root`() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("testCases")
+    fun `given a script file under a nested project it should return the nested project root`(settingsFileName: String) {
 
         withFolders {
             "root" {
@@ -65,8 +64,9 @@ class ProjectRootOfTest(private val settingsFileName: String) : FolderBasedTest(
         )
     }
 
-    @Test
-    fun `given a script file under a separate nested project it should return the separate nested project root`() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("testCases")
+    fun `given a script file under a separate nested project it should return the separate nested project root`(settingsFileName: String) {
 
         withFolders {
             "root" {

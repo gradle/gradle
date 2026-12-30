@@ -21,7 +21,7 @@ import org.gradle.integtests.fixtures.TestableBuildOperationRecord
 import org.gradle.operations.execution.ExecuteWorkBuildOperationType
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import kotlin.test.assertTrue
 
 

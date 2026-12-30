@@ -17,7 +17,7 @@
 package org.gradle.samples
 
 import org.gradle.integtests.fixtures.AbstractAutoTestedSamplesTest
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class AutoTestedSamplesCoreApiIntegrationTest extends AbstractAutoTestedSamplesTest {
 

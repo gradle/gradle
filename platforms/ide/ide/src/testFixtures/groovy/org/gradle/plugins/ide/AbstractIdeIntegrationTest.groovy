@@ -27,10 +27,10 @@ import org.gradle.plugins.ide.fixtures.IdeaFixtures
 import org.gradle.plugins.ide.fixtures.IdeaModuleFixture
 import org.gradle.plugins.ide.fixtures.IdeaProjectFixture
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Before
+import org.junit.jupiter.api.BeforeEach
 
 abstract class AbstractIdeIntegrationTest extends AbstractIntegrationTest implements ExpectedIdeDeprecations, CommonTestFilesFixture, LanguageSpecificTestFileFixture {
-    @Before
+    @BeforeEach
     void setUp() {
         executer.withRepositoryMirrors()
     }

@@ -25,7 +25,7 @@ import org.jetbrains.org.objectweb.asm.Opcodes.ACC_PRIVATE
 import org.jetbrains.org.objectweb.asm.Opcodes.ACC_PUBLIC
 import org.jetbrains.org.objectweb.asm.Opcodes.ACC_STATIC
 import org.jetbrains.org.objectweb.asm.Opcodes.V1_8
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream

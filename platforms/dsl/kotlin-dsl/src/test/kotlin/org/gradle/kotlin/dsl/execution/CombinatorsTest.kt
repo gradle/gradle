@@ -20,7 +20,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.lexer.KtTokens.IDENTIFIER
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class CombinatorsTest {

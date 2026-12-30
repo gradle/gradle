@@ -33,7 +33,7 @@ import org.gradle.kotlin.dsl.provider.plugins.typeOf
 import org.gradle.features.internal.binding.ProjectFeatureDeclarations
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 

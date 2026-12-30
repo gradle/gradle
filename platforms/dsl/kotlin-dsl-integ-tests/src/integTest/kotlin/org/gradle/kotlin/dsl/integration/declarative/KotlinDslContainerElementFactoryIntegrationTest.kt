@@ -28,7 +28,7 @@ import org.gradle.features.binding.ProjectTypeApplyAction
 import org.gradle.features.binding.ProjectTypeBinding
 import org.gradle.features.binding.ProjectTypeBindingBuilder
 import org.gradle.internal.reflect.Instantiator
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class KotlinDslContainerElementFactoryIntegrationTest : AbstractDeclarativeKotlinIntegrationTest() {

@@ -27,7 +27,7 @@ import org.hamcrest.Matcher
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.TypeSafeMatcher
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 import java.io.File
 

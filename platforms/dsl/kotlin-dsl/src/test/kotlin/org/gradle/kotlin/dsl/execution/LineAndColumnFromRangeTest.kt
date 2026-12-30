@@ -19,13 +19,11 @@ package org.gradle.kotlin.dsl.execution
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 
-@RunWith(Parameterized::class)
-class LineAndColumnFromRangeTest(val given: Given) {
+class LineAndColumnFromRangeTest {
 
     data class Given(val range: IntRange, val expected: Pair<Int, Int>)
 
@@ -33,7 +31,6 @@ class LineAndColumnFromRangeTest(val given: Given) {
 
         const val text = "line 1\nline 2\nline 3"
 
-        @Parameterized.Parameters(name = "{0}")
         @JvmStatic fun testCases(): Iterable<Given> =
             listOf(
                 Given(0..0, 1 to 1),
@@ -44,8 +41,9 @@ class LineAndColumnFromRangeTest(val given: Given) {
             )
     }
 
-    @Test
-    fun test() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("testCases")
+    fun test(given: Given) {
         assertThat(
             text.lineAndColumnFromRange(given.range),
             equalTo(given.expected)

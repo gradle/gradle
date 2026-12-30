@@ -6,8 +6,7 @@ import org.gradle.test.fixtures.Flaky
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
-import org.junit.experimental.categories.Category
+import org.junit.jupiter.api.Test
 
 
 class EmbeddedKotlinProviderTest : AbstractKotlinIntegrationTest() {
@@ -43,7 +42,7 @@ class EmbeddedKotlinProviderTest : AbstractKotlinIntegrationTest() {
     }
 
     @Test
-    @Category(Flaky::class) // https://github.com/gradle/gradle-private/issues/4723
+    @Flaky(because = "https://github.com/gradle/gradle-private/issues/4723")
     fun `stdlib and reflect are pinned to the embedded kotlin version for requested plugins`() {
         val requestedKotlinVersion = "2.3.21"
         withBuildScript(

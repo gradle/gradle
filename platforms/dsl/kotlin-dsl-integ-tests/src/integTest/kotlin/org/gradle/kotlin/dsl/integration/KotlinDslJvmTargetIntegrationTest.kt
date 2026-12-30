@@ -30,9 +30,9 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
 import org.jetbrains.kotlin.config.JvmTarget
-import org.junit.Assume.assumeNotNull
-import org.junit.Ignore
-import org.junit.Test
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
 
 
 class KotlinDslJvmTargetIntegrationTest : AbstractKotlinIntegrationTest() {
@@ -79,10 +79,8 @@ class KotlinDslJvmTargetIntegrationTest : AbstractKotlinIntegrationTest() {
     fun `can use Java Toolchain to compile precompiled scripts`() {
 
         val currentJvm = Jvm.current()
-        assumeNotNull(currentJvm)
-
         val newerJvm = AvailableJavaHomes.getDifferentVersion { it.languageVersion > currentJvm.javaVersion!! }
-        assumeNotNull(newerJvm)
+        assumeTrue(newerJvm != null)
 
         val installationPaths = listOf(currentJvm, newerJvm!!)
             .joinToString(",") { it.javaHome.absolutePath }
@@ -153,10 +151,8 @@ class KotlinDslJvmTargetIntegrationTest : AbstractKotlinIntegrationTest() {
     fun `can use Java Toolchain to compile precompiled scripts on Java 24, with a warning`() {
 
         val currentJvm = Jvm.current()
-        assumeNotNull(currentJvm)
-
         val newerJvm = AvailableJavaHomes.getJdk24()
-        assumeNotNull(newerJvm)
+        assumeTrue(newerJvm != null)
 
         val installationPaths = listOf(currentJvm, newerJvm!!)
             .joinToString(",") { it.javaHome.absolutePath }
