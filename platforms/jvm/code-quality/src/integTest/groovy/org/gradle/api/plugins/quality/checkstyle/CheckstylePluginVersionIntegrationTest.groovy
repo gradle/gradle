@@ -344,7 +344,31 @@ class CheckstylePluginVersionIntegrationTest extends MultiVersionIntegrationSpec
         then:
         file("build/reports/checkstyle/main.html").exists()
         !file("build/reports/checkstyle/main.xml").exists()
-        !file("build/tmp/checkstyleMain/main.xml").exists()
+        file("build/tmp/checkstyleMain").assertDoesNotExist()
+    }
+
+    def "can produce only the HTML report when the XML report location is in a directory that does not exist"() {
+        given:
+        badCode()
+        buildFile """
+            tasks.withType(Checkstyle) {
+                ignoreFailures = true
+                reports {
+                    xml.required = false
+                    xml.outputLocation = file("build/does-not-exist/main.xml")
+                    html.required = true
+                }
+            }
+        """
+
+        when:
+        succeeds 'checkstyleMain'
+
+        then:
+        file("build/reports/checkstyle/main.html").assertContents(containsClass("org.gradle.class1"))
+        file("build/does-not-exist/main.xml").assertDoesNotExist()
+        file("build/reports/checkstyle/main.xml").assertDoesNotExist()
+        file("build/tmp/checkstyleMain").assertDoesNotExist()
     }
 
     def "output SARIF report only when SARIF report is enabled"() {
@@ -478,6 +502,8 @@ class CheckstylePluginVersionIntegrationTest extends MultiVersionIntegrationSpec
         then:
         executedAndNotSkipped(':checkstyleMain')
         result.hasErrorOutput("[ant:checkstyle] [WARN]") || result.hasErrorOutput("warning: Name 'class1' must match pattern")
+        // A task with no declared outputs is not ordered after 'clean', so it must not write anything into the build directory
+        file("build/tmp/checkstyleMain").assertDoesNotExist()
     }
 
     private static isSarifSupported() {

@@ -181,7 +181,6 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
         parameters.getXmlOutputLocation().set(getReports().getXml().getOutputLocation());
         parameters.getHtmlOutputLocation().set(getReports().getHtml().getOutputLocation());
         parameters.getSarifOutputLocation().set(getReports().getSarif().getOutputLocation());
-        parameters.getTemporaryDir().set(getTemporaryDir());
         parameters.getConfigProperties().set(getConfigProperties());
         TextResource stylesheetString = getReports().getHtml().getStylesheet();
         if (stylesheetString != null) {
