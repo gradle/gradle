@@ -118,7 +118,7 @@ class DeprecationLoggerTest extends ConcurrentSpec {
 
     def "warnings are disabled for the current thread only"() {
         when:
-        async {
+        this.async {
             start {
                 thread.blockUntil.disabled
                 DeprecationLogger.deprecate("nag").willBeRemovedInGradle10().withUserManual("feature_lifecycle", "sec:deprecated").nagUser()

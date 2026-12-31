@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import gradlebuild.basics.bundleGroovyMajor
+
 plugins {
     id("gradlebuild.distribution.implementation-java")
 }
@@ -29,6 +31,11 @@ dependencies {
     implementation(projects.stdlibJavaExtensions)
 
     implementation(libs.groovy)
+
+    if (bundleGroovyMajor >= 6) {
+        // CallInterceptor Javadoc links org.codehaus.groovy.runtime.callsite.CallSite (moved to groovy-callsite in Groovy 6, GROOVY-11158)
+        compileOnly(libs.groovyCallsite)
+    }
 }
 
 gradleModule {

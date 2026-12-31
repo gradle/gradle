@@ -40,7 +40,7 @@ class SynchronizedLoggingTest extends ConcurrentSpec {
         Set loggingTools = new CopyOnWriteArraySet()
 
         when:
-        async {
+        this.async {
             2.times {
                 start {
                     loggingTools << logging.listenerManager

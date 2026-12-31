@@ -62,7 +62,7 @@ class ResolvedGraphResultConcurrentTest extends ConcurrentSpec {
         def dependents = new AtomicReference<Set>()
 
         when:
-        async {
+        this.async {
             start {
                 dependents.set(aComponent.getDependents())
             }
@@ -97,7 +97,7 @@ class ResolvedGraphResultConcurrentTest extends ConcurrentSpec {
         def dependents = new AtomicReference<Set>()
 
         when:
-        async {
+        this.async {
             start {
                 dependents.set(bComponent.getDependents())
             }

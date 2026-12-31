@@ -44,6 +44,7 @@ import java.util.Set;
 import static org.gradle.internal.classpath.InstrumentedGroovyCallsHelper.withEntryPoint;
 import static org.gradle.internal.classpath.InstrumentedGroovyCallsTracker.CallKind.GET_PROPERTY;
 import static org.gradle.internal.classpath.InstrumentedGroovyCallsTracker.CallKind.INVOKE_METHOD;
+import static org.gradle.internal.classpath.InstrumentedGroovyCallsTracker.CallKind.SET_PROPERTY;
 
 /**
  * Holds a collection of interceptors and can decorate a Groovy CallSite if it is within a scope of a registered interceptor.
@@ -112,6 +113,9 @@ public class DefaultCallSiteDecorator implements CallSiteDecorator, CallIntercep
                 break;
             case "getProperty":
                 maybeApplyInterceptor(ccs, caller, GET_PROPERTY, name, flags, interceptors.get(InterceptScope.readsOfPropertiesNamed(name)));
+                break;
+            case "setProperty":
+                maybeApplyInterceptor(ccs, caller, SET_PROPERTY, name, flags, interceptors.get(InterceptScope.writesOfPropertiesNamed(name)));
                 break;
             case "init":
                 maybeApplyInterceptor(ccs, caller, null, name, flags, dispatchingConstructorInterceptor);

@@ -145,7 +145,7 @@ class BuildScriptClasspathIntegrationSpec extends AbstractIntegrationSpec implem
 
             task showBuildscript {
                 doLast {
-                    UrlHelper.showUrls(getClass().getClassLoader())
+                    UrlHelper.showUrls(UrlHelper.classLoader)
                 }
             }
 

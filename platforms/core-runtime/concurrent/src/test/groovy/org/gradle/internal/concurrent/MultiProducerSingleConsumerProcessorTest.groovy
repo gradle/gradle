@@ -85,7 +85,7 @@ class MultiProducerSingleConsumerProcessorTest extends ConcurrentSpec {
         processor.start()
 
         when:
-        async {
+        this.async {
             start {
                 processor.submit(1)
                 instant.producer1Submitted1
@@ -118,7 +118,7 @@ class MultiProducerSingleConsumerProcessorTest extends ConcurrentSpec {
         def itemsPerProducer = 100
 
         when:
-        async {
+        this.async {
             producerCount.times { producerId ->
                 start {
                     itemsPerProducer.times { itemId ->

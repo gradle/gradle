@@ -55,6 +55,7 @@ dependencies {
     testImplementation(testFixtures(projects.messaging))
     testImplementation(testFixtures(projects.time))
 
+    testImplementation(libs.asm)
     testImplementation(testLibs.assertj) {
         because("We test assertion errors coming from AssertJ")
     }

@@ -28,6 +28,7 @@ import org.gradle.internal.UncheckedException;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 
@@ -42,6 +43,21 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
 
     public SubsetScriptTransformer(StatementTransformer transformer) {
         this.transformer = transformer;
+    }
+
+    private static final class InnerClassesFieldHolder {
+        // Groovy 6 returns an unmodifiable iterator from ClassNode.getInnerClasses()
+        static final Field FIELD = findInnerClassesField();
+
+        private static Field findInnerClassesField() {
+            try {
+                Field field = ClassNode.class.getDeclaredField("innerClasses");
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                throw new IllegalStateException("Failed to access ClassNode.innerClasses field", e);
+            }
+        }
     }
 
     @Override
@@ -94,11 +110,7 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
 
         // Remove all the inner classes and methods from the main class
         if (scriptClass != null) {
-            Iterator<InnerClassNode> innerClasses = scriptClass.getInnerClasses();
-            while (innerClasses.hasNext()) {
-                innerClasses.next();
-                innerClasses.remove();
-            }
+            clearInnerClasses(scriptClass);
 
             for (MethodNode methodNode : new ArrayList<>(scriptClass.getMethods())) {
                 if (!methodNode.getName().equals("run")) {
@@ -108,6 +120,30 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
         }
 
         source.getAST().getMethods().clear();
+    }
+
+    static void clearInnerClasses(ClassNode scriptClass) {
+        Iterator<InnerClassNode> innerClasses = scriptClass.getInnerClasses();
+        while (innerClasses.hasNext()) {
+            innerClasses.next();
+            try {
+                innerClasses.remove();
+            } catch (UnsupportedOperationException e) {
+                clearInnerClassesReflectively(scriptClass);
+                break;
+            }
+        }
+    }
+
+    private static void clearInnerClassesReflectively(ClassNode scriptClass) {
+        try {
+            Collection<?> innerClasses = (Collection<?>) InnerClassesFieldHolder.FIELD.get(scriptClass);
+            if (innerClasses != null) {
+                innerClasses.clear();
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Failed to clear ClassNode.innerClasses field", e);
+        }
     }
 
 }

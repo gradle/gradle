@@ -158,7 +158,7 @@ class DefaultProgressLoggerFactoryTest extends ConcurrentSpec {
         OperationIdentifier id2
 
         when:
-        async {
+        this.async {
             start {
                 def parent = factory.newOperation("category").setDescription("op-1")
                 parent.started()
@@ -200,7 +200,7 @@ class DefaultProgressLoggerFactoryTest extends ConcurrentSpec {
         OperationIdentifier parentId
 
         when:
-        async {
+        this.async {
             def parent = factory.newOperation("category").setDescription("op-1")
             start {
                 parent.started()

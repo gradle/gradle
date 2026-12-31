@@ -145,4 +145,73 @@ class BasicCallInterceptionTest extends AbstractCallInterceptionTest {
         "boolean setter"      | "dynamic"   | "setTestFlag(boolean)"                        | { testFlag = true }                  | true
         "non-existent setter" | "dynamic"   | "setNonExistentProperty(String)-non-existent" | { nonExistentProperty = "value" }    | true
     }
+
+    static class UninterceptedPropertyReceiver {
+        String testString = "initial"
+    }
+
+    def 'repeated property writes stay intercepted across call site relinking'() {
+        given:
+        def unintercepted = new UninterceptedPropertyReceiver()
+        def receiver = new InterceptorTestReceiver()
+        def setter = instrumentedClasses.instrumentedClosure { target, String value ->
+            target.testString = value
+        }
+
+        when: "first call delegates via callNext and links the call site for an unintercepted receiver"
+        setter.call(unintercepted, "plain")
+
+        then:
+        unintercepted.testString == "plain"
+
+        when: "subsequent call misses the cached guard and enters fallbackTarget for an intercepted receiver"
+        setter.call(receiver, "first")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+
+        when: "repeated call on the intercepted receiver remains intercepted"
+        receiver.intercepted = null
+        setter.call(receiver, "second")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+    }
+
+    def 'repeated delegated property writes stay intercepted across call site relinking'() {
+        given:
+        def unintercepted = new UninterceptedPropertyReceiver()
+        def receiver = new InterceptorTestReceiver()
+        def setter = instrumentedClasses.instrumentedClosure { String value ->
+            testString = value
+        }
+        setter.delegate = unintercepted
+
+        when: "first call links the delegated call site against an unintercepted delegate"
+        setter.call("plain")
+
+        then:
+        unintercepted.testString == "plain"
+
+        when: "switching delegate to an intercepted receiver intercepts the write"
+        setter.delegate = receiver
+        setter.call("first")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+
+        when: "second write on the intercepted delegate stays intercepted"
+        receiver.intercepted = null
+        setter.call("second")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+
+        when: "third write stays intercepted after call site warmup"
+        receiver.intercepted = null
+        setter.call("third")
+
+        then:
+        receiver.intercepted == "setTestString(String)"
+    }
 }

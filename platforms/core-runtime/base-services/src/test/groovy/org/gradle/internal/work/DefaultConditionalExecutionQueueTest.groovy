@@ -42,7 +42,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
         })
 
         when:
-        async {
+        this.async {
             queue.submit(execution)
             execution.await()
             instant.awaitFinished
@@ -70,7 +70,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
         })
 
         expect:
-        async {
+        this.async {
             queue.submit(execution1)
             queue.submit(execution2)
             queue.submit(execution3)
@@ -105,7 +105,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
         })
 
         expect:
-        async {
+        this.async {
             start {
                 queue.submit(execution1)
                 instant.execution1Submitted
@@ -132,7 +132,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
         queue = new DefaultConditionalExecutionQueue(DISPLAY_NAME, new DefaultWorkerLimits(maxWorkers), new DefaultExecutorFactory(), workerLeaseService)
 
         expect:
-        async {
+        this.async {
             start {
                 int executionCount = maxWorkers * 3
                 executionCount.times { i ->
@@ -158,7 +158,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
     def "submitting a large number of executions does not start more than max workers"() {
         def executions = []
         expect:
-        async {
+        this.async {
             start {
                 3000.times { i ->
                     def execution = testExecution({
@@ -188,7 +188,7 @@ class DefaultConditionalExecutionQueueTest extends ConcurrentSpec {
         String result = null
 
         when:
-        async {
+        this.async {
             queue.submit(execution)
             result = execution.await()
         }

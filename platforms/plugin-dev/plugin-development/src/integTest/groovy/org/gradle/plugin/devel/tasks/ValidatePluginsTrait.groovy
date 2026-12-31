@@ -33,27 +33,22 @@ trait ValidatePluginsTrait implements CommonPluginValidationTrait, ValidationMes
     }
 
 
-    @Override
     String getIterableSymbol() {
         '.*'
     }
 
-    @Override
     String getNameSymbolFor(String name) {
         ".<name>"
     }
 
-    @Override
     String getKeySymbolFor(String name) {
         '.<key>'
     }
 
-    @Override
     void assertValidationSucceeds() {
         succeeds "validatePlugins"
     }
 
-    @Override
     void assertValidationFailsWith(int errorCount) {
         fails "validatePlugins"
         failure.assertHasCause("Plugin validation failed with $errorCount problem${errorCount == 1 ? '' : 's'}")
@@ -75,22 +70,18 @@ trait ValidatePluginsTrait implements CommonPluginValidationTrait, ValidationMes
             "Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
     }
 
-    @Override
     TestFile source(String path) {
         return file(path)
     }
 
-    @Override
     void expectDeprecatedValidationWarning(String message, String section) {
     }
 
     // validatePlugins fails on warnings by default and reports them as errors
-    @Override
     Severity getDeprecatedValidationWarningSeverity() {
         Severity.ERROR
     }
 
-    @Override
     int verifyProblemsReportedOnlyAtRuntime(String failureFqid, String deprecationFqid, String deprecationLabel) {
         0
     }

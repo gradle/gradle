@@ -325,7 +325,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
         def id2
 
         when:
-        async {
+        this.async {
             start {
                 operationRunner.run(runnableBuildOperation("<thread-1>") {
                     instant.action1Started
@@ -372,7 +372,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
         when:
         operationRunner.run(runnableBuildOperation("<main>") {
             parent = operationRunner.currentOperation
-            async {
+            this.async {
                 start {
                     operationRunner.run(new RunnableBuildOperation() {
                         void run(BuildOperationContext context) {
@@ -458,7 +458,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
 
     def "child fails when parent completes while child is still running"() {
         when:
-        async {
+        this.async {
             operationRunner.run(runnableBuildOperation("parent") {
                 def operation = operationRunner.currentOperation
                 start {
@@ -508,7 +508,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
 
     def "cannot query operation id when no operation running on current managed thread"() {
         when:
-        async {
+        this.async {
             start {
                 operationRunner.run(runnableBuildOperation("operation") {
                     instant.operationRunning
@@ -530,7 +530,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
 
     def "cannot query current operation id when no operation running on current unmanaged thread"() {
         when:
-        async {
+        this.async {
             operationRunner.currentOperation.getId()
         }
 
@@ -541,7 +541,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
 
     def "can nest operations on unmanaged threads"() {
         when:
-        async {
+        this.async {
             operationRunner.run(new RunnableBuildOperation() {
                 void run(BuildOperationContext outerContext) {
                     assert operationRunner.currentOperation.id != null
@@ -623,7 +623,7 @@ class DefaultBuildOperationRunnerTest extends ConcurrentSpec {
         def child2Id
 
         when:
-        async {
+        this.async {
             start {
                 operationRunner.run(runnableBuildOperation("<parent-1>") {
                     operationRunner.run(runnableBuildOperation("<child-1>") {

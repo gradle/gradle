@@ -138,7 +138,7 @@ class InMemoryDecoratedCacheTest extends ConcurrentSpec {
         def result2
         def result3
         def result4
-        async {
+        this.async {
             start {
                 result1 = cache.get("key", producer, Stub(Runnable))
             }
@@ -169,7 +169,7 @@ class InMemoryDecoratedCacheTest extends ConcurrentSpec {
 
     def "multiple threads can produce different entries concurrently"() {
         when:
-        async {
+        this.async {
             start {
                 cache.get("key1", {
                     instant.one

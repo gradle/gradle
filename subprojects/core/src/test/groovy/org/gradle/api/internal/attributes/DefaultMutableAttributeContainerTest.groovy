@@ -132,7 +132,7 @@ final class DefaultMutableAttributeContainerTest extends BaseAttributeContainerT
     }
 
     def "adding mismatched attribute types fails when retrieving the key when the provider does not know the type"() {
-        Provider<?> testProperty = new DefaultProvider<?>( { 1 })
+        Provider<?> testProperty = new DefaultProvider<Object>({ 1 })
         def testAttribute = Attribute.of("test", String)
         def container = createContainer()
 

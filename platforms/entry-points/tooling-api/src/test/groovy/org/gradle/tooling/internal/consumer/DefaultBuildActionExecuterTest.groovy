@@ -101,7 +101,7 @@ class DefaultBuildActionExecuterTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             executer.run(handler)
             instant.dispatched
             thread.blockUntil.resultReceived

@@ -57,6 +57,14 @@ enum class License(
             "ASL, version 2",
         ),
     ),
+    BSD2(
+        "2-Clause BSD License",
+        "https://opensource.org/licenses/BSD-2-Clause",
+        listOf(
+            "BSD 2-Clause License",
+            "BSD-2-Clause",
+        ),
+    ),
     BSD3(
         "3-Clause BSD License",
         "https://opensource.org/licenses/BSD-3-Clause",

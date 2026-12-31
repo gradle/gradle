@@ -107,9 +107,9 @@ abstract class JvmCompilation {
 
     @JvmName("associateGroovy")
     fun Project.associate(groovyCompile: TaskProvider<GroovyCompile>) {
-        // Groovy 5 needs at least Java 11 to run, so we can't target anything older when it's bundled.
-        // With `-DbundleGroovyMajor=5`, Java 8 compilations are bumped to Java 11, and the classes
-        // they produce won't run on Java 8.
+        // Groovy 6 needs at least Java 17 to run, so we can't target anything older when it's bundled.
+        // With `-DbundleGroovyMajor=6`, older compilations are bumped to Java 17, and the classes
+        // they produce won't run on older JVMs.
         val groovyJvmVersion = targetJvmVersion.map { maxOf(it, bundleGroovyMinimumJvm) }
         if(!(OperatingSystem.current().isWindows && System.getProperty("os.arch") == "aarch64")) {
             groovyCompile.configure {

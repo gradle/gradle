@@ -35,7 +35,7 @@ class DefaultAsyncConsumerActionExecutorTest extends ConcurrentSpec {
 
     def "runs action asynchronously"() {
         when:
-        async {
+        this.async {
             connection.run(action, handler)
             instant.dispatched
         }
@@ -58,7 +58,7 @@ class DefaultAsyncConsumerActionExecutorTest extends ConcurrentSpec {
         def failure = new RuntimeException()
 
         when:
-        async {
+        this.async {
             connection.run(action, handler)
         }
 

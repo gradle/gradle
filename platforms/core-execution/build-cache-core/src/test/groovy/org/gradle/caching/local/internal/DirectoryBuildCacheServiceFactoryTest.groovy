@@ -57,7 +57,7 @@ class DirectoryBuildCacheServiceFactoryTest extends Specification {
     def config = Mock(DirectoryBuildCache)
     def buildCacheDescriber = new NoopBuildCacheDescriber()
     def cacheResourceConfiguration = Mock(CacheResourceConfigurationInternal)
-    def entryRetentionTimestampSupplier = Mock(Supplier<Long>)
+    def entryRetentionTimestampSupplier = Mock(Supplier)
     def entryRetention = Mock(CacheResourceConfigurationInternal.EntryRetention)
 
     def "can create service with default directory"() {

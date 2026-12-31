@@ -225,7 +225,7 @@ class MutableUnitOfWorkBuilder {
                             InputNormalizer.ABSOLUTE_PATH,
                             DirectorySensitivity.DEFAULT,
                             LineEndingSensitivity.DEFAULT,
-                            () -> TestFiles.fixed(entry.value)
+                            () -> TestFiles.fixed(new ArrayList<File>(entry.value))
                         )
                     )
                 }

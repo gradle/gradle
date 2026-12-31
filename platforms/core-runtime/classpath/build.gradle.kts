@@ -1,3 +1,4 @@
+import gradlebuild.basics.bundleGroovyMajor
 import gradlebuild.integrationtests.configureTestSourceSetInIde
 
 plugins {
@@ -55,6 +56,10 @@ dependencies {
     api(libs.asm)
     api(libs.asmTree)
     api(libs.groovy)
+    if (bundleGroovyMajor >= 6) {
+        // Groovy 6 moved classic call-site classes (org.codehaus.groovy.runtime.callsite.*) into groovy-callsite (GROOVY-11158)
+        api(libs.groovyCallsite)
+    }
     api(libs.guava)
     api(libs.inject)
     api(libs.jspecify)
