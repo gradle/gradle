@@ -280,6 +280,25 @@ class ApiClassExtractorTest extends ApiClassExtractorTestSupport {
         'boolean' | 'static final' | 'true'         | true
     }
 
+    void "the constant value of a #modifiers field #partOrNot of the API"() {
+        given:
+        // compiled to different directories, as the classes are read from them lazily
+        def one = compileTo(new File(temporaryFolder, 'one'), ['A': "public class A { public $modifiers int value = 1; }"], [])
+        def two = compileTo(new File(temporaryFolder, 'two'), ['A': "public class A { public $modifiers int value = 2; }"], [])
+
+        expect:
+        (one.extractApiClassFrom(one.classes.A) == two.extractApiClassFrom(two.classes.A)) == !partOfApi
+
+        where:
+        modifiers      | partOfApi
+        'final'        | true
+        'static final' | true
+        ''             | false
+        'static'       | false
+
+        partOrNot = partOfApi ? 'is part' : 'is not part'
+    }
+
     void "target binary compatibility is maintained for Java version #target"() {
         given:
         def api = toApi(target, [A: 'public class A {}'])

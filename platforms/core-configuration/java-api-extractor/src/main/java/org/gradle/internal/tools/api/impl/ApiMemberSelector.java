@@ -27,6 +27,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.RecordComponentVisitor;
 import org.objectweb.asm.TypePath;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.SortedSet;
@@ -37,7 +38,6 @@ import static org.objectweb.asm.Opcodes.ACC_FINAL;
 import static org.objectweb.asm.Opcodes.ACC_PRIVATE;
 import static org.objectweb.asm.Opcodes.ACC_PROTECTED;
 import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
-import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SUPER;
 
 /**
@@ -56,16 +56,35 @@ public class ApiMemberSelector extends ClassVisitor {
     private final String className;
     private final ApiMemberWriter apiMemberWriter;
     private final boolean apiIncludesPackagePrivateMembers;
+    private final Set<String> referencedClasses;
+    private boolean ignoredInnerClassOfOtherClass;
 
     private boolean isInnerClass;
     private ClassMember classMember;
     private boolean thisClassIsPrivateInnerClass;
 
     public ApiMemberSelector(String className, ApiMemberWriter apiMemberWriter, boolean apiIncludesPackagePrivateMembers) {
+        this(className, apiMemberWriter, apiIncludesPackagePrivateMembers, Collections.emptySet());
+    }
+
+    /**
+     * @param referencedClasses the classes that the API of the class refers to, see {@link ReferencedClassCollector}:
+     * the nested classes among them, and their enclosing classes, are kept in the inner classes of the API class
+     */
+    public ApiMemberSelector(String className, ApiMemberWriter apiMemberWriter, boolean apiIncludesPackagePrivateMembers, Set<String> referencedClasses) {
         super(Opcodes.ASM9);
         this.className = className;
         this.apiMemberWriter = apiMemberWriter;
         this.apiIncludesPackagePrivateMembers = apiIncludesPackagePrivateMembers;
+        this.referencedClasses = referencedClasses;
+    }
+
+    /**
+     * Whether a nested class of another class was left out of the inner classes of the API class. The API of the class
+     * may still refer to it, which is known only once the API class is written.
+     */
+    public boolean hasIgnoredInnerClassOfOtherClass() {
+        return ignoredInnerClassOfOtherClass;
     }
 
     public boolean isPrivateInnerClass() {
@@ -166,7 +185,8 @@ public class ApiMemberSelector extends ClassVisitor {
     @Override
     public FieldVisitor visitField(int access, String name, String desc, @Nullable String signature, @Nullable Object value) {
         if (isCandidateApiMember(access, apiIncludesPackagePrivateMembers)) {
-            Object keepValue = (access & ACC_STATIC) == ACC_STATIC && ((access & ACC_FINAL) == ACC_FINAL) ? value : null;
+            // the compiler inlines the constant value of a final field into the classes that read it, whether the field is static or not
+            Object keepValue = (access & ACC_FINAL) == ACC_FINAL ? value : null;
             final FieldMember fieldMember = new FieldMember(access, name, signature, desc, keepValue);
             fields.add(fieldMember);
             return new FieldVisitor(Opcodes.ASM9) {
@@ -221,13 +241,32 @@ public class ApiMemberSelector extends ClassVisitor {
             // A local, anonymous class or a private inner class - ignore the reference
             return;
         }
-
         if (!apiIncludesPackagePrivateMembers && isPackagePrivateMember(access)) {
+            return;
+        }
+        if (!name.equals(className) && !className.equals(outerName) && !className.startsWith(name + "$") && !isReferenced(name)) {
+            // A nested class of another class, listed here because this class refers to it. Unless the API of this
+            // class refers to it, the reference comes from a method body or a private member, and is not part of the API
+            ignoredInnerClassOfOtherClass = true;
             return;
         }
 
         innerClasses.add(new InnerClassMember(access, name, outerName, innerName));
         super.visitInnerClass(name, outerName, innerName, access);
+    }
+
+    private boolean isReferenced(String innerClassName) {
+        if (referencedClasses.contains(innerClassName)) {
+            return true;
+        }
+        // an enclosing class of a referenced class
+        String prefix = innerClassName + "$";
+        for (String referencedClass : referencedClasses) {
+            if (referencedClass.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
