@@ -19,6 +19,7 @@ package org.gradle.kotlin.dsl.compile
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.kotlin.dsl.fixtures.clickableUrlFor
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.MatcherAssert.assertThat
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -338,6 +339,78 @@ class DeprecationInAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
                 """.trimMargin()
             )
         }
+    }
+
+    @Test
+    fun `accessors for extensions nested in an extension type deprecated as error in Kotlin can be compiled`() {
+        withFile("buildSrc/settings.gradle.kts", """include("plugin")""")
+        withBuildScriptIn(
+            "buildSrc/plugin",
+            scriptWithKotlinDslPlugin() + """
+                gradlePlugin {
+                    plugins {
+                        create("nestedExtensionPlugin") {
+                            id = "nested-extension-plugin"
+                            implementationClass = "com.example.NestedExtensionPlugin"
+                        }
+                    }
+                }
+            """
+        )
+        withFile(
+            "buildSrc/plugin/src/main/kotlin/NestedExtensionPlugin.kt",
+            """
+                @file:Suppress("DEPRECATION_ERROR")
+
+                package com.example
+
+                import org.gradle.api.Plugin
+                import org.gradle.api.Project
+                import org.gradle.api.plugins.ExtensionAware
+
+                @Deprecated("Just don't", level = DeprecationLevel.ERROR)
+                abstract class DeprecatedExt
+
+                abstract class NestedExt
+
+                class NestedExtensionPlugin : Plugin<Project> {
+                    override fun apply(project: Project) {
+                        val outer = project.extensions.create("outer", DeprecatedExt::class.java)
+                        (outer as ExtensionAware).extensions.create("nested", NestedExt::class.java)
+                    }
+                }
+            """
+        )
+        withBuildScriptIn(
+            "buildSrc",
+            scriptWithKotlinDslPlugin() + """
+                dependencies {
+                    implementation(project(":plugin"))
+                }
+            """
+        )
+        withFile(
+            "buildSrc/src/main/kotlin/$pluginId.gradle.kts",
+            """
+                plugins {
+                    id("nested-extension-plugin")
+                }
+            """
+        )
+        // The build script is not empty, so accessors are generated for it too
+        withBuildScript("""
+            plugins { id("$pluginId") }
+
+            println("Has non-empty build file")
+        """)
+
+        build("help")
+
+        val precompiledAccessors = file("buildSrc/build/generated-sources/kotlin-dsl-accessors")
+            .walkTopDown()
+            .filter { it.extension == "kt" }
+            .joinToString("\n") { it.readText() }
+        assertThat(precompiledAccessors, containsString("val com.example.DeprecatedExt.`nested`: com.example.NestedExt"))
     }
 
 
