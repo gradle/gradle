@@ -73,7 +73,7 @@ public class CompileServices extends AbstractGradleModuleServices {
         ClassSetAnalyzer createClassSetAnalyzer(FileHasher fileHasher, StreamHasher streamHasher, ClassDependenciesAnalyzer classAnalyzer,
                                                        FileOperations fileOperations, FileSystemAccess fileSystemAccess, GeneralCompileCaches cache) {
             return new CachingClassSetAnalyzer(
-                new DefaultClassSetAnalyzer(fileHasher, streamHasher, classAnalyzer, fileOperations),
+                new DefaultClassSetAnalyzer(fileHasher, streamHasher, classAnalyzer, fileOperations, cache.getClassAbiHashCache()),
                 fileSystemAccess,
                 cache.getClassSetAnalysisCache()
             );

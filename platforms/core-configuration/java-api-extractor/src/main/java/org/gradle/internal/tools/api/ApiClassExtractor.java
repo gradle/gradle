@@ -18,10 +18,13 @@ package org.gradle.internal.tools.api;
 
 import org.gradle.internal.tools.api.impl.ApiMemberSelector;
 import org.gradle.internal.tools.api.impl.MethodStubbingApiMemberAdapter;
+import org.gradle.internal.tools.api.impl.ReferencedClassCollector;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 
+import java.util.Collections;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -95,19 +98,32 @@ public class ApiClassExtractor {
             return Optional.empty();
         }
         ClassWriter apiClassWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-        ApiMemberSelector visitor;
-        try {
-            visitor = new ApiMemberSelector(originalClassReader.getClassName(), apiMemberWriterFactory.makeApiMemberWriter(apiClassWriter), apiIncludesPackagePrivateMembers);
-            // SKIP_CODE discards method bodies and all the debug information they contain, but
-            // unlike SKIP_DEBUG it keeps the MethodParameters attribute, which is part of the API.
-            originalClassReader.accept(visitor, ClassReader.SKIP_CODE | ClassReader.SKIP_FRAMES);
-        } catch (ApiClassExtractionException e) {
-            throw e.withClass(originalClassReader.getClassName());
-        }
+        ApiMemberSelector visitor = selectApiMembers(originalClassReader, apiClassWriter, Collections.emptySet());
         if (visitor.isPrivateInnerClass()) {
             return Optional.empty();
         }
+        if (visitor.hasIgnoredInnerClassOfOtherClass()) {
+            // A class lists the nested classes of other classes that it refers to anywhere, and only those its API
+            // refers to are part of the API class. What the API refers to is known now that the API class is written,
+            // so it is written again, keeping these.
+            ReferencedClassCollector collector = new ReferencedClassCollector();
+            new ClassReader(apiClassWriter.toByteArray()).accept(collector, ClassReader.SKIP_CODE);
+            apiClassWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            selectApiMembers(originalClassReader, apiClassWriter, collector.getReferencedClasses());
+        }
         return Optional.of(apiClassWriter);
+    }
+
+    private ApiMemberSelector selectApiMembers(ClassReader originalClassReader, ClassWriter apiClassWriter, Set<String> referencedClasses) {
+        try {
+            ApiMemberSelector visitor = new ApiMemberSelector(originalClassReader.getClassName(), apiMemberWriterFactory.makeApiMemberWriter(apiClassWriter), apiIncludesPackagePrivateMembers, referencedClasses);
+            // SKIP_CODE discards method bodies and all the debug information they contain, but
+            // unlike SKIP_DEBUG it keeps the MethodParameters attribute, which is part of the API.
+            originalClassReader.accept(visitor, ClassReader.SKIP_CODE | ClassReader.SKIP_FRAMES);
+            return visitor;
+        } catch (ApiClassExtractionException e) {
+            throw e.withClass(originalClassReader.getClassName());
+        }
     }
 
     private boolean shouldExtractApiClassFrom(ClassReader originalClassReader) {

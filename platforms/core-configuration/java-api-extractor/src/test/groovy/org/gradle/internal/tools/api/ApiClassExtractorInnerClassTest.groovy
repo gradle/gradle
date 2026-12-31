@@ -16,6 +16,8 @@
 
 package org.gradle.internal.tools.api
 
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.Opcodes
 import spock.lang.Issue
 
@@ -157,6 +159,112 @@ class ApiClassExtractorInnerClassTest extends ApiClassExtractorTestSupport {
         then:
         !api.isApiClassExtractedFrom(inner)
         extractedOuter.classes.length == 0
+    }
+
+    def "ignores the inner classes of other classes that a method body refers to"() {
+        given:
+        // compiled to different directories, as the classes are read from them lazily
+        def without = compileTo(new File(temporaryFolder, 'without'), [
+            'A': 'public class A { public Object foo() { return null; } }',
+            'B': 'public class B { public static class Inner { } }',
+        ], [])
+        def with = compileTo(new File(temporaryFolder, 'with'), [
+            'A': 'public class A { public Object foo() { return new B.Inner(); } }',
+            'B': 'public class B { public static class Inner { } }',
+        ], [])
+
+        expect:
+        innerClassesOf(with.classes.A.bytes) == ['B$Inner'] as Set
+        innerClassesOf(with.extractApiClassFrom(with.classes.A)).empty
+        with.extractApiClassFrom(with.classes.A) == without.extractApiClassFrom(without.classes.A)
+    }
+
+    def "keeps its own inner classes and its outer classes"() {
+        given:
+        def api = toApi([
+            'Outer': '''
+                public class Outer {
+                    public static class Inner {
+                        public static class Deep { }
+                    }
+                }
+            ''',
+        ])
+
+        expect:
+        innerClassesOf(api.extractApiClassFrom(api.classes.Outer)) == ['Outer$Inner'] as Set
+        innerClassesOf(api.extractApiClassFrom(api.classes['Outer$Inner'])) == ['Outer$Inner', 'Outer$Inner$Deep'] as Set
+        innerClassesOf(api.extractApiClassFrom(api.classes['Outer$Inner$Deep'])) == ['Outer$Inner', 'Outer$Inner$Deep'] as Set
+    }
+
+    def "keeps the inner classes of other classes that the API refers to in #description"() {
+        given:
+        def api = toApi([
+            'A': "public abstract class A $declaration",
+            'B': '''
+                public class B<T> {
+                    public static class Nested { public static class Deep { } }
+                    public class Inner { }
+                    public enum Kind { ONE }
+                    public @interface Marker { Kind value() default Kind.ONE; Class<?> type() default Object.class; }
+                }
+            ''',
+        ])
+
+        expect:
+        innerClassesOf(api.extractApiClassFrom(api.classes.A)) == expected as Set
+
+        where:
+        description                       | declaration                                                         | expected
+        'a method body'                   | '{ public Object m() { return new B.Nested(); } }'                  | []
+        'a private member'                | '{ private B.Nested f; private B.Nested m() { return null; } }'     | []
+        'a return type'                   | '{ public abstract B.Nested m(); }'                                 | ['B$Nested']
+        'a parameter type'                | '{ public abstract void m(B.Nested[] p); }'                         | ['B$Nested']
+        'a thrown type'                   | '{ public abstract <E extends Exception & B.Marker> void m(); }'    | ['B$Marker']
+        'a field type'                    | '{ public B.Nested f; }'                                            | ['B$Nested']
+        'a nested class of a nested class' | '{ public B.Nested.Deep f; }'                                       | ['B$Nested', 'B$Nested$Deep']
+        'a type argument'                 | '{ public java.util.List<B.Nested> f; }'                            | ['B$Nested']
+        'an inner class of a generic class' | '{ public java.util.List<B<String>.Inner> f; }'                     | ['B$Inner']
+        'a supertype'                     | 'extends B.Nested { }'                                              | ['B$Nested']
+        'an annotation'                   | '{ @B.Marker public abstract void m(); }'                           | ['B$Marker']
+        'an enum annotation value'        | '{ @Deprecated @B.Marker(B.Kind.ONE) public Object f; }'            | ['B$Kind', 'B$Marker']
+        'a class annotation value'        | '{ public abstract void m(@B.Marker(type = B.Nested.class) int p); }' | ['B$Marker', 'B$Nested']
+    }
+
+    def "can compile against an extracted class whose API mentions an inner class of another class"() {
+        given:
+        def api = toApi([
+            'A': 'public class A { public B.Inner inner() { return new B.Inner(); } }',
+            'B': 'public class B { public static class Inner { public String name() { return "inner"; } } }',
+        ])
+        def apiStubDir = new File(temporaryFolder, "api-stubs")
+        ['A', 'B', 'B$Inner'].each {
+            writeClass(api, it, apiStubDir)
+        }
+
+        when:
+        def consumer = compileTo(new File(temporaryFolder, 'consumer'), [
+            'Main': '''
+                public class Main {
+                    public static String name() { return new A().inner().name(); }
+                }
+            '''
+        ], [apiStubDir])
+
+        then:
+        consumer.classes.Main.clazz.name == "Main"
+        innerClassesOf(api.extractApiClassFrom(api.classes.A)) == ['B$Inner'] as Set
+    }
+
+    private static Set<String> innerClassesOf(byte[] classBytes) {
+        def names = [] as Set
+        new ClassReader(classBytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            void visitInnerClass(String name, String outerName, String innerName, int access) {
+                names << name
+            }
+        }, ClassReader.SKIP_CODE)
+        return names
     }
 
     @Issue("https://github.com/gradle/gradle/issues/31416")
