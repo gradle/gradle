@@ -32,6 +32,7 @@ import org.gradle.api.problems.internal.ProblemReportCreator;
 import org.gradle.api.problems.internal.ProblemSummarizer;
 import org.gradle.api.problems.internal.ProblemsInstantiator;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.api.problems.internal.ProblemsReportListener;
 import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
 import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.internal.buildoption.InternalOptions;
@@ -122,10 +123,19 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
         StartParameterInternal startParameter,
         ListenerManager listenerManager,
         FailureFactory failureFactory,
-        RootBuildDisplayNameProvider rootBuildDisplayNameProvider
+        RootBuildDisplayNameProvider rootBuildDisplayNameProvider,
+        ProblemsReportListener problemsReportListener
     ) {
         if (startParameter.isProblemReportGenerationEnabled()) {
-            return new DefaultProblemsReportCreator(executorFactory, temporaryFileProvider, startParameter, failureFactory, rootBuildDisplayNameProvider, DefaultProblemGroups.INSTANCE.getRoots());
+            return new DefaultProblemsReportCreator(
+                executorFactory,
+                temporaryFileProvider,
+                startParameter,
+                failureFactory,
+                rootBuildDisplayNameProvider,
+                DefaultProblemGroups.INSTANCE.getRoots(),
+                problemsReportListener
+            );
         }
         return new NoOpProblemReportCreator();
     }

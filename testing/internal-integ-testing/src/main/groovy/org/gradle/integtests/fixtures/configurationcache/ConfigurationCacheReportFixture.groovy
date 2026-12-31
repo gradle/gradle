@@ -71,6 +71,11 @@ abstract class ConfigurationCacheReportFixture {
     abstract List<Map<String, Object>> getDiagnostics()
 
     /**
+     * The report's summary as parsed JSON.
+     */
+    abstract Map<String, Object> getSummary()
+
+    /**
      * Asserts that the report contains no problems. This passes if the report is not present.
      */
     void assertHasNoProblems() {
@@ -88,6 +93,11 @@ abstract class ConfigurationCacheReportFixture {
 
         @Override
         List<Map<String, Object>> getDiagnostics() {
+            throw new AssertionError((Object) "Expected a report but no report is available in '$projectRoot'")
+        }
+
+        @Override
+        Map<String, Object> getSummary() {
             throw new AssertionError((Object) "Expected a report but no report is available in '$projectRoot'")
         }
 
@@ -132,6 +142,11 @@ abstract class ConfigurationCacheReportFixture {
         @Override
         List<Map<String, Object>> getDiagnostics() {
             return diagnostics
+        }
+
+        @Override
+        Map<String, Object> getSummary() {
+            return summary
         }
 
         @Override

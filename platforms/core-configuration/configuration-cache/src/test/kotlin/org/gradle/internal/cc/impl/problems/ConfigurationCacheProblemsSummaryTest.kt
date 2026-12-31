@@ -118,6 +118,20 @@ class ConfigurationCacheProblemsSummaryTest {
     }
 
     @Test
+    fun `counts interrupting problems apart from the other severities`() {
+        val subject = ConfigurationCacheProblemsSummary()
+
+        subject.onProblem(buildLogicProblem("build.gradle.kts", "interrupting"), ProblemSeverity.Interrupting)
+        subject.onProblem(buildLogicProblem("build.gradle.kts", "deferred"), ProblemSeverity.Deferred)
+        subject.onProblem(buildLogicProblem("build.gradle.kts", "suppressed"), ProblemSeverity.Suppressed)
+        subject.onProblem(buildLogicProblem("build.gradle.kts", "suppressed silently"), ProblemSeverity.SuppressedSilently)
+
+        val summary = subject.get()
+        assertThat(summary.interruptingProblemCount, equalTo(1))
+        assertThat(summary.totalProblemCount, equalTo(4))
+    }
+
+    @Test
     fun `isolated flag only counts deferred problems`() {
         val subject = ConfigurationCacheProblemsSummary()
 

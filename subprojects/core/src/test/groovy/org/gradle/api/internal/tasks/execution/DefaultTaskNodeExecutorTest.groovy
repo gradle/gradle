@@ -44,6 +44,7 @@ import org.gradle.execution.plan.MissingTaskDependencyDetector
 import org.gradle.execution.plan.MutationInfo
 import org.gradle.execution.plan.Node
 import org.gradle.execution.plan.TaskNode
+import org.gradle.execution.taskgraph.TaskFinishedListener
 import org.gradle.execution.taskgraph.TaskListenerInternal
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.internal.Try
@@ -131,6 +132,7 @@ class DefaultTaskNodeExecutorTest extends Specification {
     def buildOperationRunner = new TestBuildOperationRunner()
     def taskExecutionListener = Mock(TaskExecutionListener)
     def taskListener = Mock(TaskListenerInternal)
+    def taskFinishedListener = Mock(TaskFinishedListener)
     def taskExecutionModeResolver = Mock(TaskExecutionModeResolver) {
         getExecutionMode(_, _) >> DefaultTaskExecutionMode.incremental()
     }
@@ -155,6 +157,7 @@ class DefaultTaskNodeExecutorTest extends Specification {
         buildOperationRunner,
         taskExecutionListener,
         taskListener,
+        taskFinishedListener,
         taskExecutionModeResolver,
         Mock(ExecutionHistoryStore),
         asyncWorkTracker,
@@ -511,8 +514,12 @@ class DefaultTaskNodeExecutorTest extends Specification {
         then:
         1 * taskExecutionListener.afterExecute(task, state)
         1 * taskListener.afterExecute(taskIdentity, state)
+
+        then:
+        1 * taskFinishedListener.taskFinished(task)
         0 * taskExecutionListener._
         0 * taskListener._
+        0 * taskFinishedListener._
 
         and:
         buildOperationRunner.operations[0].name == ":name"
@@ -535,6 +542,7 @@ class DefaultTaskNodeExecutorTest extends Specification {
         0 * standardOutputCapture._
         0 * taskExecutionListener._
         0 * taskListener._
+        0 * taskFinishedListener._
 
         and:
         state.failure instanceof TaskExecutionException
@@ -562,8 +570,12 @@ class DefaultTaskNodeExecutorTest extends Specification {
         then:
         1 * taskExecutionListener.afterExecute(task, state)
         1 * taskListener.afterExecute(taskIdentity, state)
+
+        then:
+        1 * taskFinishedListener.taskFinished(task)
         0 * taskExecutionListener._
         0 * taskListener._
+        0 * taskFinishedListener._
 
         and:
         state.failure instanceof TaskExecutionException
@@ -577,6 +589,7 @@ class DefaultTaskNodeExecutorTest extends Specification {
     def "result of build operation is set even if listener throws exception"() {
         given:
         def failure = new RuntimeException()
+        Throwable failureSeenByTaskFinishedListener = null
         taskActions.add(action1)
         expectExecution()
 
@@ -592,14 +605,38 @@ class DefaultTaskNodeExecutorTest extends Specification {
         }
         0 * taskExecutionListener._
 
+        then:
+        1 * taskFinishedListener.taskFinished(task) >> {
+            failureSeenByTaskFinishedListener = state.failure
+        }
+
         and:
         state.failure instanceof TaskExecutionException
         state.failure.cause == failure
+        failureSeenByTaskFinishedListener.is(state.failure)
 
         and:
         def operation = buildOperationRunner.log.records[0]
         operation.failure != null
         operation.result != null
+    }
+
+    def "does not turn a failure of the task finished listener into a failure of the task"() {
+        given:
+        def failure = new RuntimeException()
+        taskActions.add(action1)
+        expectExecution()
+
+        when:
+        executor.execute(node)
+
+        then:
+        1 * taskFinishedListener.taskFinished(task) >> { throw failure }
+
+        and:
+        def e = thrown(RuntimeException)
+        e.is(failure)
+        state.failure == null
     }
 
     def "result of build operation is set even if both execution and listener fail"() {

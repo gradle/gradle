@@ -1028,6 +1028,40 @@ The summary file always has the full text and never has this field.
 
 The summary does not have stack traces. They are in the log file.
 When the build fails before it can run, for example because an init script does not exist, the entry has only a `what` with the messages of the exception and its causes, and the summary has no `aggregates`.
+
+The summary also has a `reports` list with the reports that the build wrote, such as test results:
+
+----
+{"type":"summary","gradle_version":"10.0.0","outcome":"FAILED","duration_ms":8130,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":4,"avoided":2,"failed":1},"tests":{"passed":12,"failed":1,"skipped":0}},"failures":[{"what":"Execution failed for task ':app:test'.\n> There were failing tests. See the report at: file:///path/to/project/app/build/reports/tests/test/index.html"}],"reports":[{"name":"Test","task":":app:test","failed":true,"formats":{"junitXml":"app/build/test-results/test"}}]}
+----
+
+`name`::
+The type of the task that wrote the report, for example `Test` or `Checkstyle`.
+For a report of the whole build, it is `Problems` for the <<reporting_problems.adoc#sec:generated_html_report,problems report>>, or `Configuration Cache` for the <<configuration_cache_debugging.adoc#config_cache:troubleshooting,configuration cache report>>.
+`task`::
+The path of the task that wrote the report.
+Gradle leaves it out for a report of the whole build.
+`failed`::
+`true` when the report is about a failure of the build: the task failed, a problem in the problems report failed the build, or the configuration cache problems failed the build.
+`formats`::
+The path of the report in each of its formats, by the name of the format, for example `html` or `junitXml`.
+
+Gradle lists the enabled reports of each task that implements link:{javadocPath}/org/gradle/api/reporting/Reporting.html[`Reporting`], such as `Test`, `Checkstyle`, `Pmd`, `CodeNarc` and `JacocoReport`, also in `buildSrc` and in included builds.
+A task that ran, was up-to-date or came from the build cache is listed.
+A task that was skipped or had no source did not write its reports in this build, so it is not listed.
+A format is listed only when its file exists, or when its directory has a file in it, and a report only when it has a format left.
+So when a task fails before it writes its reports, they are not listed.
+
+The summary file lists all the reports, with all their formats.
+The summary line on standard output lists only the reports that need attention:
+
+* The reports of the tasks that failed.
+* The problems report, when there are problems.
+* The configuration cache report, when it has problems that Gradle also shows on the console.
+
+Each report on standard output has only one format, the one that is the easiest for an agent to read, in this order: `url`, `json` and `sarif`, `junitXml` and `xml`, `txt` and `csv`, a format with another name, and `html` last.
+When there are no reports to list, the summary does not have `reports`.
+Each build writes the reports to the same place, so a report is replaced by the next build.
 While the build is running, Gradle writes a single newline character to standard error every 10 seconds, so that the process does not appear to be hung.
 The exit code still reports whether the build succeeded (exit code 0) or failed (exit code 1).
 

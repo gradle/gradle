@@ -32,6 +32,7 @@ import org.gradle.api.problems.internal.ProblemGroupInternal
 import org.gradle.api.problems.internal.ProblemInternal
 import org.gradle.api.problems.internal.ProblemReportCreator
 import org.gradle.api.problems.internal.ProblemSummaryData
+import org.gradle.api.problems.internal.ProblemsReportListener
 import org.gradle.api.problems.internal.RootBuildDisplayNameProvider
 import org.gradle.api.problems.internal.StackTraceLocation
 import org.gradle.api.problems.internal.TaskLocation
@@ -56,6 +57,7 @@ class DefaultProblemsReportCreator(
     private val failureFactory: FailureFactory,
     private val rootBuildDisplayNameProvider: RootBuildDisplayNameProvider,
     rootGroups: List<ProblemGroup>,
+    private val reportListener: ProblemsReportListener,
 ) : ProblemReportCreator {
 
     private val report = HtmlReportSpooler(
@@ -82,12 +84,15 @@ class DefaultProblemsReportCreator(
             summaries = problemSummaries.map { it.toJsProblemIdSummary() },
             groups = groups.toJsProblemGroups(),
         )
-        val reportFile = report.writeReportFileTo(reportDir.resolve("reports/problems"), summary)
-        if (reportFile != null && warningMode != WarningMode.None) {
+        val reportFiles = report.writeReportFileTo(reportDir.resolve("reports/problems"), summary)
+        if (reportFiles != null) {
+            reportListener.reportWritten(reportFiles.formats)
+        }
+        if (reportFiles != null && warningMode != WarningMode.None) {
             logger.warn(
                 "{}[Incubating] Problems report is available at: {}",
                 System.lineSeparator(),
-                ConsoleRenderer().asClickableFileUrl(reportFile)
+                ConsoleRenderer().asClickableFileUrl(reportFiles.html)
             )
         }
     }

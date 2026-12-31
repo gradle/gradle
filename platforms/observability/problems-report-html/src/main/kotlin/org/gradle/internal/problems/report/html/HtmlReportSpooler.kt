@@ -42,10 +42,19 @@ val logger: Logger = getLogger(HtmlReportSpooler::class.java)
 
 
 /**
- * Writes diagnostics to an HTML report.
+ * The files of a written report: the html report, and the JSON file with the same data.
+ */
+data class ReportFiles(val html: File, val json: File) {
+    val formats: Map<String, File>
+        get() = mapOf("html" to html, "json" to json)
+}
+
+
+/**
+ * Writes diagnostics to an HTML report, and to a JSON file with the same data.
  *
- * Diagnostics are written to a temporary spool file on a background thread as they arrive.
- * [writeReportFileTo] completes the report and moves it to its final location.
+ * Diagnostics are written to temporary spool files on a background thread as they arrive.
+ * [writeReportFileTo] completes the files and moves them to their final location.
  * Nothing is written when no diagnostic arrives.
  */
 class HtmlReportSpooler(
@@ -62,15 +71,15 @@ class HtmlReportSpooler(
             illegalState()
 
         /**
-         * Writes the report file to the given [outputDirectory] if and only if
+         * Writes the report files to the given [outputDirectory] if and only if
          * there are diagnostics to report.
          *
-         * @return a pair with the new [State] and the written [File], which will be `null` when there are no diagnostics.
+         * @return a pair with the new [State] and the written [ReportFiles], which will be `null` when there are no diagnostics.
          */
         open fun commitReportTo(
             outputDirectory: File,
             summary: JsReportSummary
-        ): Pair<State, File?> =
+        ): Pair<State, ReportFiles?> =
             illegalState()
 
         open fun close(): State =
@@ -90,7 +99,7 @@ class HtmlReportSpooler(
             override fun commitReportTo(
                 outputDirectory: File,
                 summary: JsReportSummary
-            ): Pair<State, File?> =
+            ): Pair<State, ReportFiles?> =
                 this to null
 
             override fun onDiagnostic(problem: JsReportDiagnostic): State =
@@ -116,15 +125,23 @@ class HtmlReportSpooler(
             private
             val writer = HtmlReportWriter(hashingStream.writer())
 
+            private
+            val jsonSpoolFile = spoolFileProvider.createTemporaryFile(reportFileName, ".json")
+
+            private
+            val jsonWriter = JsonReportWriter(jsonSpoolFile.outputStream().buffered().writer())
+
             init {
                 executor.submit {
                     writer.beginHtmlReport()
+                    jsonWriter.beginReport()
                 }
             }
 
             override fun onDiagnostic(problem: JsReportDiagnostic): State {
                 executor.submit {
                     writer.writeDiagnostic(problem)
+                    jsonWriter.writeDiagnostic(problem)
                 }
                 return this
             }
@@ -132,27 +149,30 @@ class HtmlReportSpooler(
             override fun commitReportTo(
                 outputDirectory: File,
                 summary: JsReportSummary
-            ): Pair<State, File?> {
+            ): Pair<State, ReportFiles?> {
 
-                val reportFile = try {
+                val reportFiles = try {
                     executor
                         .submit(Callable {
                             closeHtmlReport(summary)
-                            moveSpoolFileTo(outputDirectory)
+                            closeJsonReport(summary)
+                            moveSpoolFilesTo(outputDirectory)
                         })
                         .get(30, TimeUnit.SECONDS)
                 } finally {
                     executor.shutdownAndAwaitTermination()
                 }
-                return Closed to reportFile
+                return Closed to reportFiles
             }
 
             override fun close(): State {
                 if (executor.isShutdown) {
                     writer.close()
+                    jsonWriter.close()
                 } else {
                     executor.submit {
                         writer.close()
+                        jsonWriter.close()
                     }
                     executor.shutdown()
                 }
@@ -163,6 +183,12 @@ class HtmlReportSpooler(
             fun closeHtmlReport(summary: JsReportSummary) {
                 writer.endHtmlReport(summary)
                 writer.close()
+            }
+
+            private
+            fun closeJsonReport(summary: JsReportSummary) {
+                jsonWriter.endReport(summary)
+                jsonWriter.close()
             }
 
             private
@@ -179,16 +205,22 @@ class HtmlReportSpooler(
             }
 
             private
-            fun moveSpoolFileTo(outputDirectory: File): File {
+            fun moveSpoolFilesTo(outputDirectory: File): ReportFiles {
                 val reportDir = getReportDirectory(outputDirectory)
+                val reportFile = moveSpoolFileTo(spoolFile, reportDir, "$reportFileName.html")
+                val jsonReportFile = moveSpoolFileTo(jsonSpoolFile, reportDir, "$reportFileName.json")
+                return ReportFiles(reportFile, jsonReportFile)
+            }
 
-                val reportFile = reportDir.resolve("$reportFileName.html")
+            private
+            fun moveSpoolFileTo(spoolFile: File, reportDir: File, fileName: String): File {
+                val reportFile = reportDir.resolve(fileName)
                 if (distinctReports) {
                     if (!reportFile.exists()) {
-                        moveFileToOutput(reportDir, reportFile)
+                        moveFileToOutput(spoolFile, reportDir, reportFile)
                     }
                 } else {
-                    moveFileToOutput(reportDir, reportFile)
+                    moveFileToOutput(spoolFile, reportDir, reportFile)
                 }
                 return reportFile
             }
@@ -200,7 +232,7 @@ class HtmlReportSpooler(
                     outputDirectory
 
             private
-            fun moveFileToOutput(reportDir: File, reportFile: File) {
+            fun moveFileToOutput(spoolFile: File, reportDir: File, reportFile: File) {
                 if (!reportDir.exists()) {
                     require(reportDir.mkdirs()) {
                         "Could not create $reportFileName directory '$reportDir'"
@@ -239,21 +271,27 @@ class HtmlReportSpooler(
     }
 
     /**
-     * Writes the report file to [outputDirectory].
+     * Writes the report files to [outputDirectory].
      *
-     * The file is laid out in such a way as to allow extracting the pure JSON model,
+     * The html file is laid out in such a way as to allow extracting the pure JSON model,
      * see [HtmlReportWriter].
      *
-     * @return the written report file, or `null` when there were no diagnostics to report.
+     * When there is nothing to report and every build overwrites the previous report, a JSON file
+     * left by an earlier build is deleted.
+     *
+     * @return the written report files, or `null` when there were no diagnostics to report.
      */
-    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): File? {
-        var reportFile: File?
+    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): ReportFiles? {
+        var reportFiles: ReportFiles?
         modifyState {
-            val (newState, outputFile) = commitReportTo(outputDirectory, summary)
-            reportFile = outputFile
+            val (newState, outputFiles) = commitReportTo(outputDirectory, summary)
+            reportFiles = outputFiles
             newState
         }
-        return reportFile
+        if (reportFiles == null && !distinctReports) {
+            Files.deleteIfExists(outputDirectory.resolve("$reportFileName.json").toPath())
+        }
+        return reportFiles
     }
 
     override fun close() {

@@ -39,6 +39,7 @@ import org.gradle.execution.plan.MissingTaskDependencyDetector;
 import org.gradle.execution.plan.Node;
 import org.gradle.execution.plan.TaskNode;
 import org.gradle.execution.plan.TaskNodeExecutor;
+import org.gradle.execution.taskgraph.TaskFinishedListener;
 import org.gradle.execution.taskgraph.TaskListenerInternal;
 import org.gradle.internal.Cast;
 import org.gradle.internal.event.ListenerManager;
@@ -78,6 +79,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
     @SuppressWarnings("deprecation")
     private final org.gradle.api.execution.TaskExecutionListener taskExecutionListener;
     private final TaskListenerInternal taskListener;
+    private final TaskFinishedListener taskFinishedListener;
     private final TaskExecutionModeResolver executionModeResolver;
     private final ExecutionHistoryStore executionHistoryStore;
     private final BuildOperationRunner buildOperationRunner;
@@ -101,6 +103,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         @SuppressWarnings("deprecation")
         org.gradle.api.execution.TaskExecutionListener taskExecutionListener,
         TaskListenerInternal taskListener,
+        TaskFinishedListener taskFinishedListener,
         TaskExecutionModeResolver executionModeResolver,
         ExecutionHistoryStore executionHistoryStore,
         AsyncWorkTracker asyncWorkTracker,
@@ -120,6 +123,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
     ) {
         this.taskExecutionListener = taskExecutionListener;
         this.taskListener = taskListener;
+        this.taskFinishedListener = taskFinishedListener;
         this.executionModeResolver = executionModeResolver;
         this.executionHistoryStore = executionHistoryStore;
         this.buildOperationRunner = buildOperationRunner;
@@ -187,6 +191,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         } catch (Throwable t) {
             state.addFailure(new TaskExecutionException(task, t));
         }
+        taskFinishedListener.taskFinished(task);
         return operationResult;
     }
 

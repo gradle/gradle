@@ -16,6 +16,7 @@
 
 package org.gradle.api.problems
 
+import groovy.json.JsonSlurper
 import org.gradle.api.logging.configuration.WarningMode
 import org.gradle.api.problems.internal.StackTraceLocation
 import org.gradle.api.problems.internal.TaskLocation
@@ -418,6 +419,7 @@ class ProblemsServiceIntegrationTest extends AbstractIntegrationSpec {
     }
 
     def problemsReportHtmlName = "problems-report.html"
+    def problemsReportJsonName = "problems-report.json"
     def problemsReportOutputPrefix = "[Incubating] Problems report is available at: "
     def problemsReportOutputDirectory = "build/reports/problems"
 
@@ -485,6 +487,52 @@ class ProblemsServiceIntegrationTest extends AbstractIntegrationSpec {
 
         and:
         receivedProblem != null
+    }
+
+    def "problems report data is also written as JSON"() {
+        given:
+        withReportProblemTask """
+            ${problemIdScript()}
+            problems.getReporter().report(problemId) {
+                it.contextualLabel("Some problem")
+                    .details("Some details")
+            }
+        """
+
+        when:
+        executer.withArgument("--problems-report")
+        run("reportProblem")
+
+        then:
+        def htmlReport = new ProblemsReportFixture(testDirectory.file(problemsReportOutputDirectory, problemsReportHtmlName))
+        def jsonReport = new JsonSlurper().parse(testDirectory.file(problemsReportOutputDirectory, problemsReportJsonName)) as Map<String, Object>
+
+        jsonReport.keySet() == ["diagnostics", "summary"] as Set
+        jsonReport.diagnostics == htmlReport.problems
+        jsonReport.summary == htmlReport.summary
+        htmlReport.problemIds == ["Others.Generic.label"]
+
+        and:
+        receivedProblem != null
+    }
+
+    def "deletes the JSON problems report of an earlier build when the build has no problems"() {
+        given:
+        withReportProblemTask """
+            ${problemIdScript()}
+            problems.getReporter().report(problemId) {}
+        """
+        executer.withArgument("--problems-report")
+        run("reportProblem")
+        def jsonReport = testDirectory.file(problemsReportOutputDirectory, problemsReportJsonName)
+        assert jsonReport.isFile()
+
+        when:
+        executer.withArgument("--problems-report")
+        run("help")
+
+        then:
+        !jsonReport.exists()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/39281")

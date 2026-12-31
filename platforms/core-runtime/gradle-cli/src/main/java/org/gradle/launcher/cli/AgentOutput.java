@@ -32,9 +32,11 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -159,6 +161,23 @@ final class AgentOutput {
             stdoutSummary.put("failures", stdoutFailures);
         }
 
+        if (details != null) {
+            List<JsonObject> fileReports = new ArrayList<>();
+            List<JsonObject> stdoutReports = new ArrayList<>();
+            for (AgentBuildDetails.ReportEntry report : details.getReports()) {
+                fileReports.add(reportEntry(report, report.getFormats().keySet()));
+                if (report.isDisplayAtEndOfBuild()) {
+                    stdoutReports.add(reportEntry(report, Collections.singleton(mostMachineReadable(report.getFormats().keySet()))));
+                }
+            }
+            if (!fileReports.isEmpty()) {
+                summary.put("reports", fileReports);
+            }
+            if (!stdoutReports.isEmpty()) {
+                stdoutSummary.put("reports", stdoutReports);
+            }
+        }
+
         try {
             Files.write(files.getSummaryFile().toPath(), (SimpleJsonWriter.pretty(summary) + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -167,6 +186,56 @@ final class AgentOutput {
         }
         stdout.println(SimpleJsonWriter.compact(stdoutSummary));
         stdout.flush();
+    }
+
+    private JsonObject reportEntry(AgentBuildDetails.ReportEntry report, Collection<String> formatNames) {
+        JsonObject entry = new JsonObject().put("name", report.getName());
+        if (report.getTask() != null) {
+            entry.put("task", report.getTask());
+        }
+        JsonObject formats = new JsonObject();
+        for (String formatName : formatNames) {
+            formats.put(formatName, files.relativize(report.getFormats().get(formatName)));
+        }
+        return entry
+            .put("failed", report.isFailed())
+            .put("formats", formats);
+    }
+
+    /**
+     * Returns the format that is the easiest for an agent to read. Of two formats that are equally easy, the first one wins.
+     */
+    private static String mostMachineReadable(Collection<String> formatNames) {
+        String best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (String formatName : formatNames) {
+            int rank = machineReadabilityRank(formatName);
+            if (rank < bestRank) {
+                best = formatName;
+                bestRank = rank;
+            }
+        }
+        return Objects.requireNonNull(best);
+    }
+
+    private static int machineReadabilityRank(String formatName) {
+        switch (formatName) {
+            case "url":
+                return 0;
+            case "json":
+            case "sarif":
+                return 1;
+            case "junitXml":
+            case "xml":
+                return 2;
+            case "txt":
+            case "csv":
+                return 3;
+            case "html":
+                return 5;
+            default:
+                return 4;
+        }
     }
 
     private static JsonObject aggregates(AgentBuildDetails details) {

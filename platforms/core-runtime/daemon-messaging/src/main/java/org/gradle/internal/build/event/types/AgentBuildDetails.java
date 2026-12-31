@@ -19,7 +19,11 @@ package org.gradle.internal.build.event.types;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.io.File;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What a build in agent mode sends to the client for the summary, as a build event.
@@ -31,12 +35,14 @@ public final class AgentBuildDetails {
     private final TestCounts tests;
     private final ProblemCounts problems;
     private final List<FailureEntry> failures;
+    private final List<ReportEntry> reports;
 
-    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, ProblemCounts problems, List<FailureEntry> failures) {
+    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, ProblemCounts problems, List<FailureEntry> failures, List<ReportEntry> reports) {
         this.tasks = tasks;
         this.tests = tests;
         this.problems = problems;
         this.failures = failures;
+        this.reports = reports;
     }
 
     public TaskCounts getTasks() {
@@ -53,6 +59,10 @@ public final class AgentBuildDetails {
 
     public List<FailureEntry> getFailures() {
         return failures;
+    }
+
+    public List<ReportEntry> getReports() {
+        return reports;
     }
 
     /**
@@ -145,6 +155,48 @@ public final class AgentBuildDetails {
 
         public String getWhat() {
             return what;
+        }
+    }
+
+    /**
+     * A report that the build wrote, with the file of each format.
+     */
+    public static final class ReportEntry {
+        private final String name;
+        private final @Nullable String task;
+        private final boolean failed;
+        private final boolean displayAtEndOfBuild;
+        private final Map<String, File> formats;
+
+        public ReportEntry(String name, @Nullable String task, boolean failed, boolean displayAtEndOfBuild, Map<String, File> formats) {
+            this.name = name;
+            this.task = task;
+            this.failed = failed;
+            this.displayAtEndOfBuild = displayAtEndOfBuild;
+            this.formats = Collections.unmodifiableMap(new LinkedHashMap<>(formats));
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public @Nullable String getTask() {
+            return task;
+        }
+
+        public boolean isFailed() {
+            return failed;
+        }
+
+        public boolean isDisplayAtEndOfBuild() {
+            return displayAtEndOfBuild;
+        }
+
+        /**
+         * The file of each format, by format name, in the order the report gives them.
+         */
+        public Map<String, File> getFormats() {
+            return formats;
         }
     }
 }
