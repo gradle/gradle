@@ -103,6 +103,16 @@ class CompositeBuildTaskExcludeIntegrationTest extends AbstractCompositeBuildTas
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40149")
+    def "root task runs when its direct dependency in an included build is excluded"() {
+        expect:
+        2.times {
+            succeeds(":build", "-x", ":included:build")
+            result.assertTaskExecuted(":build")
+            result.assertTasksNotScheduled(":included:build")
+        }
+    }
+
     def "can exclude tasks using pattern matching"() {
         expect:
         2.times {
