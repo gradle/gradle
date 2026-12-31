@@ -265,6 +265,22 @@
             ]
         },
         {
+            "type": "org.gradle.api.artifacts.Configuration",
+            "member": "Method org.gradle.api.artifacts.Configuration.isVisible()",
+            "acceptation": "[Property has no effect and is being removed]",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.artifacts.Configuration",
+            "member": "Method org.gradle.api.artifacts.Configuration.setVisible(boolean)",
+            "acceptation": "[Property has no effect and is being removed]",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.artifacts.dsl.ComponentMetadataHandler",
             "member": "Method org.gradle.api.artifacts.dsl.ComponentMetadataHandler.all(java.lang.Object)",
             "acceptation": "Removed as part of the software model removal",
