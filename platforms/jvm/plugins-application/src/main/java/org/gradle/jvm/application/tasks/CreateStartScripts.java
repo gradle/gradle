@@ -479,7 +479,7 @@ public abstract class CreateStartScripts extends ConventionTask {
 
     private static void writeClasspathJar(File jar, FileCollection classpath) {
         String entries = classpath.getFiles().stream()
-            .map(file -> UrlEscapers.urlPathSegmentEscaper().escape(file.getName()))
+            .map(file -> UrlEscapers.urlPathSegmentEscaper().escape(file.getName()) + (file.isDirectory() ? "/" : ""))
             .collect(Collectors.joining(" "));
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");

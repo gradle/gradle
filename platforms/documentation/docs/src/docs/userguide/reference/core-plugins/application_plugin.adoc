@@ -96,7 +96,7 @@ A distribution of the application can be created, by way of the <<distribution_p
 | `src/dist`
 
 | `lib`
-| The application JAR, its runtime dependencies, and `gradle-application-classpath.jar`.
+| The application JAR, its runtime dependencies, and `APPLICATION_NAME-classpath.jar` (where `APPLICATION_NAME` is the name set on the `application` extension, defaults to project name).
 The Windows start script uses this additional JAR to keep long classpaths within the command length limit.
 Its manifest lists the classpath entries in resolution order relative to the JAR, so you can move the distribution as a unit.
 

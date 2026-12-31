@@ -440,7 +440,7 @@ dependencies {
         run "installDist"
 
         then:
-        file('build/install/sample/lib').allDescendants() == ['sample.jar', 'compile-1.0.jar', 'gradle-application-classpath.jar'] as Set
+        file('build/install/sample/lib').allDescendants() == ['sample.jar', 'compile-1.0.jar', 'sample-classpath.jar'] as Set
     }
 
     def "executables can be placed at the root of the distribution"() {
@@ -520,11 +520,27 @@ application.executableDir = 'foo/bar'
         run "installDist"
 
         then:
-        file('build/install/sample/lib').allDescendants() == ['gradle-application-classpath.jar', 'sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
+        file('build/install/sample/lib').allDescendants() == ['sample-classpath.jar', 'sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
 
         and:
         unixClasspath('sample') == ['sample.jar', 'utils.jar', 'core.jar', 'implementation-1.0.jar'] as Set
-        windowsClasspath('sample') == ['gradle-application-classpath.jar'] as Set
+        windowsClasspath('sample') == ['sample-classpath.jar'] as Set
+    }
+
+    def "Windows launcher uses the full classpath when the classpath jar convention is unset"() {
+        given:
+        buildFile << """
+            startScripts {
+                windowsClasspathJar.unsetConvention()
+            }
+        """
+
+        when:
+        succeeds("installDist")
+
+        then:
+        file('build/install/sample/lib').allDescendants() == ['sample.jar'] as Set
+        windowsClasspath('sample') == ['sample.jar'] as Set
     }
 
     @Issue("https://github.com/gradle/gradle/issues/39732")
@@ -540,9 +556,10 @@ application.executableDir = 'foo/bar'
                 }
             }
         }
+        file("extra-classes").mkdirs()
         buildFile << """
             dependencies {
-                runtimeOnly files(${names.inspect()})
+                runtimeOnly files(${names.inspect()}, "extra-classes")
             }
         """
 
@@ -550,14 +567,14 @@ application.executableDir = 'foo/bar'
         succeeds("installDist")
 
         then:
-        windowsClasspath('sample') == ['gradle-application-classpath.jar'] as Set
-        def jar = file('build/install/sample/lib/gradle-application-classpath.jar')
+        windowsClasspath('sample') == ['sample-classpath.jar'] as Set
+        def jar = file('build/install/sample/lib/sample-classpath.jar')
         def entries = new JarFile(jar).withCloseable { archive ->
             assert archive.size() == 1
             archive.manifest.mainAttributes.getValue('Class-Path')
         }
         entries.length() > 8191
-        entries.split(' ').collect { new URI(it).path } == ['sample.jar'] + names
+        entries.split(' ').collect { new URI(it).path } == ['sample.jar'] + names + ['extra-classes/']
         // ensure classpath is all there: find last.txt
         def jarClassLoader = new URLClassLoader([jar.toURI().toURL()] as URL[], (ClassLoader) null)
         def resource = jarClassLoader.withCloseable { loader ->
@@ -892,7 +909,7 @@ rootProject.name = 'sample'
         succeeds("installDist")
 
         then:
-        file('build/install/sample/').allDescendants() == ["not-the-root/bin/sample", "not-the-root/bin/sample.bat", "not-the-root/lib/sample.jar", "not-the-root/lib/gradle-application-classpath.jar"] as Set
+        file('build/install/sample/').allDescendants() == ["not-the-root/bin/sample", "not-the-root/bin/sample.bat", "not-the-root/lib/sample.jar", "not-the-root/lib/sample-classpath.jar"] as Set
         assert file("build/install/sample/not-the-root/bin/sample").permissions == "rwxr-xr-x"
     }
 
