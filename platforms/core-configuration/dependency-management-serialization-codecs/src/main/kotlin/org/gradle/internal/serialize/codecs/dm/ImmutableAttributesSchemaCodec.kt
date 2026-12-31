@@ -82,29 +82,28 @@ suspend fun WriteContext.writeSchema(schema: ImmutableAttributesSchema) {
 
 private
 suspend fun <T: Any> WriteContext.writeStrategy(value: ImmutableAttributesSchema.ImmutableAttributeMatchingStrategy<T>) {
+    // Rules created by the rule chains wrap their InstantiatingAction in a
+    // ValidatingAction, so unwrap before deciding how to write the rule.
+    // Writing a wrapped rule as opaque restores it through generic
+    // serialization instead of createAction(rule, inject instantiator),
+    // which fails for private rule classes (see #40350).
     writeCollection(value.compatibilityRules) {
-        when (it) {
-            is InstantiatingAction -> {
-                writeSmallInt(INSTANTIATING_ACTION_TYPE)
-                writeInstantiatingAction(it)
-            }
-            else -> {
-                writeSmallInt(OPAQUE_ACTION_TYPE)
-                write(it)
-            }
-        }
+        writeRule(it, DefaultCompatibilityRuleChain.instantiatingActionOf(it))
     }
     writeCollection(value.disambiguationRules) {
-        when (it) {
-            is InstantiatingAction -> {
-                writeSmallInt(INSTANTIATING_ACTION_TYPE)
-                writeInstantiatingAction(it)
-            }
-            else -> {
-                writeSmallInt(OPAQUE_ACTION_TYPE)
-                write(it)
-            }
-        }
+        writeRule(it, DefaultDisambiguationRuleChain.instantiatingActionOf(it))
+    }
+}
+
+
+private
+suspend fun WriteContext.writeRule(rule: Action<*>, instantiatingAction: InstantiatingAction<*>?) {
+    if (instantiatingAction != null) {
+        writeSmallInt(INSTANTIATING_ACTION_TYPE)
+        writeInstantiatingAction(instantiatingAction)
+    } else {
+        writeSmallInt(OPAQUE_ACTION_TYPE)
+        write(rule)
     }
 }
 

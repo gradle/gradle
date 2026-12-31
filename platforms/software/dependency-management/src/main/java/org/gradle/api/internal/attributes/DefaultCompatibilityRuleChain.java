@@ -82,6 +82,26 @@ public class DefaultCompatibilityRuleChain<T> implements CompatibilityRuleChain<
     }
 
     /**
+     * Returns the {@link InstantiatingAction} that creates the rule instance for a rule
+     * created by {@link #createAction}, or the rule itself if it already is one.
+     * Returns {@code null} for any other rule.
+     * <p>
+     * Serialization codecs use this to recognize wrapped rules: a rule in a chain is
+     * a {@link ValidatingAction} around an {@link InstantiatingAction}, so checking
+     * {@code rule instanceof InstantiatingAction} alone does not match it.
+     */
+    @SuppressWarnings("unchecked")
+    public static @Nullable InstantiatingAction<CompatibilityCheckDetails<?>> instantiatingActionOf(Action<?> rule) {
+        if (rule instanceof ValidatingAction) {
+            return (InstantiatingAction<CompatibilityCheckDetails<?>>) ((ValidatingAction<?>) rule).delegate;
+        }
+        if (rule instanceof InstantiatingAction) {
+            return (InstantiatingAction<CompatibilityCheckDetails<?>>) rule;
+        }
+        return null;
+    }
+
+    /**
      * Wraps an {@link InstantiatingAction} with a check that the rule's declared type parameter is
      * a supported attribute value type. Implemented as a named inner class rather than a lambda so
      * it can be serialized by the configuration cache (lambda-synthesized classes aren't visible to

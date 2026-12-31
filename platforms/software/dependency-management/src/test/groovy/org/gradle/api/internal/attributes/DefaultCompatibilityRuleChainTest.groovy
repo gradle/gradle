@@ -18,7 +18,9 @@ package org.gradle.api.internal.attributes
 
 import org.gradle.api.attributes.AttributeCompatibilityRule
 import org.gradle.api.attributes.CompatibilityCheckDetails
+import org.gradle.api.Action
 import org.gradle.api.reflect.ObjectInstantiationException
+import org.gradle.internal.action.InstantiatingAction
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -82,6 +84,18 @@ class DefaultCompatibilityRuleChainTest extends Specification {
         1 * details.consumerValue >> "value1"
         1 * details.producerValue >> "value2"
         1 * details.compatible()
+    }
+
+    def "exposes the instantiating action wrapped by a rule"() {
+        given:
+        ruleChain.add(CompatibilityRule)
+
+        expect:
+        def instantiatingAction = DefaultCompatibilityRuleChain.instantiatingActionOf(ruleChain.rules.first())
+        instantiatingAction instanceof InstantiatingAction
+        instantiatingAction.rules.configurableRules.first().ruleClass == CompatibilityRule
+        DefaultCompatibilityRuleChain.instantiatingActionOf(instantiatingAction).is(instantiatingAction)
+        DefaultCompatibilityRuleChain.instantiatingActionOf({ } as Action) == null
     }
 
     static class BrokenRule implements AttributeCompatibilityRule<String> {
