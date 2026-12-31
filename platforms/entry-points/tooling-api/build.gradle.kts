@@ -60,7 +60,7 @@ dependencies {
     integTestImplementation(projects.persistentCache)
     integTestImplementation(projects.kotlinDslToolingModels)
     integTestImplementation(testFixtures(projects.buildProcessServices))
-    integTestImplementation(testFixtures(projects.launcher))
+    integTestImplementation(testFixtures(projects.gradleCliOptions))
     integTestImplementation(testFixtures(projects.toolchainsJvmShared))
 
     crossVersionTestImplementation(projects.jvmServices)

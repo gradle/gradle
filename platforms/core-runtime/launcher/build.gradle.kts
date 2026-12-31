@@ -7,8 +7,6 @@ description = "Implementation for launching, controlling and communicating with 
 
 dependencies {
     api(projects.baseServices)
-    api(projects.buildDiscovery)
-    api(projects.buildDiscoveryImpl)
     api(projects.buildOperations)
     api(projects.buildOption)
     api(projects.buildState)
@@ -21,7 +19,6 @@ dependencies {
     api(projects.daemonProtocol)
     api(projects.enterpriseLogging)
     api(projects.execution)
-    api(projects.fileCollections)
     api(projects.fileWatching)
     api(projects.files)
     api(projects.hashing)
@@ -52,17 +49,16 @@ dependencies {
     api(libs.guava)
     api(libs.jspecify)
 
+    implementation(projects.buildDiscoveryImpl)
     implementation(projects.buildProcessServices)
     implementation(projects.processServices)
     implementation(projects.processServicesBase)
     implementation(projects.collections)
     implementation(projects.enterpriseOperations)
+    implementation(projects.fileCollections)
     implementation(projects.loggingApi)
 
     implementation(libs.slf4jApi)
-    // Required directly by CliTextPrinter (uses Ant Main and Groovy ReleaseInfo)
-    implementation(libs.ant)
-    implementation(libs.groovy)
     implementation(libs.nativePlatform)
 
     runtimeOnly(projects.gradleCliMain)
@@ -71,6 +67,7 @@ dependencies {
     runtimeOnly(projects.problems)
 
     runtimeOnly(libs.commonsIo)
+    runtimeOnly(libs.groovy)
     runtimeOnly(libs.commonsLang)
 
     runtimeOnly(projects.groovyDsl) {

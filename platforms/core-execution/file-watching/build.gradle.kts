@@ -28,7 +28,6 @@ dependencies {
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.fileCollections))
     testImplementation(testFixtures(projects.toolingApi))
-    testImplementation(testFixtures(projects.launcher))
     testImplementation(testFixtures(projects.snapshots))
 
     testImplementation(libs.commonsIo)

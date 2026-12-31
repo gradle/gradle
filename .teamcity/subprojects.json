@@ -700,6 +700,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "gradle-cli-options",
+    "path": "platforms/entry-points/gradle-cli-options",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
     "name": "graph-isolation",
     "path": "platforms/core-configuration/graph-isolation",
     "unitTests": false,
