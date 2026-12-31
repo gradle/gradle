@@ -1,0 +1,38 @@
+plugins {
+    id('scala')
+}
+
+repositories {
+    mavenCentral()
+}
+
+scala {
+    scalaVersion = '2.13.12'
+}
+
+// tag::argument-providers[]
+abstract class CompilerArguments implements CommandLineArgumentProvider {
+    @Input
+    abstract ListProperty<String> getArguments()
+
+    @Override
+    Iterable<String> asArguments() {
+        arguments.get()
+    }
+}
+
+def compilerArguments = objects.newInstance(CompilerArguments)
+compilerArguments.arguments.add('-feature')
+
+tasks.withType(ScalaCompile).configureEach {
+    scalaCompileOptions.compilerArgumentProviders.add(compilerArguments)
+    scalaCompileOptions.additionalParameters = ['-deprecation']
+}
+// end::argument-providers[]
+
+tasks.register('printScalaCompilerArgs') {
+    def allCompilerArgs = tasks.named('compileScala', ScalaCompile).flatMap { it.scalaCompileOptions.allCompilerArgs }
+    doLast {
+        println("Scala compiler arguments: ${allCompilerArgs.get()}")
+    }
+}

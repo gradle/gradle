@@ -267,7 +267,30 @@ The following table explains the values computed by Gradle:
                                         | no    | `-Xtarget:8`
 |===
 
-Setting any of these flags explicitly, or using flags containing `java-output-version`, on link:{groovyDslPath}/org.gradle.language.scala.tasks.BaseScalaCompileOptions.html#org.gradle.language.scala.tasks.BaseScalaCompileOptions:additionalParameters[`ScalaCompile.scalaCompileOptions.additionalParameters`] disables that logic in favor of the explicit flag.
+Setting any of these flags explicitly, or using flags containing `java-output-version`, on link:{groovyDslPath}/org.gradle.language.scala.tasks.BaseScalaCompileOptions.html#org.gradle.language.scala.tasks.BaseScalaCompileOptions:additionalParameters[`ScalaCompile.scalaCompileOptions.additionalParameters`] or through <<sec:scala_compiler_argument_providers,Scala compiler argument providers>> disables that logic in favor of the explicit flag.
+
+[[sec:scala_compiler_argument_providers]]
+== Contributing Scala compiler arguments incubating-label:[]
+
+Plugins can contribute Scala 2 and Scala 3 compiler arguments through the incubating link:{groovyDslPath}/org.gradle.language.scala.tasks.BaseScalaCompileOptions.html#org.gradle.language.scala.tasks.BaseScalaCompileOptions:compilerArgumentProviders[`scalaCompileOptions.compilerArgumentProviders`] property.
+Like Java's `options.compilerArgumentProviders`, this property accepts implementations of link:{javadocPath}/org/gradle/process/CommandLineArgumentProvider.html[`CommandLineArgumentProvider`].
+The property is a `ListProperty`, so you can add providers lazily.
+
+Gradle passes the arguments from `additionalParameters` first, then the arguments from each provider in the order the providers were added.
+Replacing `additionalParameters` preserves the provider contributions, their argument order, and repeated arguments.
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/scalaCompilerArgumentProviders/kotlin",files="build.gradle.kts[tags=argument-providers]"]
+include::sample[dir="snippets/reference/platforms/jvm/scalaCompilerArgumentProviders/groovy",files="build.gradle[tags=argument-providers]"]
+====
+
+Annotate each provider's properties to declare its inputs for up-to-date checking and build caching.
+For options derived from files, use typed file properties with the appropriate input and path-normalization annotations instead of tracking absolute file paths as strings.
+Implement `asArguments()` without accessing the project or other state that is unavailable at execution time, so that the provider works with the <<configuration_cache.adoc#config_cache,Configuration Cache>>.
+
+The incubating `scalaCompileOptions.allCompilerArgs` property provides a lazy, read-only view of the combined arguments.
+Use the separate `scalaCompileOptions.compilerArgumentProviders` property for scalac arguments and `options.compilerArgumentProviders` for javac arguments during joint compilation.
+Declare compiler plugins through the <<#sec:scala_compiler_plugins,`scalaCompilerPlugins` configuration>>, not through argument providers.
 
 [[sec:scala_compiling_in_external_process]]
 == Compiling in external process
