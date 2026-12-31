@@ -18,6 +18,7 @@ package org.gradle.api.tasks;
 import groovy.lang.Closure;
 import org.gradle.api.Action;
 import org.gradle.api.GradleException;
+import org.gradle.api.Incubating;
 import org.gradle.api.Transformer;
 import org.gradle.api.file.ConfigurableFilePermissions;
 import org.gradle.api.file.CopyProcessingSpec;
@@ -135,9 +136,15 @@ public abstract class AbstractCopyTask extends ConventionTask implements CopySpe
     protected abstract CopyAction createCopyAction();
 
     /**
-     * Whether this task should be skipped when its source files are empty.
+     * Whether this task should be skipped when its source contains no files and no directories.
+     * <p>
+     * This is evaluated lazily, so an overriding method can use properties that are set after the source is added.
+     *
+     * @return {@code true} by default
+     * @since 9.10.0
      */
-    /* package */ boolean shouldSkipWhenSourceIsEmpty() {
+    @Incubating
+    protected boolean shouldSkipWhenSourceIsEmpty() {
         return true;
     }
 

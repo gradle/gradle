@@ -16,12 +16,14 @@
 package org.gradle.api.tasks.bundling;
 
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.internal.file.archive.ZipCopyAction;
 import org.gradle.api.internal.file.copy.CopyAction;
 import org.gradle.api.internal.file.copy.DefaultZipCompressor;
 import org.gradle.api.internal.file.copy.ZipCompressor;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
@@ -58,6 +60,7 @@ public abstract class Zip extends AbstractArchiveTask {
     public Zip() {
         getArchiveExtension().set(ZIP_EXTENSION);
         allowZip64 = false;
+        getSkipWhenSourceIsEmpty().convention(true);
     }
 
     /**
@@ -163,6 +166,34 @@ public abstract class Zip extends AbstractArchiveTask {
             throw new InvalidUserDataException(String.format("Charset for metadataCharset '%s' is not supported by your JVM", metadataCharset));
         }
         this.metadataCharset = metadataCharset;
+    }
+
+    /**
+     * Whether this task is skipped when its source contains no files and no directories.
+     *
+     * <p>
+     * When this is {@code true}, which is the default, a task with an empty source does not run and no archive
+     * is created. An archive from a previous execution is removed if it is in a build-owned directory, otherwise
+     * it is left as is.
+     *
+     * <p>
+     * When this is {@code false}, an empty source produces an empty archive.
+     *
+     * <p>
+     * Checking for an empty source requires Gradle to fingerprint all source files. A task that does not track
+     * its state, see {@link org.gradle.api.Task#doNotTrackState(String)}, needs the fingerprints for nothing else,
+     * so disabling this avoids reading new and changed source files an additional time.
+     *
+     * @return whether this task is skipped when its source is empty
+     * @since 9.10.0
+     */
+    @Incubating
+    @Input
+    public abstract Property<Boolean> getSkipWhenSourceIsEmpty();
+
+    @Override
+    protected boolean shouldSkipWhenSourceIsEmpty() {
+        return getSkipWhenSourceIsEmpty().get();
     }
 
 }

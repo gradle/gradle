@@ -1049,6 +1049,44 @@ For example, the Java plugin adds a `jar` task for packaging a project's compile
 Many of these plugins provide sensible conventions for the names of archives and the copy specifications used.
 We recommend you use these tasks wherever you can rather than overriding them with your own.
 
+[[sec:zip_task_empty_source]]
+==== Creating a ZIP from an empty source
+
+A `Zip` task whose source contains no files and no directories does not run, so no archive is created.
+
+Set `skipWhenSourceIsEmpty` to `false` to create an empty archive instead:
+
+====
+[.multi-language-sample]
+=====
+.build.gradle.kts
+[source,kotlin]
+----
+tasks.named<Zip>("myZip") {
+    skipWhenSourceIsEmpty = false
+}
+----
+=====
+[.multi-language-sample]
+=====
+.build.gradle
+[source,groovy]
+----
+tasks.named('myZip', Zip) {
+    skipWhenSourceIsEmpty = false
+}
+----
+=====
+====
+
+The property is also available on the task types that extend `Zip`, such as `Jar`, `War`, and `Ear`.
+
+Gradle has to fingerprint all source files to find out whether the source is empty.
+For a task that <<incremental_build.adoc#sec:disable-state-tracking,does not track its state>>, this is the only use of the fingerprints.
+If such a task has a large source, setting `skipWhenSourceIsEmpty` to `false` avoids reading new and changed files an additional time.
+
+NOTE: `skipWhenSourceIsEmpty` is an <<feature_lifecycle.adoc#feature_lifecycle,incubating>> feature and is subject to change.
+
 [[sec:archive_naming]]
 === Naming archives
 

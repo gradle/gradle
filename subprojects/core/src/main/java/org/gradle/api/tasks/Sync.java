@@ -107,7 +107,7 @@ public abstract class Sync extends AbstractCopyTask {
     public abstract Property<Boolean> getSkipWhenSourceIsEmpty();
 
     @Override
-    boolean shouldSkipWhenSourceIsEmpty() {
+    protected boolean shouldSkipWhenSourceIsEmpty() {
         return getSkipWhenSourceIsEmpty().get();
     }
 

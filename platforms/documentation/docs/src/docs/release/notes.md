@@ -499,6 +499,25 @@ The converted build then resolves its dependencies through the same mirrors, so 
 
 See [Converting without access to Maven Central](userguide/migrating_from_maven.html#migmvn:conversion_mirror) in the Gradle User Manual for more details.
 
+#### Avoid fingerprinting the source of untracked `Zip` tasks
+
+By default, a [`Zip`](dsl/org.gradle.api.tasks.bundling.Zip.html) task is skipped when its source contains no files and no directories.
+To find that out, Gradle fingerprints all source files.
+A task that [doesn't track its state](userguide/incremental_build.html#sec:disable-state-tracking) has no other use for the fingerprints, so new and changed files are read twice: once for this check, and once to create the archive.
+
+If you know that the source is never empty, set the new `skipWhenSourceIsEmpty` property to `false` to avoid this overhead:
+
+```kotlin
+tasks.named<Zip>("myZip") {
+    doNotTrackState("The archive is always rebuilt")
+    skipWhenSourceIsEmpty = false
+}
+```
+
+If the source is empty after all, the task creates an empty archive instead of being skipped.
+
+See [Creating a ZIP from an empty source](userguide/working_with_files.html#sec:zip_task_empty_source) for details.
+
 ### Security and infrastructure
 Gradle provides robust [security features and underlying infrastructure](userguide/security.html) to ensure that builds are secure, reproducible, and easy to maintain.
 
