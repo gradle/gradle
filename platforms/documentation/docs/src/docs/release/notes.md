@@ -96,11 +96,12 @@ Agent mode also implies `--non-interactive`, `--warning-mode=none` and `--stackt
 ```text
 $ gradle build --agent
 {"type":"start","base_path":"/path/to/project","log_file":".gradle/agent/builds/abc123/build-output.log"}
-{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log"}
+{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":10,"avoided":5,"failed":0},"tests":{"passed":145,"failed":0,"skipped":2}}}
 ```
 
 Gradle also writes the summary to the file `build-summary.json` next to the log file.
 When the build fails, the summary lists each failure with its location and its message.
+The summary also has the number of tasks that were executed, were avoided and failed, and the number of tests that passed, failed and were skipped.
 
 Agent mode can also be enabled with the `ORG_GRADLE_AGENT` environment variable or the `org.gradle.agent` Gradle property, so that an agent does not need to pass the option on every invocation.
 Old log and summary files are cleaned up together with the rest of the project cache directory.

@@ -167,13 +167,61 @@ class AgentOutputTest extends Specification {
         !fileSummary().containsKey("failures")
     }
 
-    def "writes the failures after the log file"() {
+    def "writes the aggregates after the log file and the failures after the aggregates"() {
         when:
         finishFailedBuild(details(failure(null, "Something broke.")))
 
         then:
-        stdoutSummary().keySet().toList().takeRight(2) == ["log_file", "failures"]
-        fileSummary().keySet().toList().takeRight(2) == ["log_file", "failures"]
+        stdoutSummary().keySet().toList().takeRight(3) == ["log_file", "aggregates", "failures"]
+        fileSummary().keySet().toList().takeRight(3) == ["log_file", "aggregates", "failures"]
+    }
+
+    def "writes the task counts to both forms of the summary"() {
+        when:
+        finishFailedBuild(details(new AgentBuildDetails.TaskCounts(3, 2, 1), failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.tasks == [executed: 3, avoided: 2, failed: 1]
+        fileSummary().aggregates == stdoutSummary().aggregates
+    }
+
+    def "writes the test counts to both forms of the summary"() {
+        when:
+        finishFailedBuild(details(new AgentBuildDetails.TestCounts(5, 2, 1), failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.tests == [passed: 5, failed: 2, skipped: 1]
+        fileSummary().aggregates == stdoutSummary().aggregates
+    }
+
+    def "writes the test counts after the task counts"() {
+        when:
+        finishFailedBuild(details(failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.keySet().toList() == ["tasks", "tests"]
+        fileSummary().aggregates.keySet().toList() == ["tasks", "tests"]
+    }
+
+    def "writes task and test counts that are all zero"() {
+        when:
+        def output = AgentOutput.start(files, stdout, stderr)
+        output.recordingFailures(Mock(ExecutionListener)).onBuildEvent(details())
+        output.finish()
+
+        then:
+        stdoutSummary().aggregates == [tasks: [executed: 0, avoided: 0, failed: 0], tests: [passed: 0, failed: 0, skipped: 0]]
+        fileSummary().aggregates == stdoutSummary().aggregates
+    }
+
+    def "writes no aggregates without build details"() {
+        when:
+        finishWithFailure(new RuntimeException("Unknown command-line option '--foo'."))
+
+        then:
+        stdoutSummary().outcome == "FAILED"
+        !stdoutSummary().containsKey("aggregates")
+        !fileSummary().containsKey("aggregates")
     }
 
     def "passes build events on and ignores those that are not build details"() {
@@ -274,7 +322,15 @@ class AgentOutputTest extends Specification {
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(failures.toList())
+        details(new AgentBuildDetails.TaskCounts(0, 0, 0), failures)
+    }
+
+    private static AgentBuildDetails details(AgentBuildDetails.TaskCounts tasks, AgentBuildDetails.FailureEntry... failures) {
+        new AgentBuildDetails(tasks, new AgentBuildDetails.TestCounts(0, 0, 0), failures.toList())
+    }
+
+    private static AgentBuildDetails details(AgentBuildDetails.TestCounts tests, AgentBuildDetails.FailureEntry... failures) {
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), tests, failures.toList())
     }
 
     private static AgentBuildDetails.FailureEntry failure(String where, String what) {
