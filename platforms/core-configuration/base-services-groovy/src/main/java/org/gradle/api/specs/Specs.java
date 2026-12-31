@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Provides a number of {@link org.gradle.api.specs.Spec} implementations.
@@ -52,7 +53,7 @@ public class Specs {
      *
      * @since 0.7
      */
-    public static <T> Spec<T> satisfyAll() {
+    public static <T extends @Nullable Object> Spec<T> satisfyAll() {
         return Cast.uncheckedCast(SATISFIES_ALL);
     }
 
@@ -78,7 +79,7 @@ public class Specs {
      *
      * @since 0.7
      */
-    public static <T> Spec<T> satisfyNone() {
+    public static <T extends @Nullable Object> Spec<T> satisfyNone() {
         return Cast.uncheckedCast(SATISFIES_NONE);
     }
 
@@ -87,7 +88,7 @@ public class Specs {
      *
      * @since 0.9
      */
-    public static <T> Spec<T> convertClosureToSpec(final Closure<?> closure) {
+    public static <T extends @Nullable Object> Spec<T> convertClosureToSpec(final Closure<?> closure) {
         return new ClosureSpec<>(closure);
     }
 
@@ -98,7 +99,7 @@ public class Specs {
      */
     @SafeVarargs
     @SuppressWarnings("varargs")
-    public static <T> Spec<T> intersect(Spec<? super T>... specs) {
+    public static <T extends @Nullable Object> Spec<T> intersect(Spec<? super T>... specs) {
         if (specs.length == 0) {
             return satisfyAll();
         }
@@ -113,14 +114,14 @@ public class Specs {
      * Returns a spec that selects everything when no specs provided.
      * @since 2.11
      */
-    public static <T> Spec<T> intersect(Collection<? extends Spec<? super T>> specs) {
+    public static <T extends @Nullable Object> Spec<T> intersect(Collection<? extends Spec<? super T>> specs) {
         if (specs.size() == 0) {
             return satisfyAll();
         }
         return doIntersect(specs);
     }
 
-    private static <T> Spec<T> doIntersect(Collection<? extends Spec<? super T>> specs) {
+    private static <T extends @Nullable Object> Spec<T> doIntersect(Collection<? extends Spec<? super T>> specs) {
         List<Spec<? super T>> filtered = new ArrayList<>(specs.size());
         for (Spec<? super T> spec : specs) {
             if (spec == SATISFIES_NONE) {
@@ -146,7 +147,7 @@ public class Specs {
      */
     @SafeVarargs
     @SuppressWarnings("varargs")
-    public static <T> Spec<T> union(Spec<? super T>... specs) {
+    public static <T extends @Nullable Object> Spec<T> union(Spec<? super T>... specs) {
         if (specs.length == 0) {
             return satisfyAll();
         }
@@ -161,14 +162,14 @@ public class Specs {
      * Selects everything when no specs provided.
      * @since 2.11
      */
-    public static <T> Spec<T> union(Collection<? extends Spec<? super T>> specs) {
+    public static <T extends @Nullable Object> Spec<T> union(Collection<? extends Spec<? super T>> specs) {
         if (specs.size() == 0) {
             return satisfyAll();
         }
         return doUnion(specs);
     }
 
-    private static <T> Spec<T> doUnion(Collection<? extends Spec<? super T>> specs) {
+    private static <T extends @Nullable Object> Spec<T> doUnion(Collection<? extends Spec<? super T>> specs) {
         List<Spec<? super T>> filtered = new ArrayList<Spec<? super T>>(specs.size());
         for (Spec<? super T> spec : specs) {
             if (spec == SATISFIES_ALL) {
@@ -192,7 +193,7 @@ public class Specs {
      * Returns a spec that selects everything that is not selected by the given spec.
      * @since 2.11
      */
-    public static <T> Spec<T> negate(Spec<? super T> spec) {
+    public static <T extends @Nullable Object> Spec<T> negate(Spec<? super T> spec) {
         if (spec == SATISFIES_ALL) {
             return satisfyNone();
         }

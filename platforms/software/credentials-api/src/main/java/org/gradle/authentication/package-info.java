@@ -19,4 +19,7 @@
  *
  * @since 2.7
  */
+@NullMarked
 package org.gradle.authentication;
+
+import org.jspecify.annotations.NullMarked;

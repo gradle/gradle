@@ -16,10 +16,13 @@
 
 package org.gradle.process;
 
+import org.jspecify.annotations.NullMarked;
+
 /**
  * Represents the result of running an external process.
  * @since 0.9
  */
+@NullMarked
 public interface ExecResult {
     /**
      * Returns the exit value of the process.

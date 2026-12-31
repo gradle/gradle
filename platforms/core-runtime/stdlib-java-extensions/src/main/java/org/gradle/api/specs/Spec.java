@@ -15,13 +15,15 @@
  */
 package org.gradle.api.specs;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Represents some predicate against objects of type T.
  *
  * @param <T> The target type for this Spec
  * @since 0.7
  */
-public interface Spec<T> {
+public interface Spec<T extends @Nullable Object> {
     /**
      * Returns whether the given element satisfies this spec.
      *

@@ -23,6 +23,7 @@ import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.util.internal.GUtil;
 import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -36,6 +37,7 @@ import static java.util.Arrays.asList;
  * Represents a path in Gradle.
  * @since 0.9
  */
+@NullMarked
 public class Path implements Comparable<Path> {
     /**
      * Path.

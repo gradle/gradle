@@ -16,6 +16,9 @@
 
 package org.gradle.api.logging;
 
+import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
+
 /**
  * <p>An extension to the SLF4J {@code Logger} interface, which adds the {@code quiet} and {@code lifecycle} log
  * levels.</p>
@@ -45,7 +48,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param objects the log message parameters
      */
     @Override
-    void debug(String message, Object... objects);
+    void debug(String message, @Nullable Object... objects);
 
     /**
      * Logs the given message at lifecycle log level.
@@ -53,6 +56,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param message the log message.
      * @since 0.8
      */
+    @NullUnmarked
     void lifecycle(String message);
 
     /**
@@ -62,7 +66,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param objects the log message parameters.
      * @since 0.8
      */
-    void lifecycle(String message, Object... objects);
+    void lifecycle(String message, @Nullable Object... objects);
 
     /**
      * Logs the given message at lifecycle log level.
@@ -71,6 +75,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param throwable the exception to log.
      * @since 0.8
      */
+    @NullUnmarked
     void lifecycle(String message, Throwable throwable);
 
     /**
@@ -85,6 +90,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param message the log message.
      * @since 0.8
      */
+    @NullUnmarked
     void quiet(String message);
 
     /**
@@ -94,7 +100,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param objects the log message parameters.
      * @since 0.8
      */
-    void quiet(String message, Object... objects);
+    void quiet(String message, @Nullable Object... objects);
 
     /**
      * Logs the given message at info log level.
@@ -103,7 +109,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param objects the log message parameters.
      */
     @Override
-    void info(String message, Object... objects);
+    void info(String message, @Nullable Object... objects);
 
     /**
      * Logs the given message at quiet log level.
@@ -112,6 +118,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param throwable the exception to log.
      * @since 0.8
      */
+    @NullUnmarked
     void quiet(String message, Throwable throwable);
 
     /**
@@ -127,6 +134,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param message the log message.
      * @since 0.8
      */
+    @NullUnmarked
     void log(LogLevel level, String message);
 
     /**
@@ -137,7 +145,7 @@ public interface Logger extends org.slf4j.Logger {
      * @param objects the log message parameters.
      * @since 0.8
      */
-    void log(LogLevel level, String message, Object... objects);
+    void log(LogLevel level, String message, @Nullable Object... objects);
 
     /**
      * Logs the given message at the given log level.
@@ -147,5 +155,6 @@ public interface Logger extends org.slf4j.Logger {
      * @param throwable the exception to log.
      * @since 0.8
      */
+    @NullUnmarked
     void log(LogLevel level, String message, Throwable throwable);
 }

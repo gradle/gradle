@@ -43,6 +43,12 @@ class FunctionSinceRepository(classPath: Set<File>, sourcePath: Set<File>) : Aut
         "SetProperty.java",
         "FileComparisonTestAssertionFailure.java",
         "TestFailureDetails.java",
+        "Spec.java",
+        "Specs.java",
+        "AndSpec.java",
+        "OrSpec.java",
+        "NotSpec.java",
+        "CompositeSpec.java",
     )
 
     private
