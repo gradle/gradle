@@ -57,6 +57,10 @@ import org.gradle.language.ComponentWithTargetMachines;
 import org.gradle.language.ProductionComponent;
 import org.gradle.language.assembler.tasks.Assemble;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
+import org.gradle.language.c.tasks.CCompile;
+import org.gradle.language.c.tasks.CPreCompiledHeaderCompile;
+import org.gradle.language.cpp.tasks.CppCompile;
+import org.gradle.language.cpp.tasks.CppPreCompiledHeaderCompile;
 import org.gradle.language.nativeplatform.internal.ComponentWithNames;
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithExecutable;
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithLinkUsage;
@@ -66,6 +70,10 @@ import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithStat
 import org.gradle.language.nativeplatform.internal.Names;
 import org.gradle.language.nativeplatform.internal.PublicationAwareComponent;
 import org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask;
+import org.gradle.language.objectivec.tasks.ObjectiveCCompile;
+import org.gradle.language.objectivec.tasks.ObjectiveCPreCompiledHeaderCompile;
+import org.gradle.language.objectivecpp.tasks.ObjectiveCppCompile;
+import org.gradle.language.objectivecpp.tasks.ObjectiveCppPreCompiledHeaderCompile;
 import org.gradle.language.rc.tasks.WindowsResourceCompile;
 import org.gradle.language.swift.tasks.SwiftCompile;
 import org.gradle.nativeplatform.Linkage;
@@ -85,8 +93,10 @@ import org.gradle.nativeplatform.tasks.StripSymbols;
 import org.gradle.nativeplatform.toolchain.NativeToolChain;
 import org.gradle.nativeplatform.toolchain.NativeToolChainRegistry;
 import org.gradle.nativeplatform.toolchain.internal.NativeLanguage;
+import org.gradle.nativeplatform.toolchain.internal.NativeToolChainInternal;
 import org.gradle.nativeplatform.toolchain.internal.NativeToolChainRegistryInternal;
 import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider;
+import org.gradle.nativeplatform.toolchain.internal.ToolType;
 
 import javax.inject.Inject;
 import java.util.Collections;
@@ -184,7 +194,10 @@ public abstract class NativeBasePlugin implements Plugin<Project> {
         // Use the same instance for all tasks, as the tool chains keep the tools they select for each platform instance
         NativePlatform host = DefaultNativePlatform.host();
 
-        tasks.withType(AbstractNativeCompileTask.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
+        tasks.withType(AbstractNativeCompileTask.class).configureEach(task -> {
+            conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host);
+            systemIncludesConvention(task);
+        });
         tasks.withType(Assemble.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
         tasks.withType(WindowsResourceCompile.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.ANY, host));
         tasks.withType(SwiftCompile.class).configureEach(task -> conventions(task.getToolChain(), task.getTargetPlatform(), registry, NativeLanguage.SWIFT, host));
@@ -198,6 +211,32 @@ public abstract class NativeBasePlugin implements Plugin<Project> {
     private static void conventions(Property<NativeToolChain> toolChain, Property<NativePlatform> targetPlatform, NativeToolChainRegistryInternal registry, NativeLanguage language, NativePlatform host) {
         targetPlatform.convention(host);
         toolChain.convention(targetPlatform.map(platform -> registry.getForPlatform(language, (NativePlatformInternal) platform)));
+    }
+
+    /**
+     * Makes a compile task use the system include directories of its compiler, for the tool chain and target platform of the task, unless it is configured otherwise.
+     */
+    private static void systemIncludesConvention(AbstractNativeCompileTask task) {
+        NativeLanguage language;
+        ToolType compiler;
+        if (task instanceof CppCompile || task instanceof CppPreCompiledHeaderCompile) {
+            language = NativeLanguage.CPP;
+            compiler = ToolType.CPP_COMPILER;
+        } else if (task instanceof CCompile || task instanceof CPreCompiledHeaderCompile) {
+            language = NativeLanguage.ANY;
+            compiler = ToolType.C_COMPILER;
+        } else if (task instanceof ObjectiveCppCompile || task instanceof ObjectiveCppPreCompiledHeaderCompile) {
+            language = NativeLanguage.ANY;
+            compiler = ToolType.OBJECTIVECPP_COMPILER;
+        } else if (task instanceof ObjectiveCCompile || task instanceof ObjectiveCPreCompiledHeaderCompile) {
+            language = NativeLanguage.ANY;
+            compiler = ToolType.OBJECTIVEC_COMPILER;
+        } else {
+            return;
+        }
+        task.getSystemIncludes().convention(task.getToolChain().zip(task.getTargetPlatform(), (toolChain, platform) ->
+            ((NativeToolChainInternal) toolChain).select(language, (NativePlatformInternal) platform).getSystemLibraries(compiler).getIncludeDirs()
+        ));
     }
 
     private void addLifecycleTasks(final Project project, final TaskContainer tasks, final SoftwareComponentContainer components) {

@@ -28,10 +28,6 @@ trait ObjectiveCppGreeterSources implements GreeterSources {
         "ObjectiveCppPreCompiledHeaderCompile"
     }
 
-    String getToolType() {
-        "OBJECTIVECPP_COMPILER"
-    }
-
     String getSourceExtension() {
         "mm"
     }

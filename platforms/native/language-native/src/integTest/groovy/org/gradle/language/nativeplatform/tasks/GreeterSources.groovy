@@ -35,11 +35,6 @@ trait GreeterSources {
      */
     abstract String getPchCompileTaskType()
 
-    /**
-     * The name of the {@code ToolType} that compiles the sources.
-     */
-    abstract String getToolType()
-
     abstract String getSourceExtension()
 
     /**

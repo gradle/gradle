@@ -39,7 +39,6 @@ abstract class AbstractNativePreCompiledHeaderCompileTaskIntegrationTest extends
             def compilePch = tasks.register("compilePch", ${pchCompileTaskType}) {
                 source(pch.prefixHeaderFile)
                 includes("src/main/headers")
-                systemIncludes.from(systemIncludesFor(it, ToolType.${toolType}))
                 objectFileDir = layout.buildDirectory.dir("obj/pch")
                 compilerArgs.addAll(${compilerArgs.collect { "'$it'" }})
             }
@@ -50,7 +49,6 @@ abstract class AbstractNativePreCompiledHeaderCompileTaskIntegrationTest extends
             tasks.register("compile", ${compileTaskType}) {
                 source(fileTree("src/main/${sourceExtension}"))
                 includes("src/main/headers")
-                systemIncludes.from(systemIncludesFor(it, ToolType.${toolType}))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
                 compilerArgs.addAll(${compilerArgs.collect { "'$it'" }})
                 preCompiledHeader = pch

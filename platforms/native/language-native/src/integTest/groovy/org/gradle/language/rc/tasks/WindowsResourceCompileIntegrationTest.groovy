@@ -78,7 +78,6 @@ class WindowsResourceCompileIntegrationTest extends AbstractHandWiredNativeTaskI
             tasks.register("compile", CppCompile) {
                 source(fileTree("src/main/cpp"))
                 includes("src/main/headers")
-                systemIncludes.from(systemIncludesFor(it, ToolType.CPP_COMPILER))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
             }
         """

@@ -26,10 +26,6 @@ trait CppGreeterSources implements GreeterSources {
         "CppPreCompiledHeaderCompile"
     }
 
-    String getToolType() {
-        "CPP_COMPILER"
-    }
-
     String getSourceExtension() {
         "cpp"
     }

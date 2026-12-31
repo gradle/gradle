@@ -23,7 +23,7 @@ import org.gradle.nativeplatform.fixtures.ExecutableFixture
 /**
  * Base class for tests of native tasks that no plugin registers.
  *
- * Each test registers the tasks itself. The tasks take the tool chain under test and the host platform from the conventions of the {@code NativeBasePlugin}.
+ * Each test registers the tasks itself. The tasks take the tool chain under test and the host platform from the conventions of the {@code NativeBasePlugin}, and the compile tasks also take the system include directories of the tool chain.
  */
 abstract class AbstractHandWiredNativeTaskIntegrationTest extends AbstractInstalledToolChainIntegrationSpec {
     def setup() {
@@ -36,7 +36,7 @@ abstract class AbstractHandWiredNativeTaskIntegrationTest extends AbstractInstal
             // Makes each task build for the host, with the tool chain under test
             apply plugin: 'native-base'
 
-            // The directories that contain the headers of the tool chain and the platform, which a plugin would add to the include path
+            // The directories that contain the headers of the tool chain and the platform, for the tasks that have no system include convention
             def systemIncludesFor = { task, ToolType toolType ->
                 provider { task.toolChain.get().select(task.targetPlatform.get()).getSystemLibraries(toolType).includeDirs }
             }

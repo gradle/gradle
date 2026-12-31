@@ -28,10 +28,6 @@ trait ObjectiveCGreeterSources implements GreeterSources {
         "ObjectiveCPreCompiledHeaderCompile"
     }
 
-    String getToolType() {
-        "OBJECTIVEC_COMPILER"
-    }
-
     String getSourceExtension() {
         "m"
     }

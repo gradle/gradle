@@ -52,7 +52,6 @@ class AssembleIntegrationTest extends AbstractHandWiredNativeTaskIntegrationTest
 
             tasks.register("compile", CCompile) {
                 source(fileTree("src/main/c"))
-                systemIncludes.from(systemIncludesFor(it, ToolType.C_COMPILER))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
             }
         """

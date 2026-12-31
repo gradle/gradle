@@ -34,6 +34,10 @@ import org.gradle.api.tasks.TaskDependencyMatchers
 import org.gradle.language.ComponentWithBinaries
 import org.gradle.language.ComponentWithOutputs
 import org.gradle.language.ProductionComponent
+import org.gradle.language.c.tasks.CCompile
+import org.gradle.language.c.tasks.CPreCompiledHeaderCompile
+import org.gradle.language.cpp.tasks.CppCompile
+import org.gradle.language.cpp.tasks.CppPreCompiledHeaderCompile
 import org.gradle.language.internal.DefaultBinaryCollection
 import org.gradle.language.nativeplatform.internal.ComponentWithNames
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithExecutable
@@ -43,6 +47,10 @@ import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithShar
 import org.gradle.language.nativeplatform.internal.ConfigurableComponentWithStaticLibrary
 import org.gradle.language.nativeplatform.internal.Names
 import org.gradle.language.nativeplatform.internal.PublicationAwareComponent
+import org.gradle.language.objectivec.tasks.ObjectiveCCompile
+import org.gradle.language.objectivec.tasks.ObjectiveCPreCompiledHeaderCompile
+import org.gradle.language.objectivecpp.tasks.ObjectiveCppCompile
+import org.gradle.language.objectivecpp.tasks.ObjectiveCppPreCompiledHeaderCompile
 import org.gradle.nativeplatform.platform.internal.NativePlatformInternal
 import org.gradle.nativeplatform.tasks.CreateStaticLibrary
 import org.gradle.nativeplatform.tasks.ExtractSymbols
@@ -52,6 +60,8 @@ import org.gradle.nativeplatform.tasks.LinkSharedLibrary
 import org.gradle.nativeplatform.tasks.StripSymbols
 import org.gradle.nativeplatform.toolchain.internal.NativeToolChainInternal
 import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider
+import org.gradle.nativeplatform.toolchain.internal.SystemLibraries
+import org.gradle.nativeplatform.toolchain.internal.ToolType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.ProjectBuilder
@@ -69,6 +79,54 @@ class NativeBasePluginTest extends Specification {
 
         then:
         project.plugins.hasPlugin(NativeBasePlugin)
+    }
+
+    def "compile task uses the system include directories of its compiler by default"() {
+        def includeDir = tmpDir.createDir("system-includes")
+        def systemLibraries = Stub(SystemLibraries)
+        systemLibraries.includeDirs >> [includeDir]
+        def toolProvider = Stub(PlatformToolProvider)
+        toolProvider.getSystemLibraries(toolType) >> systemLibraries
+        toolProvider.getSystemLibraries(_) >> Stub(SystemLibraries)
+        def toolChain = Stub(NativeToolChainInternal)
+        toolChain.select(_, _) >> toolProvider
+
+        given:
+        project.pluginManager.apply(NativeBasePlugin)
+
+        when:
+        def task = project.tasks.create("compile", taskType) {
+            it.toolChain.set(toolChain)
+        }
+
+        then:
+        task.systemIncludes.files == [includeDir] as Set
+
+        where:
+        taskType                             | toolType
+        CppCompile                           | ToolType.CPP_COMPILER
+        CppPreCompiledHeaderCompile          | ToolType.CPP_COMPILER
+        CCompile                             | ToolType.C_COMPILER
+        CPreCompiledHeaderCompile            | ToolType.C_COMPILER
+        ObjectiveCppCompile                  | ToolType.OBJECTIVECPP_COMPILER
+        ObjectiveCppPreCompiledHeaderCompile | ToolType.OBJECTIVECPP_COMPILER
+        ObjectiveCCompile                    | ToolType.OBJECTIVEC_COMPILER
+        ObjectiveCPreCompiledHeaderCompile   | ToolType.OBJECTIVEC_COMPILER
+    }
+
+    def "compile task uses only the system include directories that are configured explicitly"() {
+        def includeDir = tmpDir.createDir("system-includes")
+
+        given:
+        project.pluginManager.apply(NativeBasePlugin)
+
+        when:
+        def task = project.tasks.create("compile", CppCompile) {
+            it.systemIncludes.from(includeDir)
+        }
+
+        then:
+        task.systemIncludes.files == [includeDir] as Set
     }
 
     def "registers each binary of a component as it becomes known"() {
