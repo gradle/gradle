@@ -63,6 +63,14 @@ class NativeBasePluginTest extends Specification {
     def projectDir = tmpDir.createDir("project")
     def project = ProjectBuilder.builder().withProjectDir(projectDir).withName("testComponent").build()
 
+    def "can apply plugin by id"() {
+        when:
+        project.pluginManager.apply("native-base")
+
+        then:
+        project.plugins.hasPlugin(NativeBasePlugin)
+    }
+
     def "registers each binary of a component as it becomes known"() {
         def b1 = Stub(SoftwareComponent)
         b1.name >> "b1"

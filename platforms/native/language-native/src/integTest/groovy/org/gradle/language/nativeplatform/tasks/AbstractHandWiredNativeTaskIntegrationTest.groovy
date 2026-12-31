@@ -30,12 +30,11 @@ abstract class AbstractHandWiredNativeTaskIntegrationTest extends AbstractInstal
         settingsFile << "rootProject.name = 'test'"
         buildFile << """
             import org.gradle.internal.os.OperatingSystem
-            import org.gradle.language.plugins.NativeBasePlugin
             import org.gradle.nativeplatform.toolchain.internal.PreCompiledHeader
             import org.gradle.nativeplatform.toolchain.internal.ToolType
 
             // Makes each task build for the host, with the tool chain under test
-            apply plugin: NativeBasePlugin
+            apply plugin: 'native-base'
 
             // The directories that contain the headers of the tool chain and the platform, which a plugin would add to the include path
             def systemIncludesFor = { task, ToolType toolType ->
