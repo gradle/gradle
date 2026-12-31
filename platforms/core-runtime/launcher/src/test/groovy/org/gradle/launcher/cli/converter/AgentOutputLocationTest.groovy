@@ -33,8 +33,14 @@ class AgentOutputLocationTest extends Specification {
         given:
         rootDir.file("settings.gradle").createFile()
 
-        expect:
-        isOutputFileIn(resolve("--project-dir", rootDir.absolutePath), rootDir.file(".gradle"))
+        when:
+        def files = resolve("--project-dir", rootDir.absolutePath)
+
+        then:
+        isOutputFileIn(files, rootDir.file(".gradle"))
+        files.basePath == rootDir
+        files.relativize(files.logFile) ==~ /\.gradle\/agent\/builds\/[a-z2-7]{26}\/build-output\.log/
+        files.relativize(files.summaryFile) ==~ /\.gradle\/agent\/builds\/[a-z2-7]{26}\/build-summary\.json/
     }
 
     def "uses the root directory when run from a subproject"() {
@@ -42,8 +48,12 @@ class AgentOutputLocationTest extends Specification {
         rootDir.file("settings.gradle").createFile()
         def subDir = rootDir.createDir("sub")
 
-        expect:
-        isOutputFileIn(resolve("--project-dir", subDir.absolutePath), rootDir.file(".gradle"))
+        when:
+        def files = resolve("--project-dir", subDir.absolutePath)
+
+        then:
+        isOutputFileIn(files, rootDir.file(".gradle"))
+        files.basePath == rootDir
     }
 
     def "uses the project cache directory given on the command line"() {
@@ -51,8 +61,13 @@ class AgentOutputLocationTest extends Specification {
         rootDir.file("settings.gradle").createFile()
         def cacheDir = tmpDir.file("custom-cache")
 
-        expect:
-        isOutputFileIn(resolve("--project-dir", rootDir.absolutePath, "--project-cache-dir", cacheDir.absolutePath), cacheDir)
+        when:
+        def files = resolve("--project-dir", rootDir.absolutePath, "--project-cache-dir", cacheDir.absolutePath)
+
+        then:
+        isOutputFileIn(files, cacheDir)
+        files.basePath == rootDir
+        files.relativize(files.logFile) == files.logFile.absolutePath
     }
 
     def "uses the project cache directory given as a property"() {
@@ -75,12 +90,13 @@ class AgentOutputLocationTest extends Specification {
         }
 
         when:
-        def location = resolve(buildLayoutFactory, "--project-dir", emptyDir.absolutePath)
+        def files = resolve(buildLayoutFactory, "--project-dir", emptyDir.absolutePath)
 
         then:
-        def projectCacheDir = location.parentFile.parentFile.parentFile.parentFile
+        def projectCacheDir = files.logFile.parentFile.parentFile.parentFile.parentFile
         projectCacheDir.parentFile == userHome.file("undefined-build")
-        isOutputFileIn(location, projectCacheDir)
+        isOutputFileIn(files, projectCacheDir)
+        files.basePath == emptyDir
     }
 
     def "uses a different directory for each invocation"() {
@@ -92,22 +108,24 @@ class AgentOutputLocationTest extends Specification {
         def second = resolve("--project-dir", rootDir.absolutePath)
 
         then:
-        first.parentFile != second.parentFile
-        first.parentFile.parentFile == second.parentFile.parentFile
+        first.logFile.parentFile != second.logFile.parentFile
+        first.logFile.parentFile.parentFile == second.logFile.parentFile.parentFile
     }
 
-    private static boolean isOutputFileIn(File location, File projectCacheDir) {
-        assert location.name == "build-output.log"
-        assert location.parentFile.name ==~ /[a-z2-7]{26}/
-        assert location.parentFile.parentFile == new File(projectCacheDir, "agent/builds")
+    private static boolean isOutputFileIn(AgentOutputFiles files, File projectCacheDir) {
+        def invocationDir = files.logFile.parentFile
+        assert files.logFile.name == "build-output.log"
+        assert files.summaryFile == new File(invocationDir, "build-summary.json")
+        assert invocationDir.name ==~ /[a-z2-7]{26}/
+        assert invocationDir.parentFile == new File(projectCacheDir, "agent/builds")
         true
     }
 
-    private File resolve(String... args) {
+    private AgentOutputFiles resolve(String... args) {
         resolve(new BuildLayoutFactory(), args)
     }
 
-    private File resolve(BuildLayoutFactory buildLayoutFactory, String... args) {
+    private AgentOutputFiles resolve(BuildLayoutFactory buildLayoutFactory, String... args) {
         def location = new AgentOutputLocation(buildLayoutFactory)
         def initialPropertiesConverter = new InitialPropertiesConverter()
         def buildLayoutConverter = new BuildLayoutConverter()

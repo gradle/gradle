@@ -22,6 +22,7 @@ import org.gradle.cache.internal.BuildScopeCacheDir;
 import org.gradle.cli.CommandLineParser;
 import org.gradle.cli.ParsedCommandLine;
 import org.gradle.initialization.StartParameterBuildOptions.ProjectCacheDirOption;
+import org.gradle.initialization.layout.BuildLayout;
 import org.gradle.initialization.layout.BuildLayoutFactory;
 import org.gradle.internal.id.UniqueId;
 import org.gradle.launcher.configuration.BuildLayoutResult;
@@ -31,15 +32,13 @@ import java.io.File;
 import java.util.Map;
 
 /**
- * Locates the file that build output is written to in agent mode.
+ * Locates the files that agent mode writes.
  *
- * <p>The file lives in the project cache directory, which is resolved the same way the build itself resolves it,
+ * <p>The files live in the project cache directory, which is resolved the same way the build itself resolves it,
  * in a directory that is unique to the invocation.</p>
  */
 @NullMarked
 public class AgentOutputLocation {
-    private static final String OUTPUT_FILE_NAME = "build-output.log";
-
     private final BuildLayoutFactory buildLayoutFactory;
     private final ProjectCacheDirOption projectCacheDirOption = new ProjectCacheDirOption();
 
@@ -51,19 +50,16 @@ public class AgentOutputLocation {
         projectCacheDirOption.configure(parser);
     }
 
-    public File resolve(ParsedCommandLine commandLine, Map<String, String> properties, BuildLayoutResult buildLayout) {
+    public AgentOutputFiles resolve(ParsedCommandLine commandLine, Map<String, String> properties, BuildLayoutResult buildLayout) {
         StartParameterInternal settings = new StartParameterInternal();
         buildLayout.applyTo(settings);
         projectCacheDirOption.applyFromProperty(properties, settings);
         projectCacheDirOption.applyFromCommandLine(commandLine, settings);
 
-        File projectCacheDir = new BuildScopeCacheDir(
-            buildLayout::getGradleUserHomeDir,
-            buildLayoutFactory.getLayoutFor(buildLayout.toLayoutConfiguration()),
-            settings
-        ).getDir();
+        BuildLayout layout = buildLayoutFactory.getLayoutFor(buildLayout.toLayoutConfiguration());
+        File projectCacheDir = new BuildScopeCacheDir(buildLayout::getGradleUserHomeDir, layout, settings).getDir();
         // Generated here rather than taken from the build, as the file is needed before any daemon has been contacted
         String invocationId = UniqueId.generate().asString();
-        return new File(projectCacheDir, AgentOutputCleanupAction.BUILDS_DIR_PATH + "/" + invocationId + "/" + OUTPUT_FILE_NAME);
+        return new AgentOutputFiles(layout.getRootDirectory(), new File(projectCacheDir, AgentOutputCleanupAction.BUILDS_DIR_PATH + "/" + invocationId));
     }
 }
