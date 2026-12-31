@@ -184,6 +184,37 @@ class CodeNarcPluginVersionIntegrationTest extends MultiVersionIntegrationSpec i
 
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40302")
+    def "fails when a source file does not parse"() {
+        given:
+        unparsableCode()
+
+        when:
+        fails("codenarcMain")
+
+        then:
+        outputContains("Compilation failed for [SourceFile[")
+        failure.assertHasDescription("Execution failed for task ':codenarcMain'")
+        failure.assertHasCause("CodeNarc could not analyze all source files. See the errors that CodeNarc logged above.")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40302")
+    def "fails when a source file does not parse even if failures are ignored"() {
+        given:
+        unparsableCode()
+        buildFile """
+            codenarc {
+                ignoreFailures = true
+            }
+        """
+
+        when:
+        fails("codenarcMain")
+
+        then:
+        failure.assertHasCause("CodeNarc could not analyze all source files. See the errors that CodeNarc logged above.")
+    }
+
     def "can configure max violations"() {
         badCode()
         buildFile << """

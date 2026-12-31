@@ -34,6 +34,15 @@ trait CodeNarcTestFixture {
         file("src/test/groovy/org/gradle/testclass2.groovy") << "package org.gradle; class testclass2 { }"
     }
 
+    def unparsableCode() {
+        // The closing brace of the class is missing on purpose
+        groovyFile "src/main/groovy/org/gradle/Broken.groovy", """
+            package org.gradle
+            class Broken {
+                void empty() { }
+        """
+    }
+
     TestFile report(String sourceSet, String ext = 'html') {
         file(reportPath(sourceSet, ext))
     }

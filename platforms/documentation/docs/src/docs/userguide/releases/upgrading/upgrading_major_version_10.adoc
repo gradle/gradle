@@ -222,6 +222,26 @@ If your build relied on a Checkstyle task to compile the project first, declare 
 Reading or setting `Checkstyle.classpath` emits a deprecation warning.
 Remove any use of the property from your build.
 
+[[codenarc_analysis_errors]]
+=== CodeNarc tasks fail when CodeNarc cannot analyze a source file
+
+In Gradle 10.0.0, a `CodeNarc` task fails when CodeNarc cannot analyze one of its source files.
+
+Previously, CodeNarc logged the error, the task left the file out of the analysis, and the task succeeded.
+CodeNarc reported no violations for the file, so a build could pass without checking some of its source files.
+For example, CodeNarc cannot analyze a file that does not parse, or a file that references a class compiled for a newer Java version than the Groovy on the CodeNarc classpath can read.
+
+The task now fails with the message `CodeNarc could not analyze all source files`, after the errors that CodeNarc logs for each file.
+This failure is not a rule violation, so setting `ignoreFailures` does not suppress it.
+
+To fix the failure, look at the errors that CodeNarc logs before it:
+
+* If a source file does not parse, fix the file or remove it from the `source` of the task.
+* If CodeNarc cannot read class files from the `compilationClasspath`, use a newer version of CodeNarc, or <<codenarc_plugin.adoc#sec:codenarc_dependency_management,add a newer version of Groovy to the `codenarc` configuration>>.
+
+This change applies to CodeNarc 1.5 and newer.
+Earlier versions of CodeNarc cannot fail on these errors, and tasks that use them behave as before.
+
 [[task_changes_10]]
 == Task changes
 

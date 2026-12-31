@@ -17,6 +17,7 @@
 
 package org.gradle.api.plugins.quality.internal;
 
+import com.google.common.base.Throwables;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.FileCollection;
@@ -33,11 +34,18 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParameters> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CodeNarcInvoker.class);
+
+    /**
+     * The exception that CodeNarc throws with {@code failOnError} when it could not analyze some source files.
+     * CodeNarc is loaded in another class loader, so the class is matched by name.
+     */
+    private static final String ANALYZER_EXCEPTION = "org.codenarc.analyzer.AnalyzerException";
 
     @Override
     protected String getActionName() {
@@ -58,13 +66,18 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
 
         setLifecycleLogLevel(ant, null);
         ant.taskdef("codenarc", "org.codenarc.ant.CodeNarcTask");
+        ImmutableMap.Builder<String, Object> attributes = ImmutableMap.<String, Object>builder()
+            .put("ruleSetFiles", "file:" + configFile)
+            .put("maxPriority1Violations", maxPriority1Violations)
+            .put("maxPriority2Violations", maxPriority2Violations)
+            .put("maxPriority3Violations", maxPriority3Violations);
+        if (supportsFailOnError(ant)) {
+            // Without failOnError, CodeNarc logs the source files it cannot analyze and skips them
+            attributes.put("failOnError", true);
+        }
         try {
             ant.createNode("codenarc",
-                ImmutableMap.of(
-                    "ruleSetFiles", "file:" + configFile,
-                    "maxPriority1Violations", maxPriority1Violations,
-                    "maxPriority2Violations", maxPriority2Violations,
-                    "maxPriority3Violations", maxPriority3Violations),
+                attributes.build(),
                 () -> {
                     reports.forEach(r -> {
                         // See https://codenarc.org/codenarc-text-report-writer.html
@@ -94,6 +107,11 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
                     }
                 });
         } catch (Exception e) {
+            Throwable analyzerException = findAnalyzerException(e);
+            if (analyzerException != null) {
+                // Not a verification failure: CodeNarc did not check the source files, so ignoreFailures does not apply
+                throw new GradleException("CodeNarc could not analyze all source files. See the errors that CodeNarc logged above.", analyzerException);
+            }
             if (e.getMessage().matches("Exceeded maximum number of priority \\d* violations.*")) {
                 String message = "CodeNarc rule violations were found.";
 
@@ -134,6 +152,28 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
                 throw new GradleException(message, e);
             }
             throw e;
+        }
+    }
+
+    @Nullable
+    private static Throwable findAnalyzerException(Throwable failure) {
+        return Throwables.getCausalChain(failure).stream()
+            .filter(it -> it.getClass().getName().equals(ANALYZER_EXCEPTION))
+            .findFirst()
+            .orElse(null);
+    }
+
+    /**
+     * Returns whether the CodeNarc Ant task has the {@code failOnError} attribute, which CodeNarc 1.5 added.
+     */
+    private static boolean supportsFailOnError(AntBuilderDelegate ant) {
+        Map<?, ?> taskDefinitions = (Map<?, ?>) ant.getProject().invokeMethod("getTaskDefinitions");
+        Class<?> codeNarcTask = (Class<?>) taskDefinitions.get("codenarc");
+        try {
+            codeNarcTask.getMethod("setFailOnError", boolean.class);
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
         }
     }
 

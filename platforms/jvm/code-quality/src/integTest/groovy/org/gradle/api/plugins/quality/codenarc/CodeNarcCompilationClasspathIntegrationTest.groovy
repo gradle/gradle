@@ -137,6 +137,62 @@ class CodeNarcCompilationClasspathIntegrationTest extends AbstractIntegrationSpe
         outputContains("unable to resolve class spock.lang.Shared")
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40302")
+    def "fails when CodeNarc cannot read a class on the compilation classpath"() {
+        // The Groovy that CodeNarc 3.5.0-groovy-4.0 depends on, 4.0.7, cannot read class files of Java 21 (major version 65).
+        // CodeNarc catches the error per source file.
+        def jvm = AvailableJavaHomes.jdk21
+        Assume.assumeNotNull(jvm)
+        withInstallations(jvm)
+
+        given:
+        configFileWithCloneWithoutCloneableRuleEnabled()
+        buildFile """
+            plugins {
+                id 'groovy'
+                id 'codenarc'
+            }
+
+            ${mavenCentralRepository()}
+
+            dependencies {
+                implementation localGroovy()
+            }
+
+            ${javaPluginToolchainVersion(jvm)}
+
+            codenarc {
+                toolVersion = '3.5.0-groovy-4.0'
+                configFile = file('$CONFIG_FILE_PATH')
+            }
+
+            codenarcMain {
+                compilationClasspath = sourceSets.main.compileClasspath + sourceSets.main.output
+            }
+        """
+        groovyFile "src/main/groovy/Name.groovy", """
+            class Name {
+                String value = 'world'
+            }
+        """
+        groovyFile "src/main/groovy/Greeting.groovy", """
+            class Greeting {
+                Name name = new Name()
+            }
+        """
+
+        when:
+        // CodeNarc logs the stack trace of the error to standard error
+        executer.withStackTraceChecksDisabled()
+        fails("codenarcMain")
+
+        then:
+        outputContains("Error processing file: 'Greeting.groovy'")
+        outputContains("Unsupported class file major version 65")
+        failure.assertHasDescription("Execution failed for task ':codenarcMain'")
+        failure.assertHasCause("CodeNarc could not analyze all source files. See the errors that CodeNarc logged above.")
+    }
+
     private void buildFileWithCodeNarcAndCompilationClasspath(String codeNarcVersion) {
         buildFile << """
             plugins {
