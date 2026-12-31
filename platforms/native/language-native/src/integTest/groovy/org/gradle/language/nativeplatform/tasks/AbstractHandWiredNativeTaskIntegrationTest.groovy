@@ -23,34 +23,23 @@ import org.gradle.nativeplatform.fixtures.ExecutableFixture
 /**
  * Base class for tests of native tasks that no plugin registers.
  *
- * Each test registers the tasks itself and wires them to the tool chain under test.
+ * Each test registers the tasks itself. The tasks take the tool chain under test and the host platform from the conventions of the {@code NativeBasePlugin}, and the compile tasks also take the system include directories of the tool chain.
  */
 abstract class AbstractHandWiredNativeTaskIntegrationTest extends AbstractInstalledToolChainIntegrationSpec {
     def setup() {
         settingsFile << "rootProject.name = 'test'"
         buildFile << """
             import org.gradle.internal.os.OperatingSystem
-            import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
             import org.gradle.nativeplatform.toolchain.internal.PreCompiledHeader
             import org.gradle.nativeplatform.toolchain.internal.ToolType
 
-            def hostPlatform = DefaultNativePlatform.host()
-            // Select the tool chain lazily, so that a test can configure the tool chains further down the build script
-            def hostToolChain = provider { toolChains.getForPlatform(hostPlatform) }
-            // The directories that contain the headers of the tool chain and the platform, which a plugin would add to the include path
-            def systemIncludesFor = { ToolType toolType ->
-                provider { hostToolChain.get().select(hostPlatform).getSystemLibraries(toolType).includeDirs }
-            }
-        """
-    }
+            // Makes each task build for the host, with the tool chain under test
+            apply plugin: 'native-base'
 
-    /**
-     * The task configuration that selects the tool chain under test and the host platform.
-     */
-    static String getToolChainWiring() {
-        """
-                toolChain = hostToolChain
-                targetPlatform = hostPlatform
+            // The directories that contain the headers of the tool chain and the platform, for the tasks that have no system include convention
+            def systemIncludesFor = { task, ToolType toolType ->
+                provider { task.toolChain.get().select(task.targetPlatform.get()).getSystemLibraries(toolType).includeDirs }
+            }
         """
     }
 
@@ -60,7 +49,6 @@ abstract class AbstractHandWiredNativeTaskIntegrationTest extends AbstractInstal
     void linkExecutableFrom(List<String> producerTasks, List<String> linkerArgs = []) {
         buildFile << """
             tasks.register("link", LinkExecutable) {
-                ${toolChainWiring}
                 source(files(${producerTasks.collect { "tasks.named('$it')" }.join(', ')}).asFileTree.matching {
                     include '**/*.o', '**/*.obj', '**/*.res'
                 })

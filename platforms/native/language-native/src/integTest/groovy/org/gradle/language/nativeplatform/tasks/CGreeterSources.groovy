@@ -26,10 +26,6 @@ trait CGreeterSources implements GreeterSources {
         "CPreCompiledHeaderCompile"
     }
 
-    String getToolType() {
-        "C_COMPILER"
-    }
-
     String getSourceExtension() {
         "c"
     }

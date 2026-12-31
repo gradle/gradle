@@ -31,10 +31,8 @@ abstract class AbstractNativeSourceCompileTaskIntegrationTest extends AbstractHa
 
         buildFile << """
             tasks.register("compile", ${compileTaskType}) {
-                ${toolChainWiring}
                 source(fileTree("src/main/${sourceExtension}"))
                 includes("src/main/headers")
-                systemIncludes.from(systemIncludesFor(ToolType.${toolType}))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
                 compilerArgs.addAll(${compilerArgs.collect { "'$it'" }})
             }

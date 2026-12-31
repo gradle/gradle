@@ -69,18 +69,15 @@ class WindowsResourceCompileIntegrationTest extends AbstractHandWiredNativeTaskI
 
         buildFile << """
             tasks.register("compileRc", WindowsResourceCompile) {
-                ${toolChainWiring}
                 source(fileTree("src/main/rc"))
                 includes("src/main/headers")
-                includes(systemIncludesFor(ToolType.WINDOW_RESOURCES_COMPILER))
+                includes(systemIncludesFor(it, ToolType.WINDOW_RESOURCES_COMPILER))
                 outputDir = layout.buildDirectory.dir("obj/rc").get().asFile
             }
 
             tasks.register("compile", CppCompile) {
-                ${toolChainWiring}
                 source(fileTree("src/main/cpp"))
                 includes("src/main/headers")
-                systemIncludes.from(systemIncludesFor(ToolType.CPP_COMPILER))
                 objectFileDir = layout.buildDirectory.dir("obj/main")
             }
         """
