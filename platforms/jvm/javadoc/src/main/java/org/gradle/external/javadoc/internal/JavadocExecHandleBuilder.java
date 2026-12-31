@@ -16,7 +16,6 @@
 
 package org.gradle.external.javadoc.internal;
 
-import org.gradle.api.GradleException;
 import org.gradle.external.javadoc.MinimalJavadocOptions;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.process.internal.ExecAction;
@@ -24,7 +23,6 @@ import org.gradle.process.internal.ExecActionFactory;
 import org.gradle.util.internal.GUtil;
 
 import java.io.File;
-import java.io.IOException;
 
 public class JavadocExecHandleBuilder {
     private final ExecActionFactory execActionFactory;
@@ -66,13 +64,10 @@ public class JavadocExecHandleBuilder {
         return this;
     }
 
+    /**
+     * Creates the action to run javadoc. The options file must have been written already.
+     */
     public ExecAction getExecHandle() {
-        try {
-            options.write(optionsFile);
-        } catch (IOException e) {
-            throw new GradleException("Failed to store javadoc options.", e);
-        }
-
         ExecAction execAction = execActionFactory.newExecAction();
         execAction.workingDir(execDirectory);
         execAction.executable(GUtil.getOrDefault(executable, () -> Jvm.current().getJavadocExecutable()));

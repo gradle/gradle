@@ -13,16 +13,21 @@ dependencies {
     api(projects.modelCore)
     api(projects.processServices)
     api(projects.serviceProvider)
+    api(projects.stdlibJavaExtensions)
     api(projects.toolchainsJvm)
     api(projects.toolchainsJvmShared)
+    api(projects.workers)
 
     api(libs.groovy)
     api(libs.jspecify)
     api(libs.inject)
 
+    implementation(projects.buildProcessServices)
     implementation(projects.fileCollections)
     implementation(projects.javaCompilerWorker)
+    implementation(projects.jvmServices)
     implementation(projects.processServicesApi)
+    implementation(projects.workerProcessServices)
 
     implementation(libs.guava)
     implementation(libs.slf4jApi)

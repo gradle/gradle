@@ -17,6 +17,7 @@
 package org.gradle.external.javadoc.internal;
 
 import org.gradle.internal.SystemProperties;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,9 +27,26 @@ import java.util.Iterator;
 
 public class JavadocOptionFileWriterContext {
     private final Writer writer;
+    @Nullable
+    private final JavadocRelativePathResolver pathResolver;
 
     public JavadocOptionFileWriterContext(Writer writer) {
+        this(writer, null);
+    }
+
+    /**
+     * Creates a context that makes relative paths in the values of known path options absolute against the given directory.
+     */
+    public JavadocOptionFileWriterContext(Writer writer, @Nullable File baseDirectory) {
         this.writer = writer;
+        this.pathResolver = baseDirectory == null ? null : new JavadocRelativePathResolver(baseDirectory);
+    }
+
+    /**
+     * Makes a relative path absolute when this context has a base directory. URLs are returned as they are.
+     */
+    public String resolvePath(String path) {
+        return pathResolver == null ? path : pathResolver.resolveFile(path);
     }
 
     public JavadocOptionFileWriterContext write(String string) throws IOException {
@@ -56,7 +74,7 @@ public class JavadocOptionFileWriterContext {
 
     public JavadocOptionFileWriterContext writeValueOption(String option, String value) throws IOException {
         writeOptionHeader(option);
-        writeValue(value);
+        writeValue(pathResolver == null ? value : pathResolver.resolveOptionValue(option, value));
         newLine();
         return this;
     }

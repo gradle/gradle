@@ -125,6 +125,35 @@ Refer to Gradle’s link:compatibility.html#kotlin[compatibility matrix] for det
 
 NOTE: Plugins written using the Kotlin DSL and published with Gradle 9.x remain compatible with Gradle 9.0.0 and newer.
 
+[[javadoc_runs_in_a_worker_process]]
+=== `Javadoc` tasks run javadoc in a reusable worker process
+
+Before Gradle 10.0.0, every link:{groovyDslPath}/org.gradle.api.tasks.javadoc.Javadoc.html[`Javadoc`] task started a new `javadoc` process.
+Gradle 10.0.0 runs the javadoc tool in a <<worker_api.adoc#worker_api,worker process>> instead, started from the `java` executable of the task's javadoc toolchain.
+Later `Javadoc` tasks of the build reuse the worker, which stops at the end of the build.
+The generated documentation, the output, and the failure messages do not change.
+
+The `-J` flags of the task's options, and its `maxMemory`, become JVM arguments of the worker.
+A worker can be reused by a task that needs a subset of its JVM arguments and no more heap.
+
+The working directory of the worker is not the project directory.
+Gradle resolves relative paths in the javadoc options that take paths against the project directory, and writes them to the options file as absolute paths.
+This covers options such as `overview`, `sourcepath`, `--add-stylesheet` and `--snippet-path`, including when you add them with `addStringOption()`, and the package list location of `linksOffline`.
+If you pass a relative path in another option, javadoc resolves it against the working directory of the worker.
+Pass an absolute path instead, for example with `project.file()`.
+
+Custom doclets and taglets run in the worker too.
+Javadoc loads them in a new class loader for every task, so their static state does not carry over to later tasks.
+A doclet that calls `System.exit()` stops the worker and fails the task.
+A doclet that writes files to relative paths writes them to the working directory of the worker, so resolve such paths against the destination directory, the `-d` option, instead.
+
+Gradle still starts a new `javadoc` process when the task:
+
+* uses a javadoc toolchain older than Java 8,
+* uses a Java 8 javadoc toolchain with a doclet path or a taglet path, set with `docletpath` or `tagletPath`, because Java 8 javadoc keeps their jars open after it finishes,
+* uses additional option files, set with `optionFiles`,
+* or has a `-J` flag that changes what the `javadoc` launcher does, such as `-version`, or that would affect later tasks that reuse the worker, such as `-Xlog` or `-javaagent`.
+
 [[apply_false_in_precompiled_script_plugins_fails]]
 === `apply false` in precompiled script plugins fails the build
 

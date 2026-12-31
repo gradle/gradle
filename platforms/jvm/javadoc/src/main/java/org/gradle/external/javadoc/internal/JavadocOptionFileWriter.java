@@ -19,6 +19,7 @@ package org.gradle.external.javadoc.internal;
 import org.gradle.internal.ErroringAction;
 import org.gradle.internal.IoActions;
 import org.gradle.external.javadoc.JavadocOptionFileOption;
+import org.jspecify.annotations.Nullable;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -36,12 +37,12 @@ public class JavadocOptionFileWriter {
         this.optionFile = optionFile;
     }
 
-    void write(File outputFile) throws IOException {
+    void write(File outputFile, @Nullable File baseDirectory) throws IOException {
         IoActions.writeTextFile(outputFile, new ErroringAction<BufferedWriter>() {
             @Override
             protected void doExecute(BufferedWriter writer) throws Exception {
                 final Map<String, JavadocOptionFileOption<?>> options = new LinkedHashMap<>(optionFile.getOptions());
-                JavadocOptionFileWriterContext writerContext = new JavadocOptionFileWriterContext(writer);
+                JavadocOptionFileWriterContext writerContext = new JavadocOptionFileWriterContext(writer, baseDirectory);
 
                 JavadocOptionFileOption<?> localeOption = options.remove("locale");
                 if (localeOption != null) {
