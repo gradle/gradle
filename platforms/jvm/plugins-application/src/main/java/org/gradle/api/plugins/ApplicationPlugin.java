@@ -48,6 +48,7 @@ import org.gradle.util.internal.DefaultGradleVersion;
 import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
 
@@ -216,6 +217,9 @@ public abstract class ApplicationPlugin implements Plugin<Project> {
         project.getTasks().register(TASK_START_SCRIPTS_NAME, CreateStartScripts.class, startScripts -> {
             startScripts.setDescription("Creates OS specific scripts to run the project as a JVM application.");
             startScripts.setClasspath(jarsOnlyRuntimeClasspath(mainFeature));
+            startScripts.getWindowsClasspathJar().convention(project.getLayout().getBuildDirectory().file(
+                project.provider(() -> "startScripts/" + pluginExtension.getApplicationName() + "-classpath.jar")
+            ));
 
             startScripts.getMainModule().set(pluginExtension.getMainModule());
             startScripts.getMainClass().set(pluginExtension.getMainClass());
@@ -248,17 +252,20 @@ public abstract class ApplicationPlugin implements Plugin<Project> {
         CopySpec distSpec = mainDistribution.getContents();
 
         TaskProvider<Jar> jar = mainFeature.getJarTask();
-        TaskProvider<Task> startScripts = project.getTasks().named(TASK_START_SCRIPTS_NAME);
+        TaskProvider<CreateStartScripts> startScripts = project.getTasks().named(TASK_START_SCRIPTS_NAME, CreateStartScripts.class);
 
         CopySpec libChildSpec = project.copySpec();
         libChildSpec.into("lib");
         libChildSpec.from(jar);
+        libChildSpec.from(startScripts.flatMap(CreateStartScripts::getWindowsClasspathJar)
+            .map(Collections::singletonList)
+            .orElse(Collections.emptyList()));
         libChildSpec.from(mainFeature.getRuntimeClasspathConfiguration());
 
         CopySpec binChildSpec = project.copySpec();
 
         binChildSpec.into((Callable<Object>) pluginExtension::getExecutableDir);
-        binChildSpec.from(startScripts);
+        binChildSpec.from(startScripts.flatMap(CreateStartScripts::getOutputDirectory));
         binChildSpec.filePermissions(permissions -> permissions.unix("rwxr-xr-x"));
 
         CopySpec childSpec = project.copySpec();
