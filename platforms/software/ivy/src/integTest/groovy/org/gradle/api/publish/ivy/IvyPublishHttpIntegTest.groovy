@@ -476,6 +476,7 @@ class IvyPublishHttpIntegTest extends AbstractIvyPublishIntegTest {
 
         then:
         outputContains "Publication of Gradle Module Metadata is disabled because you have configured an Ivy repository with a non-standard layout"
+        ivyRepo.rootDir.allDescendants().findAll { it.endsWith('.module') }.empty
 
         where:
         layout << [
@@ -483,7 +484,16 @@ class IvyPublishHttpIntegTest extends AbstractIvyPublishIntegTest {
                 artifact "org/foo/[revision]/[artifact](-[classifier]).[ext]"
                 ivy "org/foo/[revision]/[artifact](-[classifier]).[ext]"
             """,
-            'artifact "org/foo/[revision]/[artifact](-[classifier]).[ext]"'
+            'artifact "org/foo/[revision]/[artifact](-[classifier]).[ext]"',
+            'artifact "[organisation]/releases/download/v[revision]/[module]-[revision](-[classifier]).[ext]"',
+            """
+                m2compatible = true
+                artifact "[organisation]/releases/download/v[revision]/[module]-[revision](-[classifier]).[ext]"
+            """,
+            """
+                m2compatible = true
+                artifact "[organisation]/releases/download/v[revision]/prefix-[artifact]-[revision](-[classifier]).[ext]"
+            """,
         ]
     }
 
