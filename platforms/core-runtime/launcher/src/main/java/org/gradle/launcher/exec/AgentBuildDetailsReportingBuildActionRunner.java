@@ -17,6 +17,7 @@
 package org.gradle.launcher.exec;
 
 import com.google.common.collect.ImmutableList;
+import org.gradle.api.problems.internal.ProblemCounts;
 import org.gradle.initialization.BuildEventConsumer;
 import org.gradle.internal.build.event.types.AgentBuildDetails;
 import org.gradle.internal.buildevents.FailureTextRenderer;
@@ -39,12 +40,20 @@ public class AgentBuildDetailsReportingBuildActionRunner implements BuildActionR
     private final BuildEventConsumer eventConsumer;
     private final ListenerManager listenerManager;
     private final List<TestResultCounts> testResultCounts;
+    private final List<ProblemCounts> problemCounts;
     private final BuildActionRunner delegate;
 
-    public AgentBuildDetailsReportingBuildActionRunner(BuildEventConsumer eventConsumer, ListenerManager listenerManager, List<TestResultCounts> testResultCounts, BuildActionRunner delegate) {
+    public AgentBuildDetailsReportingBuildActionRunner(
+        BuildEventConsumer eventConsumer,
+        ListenerManager listenerManager,
+        List<TestResultCounts> testResultCounts,
+        List<ProblemCounts> problemCounts,
+        BuildActionRunner delegate
+    ) {
         this.eventConsumer = eventConsumer;
         this.listenerManager = listenerManager;
         this.testResultCounts = testResultCounts;
+        this.problemCounts = problemCounts;
         this.delegate = delegate;
     }
 
@@ -59,10 +68,14 @@ public class AgentBuildDetailsReportingBuildActionRunner implements BuildActionR
         for (TestResultCounts counts : testResultCounts) {
             counts.start();
         }
+        for (ProblemCounts counts : problemCounts) {
+            counts.start();
+        }
         Result result = delegate.run(action, buildController);
         AgentBuildDetails.TaskCounts tasks = new AgentBuildDetails.TaskCounts(taskCounter.getExecuted(), taskCounter.getAvoided(), taskCounter.getFailed());
         AgentBuildDetails.TestCounts tests = testCounts();
-        eventConsumer.dispatch(new AgentBuildDetails(tasks, tests, failures(result.getRichBuildFailure())));
+        AgentBuildDetails.ProblemCounts problems = problemCounts();
+        eventConsumer.dispatch(new AgentBuildDetails(tasks, tests, problems, failures(result.getRichBuildFailure())));
         return result;
     }
 
@@ -76,6 +89,16 @@ public class AgentBuildDetailsReportingBuildActionRunner implements BuildActionR
             skipped += counts.getSkipped();
         }
         return new AgentBuildDetails.TestCounts(passed, failed, skipped);
+    }
+
+    private AgentBuildDetails.ProblemCounts problemCounts() {
+        long failures = 0;
+        long warnings = 0;
+        for (ProblemCounts counts : problemCounts) {
+            failures += counts.getFailures();
+            warnings += counts.getWarnings();
+        }
+        return new AgentBuildDetails.ProblemCounts(failures, warnings);
     }
 
     private static List<AgentBuildDetails.FailureEntry> failures(@Nullable Failure failure) {

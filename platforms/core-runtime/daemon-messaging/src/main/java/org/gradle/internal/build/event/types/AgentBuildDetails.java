@@ -29,11 +29,13 @@ public final class AgentBuildDetails {
 
     private final TaskCounts tasks;
     private final TestCounts tests;
+    private final ProblemCounts problems;
     private final List<FailureEntry> failures;
 
-    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, List<FailureEntry> failures) {
+    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, ProblemCounts problems, List<FailureEntry> failures) {
         this.tasks = tasks;
         this.tests = tests;
+        this.problems = problems;
         this.failures = failures;
     }
 
@@ -43,6 +45,10 @@ public final class AgentBuildDetails {
 
     public TestCounts getTests() {
         return tests;
+    }
+
+    public ProblemCounts getProblems() {
+        return problems;
     }
 
     public List<FailureEntry> getFailures() {
@@ -100,6 +106,27 @@ public final class AgentBuildDetails {
 
         public long getSkipped() {
             return skipped;
+        }
+    }
+
+    /**
+     * The number of distinct problems that failed the build and that did not.
+     */
+    public static final class ProblemCounts {
+        private final long failures;
+        private final long warnings;
+
+        public ProblemCounts(long failures, long warnings) {
+            this.failures = failures;
+            this.warnings = warnings;
+        }
+
+        public long getFailures() {
+            return failures;
+        }
+
+        public long getWarnings() {
+            return warnings;
         }
     }
 

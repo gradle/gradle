@@ -125,6 +125,7 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
             new AgentBuildDetails(
                 new AgentBuildDetails.TaskCounts(3, 2, 1),
                 new AgentBuildDetails.TestCounts(6, 5, 4),
+                new AgentBuildDetails.ProblemCounts(8, 7),
                 [new AgentBuildDetails.FailureEntry("where", "what"), new AgentBuildDetails.FailureEntry(null, "what")]
             )
         ]

@@ -962,7 +962,7 @@ Gradle only ever appends complete lines to the log file, so an agent can follow 
 The second line is printed when the build finishes, even with `--quiet`, and gives the outcome and the duration of the build:
 
 ----
-{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":10,"avoided":5,"failed":0},"tests":{"passed":145,"failed":0,"skipped":2}}}
+{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":10,"avoided":5,"failed":0},"tests":{"passed":145,"failed":0,"skipped":2},"problems":{"failures":0,"warnings":3}}}
 ----
 
 Gradle also writes the summary to the file given by `summary_file`.
@@ -996,6 +996,18 @@ When a test runs more than one time, for example because it is retried, each run
 The summary always has `tests`.
 When all counts are 0, no tests ran in this build, so a successful build did not test anything.
 A test task that did not run, because it was up-to-date or came from the build cache, adds nothing to the counts.
+
+The `problems` object in `aggregates` gives the number of problems that Gradle and plugins reported through the <<reporting_problems.adoc#sec:reporting_problems,Problems API>>:
+
+`failures`::
+The problems that fail the build, for example Java compiler errors, configuration cache problems, and the problems that a plugin reports with `ProblemReporter.throwing()`.
+With `--warning-mode=fail`, deprecations are failures too.
+`warnings`::
+The problems that do not fail the build, for example deprecations, Java compiler warnings, configuration cache problems with `--configuration-cache-problems=warn`, and the problems that a plugin reports with `ProblemReporter.report()`.
+
+The counts include the problems of `buildSrc` and of included builds.
+When a task reports the same problem more than one time, it is counted once, as in the <<reporting_problems.adoc#sec:generated_html_report,problems report>>.
+When there are no problems, the summary does not have `problems`.
 
 When the build fails, the summary also has a `failures` list, with one entry for each failure.
 An entry has the same text as the "Where" and "What went wrong" sections that Gradle prints to the console:

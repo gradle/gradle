@@ -1047,11 +1047,13 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 (out, v) -> {
                     out.writeObject(v.getTasks());
                     out.writeObject(v.getTests());
+                    out.writeObject(v.getProblems());
                     out.writeList(v.getFailures());
                 },
                 in -> new AgentBuildDetails(
                     in.readObject(AgentBuildDetails.TaskCounts.class),
                     in.readObject(AgentBuildDetails.TestCounts.class),
+                    in.readObject(AgentBuildDetails.ProblemCounts.class),
                     in.readList(AgentBuildDetails.FailureEntry.class)
                 )
             ),
@@ -1075,6 +1077,16 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 },
                 in -> new AgentBuildDetails.TestCounts(
                     in.readLong(),
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(AgentBuildDetails.ProblemCounts.class,
+                (out, v) -> {
+                    out.writeLong(v.getFailures());
+                    out.writeLong(v.getWarnings());
+                },
+                in -> new AgentBuildDetails.ProblemCounts(
                     in.readLong(),
                     in.readLong()
                 )

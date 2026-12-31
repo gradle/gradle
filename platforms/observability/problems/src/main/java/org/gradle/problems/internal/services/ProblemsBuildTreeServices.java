@@ -26,6 +26,7 @@ import org.gradle.api.problems.internal.DefaultProblemGroups;
 import org.gradle.api.problems.internal.DefaultProblems;
 import org.gradle.api.problems.internal.ExceptionProblemRegistry;
 import org.gradle.api.problems.internal.IsolatableToBytesSerializer;
+import org.gradle.api.problems.internal.ProblemCounts;
 import org.gradle.api.problems.internal.ProblemEmitter;
 import org.gradle.api.problems.internal.ProblemReportCreator;
 import org.gradle.api.problems.internal.ProblemSummarizer;
@@ -91,7 +92,8 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
         InternalOptions internalOptions,
         ProblemReportCreator problemReportCreator,
         TaskIdentityProvider taskIdentityProvider,
-        StartParameterInternal startParameter
+        StartParameterInternal startParameter,
+        ProblemCounter problemCounter
     ) {
         ImmutableList.Builder<ProblemEmitter> emitters = ImmutableList.builder();
         emitters.add(new BuildOperationBasedProblemEmitter(eventEmitter));
@@ -103,8 +105,14 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
             emitters.build(),
             internalOptions,
             problemReportCreator,
-            taskIdentityProvider
+            taskIdentityProvider,
+            problemCounter
         );
+    }
+
+    @Provides({ProblemCounts.class, ProblemCounter.class})
+    ProblemCounter createProblemCounter(StartParameterInternal startParameter) {
+        return new ProblemCounter(startParameter.getWarningMode() == WarningMode.Fail);
     }
 
     @Provides

@@ -203,6 +203,38 @@ class AgentOutputTest extends Specification {
         fileSummary().aggregates.keySet().toList() == ["tasks", "tests"]
     }
 
+    def "writes the problem counts to both forms of the summary"() {
+        when:
+        finishFailedBuild(details(new AgentBuildDetails.ProblemCounts(3, 5), failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.problems == [failures: 3, warnings: 5]
+        fileSummary().aggregates == stdoutSummary().aggregates
+    }
+
+    def "writes the problem counts after the test counts"() {
+        when:
+        finishFailedBuild(details(new AgentBuildDetails.ProblemCounts(1, 1), failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.keySet().toList() == ["tasks", "tests", "problems"]
+        fileSummary().aggregates.keySet().toList() == ["tasks", "tests", "problems"]
+    }
+
+    def "writes both problem counts when only the #description is not zero"() {
+        when:
+        finishFailedBuild(details(new AgentBuildDetails.ProblemCounts(failures, warnings), failure(null, "Something broke.")))
+
+        then:
+        stdoutSummary().aggregates.problems == [failures: failures, warnings: warnings]
+        fileSummary().aggregates == stdoutSummary().aggregates
+
+        where:
+        description     | failures | warnings
+        "failure count" | 2        | 0
+        "warning count" | 0        | 2
+    }
+
     def "writes task and test counts that are all zero"() {
         when:
         def output = AgentOutput.start(files, stdout, stderr)
@@ -326,11 +358,15 @@ class AgentOutputTest extends Specification {
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.TaskCounts tasks, AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(tasks, new AgentBuildDetails.TestCounts(0, 0, 0), failures.toList())
+        new AgentBuildDetails(tasks, new AgentBuildDetails.TestCounts(0, 0, 0), new AgentBuildDetails.ProblemCounts(0, 0), failures.toList())
     }
 
     private static AgentBuildDetails details(AgentBuildDetails.TestCounts tests, AgentBuildDetails.FailureEntry... failures) {
-        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), tests, failures.toList())
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), tests, new AgentBuildDetails.ProblemCounts(0, 0), failures.toList())
+    }
+
+    private static AgentBuildDetails details(AgentBuildDetails.ProblemCounts problems, AgentBuildDetails.FailureEntry... failures) {
+        new AgentBuildDetails(new AgentBuildDetails.TaskCounts(0, 0, 0), new AgentBuildDetails.TestCounts(0, 0, 0), problems, failures.toList())
     }
 
     private static AgentBuildDetails.FailureEntry failure(String where, String what) {
