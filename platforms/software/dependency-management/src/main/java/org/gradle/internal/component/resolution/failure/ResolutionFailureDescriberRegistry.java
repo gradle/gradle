@@ -21,6 +21,7 @@ import org.gradle.internal.component.resolution.failure.describer.AmbiguousArtif
 import org.gradle.internal.component.resolution.failure.describer.AmbiguousVariantsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ChangingVersionsDisallowedFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.DynamicVersionsDisallowedFailureDescriber;
+import org.gradle.internal.component.resolution.failure.describer.IncompatibleUsageConfigurationNotCompatibleFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ModuleRejectedFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ModuleRejectedIncompatibleConstraintsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.NoCompatibleArtifactFailureDescriber;
@@ -94,6 +95,7 @@ public final class ResolutionFailureDescriberRegistry {
         registry.registerDescriber(AmbiguousVariantsFailure.class, MissingAttributeAmbiguousVariantsFailureDescriber.class); // Added ahead of AmbiguousVariantsFailureDescriber so the more specific ambiguity case is checked first
         registry.registerDescriber(AmbiguousVariantsFailure.class, AmbiguousVariantsFailureDescriber.class);
         registry.registerDescriber(NoCompatibleVariantsFailure.class, NoCompatibleVariantsFailureDescriber.class);
+        registry.registerDescriber(ConfigurationNotCompatibleFailure.class, IncompatibleUsageConfigurationNotCompatibleFailureDescriber.class); // Added ahead of ConfigurationNotCompatibleFailureDescriber so the more specific incompatibility case is checked first
         registry.registerDescriber(ConfigurationNotCompatibleFailure.class, ConfigurationNotCompatibleFailureDescriber.class);
         registry.registerDescriber(ConfigurationDoesNotExistFailure.class, ConfigurationDoesNotExistFailureDescriber.class);
 
