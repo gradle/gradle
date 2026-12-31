@@ -106,7 +106,7 @@ import java.util.stream.Collectors;
  * <li>{@code applicationName} - See {@link JavaAppStartScriptGenerationDetails#getApplicationName()}.</li>
  * <li>{@code gitRef} - See {@link JavaAppStartScriptGenerationDetails#getGitRef()}.</li>
  * <li>{@code optsEnvironmentVar} - See {@link JavaAppStartScriptGenerationDetails#getOptsEnvironmentVar()}.</li>
- * <li>{@code exitEnvironmentVar} - See {@link JavaAppStartScriptGenerationDetails#getExitEnvironmentVar()}.</li>
+ * <li>{@code exitEnvironmentVar} - Deprecated in Gradle 10.1.0 and will be removed in Gradle 11.0.0. See {@link JavaAppStartScriptGenerationDetails#getExitEnvironmentVar()}.</li>
  * <li>{@code moduleEntryPoint} - The module entry point, or {@code null} if none. Will also include the main class name if present, in the form {@code [moduleName]/[className]}.</li>
  * <li>{@code mainClassName} - The main class name, or usually {@code ""} if none. For legacy reasons, this may be set to {@code --module [moduleEntryPoint]} when using a main module.
  * This behavior should not be relied upon and may be removed in a future release.</li>

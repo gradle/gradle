@@ -35,6 +35,7 @@ dependencies {
     implementation(projects.languageJava)
     implementation(projects.languageJvm)
     implementation(projects.jvmCompilerWorker)
+    implementation(projects.logging)
     implementation(projects.platformJvm)
     implementation(projects.pluginsDistribution)
     implementation(projects.pluginsJava)

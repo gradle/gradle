@@ -39,11 +39,11 @@ import java.util.Map;
 public class DefaultTemplateBasedStartScriptGenerator implements TemplateBasedScriptGenerator {
 
     private final String lineSeparator;
-    private final Transformer<Map<String, String>, JavaAppStartScriptGenerationDetails> bindingFactory;
+    private final Transformer<Map<String, Object>, JavaAppStartScriptGenerationDetails> bindingFactory;
 
     private TextResource template;
 
-    public DefaultTemplateBasedStartScriptGenerator(String lineSeparator, Transformer<Map<String, String>, JavaAppStartScriptGenerationDetails> bindingFactory, TextResource template) {
+    public DefaultTemplateBasedStartScriptGenerator(String lineSeparator, Transformer<Map<String, Object>, JavaAppStartScriptGenerationDetails> bindingFactory, TextResource template) {
         this.lineSeparator = lineSeparator;
         this.bindingFactory = bindingFactory;
         this.template = template;
@@ -52,7 +52,7 @@ public class DefaultTemplateBasedStartScriptGenerator implements TemplateBasedSc
     @Override
     public void generateScript(JavaAppStartScriptGenerationDetails details, Writer destination) {
         try {
-            Map<String, String> binding = bindingFactory.transform(details);
+            Map<String, Object> binding = bindingFactory.transform(details);
             String scriptContent = generateStartScriptContentFromTemplate(binding);
             destination.write(scriptContent);
         } catch (IOException e) {
@@ -70,7 +70,7 @@ public class DefaultTemplateBasedStartScriptGenerator implements TemplateBasedSc
         return template;
     }
 
-    private String generateStartScriptContentFromTemplate(final Map<String, String> binding) {
+    private String generateStartScriptContentFromTemplate(final Map<String, Object> binding) {
         try (Reader reader = getTemplate().asReader()) {
             SimpleTemplateEngine engine = new SimpleTemplateEngine();
             Template template = engine.createTemplate(reader);

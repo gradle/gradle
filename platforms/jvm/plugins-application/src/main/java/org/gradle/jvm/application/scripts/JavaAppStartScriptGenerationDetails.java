@@ -53,7 +53,9 @@ public interface JavaAppStartScriptGenerationDetails {
      * The default start scripts don't use it.
      *
      * @since 2.4
+     * @deprecated Deprecated in Gradle 10.1.0 and will be removed in Gradle 11.0.0. Custom templates should write the environment variable name directly.
      */
+    @Deprecated
     String getExitEnvironmentVar();
 
     /**
