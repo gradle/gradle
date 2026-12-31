@@ -186,7 +186,9 @@ public abstract class CheckstyleInvoker extends AntWorkAction<CheckstyleActionPa
         File xmlOutputLocation = parameters.getXmlOutputLocation().getAsFile().getOrNull();
         if (isHtmlReportEnabledOnly(isXmlRequired, isHtmlRequired)) {
             checkNotNull(xmlOutputLocation, "Xml report output location is required when html report is requested.");
-            return new File(parameters.getTemporaryDir().getAsFile().get(), xmlOutputLocation.getName());
+            // The XML report is only an intermediate input for the HTML report here, so it is not a declared output
+            // and Gradle has not created its parent directory. Checkstyle does not create it either.
+            GFileUtils.parentMkdirs(xmlOutputLocation);
         }
         return xmlOutputLocation;
     }

@@ -50,8 +50,6 @@ public interface CheckstyleActionParameters extends AntWorkParameters {
 
     RegularFileProperty getSarifOutputLocation();
 
-    DirectoryProperty getTemporaryDir();
-
     MapProperty<String, Object> getConfigProperties();
 
     Property<String> getStylesheetString();
