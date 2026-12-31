@@ -248,6 +248,17 @@ This keeps solutions that start with code, such as the command `gradlew help --t
 If your plugin reports solutions that start with a lower-case character and are not code, start them with an upper-case character.
 See <<reporting_problems.adoc#sec:writing_problem_solutions,Writing solutions>> for the convention.
 
+[[packaging_and_artifact_behavior_changes_10]]
+== Packaging and artifact behavior changes
+
+[[war_web_xml_precedence]]
+=== `War.webXml` takes precedence over `web.xml` in the web app directory
+
+When `webXml` is set and the web app directory or a `webInf {}` block also contains `WEB-INF/web.xml`, the archive now contains only the configured file.
+Previously, the build failed with a duplicate entry error, or, with `duplicatesStrategy` set to `INCLUDE` or `WARN`, the archive contained both files.
+
+If you set `duplicatesStrategy` only to work around this error, you can remove it.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
