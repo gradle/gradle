@@ -18,7 +18,6 @@ package org.gradle.internal.project;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.internal.project.ProjectIdentity;
-import org.gradle.internal.lazy.Lazy;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -29,20 +28,20 @@ public class DefaultImmutableProjectDescriptor implements ImmutableProjectDescri
 
     private final ProjectIdentity identity;
     private final File projectDir;
-    private final Supplier<BuildFileResolution> buildFileResolution;
+    private final Supplier<File> buildFile;
     private final @Nullable ProjectIdentity parent;
     private final List<ProjectIdentity> children;
 
     public DefaultImmutableProjectDescriptor(
         ProjectIdentity identity,
         File projectDir,
-        Supplier<BuildFileResolution> buildFileResolution,
+        Supplier<File> buildFile,
         @Nullable ProjectIdentity parent,
         List<ProjectIdentity> children
     ) {
         this.identity = identity;
         this.projectDir = projectDir;
-        this.buildFileResolution = Lazy.locking().of(buildFileResolution);
+        this.buildFile = buildFile;
         this.parent = parent;
         this.children = ImmutableList.copyOf(children);
     }
@@ -59,12 +58,7 @@ public class DefaultImmutableProjectDescriptor implements ImmutableProjectDescri
 
     @Override
     public File getBuildFile() {
-        return buildFileResolution.get().getBuildFile();
-    }
-
-    @Override
-    public boolean isKotlinBuildScriptIgnored() {
-        return buildFileResolution.get().isKotlinBuildScriptIgnored();
+        return buildFile.get();
     }
 
     @Override

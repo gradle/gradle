@@ -30,9 +30,12 @@ interface ConfigurationCacheBuild {
 
     val state: BuildState
 
-    fun registerRootProject(rootProjectName: String, projectDir: File, buildDir: File)
+    fun registerRootProject(rootProjectName: String, projectDir: File, buildFile: File, buildDir: File)
 
-    fun registerProject(projectPath: Path, dir: File, buildDir: File)
+    fun registerProject(projectPath: Path, dir: File, buildFile: File, buildDir: File)
+
+    /** Sets the directory and the build file of a root project that has no work. Each build creates its root project. */
+    fun registerRootProjectWithNoWork(projectDir: File, buildFile: File)
 
     /** Creates all registered projects for this build. */
     fun createProjects()

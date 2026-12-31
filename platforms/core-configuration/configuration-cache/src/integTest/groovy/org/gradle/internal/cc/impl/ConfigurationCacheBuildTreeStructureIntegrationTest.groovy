@@ -23,6 +23,7 @@ import org.gradle.initialization.ProjectsIdentifiedProgressDetails
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.test.fixtures.file.TestFile
+import spock.lang.Issue
 
 class ConfigurationCacheBuildTreeStructureIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
     private void defineTaskInSettings(TestFile settingsFile) {
@@ -137,6 +138,97 @@ class ConfigurationCacheBuildTreeStructureIntegrationTest extends AbstractConfig
             assert name == 'c'
             assert buildFile == file('c/custom.gradle.kts').absolutePath
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "restored #description uses the build file that settings name"() {
+        def configurationCache = newConfigurationCacheFixture()
+        settingsFile """
+            rootProject.name = 'thing'
+            include 'a'
+            ${project}.buildFileName = '${buildFileName}'
+
+            def registry = gradle.services.get(${BuildStateRegistry.name})
+            def root = rootDir.toPath()
+            gradle.allprojects {
+                tasks.register('buildFiles') {
+                    doLast {
+                        registry.visitBuilds { b ->
+                            b.projects.allProjects.findAll { it.created }.each { p ->
+                                println "build file of " + p.identityPath + " = '" + root.relativize(p.mutableModel.buildFile.toPath()).toString().replace(File.separator, '/') + "'"
+                            }
+                        }
+                    }
+                }
+            }
+        """
+        // The script that a lookup selects
+        buildKotlinFile ""
+        kotlinFile "a/build.gradle.kts", ""
+        // The script that settings name
+        groovyFile expectedBuildFile, ""
+
+        when:
+        configurationCacheRun(task)
+
+        then:
+        outputContains("build file of $projectPath = '$expectedBuildFile'")
+
+        when:
+        configurationCacheRun(task)
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains("build file of $projectPath = '$expectedBuildFile'")
+
+        where:
+        description                                 | project          | projectPath | buildFileName            | task            | expectedBuildFile
+        "root project"                              | "rootProject"    | ":"         | "build.gradle"           | ":buildFiles"   | "build.gradle"
+        "subproject"                                | "project(':a')"  | ":a"        | "build.gradle"           | ":a:buildFiles" | "a/build.gradle"
+        "subproject with a build file outside it"   | "project(':a')"  | ":a"        | "../other/custom.gradle" | ":a:buildFiles" | "other/custom.gradle"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "restored root project with no work uses the directory and the build file that settings name"() {
+        def configurationCache = newConfigurationCacheFixture()
+        settingsFile """
+            rootProject.projectDir = file('root')
+            rootProject.buildFileName = 'build.gradle'
+            includeBuild 'included'
+        """
+        // The script that a lookup selects
+        kotlinFile "root/build.gradle.kts", ""
+        // The script that settings name
+        buildFile "root/build.gradle", ""
+        settingsFile "included/settings.gradle", """
+            rootProject.name = 'included'
+        """
+        buildFile "included/build.gradle", """
+            def registry = project.services.get(${BuildStateRegistry.name})
+            tasks.register('buildFiles') {
+                doLast {
+                    registry.visitBuilds { b ->
+                        b.projects.allProjects.findAll { it.created }.each { p ->
+                            def buildFile = p.mutableModel.buildFile
+                            println "build file of " + p.identityPath + " = '" + buildFile.parentFile.name + "/" + buildFile.name + "'"
+                        }
+                    }
+                }
+            }
+        """
+
+        when:
+        configurationCacheRun(":included:buildFiles")
+
+        then:
+        outputContains("build file of : = 'root/build.gradle'")
+
+        when:
+        configurationCacheRun(":included:buildFiles")
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains("build file of : = 'root/build.gradle'")
     }
 
     def "restores only projects that have work scheduled when buildSrc present"() {

@@ -196,7 +196,7 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
         new BuildGradleKtsTestFile(testDirectory, KOTLIN.fileNameFor("build"))
     }
 
-    TestFile buildKotlinFile(@Language(value = "kotlin") String script) {
+    BuildGradleKtsTestFile buildKotlinFile(@Language(value = "kotlin") String script) {
         buildKotlinFile << script
     }
 

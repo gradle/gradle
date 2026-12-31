@@ -34,8 +34,8 @@ class DefaultScriptFileResolverTest extends Specification {
         expect:
         ScriptingLanguages.all().collect { it.extension } == [
             ".gradle.xdl",
-            ".gradle",
             ".gradle.kts",
+            ".gradle",
             ".gradle.dcl"
         ]
     }
@@ -69,16 +69,16 @@ class DefaultScriptFileResolverTest extends Specification {
 
         where:
         createFiles                                                   | expectedSelectedCandidate | expectedNotifiedFiles
-        []                                                            | null                      | ["a.gradle.xdl", "a.gradle", "a.gradle.kts", "a.gradle.dcl"]
-        ["a.gradle"]                                                  | "a.gradle"                | ["a.gradle.xdl", "a.gradle"]
-        ["a.gradle.kts"]                                              | "a.gradle.kts"            | ["a.gradle.xdl", "a.gradle", "a.gradle.kts"]
-        ["a.gradle.dcl"]                                              | "a.gradle.dcl"            | ["a.gradle.xdl", "a.gradle", "a.gradle.kts", "a.gradle.dcl"]
-        ["a.gradle.xdl"]                                             | "a.gradle.xdl"           | ["a.gradle.xdl"]
-        ["a.gradle", "a.gradle.kts"]                                  | "a.gradle"                | ["a.gradle.xdl", "a.gradle"]
-        ["a.gradle", "a.gradle.dcl"]                                  | "a.gradle"                | ["a.gradle.xdl", "a.gradle"]
-        ["a.gradle.kts", "a.gradle.dcl"]                              | "a.gradle.kts"            | ["a.gradle.xdl", "a.gradle", "a.gradle.kts"]
-        ["a.gradle.dcl", "a.gradle.xdl"]                             | "a.gradle.xdl"           | ["a.gradle.xdl"]
-        ["a.gradle", "a.gradle.kts", "a.gradle.dcl", "a.gradle.xdl"] | "a.gradle.xdl"           | ["a.gradle.xdl"]
+        []                                                            | null                      | ["a.gradle.xdl", "a.gradle.kts", "a.gradle", "a.gradle.dcl"]
+        ["a.gradle.kts"]                                              | "a.gradle.kts"            | ["a.gradle.xdl", "a.gradle.kts"]
+        ["a.gradle"]                                                  | "a.gradle"                | ["a.gradle.xdl", "a.gradle.kts", "a.gradle"]
+        ["a.gradle.dcl"]                                              | "a.gradle.dcl"            | ["a.gradle.xdl", "a.gradle.kts", "a.gradle", "a.gradle.dcl"]
+        ["a.gradle.xdl"]                                              | "a.gradle.xdl"            | ["a.gradle.xdl"]
+        ["a.gradle", "a.gradle.kts"]                                  | "a.gradle.kts"            | ["a.gradle.xdl", "a.gradle.kts"]
+        ["a.gradle", "a.gradle.dcl"]                                  | "a.gradle"                | ["a.gradle.xdl", "a.gradle.kts", "a.gradle"]
+        ["a.gradle.kts", "a.gradle.dcl"]                              | "a.gradle.kts"            | ["a.gradle.xdl", "a.gradle.kts"]
+        ["a.gradle.dcl", "a.gradle.xdl"]                              | "a.gradle.xdl"            | ["a.gradle.xdl"]
+        ["a.gradle", "a.gradle.kts", "a.gradle.dcl", "a.gradle.xdl"]  | "a.gradle.xdl"            | ["a.gradle.xdl"]
     }
 
     /**

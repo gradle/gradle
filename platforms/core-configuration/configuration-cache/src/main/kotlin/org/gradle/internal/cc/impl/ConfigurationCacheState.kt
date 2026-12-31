@@ -999,12 +999,14 @@ class ConfigurationCacheState(
             val rootProjectName = readString()
             return readList {
                 val project = readNonNull<CachedProjectState>()
-                if (project is ProjectWithWork) {
-                    if (project.path == Path.ROOT) {
-                        build.registerRootProject(rootProjectName, project.projectDir, project.buildDir)
+                if (project.path == Path.ROOT) {
+                    if (project is ProjectWithWork) {
+                        build.registerRootProject(rootProjectName, project.projectDir, project.buildFile, project.buildDir)
                     } else {
-                        build.registerProject(project.path, project.projectDir, project.buildDir)
+                        build.registerRootProjectWithNoWork(project.projectDir, project.buildFile)
                     }
+                } else if (project is ProjectWithWork) {
+                    build.registerProject(project.path, project.projectDir, project.buildFile, project.buildDir)
                 }
                 project
             }

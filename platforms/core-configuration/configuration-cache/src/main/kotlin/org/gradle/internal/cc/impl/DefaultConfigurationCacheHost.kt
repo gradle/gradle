@@ -85,15 +85,16 @@ class DefaultConfigurationCacheHost internal constructor(
         override val gradle: GradleInternal
             get() = state.mutableModel
 
-        override fun registerRootProject(rootProjectName: String, projectDir: File, buildDir: File) {
+        override fun registerRootProject(rootProjectName: String, projectDir: File, buildFile: File, buildDir: File) {
             // Root project is registered when the settings are created, just need to adjust its properties
             val descriptor = rootProjectDescriptor()
             descriptor.name = rootProjectName
             descriptor.projectDir = projectDir
+            descriptor.buildFileName = buildFileNameOf(buildFile, projectDir)
             buildDirs[Path.ROOT] = buildDir
         }
 
-        override fun registerProject(projectPath: Path, dir: File, buildDir: File) {
+        override fun registerProject(projectPath: Path, dir: File, buildFile: File, buildDir: File) {
             val name = projectPath.name
             require(name != null)
 
@@ -105,9 +106,23 @@ class DefaultConfigurationCacheHost internal constructor(
                 projectDescriptorRegistry,
                 fileResolver,
                 service<Problems>()
-            )
+            ).buildFileName = buildFileNameOf(buildFile, dir)
             buildDirs[projectPath] = buildDir
         }
+
+        override fun registerRootProjectWithNoWork(projectDir: File, buildFile: File) {
+            val descriptor = rootProjectDescriptor()
+            descriptor.projectDir = projectDir
+            descriptor.buildFileName = buildFileNameOf(buildFile, projectDir)
+        }
+
+        /**
+         * The name that makes the restored descriptor use the build file of the stored project.
+         * With no name, the descriptor looks the build file up again, and settings may have named another one.
+         */
+        private
+        fun buildFileNameOf(buildFile: File, projectDir: File): String =
+            buildFile.relativeToOrNull(projectDir)?.path ?: buildFile.name
 
         override fun createProjects() {
             // Ensure projects are registered for look up e.g. by dependency resolution
