@@ -15,10 +15,10 @@
  */
 package org.gradle.launcher.cli;
 
+import org.gradle.api.Action;
 import org.gradle.api.internal.StartParameterInternal;
 import org.gradle.configuration.GradleLauncherMetaData;
 import org.gradle.initialization.DefaultBuildCancellationToken;
-import org.gradle.initialization.NoOpBuildEventConsumer;
 import org.gradle.initialization.ReportedException;
 import org.gradle.internal.concurrent.Stoppable;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
@@ -26,12 +26,13 @@ import org.gradle.internal.logging.events.BuildStartTimeEvent;
 import org.gradle.internal.logging.events.OutputEventListener;
 import org.gradle.internal.nativeintegration.console.ConsoleDetector;
 import org.gradle.internal.service.ServiceRegistry;
+import org.gradle.launcher.bootstrap.ExecutionListener;
 import org.gradle.launcher.exec.BuildActionExecutor;
 import org.gradle.launcher.exec.BuildActionParameters;
 import org.gradle.launcher.exec.BuildActionResult;
 import org.gradle.tooling.internal.provider.action.ExecuteBuildAction;
 
-public class RunBuildAction implements Runnable {
+public class RunBuildAction implements Action<ExecutionListener> {
     private final BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> executor;
     private final StartParameterInternal startParameter;
     private final GradleLauncherMetaData clientMetaData;
@@ -55,17 +56,19 @@ public class RunBuildAction implements Runnable {
     }
 
     @Override
-    public void run() {
+    public void execute(ExecutionListener listener) {
         try {
             outputEventListener.onOutput(new BuildStartTimeEvent(startTime));
             BuildActionResult result = executor.execute(
                 new ExecuteBuildAction(startParameter),
                 buildActionParameters,
-                new ClientBuildRequestContext(clientMetaData, startTime, sharedServices.get(ConsoleDetector.class).isInteractiveConsole(), new DefaultBuildCancellationToken(), new NoOpBuildEventConsumer())
+                new ClientBuildRequestContext(clientMetaData, startTime, sharedServices.get(ConsoleDetector.class).isInteractiveConsole(), new DefaultBuildCancellationToken(), listener::onBuildEvent)
             );
             if (result.hasFailure()) {
                 // Don't need to unpack the serialized failure. It will already have been reported and is not used by anything downstream of this action.
-                throw new ReportedException();
+                // A failure that was not serialized, such as a missing init script, is passed on for the summary of agent mode.
+                RuntimeException exception = result.getException();
+                throw exception == null ? new ReportedException() : new ReportedException(exception);
             }
         } finally {
             stoppable.stop();

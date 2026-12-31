@@ -121,7 +121,8 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
                 new DefaultProblemDefinition(new DefaultProblemId("id", "Id", new DefaultProblemGroup("group", "Group", null)), new DefaultSeverity(1), null),
                 null, null, [], [], [], new DefaultInternalPayloadSerializedAdditionalData("isolatable".bytes, payload), null)),
             new PhasedBuildActionResult(payload, PhasedActionResult.Phase.PROJECTS_LOADED),
-            new StreamedValue(payload)
+            new StreamedValue(payload),
+            new AgentBuildDetails([new AgentBuildDetails.FailureEntry("where", "what"), new AgentBuildDetails.FailureEntry(null, "what")])
         ]
     }
 

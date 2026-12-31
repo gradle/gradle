@@ -140,13 +140,13 @@ class BuildActionsFactory implements CommandLineActionCreator {
         }
 
         if (daemonParameters.isEnabled()) {
-            return Actions.toAction(runBuildWithDaemon(startParameter, daemonParameters, requestContext, buildLayoutConfiguration));
+            return runBuildWithDaemon(startParameter, daemonParameters, requestContext, buildLayoutConfiguration);
         }
         if (canUseCurrentProcess(daemonParameters, requestContext)) {
-            return Actions.toAction(runBuildInProcess(startParameter, daemonParameters));
+            return runBuildInProcess(startParameter, daemonParameters);
         }
 
-        return Actions.toAction(runBuildInSingleUseDaemon(startParameter, daemonParameters, requestContext, buildLayoutConfiguration));
+        return runBuildInSingleUseDaemon(startParameter, daemonParameters, requestContext, buildLayoutConfiguration);
     }
 
     private Runnable stopAllDaemons(DaemonParameters daemonParameters) {
@@ -163,7 +163,7 @@ class BuildActionsFactory implements CommandLineActionCreator {
         return new ReportDaemonStatusAction(statusClient);
     }
 
-    private Runnable runBuildWithDaemon(StartParameterInternal startParameter, DaemonParameters daemonParameters, DaemonRequestContext requestContext, BuildLayoutConfiguration buildLayoutConfiguration) {
+    private RunBuildAction runBuildWithDaemon(StartParameterInternal startParameter, DaemonParameters daemonParameters, DaemonRequestContext requestContext, BuildLayoutConfiguration buildLayoutConfiguration) {
         // Create a client that will match based on the daemon startup parameters.
         ServiceRegistry clientSharedServices = createGlobalClientServices();
         ServiceRegistry clientServices = clientSharedServices.get(DaemonClientFactory.class).createBuildClientServices(loggingServices, daemonParameters, requestContext, buildLayoutConfiguration, System.in, Optional.empty());
@@ -205,7 +205,7 @@ class BuildActionsFactory implements CommandLineActionCreator {
         );
     }
 
-    private Runnable runBuildInProcess(StartParameterInternal startParameter, DaemonParameters daemonParameters) {
+    private RunBuildAction runBuildInProcess(StartParameterInternal startParameter, DaemonParameters daemonParameters) {
         UnsupportedJavaRuntimeException.assertCurrentProcessSupportsDaemonJavaVersion();
 
         // Set the system properties and use this process
@@ -239,7 +239,7 @@ class BuildActionsFactory implements CommandLineActionCreator {
         return runBuildAndCloseServices(startParameter, daemonParameters, executor, buildProcessState.getServices(), buildProcessState);
     }
 
-    private Runnable runBuildInSingleUseDaemon(StartParameterInternal startParameter, DaemonParameters daemonParameters, DaemonRequestContext requestContext, BuildLayoutConfiguration buildLayoutConfiguration) {
+    private RunBuildAction runBuildInSingleUseDaemon(StartParameterInternal startParameter, DaemonParameters daemonParameters, DaemonRequestContext requestContext, BuildLayoutConfiguration buildLayoutConfiguration) {
         //(SF) this is a workaround until this story is completed. I'm hardcoding setting the idle timeout to be max X mins.
         //this way we avoid potential runaway daemons that steal resources on linux and break builds on windows.
         //We might leave that in if we decide it's a good idea for an extra safety net.
@@ -264,7 +264,7 @@ class BuildActionsFactory implements CommandLineActionCreator {
         return builder.provider(new DaemonClientGlobalServices()).build();
     }
 
-    private Runnable runBuildAndCloseServices(StartParameterInternal startParameter, DaemonParameters daemonParameters, BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> executor, ServiceRegistry sharedServices, Object... stopBeforeSharedServices) {
+    private RunBuildAction runBuildAndCloseServices(StartParameterInternal startParameter, DaemonParameters daemonParameters, BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> executor, ServiceRegistry sharedServices, Object... stopBeforeSharedServices) {
         BuildActionParameters parameters = createBuildActionParameters(startParameter, daemonParameters);
         Stoppable stoppable = new CompositeStoppable().add(stopBeforeSharedServices).add(sharedServices);
         return new RunBuildAction(executor, startParameter, clientMetaData(), getBuildStartTime(), parameters, sharedServices, loggingServices.get(OutputEventListener.class), stoppable);

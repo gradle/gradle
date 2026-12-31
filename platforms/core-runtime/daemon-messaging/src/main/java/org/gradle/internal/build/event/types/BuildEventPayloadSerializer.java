@@ -87,7 +87,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     private static final int FIRST_TYPE_TAG = 2;
 
     private static final class Codecs {
-        // Created on first use: every client creates the serializer, but only Tooling API clients receive build events.
+        // Created on first use: every client creates the serializer, but only Tooling API clients and clients in agent mode receive build events.
         private static final ImmutableList<Codec<?>> BY_TAG = ImmutableList.copyOf(Iterables.concat(
             progressEventCodecs(),
             descriptorCodecs(),
@@ -96,7 +96,8 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
             problemCodecs(),
             pluginCodecs(),
             testSourceCodecs(),
-            actionResultCodecs()
+            actionResultCodecs(),
+            agentModeCodecs()
         ));
         private static final Map<Class<?>, Integer> TAG_BY_TYPE = IntStream.range(0, BY_TAG.size()).boxed()
             .collect(Collectors.toMap(index -> BY_TAG.get(index).type, index -> FIRST_TYPE_TAG + index));
@@ -1036,6 +1037,25 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
             new Codec<>(StreamedValue.class,
                 (out, v) -> out.writePayload(v.getSerializedModel()),
                 in -> new StreamedValue(in.readPayload())
+            )
+        );
+    }
+
+    private static List<Codec<?>> agentModeCodecs() {
+        return Arrays.asList(
+            new Codec<>(AgentBuildDetails.class,
+                (out, v) -> out.writeList(v.getFailures()),
+                in -> new AgentBuildDetails(in.readList(AgentBuildDetails.FailureEntry.class))
+            ),
+            new Codec<>(AgentBuildDetails.FailureEntry.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getWhere());
+                    out.writeString(v.getWhat());
+                },
+                in -> new AgentBuildDetails.FailureEntry(
+                    in.readNullableString(),
+                    in.readString()
+                )
             )
         );
     }

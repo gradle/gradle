@@ -92,7 +92,8 @@ class BuildActionsFactoryTest extends Specification {
         def action = convert('--max-workers=5')
 
         then:
-        unwrapAction(action).startParameter.maxWorkerCount == 5
+        action instanceof RunBuildAction
+        action.startParameter.maxWorkerCount == 5
     }
 
     def "by default daemon is used"() {
@@ -232,21 +233,15 @@ class BuildActionsFactoryTest extends Specification {
     }
 
     void isDaemon(def action) {
-        def runnable = unwrapAction(action)
-        def executor = unwrapExecutor(runnable)
-        assert executor instanceof DaemonClient
+        assert unwrapExecutor(action) instanceof DaemonClient
     }
 
     void isInProcess(def action) {
-        def runnable = unwrapAction(action)
-        def executor = unwrapExecutor(runnable)
-        assert executor instanceof RunInProcess
+        assert unwrapExecutor(action) instanceof RunInProcess
     }
 
     void isSingleUseDaemon(def action) {
-        def runnable = unwrapAction(action)
-        def executor = unwrapExecutor(runnable)
-        assert executor instanceof SingleUseDaemonClient
+        assert unwrapExecutor(action) instanceof SingleUseDaemonClient
     }
 
     private Runnable unwrapAction(Action<?> action) {
@@ -254,8 +249,8 @@ class BuildActionsFactoryTest extends Specification {
         return action.runnable
     }
 
-    private BuildActionExecutor unwrapExecutor(Runnable runnable) {
-        assert runnable instanceof RunBuildAction
-        return runnable.executor
+    private BuildActionExecutor unwrapExecutor(Action<?> action) {
+        assert action instanceof RunBuildAction
+        return action.executor
     }
 }

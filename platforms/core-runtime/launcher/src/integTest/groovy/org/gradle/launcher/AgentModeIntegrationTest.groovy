@@ -19,6 +19,9 @@ package org.gradle.launcher
 import groovy.json.JsonSlurper
 import org.gradle.api.internal.tasks.userinput.UserInputHandler
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.NoDaemonGradleExecuter
+import org.gradle.launcher.daemon.client.DaemonDisappearedException
+import org.gradle.launcher.daemon.client.SingleUseDaemonClient
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
@@ -133,6 +136,162 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         and:
         agentOutput.text.contains("task is broken")
         agentOutput.text.contains("BUILD FAILED")
+    }
+
+    def "writes the failure of a task to the summary as the console shows it"() {
+        when:
+        fails("broken", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures == consoleFailures(logFile)
+        failures.size() == 1
+        failures[0].where.startsWith("Build file '${buildFile}' line: ")
+        failures[0].what.startsWith("Execution failed for task ':broken'")
+        failures[0].what.contains("> task is broken")
+        !failures[0].what.contains("\tat ")
+        fileSummary().failures == failures
+    }
+
+    def "writes the location of a build script error to the summary"() {
+        given:
+        buildFile << """
+            notAMethod()
+        """
+
+        when:
+        fails("hello", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures == consoleFailures(logFile)
+        failures.size() == 1
+        failures[0].where.startsWith("Build file '${buildFile}' line: ")
+        failures[0].what.contains("notAMethod()")
+    }
+
+    def "writes each failure of a build with several failures to the summary"() {
+        given:
+        buildFile << """
+            tasks.register("alsoBroken") {
+                doLast {
+                    throw new RuntimeException("task is also broken")
+                }
+            }
+        """
+
+        when:
+        fails("broken", "alsoBroken", "--agent", "--continue")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures == consoleFailures(logFile)
+        // The tasks can run in parallel, so the failures can come in either order
+        failures*.what.collect { it.readLines().last() }.sort() == ["> task is also broken", "> task is broken"]
+    }
+
+    def "keeps only the first and last lines of a long failure in the summary line, and all of it in the summary file"() {
+        given:
+        buildFile << """
+            tasks.register("brokenAtLength") {
+                doLast {
+                    throw new RuntimeException((1..100).collect { "line \$it" }.join("\\n"))
+                }
+            }
+        """
+
+        when:
+        fails("brokenAtLength", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        stdoutSummary().failures.size() == 1
+        def stdoutFailure = stdoutSummary().failures[0]
+        def fileFailure = fileSummary().failures[0]
+        stdoutFailure.what_truncated == true
+        stdoutFailure.what.readLines().size() < fileFailure.what.readLines().size()
+        stdoutFailure.what.startsWith("Execution failed for task ':brokenAtLength'")
+        stdoutFailure.what.contains(" lines not shown)\n")
+        stdoutFailure.what.endsWith("line 100")
+        fileFailure.what.contains("> line 1\n")
+        !fileFailure.containsKey("what_truncated")
+    }
+
+    def "writes no failures to the summary of a successful build"() {
+        when:
+        succeeds("hello", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        !stdoutSummary().containsKey("failures")
+        !fileSummary().containsKey("failures")
+    }
+
+    def "writes an unknown command-line option to the summary"() {
+        when:
+        fails("hello", "--agent", "--not-an-option")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures.size() == 1
+        failures[0].what.contains("--not-an-option")
+        fileSummary().failures == failures
+    }
+
+    def "writes a missing init script to the summary"() {
+        when:
+        fails("hello", "--agent", "--init-script", "missing.gradle")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures == [[what: "The specified initialization script '${file("missing.gradle")}' does not exist."]]
+        fileSummary().failures == failures
+    }
+
+    def "writes a daemon that disappears during the build to the summary"() {
+        given:
+        executer.requireDaemon().requireIsolatedDaemons()
+        executer.withStackTraceChecksDisabled() // daemon log may contain stack traces
+        buildFile << """
+            tasks.register("exits") {
+                doLast {
+                    System.exit(0)
+                }
+            }
+        """
+
+        when:
+        fails("exits", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        def failures = stdoutSummary().failures
+        failures == [[what: DaemonDisappearedException.MESSAGE]]
+        fileSummary().failures == failures
+    }
+
+    def "writes the failure of a build that runs in the client process to the summary"() {
+        given:
+        def inProcess = new NoDaemonGradleExecuter(distribution, temporaryFolder, buildContext)
+
+        when:
+        def result = inProcess.withTasks("broken").withArguments("--agent").runWithFailure()
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted(result.output)
+        !logFile.text.contains(SingleUseDaemonClient.MESSAGE)
+        def failures = parseJson(result.output.readLines()[1]).failures
+        failures == consoleFailures(logFile)
+        failures.size() == 1
+        failures[0].what.contains("> task is broken")
+
+        cleanup:
+        inProcess?.cleanup()
     }
 
     def "prints the file location and streams output to the file while the build is still running"() {
@@ -603,6 +762,35 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         assert logFile.parentFile.name ==~ /[a-z2-7]{26}/
         assert logFile.parentFile.parentFile == file(buildsDir)
         return logFile
+    }
+
+    private Map<String, Object> stdoutSummary() {
+        return parseJson(output.readLines()[1])
+    }
+
+    private Map<String, Object> fileSummary() {
+        return parseJson(file(stdoutSummary().summary_file).text)
+    }
+
+    /**
+     * Returns the "Where" and "What went wrong" blocks that the console wrote to the log file, as summary entries.
+     */
+    private static List<Map<String, String>> consoleFailures(TestFile logFile) {
+        def lines = logFile.text.readLines()
+        def failures = []
+        String where = null
+        lines.eachWithIndex { line, i ->
+            if (line == "* Where:" || line == "* What went wrong:") {
+                def block = lines.drop(i + 1).takeWhile { !it.empty }.join("\n")
+                if (line == "* Where:") {
+                    where = block
+                } else {
+                    failures << (where == null ? [what: block] : [where: where, what: block])
+                    where = null
+                }
+            }
+        }
+        return failures
     }
 
     private static Map<String, Object> parseJson(String json) {

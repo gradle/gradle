@@ -29,4 +29,10 @@ public interface ExecutionListener {
      * @param failure The execution failure. This exception has already been logged.
      */
     void onFailure(Throwable failure);
+
+    /**
+     * Receives an event that the build sends to the client.
+     */
+    default void onBuildEvent(Object event) {
+    }
 }
