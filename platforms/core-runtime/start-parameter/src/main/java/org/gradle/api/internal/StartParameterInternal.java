@@ -72,6 +72,7 @@ public class StartParameterInternal extends StartParameter {
     private @Nullable String develocityPluginVersion;
     private boolean sharedMavenMirrorSettings = false;
     private boolean continueOnVerificationFailure = true;
+    private boolean agentMode = false;
     // Runtime-only wiring, deliberately transient: a StartParameter captured in task state must be
     // serializable to the configuration cache without dragging the listener (and its services) along.
     private transient @Nullable Consumer<String> mutationListener;
@@ -219,6 +220,7 @@ public class StartParameterInternal extends StartParameter {
         p.parallelToolingModelBuilding = parallelToolingModelBuilding;
         p.sharedMavenMirrorSettings = sharedMavenMirrorSettings;
         p.continueOnVerificationFailure = continueOnVerificationFailure;
+        p.agentMode = agentMode;
         return p;
     }
 
@@ -526,6 +528,15 @@ public class StartParameterInternal extends StartParameter {
     public void setSharedMavenMirrorSettings(boolean sharedMavenMirrorSettings) {
         onMutableCall("setSharedMavenMirrorSettings(boolean)");
         this.sharedMavenMirrorSettings = sharedMavenMirrorSettings;
+    }
+
+    public boolean isAgentMode() {
+        return agentMode;
+    }
+
+    public void setAgentMode(boolean agentMode) {
+        onMutableCall("setAgentMode(boolean)");
+        this.agentMode = agentMode;
     }
 
     public Option.Value<Boolean> getParallelToolingModelBuilding() {
