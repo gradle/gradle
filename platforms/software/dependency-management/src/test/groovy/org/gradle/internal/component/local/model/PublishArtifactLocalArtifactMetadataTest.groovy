@@ -55,6 +55,40 @@ class PublishArtifactLocalArtifactMetadataTest extends Specification {
         metadata.hashCode() != different2.hashCode()
     }
 
+    def "reads only the type and extension of the publish artifact until the full name is requested"() {
+        def publishArtifact = Mock(PublishArtifact)
+
+        when:
+        def metadata = new PublishArtifactLocalArtifactMetadata(newComponentId("foo"), publishArtifact)
+        def type = metadata.type
+        def extension = metadata.extension
+
+        then:
+        type == "type"
+        extension == "ext"
+        1 * publishArtifact.getType() >> "type"
+        1 * publishArtifact.getExtension() >> "ext"
+        0 * publishArtifact._
+
+        when:
+        def name = metadata.name
+
+        then:
+        name.name == "name"
+        name.classifier == "classifier"
+        1 * publishArtifact.getName() >> "name"
+        1 * publishArtifact.getType() >> "type"
+        1 * publishArtifact.getExtension() >> "ext"
+        1 * publishArtifact.getClassifier() >> "classifier"
+        0 * publishArtifact._
+
+        when:
+        metadata.name
+
+        then:
+        0 * publishArtifact._
+    }
+
     ComponentIdentifier newComponentId(String id) {
         DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId(id, id), id);
     }

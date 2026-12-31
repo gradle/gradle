@@ -43,14 +43,17 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
 
     def variant = Mock(ResolvedVariant) {
         getAttributes() >> AttributeTestUtil.attributes(['artifactType': 'jar'])
+        getAttributesWithoutArtifactExtension() >> AttributeTestUtil.attributes(['artifactType': 'jar'])
         asDescribable() >> Describables.of("mock resolved variant")
     }
     def otherVariant = Mock(ResolvedVariant) {
         getAttributes() >> AttributeTestUtil.attributes(['artifactType': 'classes'])
+        getAttributesWithoutArtifactExtension() >> AttributeTestUtil.attributes(['artifactType': 'classes'])
         asDescribable() >> Describables.of("mock other resolved variant")
     }
     def yetAnotherVariant = Mock(ResolvedVariant) {
         getAttributes() >> AttributeTestUtil.attributes(['artifactType': 'foo'])
+        getAttributesWithoutArtifactExtension() >> AttributeTestUtil.attributes(['artifactType': 'foo'])
         asDescribable() >> Describables.of("mock another resolved variant")
     }
 
@@ -67,8 +70,31 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
 
         then:
         result == resolvedArtifactSet
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> [variant]
         1 * variant.getArtifacts() >> resolvedArtifactSet
+        0 * consumerProvidedVariantFinder._
+    }
+
+    def 'does not compute all attributes of variants whose known attributes do not match'() {
+        given:
+        def resolvedArtifactSet = Mock(ResolvedArtifactSet)
+        def lintAttributes = AttributeTestUtil.attributes(['artifactType': 'lint'])
+        def lintVariant = Mock(ResolvedVariant) {
+            getAttributesWithoutArtifactExtension() >> lintAttributes
+        }
+        def selector = newSelector()
+
+        when:
+        def result = selector.select(variantSetOf([lintVariant, variant]), requestedAttributes, false)
+
+        then:
+        result == resolvedArtifactSet
+        _ * attributeMatcher.isMatchingCandidate(lintAttributes, _) >> false
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
+        1 * attributeMatcher.matchMultipleCandidates([variant], _) >> [variant]
+        1 * variant.getArtifacts() >> resolvedArtifactSet
+        0 * lintVariant.getAttributes()
         0 * consumerProvidedVariantFinder._
     }
 
@@ -86,6 +112,7 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
 
         1 * variantSet.getProducerSchema() >> ImmutableAttributesSchema.EMPTY
         1 * variantSet.getOverriddenAttributes() >> ImmutableAttributes.EMPTY
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> [variant, otherVariant]
         2 * attributeMatcher.isMatchingValue(_, _, _) >> true
         0 * consumerProvidedVariantFinder._
@@ -105,6 +132,7 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
         then:
         result == transformed
 
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> Collections.emptyList()
         1 * consumerProvidedVariantFinder.findCandidateTransformationChains(variants, requestedAttributes) >> transformedVariants
         1 * candidates.transformCandidate(variant, transformedVariants[0].getTransformedVariantDefinition()) >> transformed
@@ -125,6 +153,7 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
         then:
         result == transformed
 
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> Collections.emptyList()
         1 * consumerProvidedVariantFinder.findCandidateTransformationChains(variants, requestedAttributes) >> transformedVariants
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> [transformedVariants[resultNum]]
@@ -147,6 +176,7 @@ class AttributeMatchingArtifactVariantSelectorSpec extends Specification {
         result instanceof BrokenResolvedArtifactSet
         result.failure instanceof ArtifactSelectionException
 
+        _ * attributeMatcher.isMatchingCandidate(_, _) >> true
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> Collections.emptyList()
         1 * consumerProvidedVariantFinder.findCandidateTransformationChains(variants, requestedAttributes) >> transformedVariants
         1 * attributeMatcher.matchMultipleCandidates(_, _) >> transformedVariants
