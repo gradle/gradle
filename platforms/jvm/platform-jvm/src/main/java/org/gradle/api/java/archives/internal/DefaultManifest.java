@@ -100,12 +100,6 @@ public class DefaultManifest implements ManifestInternal {
         return contentCharsetProvider;
     }
 
-    @Override
-    @SuppressWarnings("deprecation")
-    public String getContentCharset() {
-        return getEffectiveContentCharset();
-    }
-
     private String getEffectiveContentCharset() {
         return contentCharsetProvider == null ? contentCharset : contentCharsetProvider.getOrElse(contentCharset);
     }
