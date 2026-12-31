@@ -1422,6 +1422,10 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
      * <p>If the project has already been evaluated, the action never executes.</p>
      * <p>If you call this method within a <code>beforeEvaluate</code> action, the passed action never executes.</p>
      *
+     * <p>Avoid using this method to configure projects, because the result depends on the order in which the actions
+     * were added. Use {@link org.gradle.api.invocation.GradleLifecycle#beforeProject(IsolatedAction)} in a settings
+     * file or an init script instead.</p>
+     *
      * @param action the action to execute.
      * @since 0.7
      */
@@ -1430,14 +1434,19 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
 
     /**
      * <p>Adds an action to call immediately after this project is evaluated.</p>
-     * <p>Passes the project to the
-     * action as a parameter. Actions passed to this method execute in the same order they were passed.
-     * A parent project may add an action to its child projects to further configure those projects based
-     * on their state after their build files run.</p>
+     * <p>Passes the project to the action as a parameter. Actions passed to this
+     * method execute in the same order they were passed.</p>
      *
      * <p>If the project has already been evaluated, this method fails.</p>
      * <p>If you call this method within an <code>afterEvaluate</code> action, the passed action executes after all
      * previously added <code>afterEvaluate</code> actions finish executing.</p>
+     *
+     * <p>Avoid using this method to configure tasks, wire properties, or react to plugin application, because the
+     * result depends on the order in which the actions were added. Use lazy
+     * {@link org.gradle.api.provider.Property} types and
+     * {@link org.gradle.api.plugins.PluginManager#withPlugin(String, Action)} instead. See
+     * <a href="https://docs.gradle.org/current/userguide/best_practices_general.html#avoid_after_evaluate">Avoid
+     * afterEvaluate</a> for the reasons, and for the cases where this method may still be appropriate.</p>
      *
      * @param action the action to execute.
      * @since 0.7
@@ -1447,6 +1456,9 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
 
     /**
      * <p>Adds a closure to call immediately before this project is evaluated.</p>
+     *
+     * <p>Avoid using this method to configure projects. See {@link #beforeEvaluate(Action)} for the reason and the
+     * alternative.</p>
      *
      * @param closure The closure to call.
      * @see Project#beforeEvaluate(Action)
@@ -1459,6 +1471,9 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
 
     /**
      * <p>Adds a closure to call immediately after this project is evaluated.</p>
+     *
+     * <p>Avoid using this method to configure tasks, wire properties, or react to plugin application. See
+     * {@link #afterEvaluate(Action)} for the reasons and the alternatives.</p>
      *
      * @param closure The closure to call.
      * @see Project#afterEvaluate(Action)
