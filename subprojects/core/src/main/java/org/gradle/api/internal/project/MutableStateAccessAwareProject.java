@@ -28,6 +28,7 @@ import org.gradle.api.Project;
 import org.gradle.api.ProjectEvaluationListener;
 import org.gradle.api.Task;
 import org.gradle.api.UnknownProjectException;
+import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.artifacts.dsl.ArtifactHandler;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -751,6 +752,11 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     @Override
     public DependencyFactory getDependencyFactory() {
         return delegate.getDependencyFactory();
+    }
+
+    @Override
+    public ProjectDependency asDependency() {
+        return delegate.asDependency();
     }
 
     @Override

@@ -68,7 +68,6 @@ class AbstractAndroidProjectSmokeTest extends AbstractSmokeTest implements Runne
     protected SmokeTestGradleRunner.SmokeTestBuildResult buildLocation(File projectDir, String agpVersion) {
         return runnerForLocation(projectDir, agpVersion, "assembleDebug", *excludingCCIncompatibleTasks())
             .deprecations(AndroidProjectDeprecations) {
-                expectProjectDependencyNotationDeprecation()
                 expectSetVisibleDeprecation()
             }
             .build()
@@ -77,7 +76,6 @@ class AbstractAndroidProjectSmokeTest extends AbstractSmokeTest implements Runne
     protected SmokeTestGradleRunner.SmokeTestBuildResult buildCachedLocation(File projectDir, String agpVersion) {
         return runnerForLocation(projectDir, agpVersion, "assembleDebug", *excludingCCIncompatibleTasks())
             .deprecations(AndroidProjectDeprecations) {
-                expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache())
                 expectSetVisibleDeprecationIf(GradleContextualExecuter.isNotConfigCache())
             }
             .build()

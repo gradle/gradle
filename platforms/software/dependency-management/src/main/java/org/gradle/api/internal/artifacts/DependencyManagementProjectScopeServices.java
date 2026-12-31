@@ -69,7 +69,6 @@ class DependencyManagementProjectScopeServices implements ServiceRegistrationPro
 
         DependencyNotationParser dependencyNotationParser = DependencyNotationParser.create(
             instantiator,
-            factory,
             classPathRegistry,
             fileCollectionFactory,
             runtimeShadedJarFactory,

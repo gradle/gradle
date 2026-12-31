@@ -25,6 +25,7 @@ import org.gradle.api.Project
 import org.gradle.api.ProjectState
 import org.gradle.api.Task
 import org.gradle.api.artifacts.ConfigurationContainer
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.artifacts.dsl.ArtifactHandler
 import org.gradle.api.artifacts.dsl.DependencyFactory
 import org.gradle.api.artifacts.dsl.DependencyHandler
@@ -273,6 +274,9 @@ abstract class ProjectDelegate : Project {
 
     override fun getDependencyFactory(): DependencyFactory =
         delegate.dependencyFactory
+
+    override fun asDependency(): ProjectDependency =
+        delegate.asDependency()
 
     override fun getResources(): ResourceHandler =
         delegate.resources

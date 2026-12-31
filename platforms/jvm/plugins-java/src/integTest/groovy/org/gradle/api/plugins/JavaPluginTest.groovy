@@ -435,10 +435,10 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         appProject.pluginManager.apply(JavaPlugin)
 
         appProject.dependencies {
-            implementation middleProject
+            implementation middleProject.asDependency()
         }
         middleProject.dependencies {
-            implementation commonProject
+            implementation commonProject.asDependency()
         }
 
         and:
@@ -488,23 +488,23 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         }
 
         appProject.dependencies {
-            implementation middleProject
-            implementation(appProject) {
+            implementation middleProject.asDependency()
+            implementation(appProject.asDependency()) {
                 capabilities {
                     requireCapability("group:appProject-other")
                 }
             }
         }
         middleProject.dependencies {
-            implementation commonProject
-            implementation(middleProject) {
+            implementation commonProject.asDependency()
+            implementation(middleProject.asDependency()) {
                 capabilities {
                     requireCapability("group:middleProject-other")
                 }
             }
         }
         commonProject.dependencies {
-            implementation(commonProject) {
+            implementation(commonProject.asDependency()) {
                 capabilities {
                     requireCapability("group:commonProject-other")
                 }

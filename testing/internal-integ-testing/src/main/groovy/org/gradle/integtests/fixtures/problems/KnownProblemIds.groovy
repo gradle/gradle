@@ -126,6 +126,8 @@ class KnownProblemIds {
         'Gradle:Build Logic:Project feature apply action declared safe injects an unsafe service': ['Project feature apply action declared safe injects an unsafe service'],
         'Others:My plugin:Plugin problem': ['Plugin problem'],
         'Dependencies:Declaration:Declaration problem': ['Declaration problem'],
+        'Dependencies:Declaration:Project used as dependency notation': ['Project used as dependency notation'],
+        'Dependencies:Declaration:Project used as dependency constraint notation': ['Project used as dependency constraint notation'],
         'Compilation:Java:Compiler initialization failed': ['Compiler initialization failed'],
         'Compilation:Groovy:tools.jar is missing': ['tools.jar is missing'],
         // Java compiler diagnostics are named after javac's message templates, an open set that changes with the JDK

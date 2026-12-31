@@ -269,7 +269,7 @@ class SwiftPackageManagerExportPluginTest extends Specification {
         project.pluginManager.apply("swift-library")
         lib1.pluginManager.apply("swift-library")
 
-        project.dependencies.add("implementation", lib1)
+        project.dependencies.add("implementation", lib1.asDependency())
 
         project.evaluate()
 

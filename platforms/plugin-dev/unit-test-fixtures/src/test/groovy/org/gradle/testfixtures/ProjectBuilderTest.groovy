@@ -68,6 +68,17 @@ class ProjectBuilderTest extends Specification {
         child.buildFile == child.file("build.gradle")
     }
 
+    def "asDependency() returns a dependency on the project itself"() {
+        when:
+        def root = ProjectBuilder.builder().build()
+        def child = ProjectBuilder.builder().withName("child").withParent(root).build()
+
+        then:
+        root.asDependency().path == root.path
+        child.asDependency().path == ':child'
+        child.asDependency().path == child.dependencyFactory.createProjectDependency().path
+    }
+
     private Project buildProject() {
         ProjectBuilder.builder().withProjectDir(temporaryFolder.testDirectory).build()
     }

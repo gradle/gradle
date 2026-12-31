@@ -25,7 +25,6 @@ import org.gradle.api.artifacts.MinimalExternalModuleDependency;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ClassPathRegistry;
-import org.gradle.api.internal.artifacts.DefaultProjectDependencyFactory;
 import org.gradle.api.internal.artifacts.dependencies.DefaultExternalModuleDependency;
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableMinimalDependency;
 import org.gradle.api.internal.artifacts.dependencies.MinimalExternalModuleDependencyInternal;
@@ -47,7 +46,6 @@ import java.util.Map;
 
 public class DependencyNotationParser {
     public static DependencyNotationParser create(Instantiator instantiator,
-                                                  DefaultProjectDependencyFactory dependencyFactory,
                                                   ClassPathRegistry classPathRegistry,
                                                   FileCollectionFactory fileCollectionFactory,
                                                   RuntimeShadedJarFactory runtimeShadedJarFactory,
@@ -62,7 +60,7 @@ public class DependencyNotationParser {
         NotationConverter<FileCollection, ? extends FileCollectionDependency> filesNotationConverter =
             new DependencyFilesNotationConverter(instantiator);
         NotationConverter<Project, ? extends ProjectDependency> projectNotationConverter =
-            new DependencyProjectNotationConverter(dependencyFactory);
+            new DependencyProjectNotationConverter(problems);
         DependencyClassPathNotationConverter dependencyClassPathNotationConverter = new DependencyClassPathNotationConverter(instantiator, classPathRegistry, fileCollectionFactory, runtimeShadedJarFactory);
         NotationParser<Object, Dependency> notationParser = NotationParserBuilder
             .toType(Dependency.class)
