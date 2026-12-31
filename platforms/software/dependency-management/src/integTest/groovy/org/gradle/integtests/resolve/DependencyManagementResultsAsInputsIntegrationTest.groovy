@@ -30,7 +30,7 @@ import org.gradle.internal.Describables
 import org.gradle.internal.component.external.model.DefaultImmutableCapability
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactIdentifier
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier
-import org.gradle.internal.component.local.model.DefaultLibraryComponentSelector
+import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.Path
 import spock.lang.Issue
@@ -249,7 +249,7 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
             import ${Describables.name}
             import ${DefaultComponentSelectionDescriptor.name}
             import ${ComponentSelectionReasons.name}
-            import ${DefaultLibraryComponentSelector.name}
+            import ${DefaultModuleComponentSelector.name}
 
             abstract class TaskWithInput extends DefaultTask {
 
@@ -302,7 +302,7 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
         "ResolvedComponentResult"      | "configurations.create('foo'){ it.dependencies.add(project.dependencyFactory.create(\"org:\${System.getProperty('n')}:1.0\")) }.incoming.resolutionResult.rootComponent.get().dependencies.first().selected"
         "ModuleVersionIdentifier"      | "DefaultModuleVersionIdentifier.newId('group', System.getProperty('n'), '1.0')"
 //        "DependencyResult"             | "null"
-        "ComponentSelector"            | "new DefaultLibraryComponentSelector(':sub', System.getProperty('n'))"
+        "ComponentSelector"            | "DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId('group', System.getProperty('n')), '1.0')"
         "ComponentSelectionReason"     | "ComponentSelectionReasons.of(ComponentSelectionReasons.REQUESTED.withDescription(Describables.of('csd-' + System.getProperty('n'))))"
         "ComponentSelectionDescriptor" | "new DefaultComponentSelectionDescriptor(ComponentSelectionCause.REQUESTED, Describables.of('csd-' + System.getProperty('n')))"
         "CapabilitySelector"           | "project.dependencyFactory.create('org:lib:1.0').tap { capabilities { requireCapability('org:' + System.getProperty('n')) } }.capabilitySelectors.first()"

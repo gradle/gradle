@@ -718,6 +718,19 @@ There is no direct replacement for the `c`, `objective-c`, `objective-cpp`, `ass
 The link:{groovyDslPath}/org.gradle.language.c.tasks.CCompile.html[`CCompile`], link:{groovyDslPath}/org.gradle.language.objectivec.tasks.ObjectiveCCompile.html[`ObjectiveCCompile`], link:{groovyDslPath}/org.gradle.language.objectivecpp.tasks.ObjectiveCppCompile.html[`ObjectiveCppCompile`], link:{groovyDslPath}/org.gradle.language.assembler.tasks.Assemble.html[`Assemble`], and link:{groovyDslPath}/org.gradle.language.rc.tasks.WindowsResourceCompile.html[`WindowsResourceCompile`] tasks are still available, but no plugin registers them.
 To use one of these tasks, register it in your build and configure it, including its `toolChain` and `targetPlatform` properties.
 
+[[removal_of_library_component_types]]
+=== Removal of `LibraryComponentSelector` and `LibraryBinaryIdentifier`
+
+Gradle 10.0.0 removes the `org.gradle.api.artifacts.component.LibraryComponentSelector` and `org.gradle.api.artifacts.component.LibraryBinaryIdentifier` types, which were <<upgrading_version_9.adoc#deprecated_software_model_types_9_10,deprecated in Gradle 9.10.0>>.
+Only the software model used these types, and Gradle did not use them in dependency resolution results.
+
+If your build or plugin checks whether a `ComponentSelector` is a `LibraryComponentSelector` or a `ComponentIdentifier` is a `LibraryBinaryIdentifier`, remove that check.
+Code that refers to either type no longer compiles against Gradle 10.
+
+Plugins compiled against earlier Gradle versions that refer to either type keep working.
+At runtime, Gradle provides an empty interface with each name, so checks for these types load and are always false.
+These interfaces have no methods, and no component selector or identifier implements them.
+
 [[removal_of_ant_integration]]
 === Removal of the Ant integration
 

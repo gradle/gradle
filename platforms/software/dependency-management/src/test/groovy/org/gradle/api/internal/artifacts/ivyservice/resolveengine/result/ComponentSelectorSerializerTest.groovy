@@ -19,7 +19,6 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.result
 import com.google.common.collect.ImmutableSet
 import org.gradle.api.artifacts.capability.CapabilitySelector
 import org.gradle.api.artifacts.component.ComponentSelector
-import org.gradle.api.artifacts.component.LibraryComponentSelector
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.component.ProjectComponentSelector
 import org.gradle.api.attributes.Attribute
@@ -33,7 +32,6 @@ import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.internal.component.external.model.DefaultImmutableCapability
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
-import org.gradle.internal.component.local.model.DefaultLibraryComponentSelector
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector
 import org.gradle.internal.component.local.model.ProjectComponentSelectorInternal
 import org.gradle.internal.component.local.model.TestComponentIdentifiers
@@ -183,25 +181,6 @@ class ComponentSelectorSerializerTest extends SerializerSpec {
 
         then:
         result.projectPath == ':myPath'
-    }
-
-    def "serializes LibraryComponentSelector project #projectPath library #libraryName"() {
-        given:
-        LibraryComponentSelector selection = new DefaultLibraryComponentSelector(projectPath, libraryName)
-
-        when:
-        LibraryComponentSelector result = serialize(selection, serializer)
-
-        then:
-        result.projectPath == projectPath
-        result.libraryName == libraryName
-
-        where:
-        projectPath | libraryName
-        ':myPath'   | null
-        ':myPath'   | 'myLib'
-        ':myPath'   | null
-        ':myPath'   | 'myLib'
     }
 
     def "serializes version constraint"() {
