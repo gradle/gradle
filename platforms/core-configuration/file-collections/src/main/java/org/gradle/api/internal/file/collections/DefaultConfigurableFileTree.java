@@ -60,19 +60,19 @@ public class DefaultConfigurableFileTree extends CompositeFileTree implements Co
 
     @Override
     public Set<File> getFiles() {
-        listener.fileCollectionObserved(this);
+        listener.filesOfFileCollectionObserved(this);
         return super.getFiles();
     }
 
     @Override
     public boolean isEmpty() {
-        listener.fileCollectionObserved(this);
+        listener.filesOfFileCollectionObserved(this);
         return super.isEmpty();
     }
 
     @Override
     public boolean contains(File file) {
-        listener.fileCollectionObserved(this);
+        listener.filesOfFileCollectionObserved(this);
         return super.contains(file);
     }
 

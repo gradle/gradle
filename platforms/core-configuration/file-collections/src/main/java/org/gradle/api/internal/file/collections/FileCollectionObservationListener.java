@@ -30,4 +30,12 @@ public interface FileCollectionObservationListener {
      * Called when the contents of the given file collection have been observed.
      */
     void fileCollectionObserved(FileCollectionInternal fileCollection);
+
+    /**
+     * Called when only the files of the given file collection have been observed, and not its directories.
+     * The observer cannot tell a missing or empty directory from a directory that has no files in the collection.
+     */
+    default void filesOfFileCollectionObserved(FileCollectionInternal fileCollection) {
+        fileCollectionObserved(fileCollection);
+    }
 }

@@ -102,14 +102,22 @@ class ConfigurationCacheFingerprintController internal constructor(
     }
 
     private
-    val fileCollectionFingerprinter =
-        fingerprinterRegistry.getFingerprinter(
-            DefaultFileNormalizationSpec.from(
-                InputNormalizer.ABSOLUTE_PATH,
-                DirectorySensitivity.DEFAULT,
-                LineEndingSensitivity.DEFAULT
+    val fileCollectionFingerprinters =
+        DirectorySensitivity.values().associateWith { directorySensitivity ->
+            fingerprinterRegistry.getFingerprinter(
+                DefaultFileNormalizationSpec.from(
+                    InputNormalizer.ABSOLUTE_PATH,
+                    directorySensitivity,
+                    LineEndingSensitivity.DEFAULT
+                )
             )
-        )
+        }
+
+    private
+    fun fileCollectionFingerprint(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode {
+        val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
+        return fileCollectionFingerprinters.getValue(directorySensitivity).fingerprint(snapshot, null).hash
+    }
 
     private
     abstract class WritingState {
@@ -429,10 +437,8 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun displayNameOf(file: File): String =
             inputFileCheckerHost.displayNameOf(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode =
+            fileCollectionFingerprint(fileCollection, directorySensitivity)
 
         override fun reportInput(input: PropertyProblem) =
             report.onInput(input)
@@ -495,10 +501,8 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun hashCodeOfDirectoryContent(file: File): HashCode =
             directoryChildrenNamesHash(file)
 
-        override fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode {
-            val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
-            return fileCollectionFingerprinter.fingerprint(snapshot, null).hash
-        }
+        override fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode =
+            fileCollectionFingerprint(fileCollection, directorySensitivity)
 
         override fun instantiateValueSourceOf(obtainedValue: ObtainedValue) =
             (host.valueSourceProviderFactory as DefaultValueSourceProviderFactory).instantiateValueSource(

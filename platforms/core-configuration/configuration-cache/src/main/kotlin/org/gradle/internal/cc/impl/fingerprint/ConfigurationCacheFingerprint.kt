@@ -21,6 +21,7 @@ import org.gradle.api.internal.properties.GradlePropertyScope
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
 import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.internal.file.FileType
+import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.serialize.graph.codecs.ValueObject
 import java.io.File
@@ -68,6 +69,7 @@ sealed class ConfigurationCacheFingerprint : ValueObject {
     data class WorkInputs(
         val workDisplayName: String,
         val fileSystemInputs: FileCollectionInternal,
+        val directorySensitivity: DirectorySensitivity,
         val fileSystemInputsFingerprint: HashCode
     ) : ConfigurationCacheFingerprint()
 
