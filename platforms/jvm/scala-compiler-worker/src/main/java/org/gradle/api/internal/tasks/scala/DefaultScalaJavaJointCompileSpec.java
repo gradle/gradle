@@ -31,6 +31,7 @@ public class DefaultScalaJavaJointCompileSpec extends DefaultJavaCompileSpec imp
     private File analysisFile;
     private File classfileBackupDir;
     private long buildStartTimestamp;
+    private File gradleUserHomeDir;
 
     public DefaultScalaJavaJointCompileSpec(File javaExecutable) {
         this.javaExecutable = javaExecutable;
@@ -113,5 +114,15 @@ public class DefaultScalaJavaJointCompileSpec extends DefaultJavaCompileSpec imp
 
     public void setBuildStartTimestamp(long buildStartTimestamp) {
         this.buildStartTimestamp = buildStartTimestamp;
+    }
+
+    @Override
+    public File getGradleUserHomeDir() {
+        return gradleUserHomeDir;
+    }
+
+    @Override
+    public void setGradleUserHomeDir(File gradleUserHomeDir) {
+        this.gradleUserHomeDir = gradleUserHomeDir;
     }
 }

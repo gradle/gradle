@@ -33,9 +33,13 @@ import sbt.internal.inc.Analysis;
 import sbt.internal.inc.IncrementalCompilerImpl;
 import sbt.internal.inc.Locate;
 import sbt.internal.inc.LoggedReporter;
-import sbt.internal.inc.PlainVirtualFileConverter;
+import sbt.internal.inc.MappedFileConverter;
 import sbt.internal.inc.ScalaInstance;
+import sbt.internal.inc.Stamps;
 import scala.Option;
+import scala.collection.immutable.ListMap;
+import scala.jdk.javaapi.CollectionConverters;
+import xsbti.FileConverter;
 import xsbti.T2;
 import xsbti.VirtualFile;
 import xsbti.compile.AnalysisContents;
@@ -60,7 +64,9 @@ import xsbti.compile.TransactionalManagerType;
 
 import javax.inject.Inject;
 import java.io.File;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -69,11 +75,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
     private static final Logger LOGGER = Logging.getLogger(ZincScalaCompiler.class);
+    private static final String PROJECT_ROOT = "BASE";
+    private static final String GRADLE_USER_HOME_ROOT = "GRADLE_USER_HOME";
 
     private final ScalaInstance scalaInstance;
     private final ScalaCompiler scalaCompiler;
     private final AnalysisStoreProvider analysisStoreProvider;
-    private final static PlainVirtualFileConverter CONVERTER = PlainVirtualFileConverter.converter();
 
     private final MapBackedCache<VirtualFile, DefinesClass> definesClassCache = new MapBackedCache<>(new ConcurrentHashMap<>());
 
@@ -98,20 +105,26 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
         List<String> scalacOptions = new ZincScalaCompilerArgumentsGenerator().generate(spec);
         List<String> javacOptions = new JavaCompilerArgumentsBuilder(spec).includeClasspath(false).noEmptySourcePath().build();
 
+        Map<String, Path> roots = relocatableRoots(spec);
+        FileConverter converter = new MappedFileConverter(ListMap.from(CollectionConverters.asScala(roots)), true);
+
         List<VirtualFile> classpath = new LinkedList<>();
         for (File classpathEntry : spec.getCompileClasspath()){
-            classpath.add(CONVERTER.toVirtualFile(classpathEntry.toPath()));
+            classpath.add(converter.toVirtualFile(classpathEntry.toPath()));
         }
         List<VirtualFile> sourceFiles = new LinkedList<>();
         for(File f: spec.getSourceFiles()){
-            sourceFiles.add(CONVERTER.toVirtualFile(f.toPath()));
+            sourceFiles.add(converter.toVirtualFile(f.toPath()));
         }
         CompileOptions compileOptions = CompileOptions.create()
                 .withSources(Iterables.toArray(sourceFiles, VirtualFile.class))
                 .withClasspath(Iterables.toArray(classpath, VirtualFile.class))
                 .withScalacOptions(scalacOptions.toArray(new String[0]))
                 .withClassesDirectory(spec.getDestinationDir().toPath())
-                .withJavacOptions(javacOptions.toArray(new String[0]));
+                .withJavacOptions(javacOptions.toArray(new String[0]))
+                .withConverter(converter)
+                // Class files loaded from the build cache have new timestamps, so compare them by content
+                .withStamper(Stamps.timeWrapBinaryStamps(converter));
 
         File analysisFile = spec.getAnalysisFile();
         Optional<AnalysisStore> analysisStore;
@@ -120,7 +133,7 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
             analysisStore = Optional.empty();
             classFileManagerType = IncOptions.defaultClassFileManagerType();
         } else {
-            analysisStore = Optional.of(analysisStoreProvider.get(analysisFile));
+            analysisStore = Optional.of(new RelocatableOptionsAnalysisStore(analysisStoreProvider.get(analysisFile), roots));
             classFileManagerType = Optional.of(TransactionalManagerType.of(spec.getClassfileBackupDir(), new SbtLoggerAdapter()));
         }
 
@@ -134,7 +147,7 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
                 .withTransitiveStep(5)
                 .withAuxiliaryClassFiles(auxiliaryClassFiles());
 
-        Setup setup = incremental.setup(new EntryLookup(spec),
+        Setup setup = incremental.setup(new EntryLookup(spec, converter),
                 false,
                 analysisFile.toPath(),
                 CompilerCache.fresh(),
@@ -178,6 +191,25 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
         return new AuxiliaryClassFiles[0];
     }
 
+    /**
+     * The directories that the analysis refers to by name, so the cached analysis is relocatable.
+     * Files outside of them, like the ones of a local file repository, keep their absolute path.
+     */
+    private static Map<String, Path> relocatableRoots(ScalaJavaJointCompileSpec spec) {
+        Path projectDir = spec.getWorkingDir().toPath();
+        Path gradleUserHomeDir = spec.getGradleUserHomeDir().toPath();
+        // The first root containing a file is used, so the nested one has to come first
+        Map<String, Path> roots = new LinkedHashMap<>();
+        if (gradleUserHomeDir.startsWith(projectDir)) {
+            roots.put(GRADLE_USER_HOME_ROOT, gradleUserHomeDir);
+            roots.put(PROJECT_ROOT, projectDir);
+        } else {
+            roots.put(PROJECT_ROOT, projectDir);
+            roots.put(GRADLE_USER_HOME_ROOT, gradleUserHomeDir);
+        }
+        return roots;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static T2<String, String>[] getExtra() {
         return new T2[0];
@@ -186,11 +218,11 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
     private class EntryLookup implements PerClasspathEntryLookup {
         private final Map<VirtualFile, File> analysisMap;
 
-        public EntryLookup(ScalaJavaJointCompileSpec spec) {
+        public EntryLookup(ScalaJavaJointCompileSpec spec, FileConverter converter) {
             this.analysisMap = new HashMap<>();
-            analysisMap.put(CONVERTER.toVirtualFile(spec.getDestinationDir().toPath()), spec.getAnalysisFile());
+            analysisMap.put(converter.toVirtualFile(spec.getDestinationDir().toPath()), spec.getAnalysisFile());
             for (Map.Entry<File, File> e: spec.getAnalysisMap().entrySet()){
-                analysisMap.put(CONVERTER.toVirtualFile(e.getKey().toPath()), e.getValue());
+                analysisMap.put(converter.toVirtualFile(e.getKey().toPath()), e.getValue());
             }
         }
         @Override

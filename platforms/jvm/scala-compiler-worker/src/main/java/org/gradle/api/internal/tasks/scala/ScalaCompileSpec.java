@@ -41,4 +41,8 @@ public interface ScalaCompileSpec extends JvmLanguageCompileSpec {
     void setAnalysisMap(Map<File, File> analysisMap);
 
     long getBuildStartTimestamp();
+
+    File getGradleUserHomeDir();
+
+    void setGradleUserHomeDir(File gradleUserHomeDir);
 }
