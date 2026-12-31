@@ -30,11 +30,11 @@ dependencies {
     api(projects.fileOperations)
 
     implementation(projects.core)
-    implementation(projects.logging)
     implementation(projects.platformBase)
 
     implementation(libs.commonsLang)
 
+    runtimeOnly(projects.logging)
     runtimeOnly(libs.groovy)
 
     testImplementation(testFixtures(projects.core))

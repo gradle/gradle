@@ -17,7 +17,6 @@
 package org.gradle.plugin.devel.variants
 
 import org.gradle.api.JavaVersion
-import org.gradle.api.artifacts.Dependency
 import org.gradle.api.plugins.UnknownPluginException
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.NoDaemonGradleExecuter
@@ -160,7 +159,7 @@ class GradlePluginWithVariantsPublicationIntegrationTest extends AbstractIntegra
             version = "1.0"
 
             configurations.configureEach {
-                if (canBeConsumed && name != '${Dependency.ARCHIVES_CONFIGURATION}')  {
+                if (canBeConsumed)  {
                     attributes {
                         attribute(GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE, objects.named(GradlePluginApiVersion, '1000.0'))
                     }
@@ -337,15 +336,13 @@ class GradlePluginWithVariantsPublicationIntegrationTest extends AbstractIntegra
 
             def color = Attribute.of("color", String)
             configurations.configureEach {
-                if (name != '${Dependency.ARCHIVES_CONFIGURATION}') {
-                    if (canBeConsumed && name.startsWith(alternate.name))  {
-                        attributes {
-                            attribute(color, 'green')
-                        }
-                    } else if (canBeConsumed && !name.startsWith(alternate.name))  {
-                        attributes {
-                            attribute(color, 'blue')
-                        }
+                if (canBeConsumed && name.startsWith(alternate.name))  {
+                    attributes {
+                        attribute(color, 'green')
+                    }
+                } else if (canBeConsumed && !name.startsWith(alternate.name))  {
+                    attributes {
+                        attribute(color, 'blue')
                     }
                 }
             }

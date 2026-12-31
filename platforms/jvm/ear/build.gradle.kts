@@ -21,7 +21,7 @@ dependencies {
     implementation(projects.execution)
     implementation(projects.fileCollections)
     implementation(projects.languageJava)
-    implementation(projects.logging)
+    runtimeOnly(projects.logging)
     implementation(projects.modelCore)
     implementation(projects.platformBase)
     implementation(projects.pluginsJava)

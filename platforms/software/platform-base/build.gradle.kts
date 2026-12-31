@@ -14,12 +14,12 @@ dependencies {
     api(libs.jsr305)
 
     implementation(projects.core)
-    implementation(projects.domainObjectCollections)
-    implementation(projects.logging)
     implementation(projects.serviceLookup)
     implementation(projects.execution)
 
     runtimeOnly(projects.dependencyManagement)
+    runtimeOnly(projects.domainObjectCollections)
+    runtimeOnly(projects.logging)
 
     implementation(libs.commonsLang)
 

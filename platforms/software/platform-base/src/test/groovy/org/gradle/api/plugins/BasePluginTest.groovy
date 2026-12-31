@@ -60,19 +60,6 @@ class BasePluginTest extends AbstractProjectBuilderSpec {
         assemble instanceOf(DefaultTask)
     }
 
-    def "assemble task builds the published artifacts"() {
-        given:
-        def someZip = project.tasks.create('someZip', Zip)
-
-        when:
-        project.pluginManager.apply(BasePlugin)
-        project.artifacts.archives someZip
-
-        then:
-        def assemble = project.tasks[BasePlugin.ASSEMBLE_TASK_NAME]
-        assemble dependsOn('someZip')
-    }
-
     def "adds rules when a configuration is added"() {
         when:
         project.pluginManager.apply(BasePlugin)
@@ -87,14 +74,6 @@ class BasePluginTest extends AbstractProjectBuilderSpec {
 
         when:
         project.pluginManager.apply(BasePlugin)
-        project.artifacts.archives someZip
-
-        then:
-        def buildArchives = project.tasks['buildArchives']
-        buildArchives instanceOf(DefaultTask)
-        buildArchives dependsOn('someZip')
-
-        when:
         project.configurations.create('conf')
         project.artifacts.conf someZip
 
@@ -102,7 +81,6 @@ class BasePluginTest extends AbstractProjectBuilderSpec {
         def buildConf = project.tasks['buildConf']
         buildConf instanceOf(DefaultTask)
         buildConf dependsOn('someZip')
-
     }
 
     def "adds a clean rule"() {
@@ -177,8 +155,6 @@ class BasePluginTest extends AbstractProjectBuilderSpec {
         defaultConfig.transitive
 
         and:
-        def archives = project.configurations[Dependency.ARCHIVES_CONFIGURATION]
-        defaultConfig.extendsFrom == [] as Set
-        archives.transitive
+        project.configurations.findByName("archives") == null
     }
 }

@@ -19,7 +19,6 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.configuration.ConfigurationAPIDeprecations
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
-import org.gradle.util.GradleVersion
 
 
 import static org.hamcrest.CoreMatchers.containsString
@@ -87,8 +86,6 @@ class BasePluginIntegrationTest extends AbstractIntegrationSpec {
         where:
         conf        | creationCall
         "default"   | "create('default')"
-        "archives"  | "archives"
-        "archives"  | "create('archives')"
     }
 
     def "can override archiveBaseName in custom Jar task"() {
@@ -110,35 +107,25 @@ class BasePluginIntegrationTest extends AbstractIntegrationSpec {
         succeeds("myJar")
     }
 
-    def "artifacts on archives and base configurations are built by assemble task"() {
+    def "a user-defined archives configuration is no longer special and its artifacts are not built by the assemble task"() {
         buildFile << """
             plugins {
                 id("base")
             }
 
             task jar1(type: Jar) {}
-            task jar2(type: Jar) {}
 
             configurations {
-                named("default") {
+                consumable("archives") {
                     outgoing.artifact(tasks.jar1)
-                }
-                archives {
-                    outgoing.artifact(tasks.jar2)
                 }
             }
         """
 
         expect:
-        executer.expectDocumentedDeprecationWarning(
-            "The archives configuration has been deprecated for artifact declaration. " +
-                "This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. " +
-                "Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#sec:archives-configuration"
-        )
         succeeds("assemble")
 
-        executedAndNotSkipped(":jar2")
+        notExecuted(":jar1")
     }
 
     def "artifacts on role-locked configurations are not built by the assemble task by default"() {

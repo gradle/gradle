@@ -265,6 +265,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.artifacts.Dependency",
+            "member": "Field ARCHIVES_CONFIGURATION",
+            "acceptation": "Removed deprecated archives configuration constant (deprecated in 9.0, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.artifacts.dsl.ComponentMetadataHandler",
             "member": "Method org.gradle.api.artifacts.dsl.ComponentMetadataHandler.all(java.lang.Object)",
             "acceptation": "Removed as part of the software model removal",

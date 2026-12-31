@@ -32,12 +32,6 @@ public interface Dependency {
      */
     String DEFAULT_CONFIGURATION = "default";
     /**
-     * The archives configuration.
-     *
-     * @since 0.7
-     */
-    String ARCHIVES_CONFIGURATION = "archives";
-    /**
      * The classifier.
      *
      * @since 0.7

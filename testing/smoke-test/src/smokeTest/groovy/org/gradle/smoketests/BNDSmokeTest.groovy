@@ -269,6 +269,10 @@ tasks.register("resolve", aQute.bnd.gradle.Resolve) {
 
 configurations {
     bundles
+    // BND's Resolve/Bndrun tasks look up the 'archives' configuration by name during task creation.
+    // The base plugin no longer creates it (removed in Gradle 10), so recreate it so the lookup succeeds.
+    // This workaround can be removed once https://github.com/bndtools/bnd/pull/7619 is merged.
+    consumable("archives")
 }
 
 dependencies {
@@ -355,6 +359,13 @@ tasks.named("jar") {
     bundle {
         properties.empty() // Make this work with CC per: https://github.com/bndtools/bnd/blob/master/gradle-plugins/README.md#gradle-configuration-cache-support
     }
+}
+
+// BND's Bndrun task looks up the 'archives' configuration by name during task creation.
+// The base plugin no longer creates it (removed in Gradle 10), so recreate it so the lookup succeeds.
+// This workaround can be removed once https://github.com/bndtools/bnd/pull/7619 is merged.
+configurations {
+    consumable("archives")
 }
 
 task run(type: aQute.bnd.gradle.Bndrun) {

@@ -33,7 +33,7 @@ dependencies {
     api(libs.jspecify)
 
     implementation(projects.fileOperations)
-    implementation(projects.logging)
+    runtimeOnly(projects.logging)
     implementation(projects.languageJava)
     implementation(projects.modelCore)
     implementation(projects.platformBase)

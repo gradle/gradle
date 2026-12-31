@@ -19,7 +19,6 @@ package org.gradle.plugins.ear
 import org.gradle.api.Action
 import org.gradle.api.Project
 import org.gradle.api.Task
-import org.gradle.api.artifacts.Dependency
 import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.tasks.JvmConstants
 import org.gradle.api.plugins.BasePlugin
@@ -122,7 +121,7 @@ class EarPluginTest extends AbstractProjectBuilderSpec {
 
         and:
         project.dependencies {
-            earlib project(path: childProject.path, configuration: 'archives')
+            earlib project(path: childProject.path)
         }
 
         and:
@@ -168,42 +167,13 @@ class EarPluginTest extends AbstractProjectBuilderSpec {
         task dependsOn(hasItems(JvmConstants.CLASSES_TASK_NAME, JvmConstants.COMPILE_JAVA_TASK_NAME))
     }
 
-    def "adds ear as publication"() {
-        when:
-        project.pluginManager.apply(EarPlugin)
-
-        and:
-        def archiveConfiguration = project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION)
-
-        then:
-        archiveConfiguration.getAllArtifacts().size() == 1
-        archiveConfiguration.getAllArtifacts().iterator().next().getType() == "ear"
-    }
-
-    def "adds to jar and war as publication"() {
+    def "builds ear, war and jar when assembling a war project"() {
         when:
         project.pluginManager.apply(EarPlugin)
         project.pluginManager.apply(WarPlugin)
 
-        and:
-        def archiveConfiguration = project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION)
-
         then:
-        archiveConfiguration.getAllArtifacts().size() == 3
-        archiveConfiguration.getAllArtifacts().collect { it.type }.containsAll("ear", "war", "jar")
-    }
-
-    def "adds to jar as publication"() {
-        when:
-        project.pluginManager.apply(EarPlugin)
-        project.pluginManager.apply(JavaPlugin)
-
-        and:
-        def archiveConfiguration = project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION)
-
-        then:
-        archiveConfiguration.getAllArtifacts().size() == 2
-        archiveConfiguration.getAllArtifacts().collect { it.type }.containsAll("ear", "jar")
+        project.tasks[BasePlugin.ASSEMBLE_TASK_NAME] dependsOn(EarPlugin.EAR_TASK_NAME, WarPlugin.WAR_TASK_NAME, JavaPlugin.JAR_TASK_NAME)
     }
 
     def "supports app dir"() {
@@ -250,7 +220,7 @@ class EarPluginTest extends AbstractProjectBuilderSpec {
         project.pluginManager.apply(EarPlugin)
         earTaskOf(project).setLibDirName("APP-INF/lib")
         project.dependencies {
-            earlib project(path: childProject.path, configuration: 'archives')
+            earlib project(path: childProject.path)
         }
 
         and:

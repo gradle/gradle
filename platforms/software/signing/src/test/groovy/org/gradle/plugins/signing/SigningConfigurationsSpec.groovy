@@ -22,9 +22,13 @@ class SigningConfigurationsSpec extends SigningProjectSpec {
     def setup() {
         applyPlugin()
         useJavadocAndSourceJars()
+        def jarTask = project.tasks.named("jar")
         project.configurations {
+            consumable("jars") {
+                outgoing.artifact(jarTask)
+            }
             meta
-            produced.extendsFrom meta, archives
+            produced.extendsFrom meta, jars
         }
 
         project.artifacts {
@@ -35,16 +39,16 @@ class SigningConfigurationsSpec extends SigningProjectSpec {
     def "sign configuration with defaults"() {
         when:
         signing {
-            sign configurations.archives, configurations.meta
+            sign configurations.jars, configurations.meta
         }
 
         then:
-        def signingTasks = [project.signArchives, project.signMeta]
+        def signingTasks = [project.signJars, project.signMeta]
 
         // TODO - find way to test that the appropriate dependencies have been setup
         //        it would be easy if we could do…
         //
-        // configurations.archives.buildArtifacts in signArchives.dependsOn
+        // configurations.jars.buildArtifacts in signJars.dependsOn
         //
         //        but we can't because of https://issues.gradle.org/browse/GRADLE-1608
 

@@ -32,7 +32,6 @@ import org.gradle.api.plugins.internal.JavaPluginHelper;
 import org.gradle.api.plugins.jvm.internal.JvmFeatureInternal;
 import org.gradle.api.plugins.jvm.internal.JvmPluginServices;
 import org.gradle.api.tasks.TaskProvider;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.jvm.component.internal.JvmSoftwareComponentInternal;
 import org.gradle.plugins.ear.descriptor.DeploymentDescriptor;
 import org.gradle.plugins.ear.descriptor.internal.DefaultDeploymentDescriptor;
@@ -136,11 +135,8 @@ public abstract class EarPlugin implements Plugin<Project> {
             task.setDeploymentDescriptor(deploymentDescriptor);
         });
 
-        DeprecationLogger.whileDisabled(() -> {
-            project.getConfigurations().getByName(Dependency.ARCHIVES_CONFIGURATION)
-                .getOutgoing()
-                .artifact(ear);
-        });
+        // Build the ear when running `assemble`.
+        project.getTasks().named(BasePlugin.ASSEMBLE_TASK_NAME).configure(task -> task.dependsOn(ear));
     }
 
     private void wireEarTaskConventions(Project project) {
