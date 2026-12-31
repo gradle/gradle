@@ -220,7 +220,7 @@ class JavaCompileProblemsIntegrationTest extends AbstractIntegrationSpec impleme
         result.error.contains("4 warnings\n")
     }
 
-    def "only failures are received when a multi-file compilation failure and warning happens"() {
+    def "syntax errors prevent javac from reaching the redundant casts"() {
         given:
         possibleFileLocations.put(writeJavaCausingTwoCompilationErrorsAndTwoWarnings("Foo").absolutePath, 2)
         possibleFileLocations.put(writeJavaCausingTwoCompilationErrorsAndTwoWarnings("Bar").absolutePath, 2)
@@ -231,6 +231,34 @@ class JavaCompileProblemsIntegrationTest extends AbstractIntegrationSpec impleme
         then:
         (0..3).each { verifyErrorProblem(receivedProblem(it)) }
         result.error.contains("4 errors\n")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39936")
+    def "warnings keep their severity when another source file fails to compile"() {
+        given:
+        possibleFileLocations.put(writeJavaCausingTwoCompilationWarnings("Warn").absolutePath, 2)
+        def broken = javaFile("src/main/java/Broken.java", """
+            public class Broken {
+                int value = "not an int";
+            }
+        """)
+        possibleFileLocations.put(broken.absolutePath, 1)
+
+        when:
+        fails("compileJava")
+
+        then:
+        def error = findReceivedProblem { it.severity == Severity.ERROR }
+        assertLocations(error)
+        error.exception != null
+        !error.exception.message.contains("redundant cast")
+        2.times {
+            def warning = findReceivedProblem { it.severity == Severity.WARNING }
+            verifyRedundantCastProblem(warning)
+            assert warning.exception == null
+        }
+        result.error.contains("1 error\n")
+        result.error.contains("2 warnings\n")
     }
 
     def "problems are received when two separate compilation task is executed"() {
