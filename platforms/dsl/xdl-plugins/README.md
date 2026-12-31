@@ -58,14 +58,10 @@ Put the schemas and the plugin descriptors directly in `src/main/xdl/`. The task
 files directly in that directory, and no subdirectory. Each `*.xdls` file is a schema, and each
 `*.xdl` file is a plugin descriptor.
 
-The directory must exist whenever the task runs. In a Java project, each build of the `main`
-source set runs the task. A Java project with no schema yet still needs the directory, for
-example with a `.gitkeep` file in it. Without the directory, the build fails before the task
-runs, with this problem:
-
-```
-property 'schemasDir' specifies directory '<project>/src/main/xdl' which doesn't exist
-```
+You can apply the plugin before you create `src/main/xdl/`. If the directory is missing or
+contains no files, Gradle skips code generation. On a clean build, `xdlCodegen` reports
+`NO-SOURCE`. Run `./gradlew xdlCodegen --info` to see why Gradle skipped generation or
+cleaned up previous output.
 
 A build script configures the task by its type, `xdl.gradleplugin.XdlCodegenTask`:
 
@@ -102,10 +98,13 @@ The task writes two subdirectories of `outputDir`:
   descriptors there.
 
 A run that finds a schema or a plugin descriptor deletes both subdirectories and writes them
-again. A type removed from a schema then disappears from the output. A run that finds neither logs
-`No .xdls schemas or .xdl configs found under <dir>; nothing to generate.` and keeps the previous
-output. That output still compiles into the jar and ships in it. After you remove the last schema
-and plugin descriptor of a project, run `clean` to remove it.
+again. A type removed from a schema then disappears from the output. In a Java project with the
+default `outputDir`, Gradle cleans up the previous output when you remove the last file from
+`schemasDir` or delete the directory.
+
+If other files remain, such as a `.gitkeep`, the task still runs. When it finds neither a schema
+nor a plugin descriptor, it logs `No .xdls schemas or .xdl configs found under <dir>; nothing to generate.`
+and keeps the previous output. Run `clean` to keep that output out of the jar.
 
 An error in a schema or a plugin descriptor fails the task before it changes the output (see
 "Errors"). A successful run logs one line, such as:

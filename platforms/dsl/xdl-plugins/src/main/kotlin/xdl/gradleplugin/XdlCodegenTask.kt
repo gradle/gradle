@@ -27,6 +27,7 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.SkipWhenEmpty
 import org.gradle.api.tasks.TaskAction
 import java.nio.charset.Charset
 
@@ -52,17 +53,16 @@ internal val GENERATED_CHARSET: Charset = Charsets.UTF_8
 @CacheableTask
 abstract class XdlCodegenTask : DefaultTask() {
 
-    // TODO: Read a missing directory as one with nothing to generate, as the registration of the plugin descriptors
-    // does.
     /**
      * The directory of the schemas, the `.xdls` files, and of the plugin descriptors, the `<plugin-id>.xdl` files, that
      * the task generates from. The task reads only the files directly under it. [XdlGradlePlugin] sets it to
      * `src/main/xdl` by convention.
      *
-     * The directory must exist. A project without it fails at this task, a Java project with no schema included.
-     * Gradle checks that an input directory exists before the task runs.
+     * If the directory is missing or contains no files, Gradle skips [run] and cleans up any previous outputs
+     * it owns, such as the files under the default [outputDir] in a Java project.
      */
     @get:InputDirectory
+    @get:SkipWhenEmpty
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val schemasDir: DirectoryProperty
 
@@ -133,9 +133,9 @@ abstract class XdlCodegenTask : DefaultTask() {
      * applies the plugin. The task also generates and packs a descriptor when the project has no schema, as when its
      * schema types all come from a dependency.
      *
-     * A run deletes the `java` and the `resources` subdirectories of [outputDir], then writes them. A run that finds
-     * no schema and no descriptor logs that it has nothing to generate, and keeps the previous output. In a Java
-     * project, that output then still compiles into the jar and ships in it.
+     * A run deletes the `java` and the `resources` subdirectories of [outputDir], then writes them. If [schemasDir]
+     * contains files but none is a schema or plugin descriptor directly under it, the task logs that it has nothing
+     * to generate and keeps the previous output.
      *
      * The task logs each warning of the generation at WARN, and a warning never fails it. One warning is about a doc
      * reference that resolves to nothing or to several declarations, which stays text in the doc comment. Another is
