@@ -38,7 +38,7 @@ class NotifyingBuildLoaderTest extends Specification {
 
     def "shows the projects loaded listeners of the #build on a worker line"() {
         when:
-        loader.load(Stub(SettingsInternal), gradle(buildPath, ownerToShow))
+        loader.notifyProjectsLoaded(gradle(buildPath, ownerToShow))
 
         then:
         def notify = buildOperationRunner.log.mostRecent(NotifyProjectsLoadedBuildOperationType)
