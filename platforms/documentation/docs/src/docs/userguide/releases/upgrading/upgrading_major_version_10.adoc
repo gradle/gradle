@@ -231,7 +231,7 @@ Previously, CodeNarc logged the error, the task left the file out of the analysi
 CodeNarc reported no violations for the file, so a build could pass without checking some of its source files.
 For example, CodeNarc cannot analyze a file that does not parse, or a file that references a class compiled for a newer Java version than the Groovy on the CodeNarc classpath can read.
 
-The task now fails with the message `CodeNarc could not analyze N source file(s)`, after the errors that CodeNarc logs for each file.
+The task now fails with the message `CodeNarc could not analyze all source files`, after the errors that CodeNarc logs for each file.
 This failure is not a rule violation, so setting `ignoreFailures` does not suppress it.
 
 To fix the failure, look at the errors that CodeNarc logs before it:

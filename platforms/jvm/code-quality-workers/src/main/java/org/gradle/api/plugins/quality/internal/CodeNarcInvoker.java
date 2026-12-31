@@ -17,6 +17,7 @@
 
 package org.gradle.api.plugins.quality.internal;
 
+import com.google.common.base.Throwables;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.FileCollection;
@@ -34,8 +35,6 @@ import org.slf4j.LoggerFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParameters> {
@@ -43,9 +42,10 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
     private static final Logger LOGGER = LoggerFactory.getLogger(CodeNarcInvoker.class);
 
     /**
-     * The message of the exception that CodeNarc throws with {@code failOnError} when it could not analyze some source files.
+     * The exception that CodeNarc throws with {@code failOnError} when it could not analyze some source files.
+     * CodeNarc is loaded in another class loader, so the class is matched by name.
      */
-    private static final Pattern ANALYSIS_ERRORS = Pattern.compile("Errors analyzing (\\d+) source files");
+    private static final String ANALYZER_EXCEPTION = "org.codenarc.analyzer.AnalyzerException";
 
     @Override
     protected String getActionName() {
@@ -107,10 +107,10 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
                     }
                 });
         } catch (Exception e) {
-            Matcher analysisErrors = ANALYSIS_ERRORS.matcher(e.getMessage());
-            if (analysisErrors.find()) {
+            Throwable analyzerException = findAnalyzerException(e);
+            if (analyzerException != null) {
                 // Not a verification failure: CodeNarc did not check the source files, so ignoreFailures does not apply
-                throw new GradleException("CodeNarc could not analyze " + analysisErrors.group(1) + " source file(s). See the errors that CodeNarc logged above.", e);
+                throw new GradleException("CodeNarc could not analyze all source files. See the errors that CodeNarc logged above.", analyzerException);
             }
             if (e.getMessage().matches("Exceeded maximum number of priority \\d* violations.*")) {
                 String message = "CodeNarc rule violations were found.";
@@ -153,6 +153,14 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
             }
             throw e;
         }
+    }
+
+    @Nullable
+    private static Throwable findAnalyzerException(Throwable failure) {
+        return Throwables.getCausalChain(failure).stream()
+            .filter(it -> it.getClass().getName().equals(ANALYZER_EXCEPTION))
+            .findFirst()
+            .orElse(null);
     }
 
     /**
