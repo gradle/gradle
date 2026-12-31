@@ -687,7 +687,7 @@
   },
   {
     "name": "gradle-cli",
-    "path": "platforms/core-runtime/gradle-cli",
+    "path": "platforms/entry-points/gradle-cli",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
