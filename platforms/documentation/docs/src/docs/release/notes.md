@@ -82,6 +82,26 @@ Gradle provides an intuitive [command-line interface](userguide/command_line_int
 ### Build authoring improvements
 Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engineers and plugin authors, enabling the creation of custom, reusable build logic and better maintainability.
 
+#### `Settings.fileSystem` for configuring default file-system excludes
+
+Gradle's [file operations](userguide/working_with_files.html#sec:file_trees) (copy, archive, file collections) automatically exclude common version-control directories and OS metadata files.
+
+Until now, the only way to customize these patterns was to change the default excludes of Ant's [`DirectoryScanner`](https://javadoc.io/static/org.apache.ant/ant/1.10.17/org/apache/tools/ant/DirectoryScanner.html).
+Given the [removal of the Ant integration](userguide/upgrading_version_9.html#deprecated_ant_builder) in Gradle 10, this release introduces a direct replacement, [`fileSystem`](javadoc/org/gradle/api/initialization/Settings.html#getFileSystem()) on [`Settings`](javadoc/org/gradle/api/initialization/Settings.html):
+
+```kotlin
+// settings.gradle.kts
+fileSystem {
+    disabledDefaultExcludePatterns.add("**/.gitignore")  // disable a built-in exclude
+    excludedPatterns.add("**/node_modules/**")           // exclude more files by default
+}
+```
+
+Gradle 10 takes its default excludes only from `fileSystem`: a build that changes the default excludes of `DirectoryScanner` has no effect on Gradle.
+See the [upgrade guide](userguide/upgrading_major_version_10.html#removal_of_directoryscanner_default_excludes) for how to migrate.
+
+See the [Working with Files](userguide/working_with_files.html#sec:change_default_excludes) section in the Gradle User Manual for more information.
+
 ### Dependency management enhancements
 Gradle provides a flexible [dependency management](userguide/getting_started_dep_man.html) engine for declaring, resolving, and verifying the dependencies your build needs.
 

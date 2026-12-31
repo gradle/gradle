@@ -16,33 +16,35 @@
 
 package org.gradle.internal.file;
 
-import com.google.common.collect.ImmutableList;
-import org.apache.tools.ant.DirectoryScanner;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Sets;
 import org.gradle.BuildAdapter;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.initialization.Settings;
+import org.gradle.api.initialization.files.FileSystemSettings;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.initialization.RootBuildLifecycleListener;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
+import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 
 import java.util.List;
 import java.util.Set;
 
 public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefaultExcludesProvider {
 
-    private ImmutableList<String> currentDefaultExcludes = ImmutableList.copyOf(DirectoryScanner.getDefaultExcludes());
-
+    private final FileSystemExcludesState state;
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
 
-    public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
+    public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager, FileSystemExcludesState state) {
+        this.state = state;
         broadcast = listenerManager.createAnonymousBroadcaster(FileSystemDefaultExcludesListener.class);
 
         listenerManager.addListener(new RootBuildLifecycleListener() {
             @Override
             public void afterStart() {
-                DirectoryScanner.resetDefaultExcludes();
-                currentDefaultExcludes = ImmutableList.copyOf(DirectoryScanner.getDefaultExcludes());
-                broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+                state.reset(broadcast.getSource());
             }
         });
 
@@ -50,29 +52,42 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
             @Override
             public void settingsEvaluated(Settings settings) {
-                currentDefaultExcludes = ImmutableList.copyOf(DirectoryScanner.getDefaultExcludes());
-                broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+                FileSystemSettings fileSystem = settings.getFileSystem();
+                Set<String> disabled = finalValueOf(fileSystem.getDisabledDefaultExcludePatterns());
+                Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
+                validateDisabledPatterns(disabled);
+                state.update(
+                    current -> Sets.union(Sets.difference(current, disabled), excluded).immutableCopy(),
+                    broadcast.getSource()
+                );
             }
         });
     }
 
+    /**
+     * Reads the property and locks it, so that a later change fails.
+     */
+    private static Set<String> finalValueOf(SetProperty<String> property) {
+        property.finalizeValue();
+        return property.get();
+    }
+
+    private static void validateDisabledPatterns(Set<String> disabled) {
+        Set<String> unknown = Sets.difference(disabled, GradleDefaultExcludes.DEFAULT_EXCLUDES);
+        if (!unknown.isEmpty()) {
+            throw new InvalidUserDataException(String.format(
+                "Cannot disable default exclude patterns %s, because they are not built-in patterns. The built-in patterns are %s.",
+                unknown, GradleDefaultExcludes.DEFAULT_EXCLUDES));
+        }
+    }
+
     @Override
     public List<String> getCurrentDefaultExcludes() {
-        return currentDefaultExcludes;
+        return state.getExcludes();
     }
 
     @Override
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
-            if (!excludes.contains(oldExclude)) {
-                DirectoryScanner.removeDefaultExclude(oldExclude);
-            }
-        }
-        for (String exclude : excludes) {
-            DirectoryScanner.addDefaultExclude(exclude);
-        }
-
-        currentDefaultExcludes = ImmutableList.copyOf(excludes);
-        broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+        state.update(current -> ImmutableSet.copyOf(excludes), broadcast.getSource());
     }
 }
