@@ -100,6 +100,9 @@ $ gradle build --agent
 Agent mode can also be enabled with the `ORG_GRADLE_AGENT` environment variable or the `org.gradle.agent` Gradle property, so that an agent does not need to pass the option on every invocation.
 Old log files are cleaned up together with the rest of the project cache directory.
 
+Agent mode applies only to builds run from the command line.
+A build run through the [Tooling API](userguide/tooling_api.html) ignores it and reports a problem instead.
+
 See [Agent mode](userguide/command_line_interface.html#sec:agent_mode) in the Gradle User Manual for more details.
 
 ### Build authoring improvements
