@@ -39,6 +39,7 @@ dependencies {
 
     implementation(projects.baseServices)
     implementation(projects.coreApi)
+    implementation(projects.enterpriseOperations)
     implementation(projects.problemsApi)
 
     implementation(libs.guava)
