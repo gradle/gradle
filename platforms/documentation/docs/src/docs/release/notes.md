@@ -90,6 +90,7 @@ Agents also tend to kill processes that stay silent for too long.
 When agent mode is enabled, all build output is written as plain text to a per-invocation log file under the project cache directory, and the only thing printed to standard output is the path to that file.
 The agent can tail the file while the build runs or read it afterwards, while the exit code tells it whether the build succeeded or not.
 While the build runs, Gradle writes a single newline to standard error every 10 seconds, so that the process is not mistaken for a hung one.
+Agent mode also implies `--non-interactive`, `--warning-mode=none` and `--stacktrace`.
 
 ```text
 $ gradle build --agent
