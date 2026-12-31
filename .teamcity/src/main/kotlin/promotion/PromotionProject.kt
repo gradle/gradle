@@ -69,7 +69,8 @@ class PromotionProject(
             param("env.DEVELOCITY_SERVER_URL", "%gbt.internal.develocity.server.url%")
             // https://github.com/gradle/gradle-private/issues/5256
             param("env.PROMOTED_GBT_BUILD_DEVELOCITY_SERVER_URL", "%gbt.public.develocity.server.url%")
-            param(
+            // A password parameter, so that a build step replacing it with setParameter keeps it masked
+            password(
                 "env.DEVELOCITY_ACCESS_KEY",
                 "%usw2-edge.gradle.org.access.key%;%eun-edge.gradle.org.access.key%;%develocity.grdev.net.access.key%;%develocity-ext-hetzner.grdev.net.access.key%",
             )

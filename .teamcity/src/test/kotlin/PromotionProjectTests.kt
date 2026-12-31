@@ -19,6 +19,7 @@ import common.toCapitalized
 import jetbrains.buildServer.configs.kotlin.AbsoluteId
 import jetbrains.buildServer.configs.kotlin.BuildStep
 import jetbrains.buildServer.configs.kotlin.DslContext
+import jetbrains.buildServer.configs.kotlin.ParameterSpecPassword
 import jetbrains.buildServer.configs.kotlin.buildSteps.GradleBuildStep
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -407,6 +408,16 @@ class PromotionProjectTests {
         val model = setupModelFor(branch)
 
         assertTrue(model.buildTypes.none { it.name.startsWith("Merge ") })
+    }
+
+    @Test
+    fun `DEVELOCITY_ACCESS_KEY is a password parameter`() {
+        assertTrue(
+            setupModelFor("master")
+                .params.params
+                .single { it.name == "env.DEVELOCITY_ACCESS_KEY" }
+                .spec is ParameterSpecPassword,
+        )
     }
 
     private fun setupModelFor(

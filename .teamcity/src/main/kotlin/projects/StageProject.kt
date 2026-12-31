@@ -3,6 +3,9 @@ package projects
 import common.FlakyTestStrategy
 import common.HIDDEN_ARTIFACT_DESTINATION
 import common.Os
+import common.WORKLOAD_IDENTITY_HOST
+import common.applyWorkloadIdentity
+import common.usesWorkloadIdentity
 import common.uuidPrefix
 import configurations.BaseGradleBuildType
 import configurations.DocsTestProject
@@ -74,7 +77,9 @@ class StageProject(
 
         specificBuildTypes =
             stage.specificBuilds.map {
-                it.create(model, stage, FlakyTestStrategy.EXCLUDE)
+                it.create(model, stage, FlakyTestStrategy.EXCLUDE).apply {
+                    if (usesWorkloadIdentity(model.branch, it)) applyWorkloadIdentity(WORKLOAD_IDENTITY_HOST)
+                }
             }
 
         val (smokeBuildTypes, nonSmokeBuildTypes) =
