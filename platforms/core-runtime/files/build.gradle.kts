@@ -9,9 +9,9 @@ dependencies {
     api(projects.stdlibJavaExtensions)
     api(projects.time)
 
+    api(libs.guava)
     api(libs.jsr305)
 
-    implementation(libs.guava)
     implementation(libs.slf4jApi)
 
     compileOnly(libs.jspecify)

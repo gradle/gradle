@@ -136,9 +136,14 @@ abstract class AbstractIvyPublishIntegTest extends AbstractIntegrationSpec imple
 
         if (params.status != null) {
             buildFile.text = buildFile.text + """
-                dependencies.components.all { ComponentMetadataDetails details, IvyModuleDescriptor ivyModule ->
-                    details.statusScheme = [ '${sq(params.status)}' ]
+                class IvyStatusSchemeRule implements ComponentMetadataRule {
+                    void execute(ComponentMetadataContext context) {
+                        if (context.getDescriptor(IvyModuleDescriptor) != null) {
+                            context.details.statusScheme = [ '${sq(params.status)}' ]
+                        }
+                    }
                 }
+                dependencies.components.all(IvyStatusSchemeRule)
             """
         }
         if (params.expectFailure) {

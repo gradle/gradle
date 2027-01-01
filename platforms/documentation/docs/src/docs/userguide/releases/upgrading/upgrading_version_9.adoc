@@ -566,6 +566,86 @@ Using them does not emit a deprecation warning at runtime.
 
 To get the same values, call link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getSourceCompatibility()[`getSourceCompatibility()`] or link:{javadocPath}/org/gradle/api/plugins/JavaPluginExtension.html#getTargetCompatibility()[`getTargetCompatibility()`] on the project's `JavaPluginExtension`.
 
+[[directoryscanner_default_excludes_deprecation]]
+==== Deprecation of configuring default file-system excludes via Ant's `DirectoryScanner`
+
+As part of the <<deprecated_ant_builder,removal of the Ant integration>>, changing Gradle's default file-system excludes through Ant's `DirectoryScanner` is deprecated and will fail with an error in Gradle 10.
+
+Use `Settings.fileSystem` instead by replacing `DirectoryScanner.removeDefaultExclude(pattern)` with `disabledDefaultExcludePatterns.add(pattern)`, and `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`:
+
+=====
+[.multi-language-sample]
+======
+.settings.gradle.kts
+[source,kotlin]
+----
+fileSystem {
+    disabledDefaultExcludePatterns.add("**/.gitignore")
+    excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+[.multi-language-sample]
+======
+.settings.gradle
+[source,groovy]
+----
+fileSystem {
+    disabledDefaultExcludePatterns.add("**/.gitignore")
+    excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+=====
+
+[[component_metadata_rule_closure_parameters]]
+==== Deprecation of component metadata rule closures with more than one parameter
+
+A component metadata rule closure passed to link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#all(groovy.lang.Closure)[`ComponentMetadataHandler.all(Closure)`] or link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#withModule(java.lang.Object,groovy.lang.Closure)[`ComponentMetadataHandler.withModule(Object, Closure)`] can declare an `IvyModuleDescriptor` or `PomModuleDescriptor` parameter after the `ComponentMetadataDetails` parameter.
+Gradle then only runs the rule for components that have metadata of that kind.
+Declaring these additional parameters is deprecated and will be removed in Gradle 10.
+
+Rule closures that declare a single `ComponentMetadataDetails` parameter, or no parameter, are not deprecated.
+
+The following rule is deprecated:
+
+[source,groovy]
+----
+dependencies {
+    components {
+        all { ComponentMetadataDetails details, IvyModuleDescriptor ivy ->
+            if (ivy.branch == "testing") {
+                details.status = "rc"
+            }
+        }
+    }
+}
+----
+
+Instead, write a link:{javadocPath}/org/gradle/api/artifacts/ComponentMetadataRule.html[`ComponentMetadataRule`] class and get the descriptor with link:{javadocPath}/org/gradle/api/artifacts/ComponentMetadataContext.html#getDescriptor(java.lang.Class)[`ComponentMetadataContext.getDescriptor()`].
+The method returns `null` for components that don't have that kind of metadata:
+
+[source,groovy]
+----
+@CacheableRule
+class IvyBranchStatusRule implements ComponentMetadataRule {
+    void execute(ComponentMetadataContext context) {
+        def ivy = context.getDescriptor(IvyModuleDescriptor)
+        if (ivy != null && ivy.branch == "testing") {
+            context.details.status = "rc"
+        }
+    }
+}
+
+dependencies {
+    components {
+        all(IvyBranchStatusRule)
+    }
+}
+----
+
+See <<component_metadata_rules.adoc#sec:making-ivy-modules-variant-aware,Making Ivy modules variant-aware>> and <<component_metadata_rules.adoc#sec:filter-maven-metadata,Filter using Maven metadata>> for more examples.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
