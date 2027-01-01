@@ -17,6 +17,7 @@
 package org.gradle.internal.cc.impl.serialization.codecs
 
 import com.google.common.reflect.TypeToken
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.internal.configuration.problems.DocumentationSection.NotYetImplementedJavaSerialization
 import org.gradle.internal.configuration.problems.PropertyKind
@@ -33,11 +34,14 @@ import org.mockito.kotlin.mock
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.Externalizable
+import java.io.InvalidObjectException
 import java.io.ObjectInput
 import java.io.ObjectInputStream
 import java.io.ObjectOutput
 import java.io.ObjectOutputStream
 import java.io.Serializable
+import java.lang.invoke.MethodHandleInfo
+import java.lang.invoke.SerializedLambda
 import java.lang.reflect.InvocationTargetException
 
 
@@ -113,6 +117,32 @@ class JavaObjectSerializationCodecTest : AbstractUserTypeCodecTest() {
                 equalTo<Any>("42")
             )
         }
+    }
+
+    @Test
+    fun `reports the serialized lambda when the deserialization method returns null`() {
+        val lambda = UnmatchedLambda("missing")
+
+        val failure = assertThrows(GradleException::class.java) {
+            configurationCacheRoundtripOf(lambda)
+        }
+
+        assertThat(failure.message, equalTo("Could not deserialize ${lambda.writeReplace()}. The deserialization method returned null."))
+    }
+
+    @Test
+    fun `reports the serialized lambda and preserves the cause when the deserialization method throws`() {
+        val lambda = UnmatchedLambda("rejected")
+
+        val failure = assertThrows(GradleException::class.java) {
+            configurationCacheRoundtripOf(lambda)
+        }
+
+        assertThat(failure.message, equalTo("Could not deserialize ${lambda.writeReplace()}."))
+        assertInstanceOf<InvalidObjectException>(failure.cause!!)
+        val cause = generateSequence(failure.cause) { it.cause }.last()
+        assertInstanceOf<IllegalArgumentException>(cause)
+        assertThat(cause.message, equalTo("Invalid lambda deserialization"))
     }
 
     @Test
@@ -444,6 +474,22 @@ class JavaObjectSerializationCodecTest : AbstractUserTypeCodecTest() {
 
         @Suppress("unused")
         fun readResolve(): Any = SINGLETON
+    }
+
+    class UnmatchedLambda(private val methodName: String) : Serializable {
+
+        fun writeReplace(): Any = SerializedLambda(
+            javaClass, "java/lang/Runnable", "run", "()V",
+            MethodHandleInfo.REF_invokeStatic, "example/Actions", methodName, "()V", "()V", emptyArray()
+        )
+
+        companion object {
+            // Model the failure paths of Gradle's generated deserializer and javac's original one.
+            @JvmStatic
+            @Suppress("unused")
+            fun `$deserializeLambda$`(lambda: SerializedLambda): Any? =
+                if (lambda.implMethodName == "missing") null else throw IllegalArgumentException("Invalid lambda deserialization")
+        }
     }
 
     class SerializableWriteReplaceBean(val value: Any? = null) : Serializable {

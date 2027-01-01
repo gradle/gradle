@@ -16,10 +16,13 @@
 
 package org.gradle.internal.classpath.transforms
 
-import org.gradle.model.internal.asm.AsmConstants
+import org.gradle.internal.classpath.ClassWithActionAndSerializableLambda
 import org.gradle.internal.classpath.ClassWithActionLambda
 import org.gradle.internal.classpath.ClassWithCapturelessLambda
+import org.gradle.internal.classpath.ClassWithMethodReferences
 import org.gradle.internal.classpath.ClassWithObjectCapturingLambda
+import org.gradle.internal.classpath.ClassWithSerializableLambda
+import org.gradle.model.internal.asm.AsmConstants
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -29,16 +32,71 @@ import org.objectweb.asm.commons.CodeSizeEvaluator
 import spock.lang.Specification
 
 class LambdaSerializationTransformerTest extends Specification {
+    def "restores unbound references to the same Object method through different interfaces"() {
+        given:
+        def refs = instrumentedMethodReferences()
+
+        expect:
+        roundTrip(refs.LIST_HASH).apply([]) == 1
+        roundTrip(refs.SET_HASH).apply(Collections.emptySet()) == 0
+    }
+
+    def "restores bound references with the same signature and different captured receivers"() {
+        given:
+        def refs = instrumentedMethodReferences()
+
+        expect:
+        roundTrip(refs.BOUND_LIST_HASH).get() == 1
+        roundTrip(refs.BOUND_SET_HASH).get() == 0
+    }
+
+    def "restores references to redeclared and inherited Object methods"() {
+        given:
+        def refs = instrumentedMethodReferences()
+
+        expect:
+        roundTrip(refs.STRING).apply("value") == "value"
+        roundTrip(refs.LIST_STRING).apply([]) == "[]"
+        roundTrip(refs.LIST_EQUALS).test([], [])
+    }
+
+    def "restores a reference to an ordinary interface method"() {
+        expect:
+        roundTrip(instrumentedMethodReferences().LIST_SIZE).apply(["a"]) == 1
+    }
+
+    def "distinguishes references to the same generic method by instantiated method type"() {
+        given:
+        def refs = instrumentedMethodReferences()
+
+        expect:
+        roundTrip(refs.REQUIRE_STRING).apply("value") == "value"
+        roundTrip(refs.REQUIRE_INTEGER).apply(42) == 42
+    }
+
+    private Class<?> instrumentedMethodReferences() {
+        def writer = new ClassWriter(ClassWriter.COMPUTE_MAXS)
+        acceptClass(ClassWithMethodReferences, new LambdaSerializationTransformer(writer))
+        return new GroovyClassLoader(getClass().classLoader).defineClass(ClassWithMethodReferences.name, writer.toByteArray())
+    }
+
+    private static Object roundTrip(Object reference) {
+        def bytes = new ByteArrayOutputStream()
+        bytes.withObjectOutputStream { it.writeObject(reference) }
+        return new ByteArrayInputStream(bytes.toByteArray()).withObjectInputStream(reference.class.classLoader) { it.readObject() }
+    }
+
     def "transformer estimates deserialization code size of #cl correctly"() {
         when:
         def classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS)
 
         LambdaSerializationTransformer transformer = acceptClass(cl, new LambdaSerializationTransformer(classWriter))
 
+        def estimatedLambdaSize = lambdaArgs == null ? 0 : transformer.getEstimatedSingleLambdaHandlingCodeLength(lambdaArgs as Type[])
         def estimatedDeserializationMethodSize = (
             transformer.estimatedDeserializationPrologueLength
                 + transformer.estimatedEpilogueLength
-                + transformer.getEstimatedSingleLambdaHandlingCodeLength(lambdaArgs as Type[])
+                + estimatedLambdaSize
         )
 
         then:
@@ -46,10 +104,14 @@ class LambdaSerializationTransformerTest extends Specification {
         estimatedDeserializationMethodSize == getMaxEvaluatedDeserializationMethodSize(classWriter.toByteArray())
 
         where:
-        cl                             | lambdaArgs
-        ClassWithActionLambda          | [Type.getType(int.class)]
-        ClassWithCapturelessLambda     | []
-        ClassWithObjectCapturingLambda | [Type.getType(String)]
+        // null means no new branch, while [] represents one captureless lambda.
+        // Classes with serializable lambdas fall back to javac's $deserializeLambda$ in the epilogue.
+        cl                                   | lambdaArgs
+        ClassWithActionLambda                | [Type.getType(int.class)]
+        ClassWithActionAndSerializableLambda | [Type.getType(int.class)]
+        ClassWithCapturelessLambda           | []
+        ClassWithObjectCapturingLambda       | [Type.getType(String)]
+        ClassWithSerializableLambda          | null
     }
 
     int getMaxEvaluatedDeserializationMethodSize(byte[] classData) {

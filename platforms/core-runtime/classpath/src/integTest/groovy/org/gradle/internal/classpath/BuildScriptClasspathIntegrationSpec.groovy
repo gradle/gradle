@@ -475,9 +475,9 @@ class BuildScriptClasspathIntegrationSpec extends AbstractIntegrationSpec implem
 
         where:
         lambdaCount || expectedMethodCount
-        1000        || 1
-        2000        || 2
-        3200        || 3
+        400         || 1
+        800         || 2
+        3200        || 8
     }
 
     @NotYetImplemented

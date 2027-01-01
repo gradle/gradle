@@ -16,6 +16,7 @@
 
 package org.gradle.internal.serialize.codecs.core.jos
 
+import org.gradle.api.GradleException
 import org.gradle.internal.reflection.access.ObjectOpener
 import org.gradle.internal.serialize.graph.BeanStateReader
 import org.gradle.internal.serialize.graph.EncodingProvider
@@ -32,11 +33,13 @@ import org.gradle.internal.serialize.graph.withImmediateMode
 import org.gradle.internal.serialize.graph.writeEnum
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
+import java.io.InvalidObjectException
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.Serializable
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
+import java.lang.invoke.SerializedLambda
 import java.lang.reflect.Method
 
 
@@ -211,11 +214,21 @@ class JavaObjectSerializationCodec(
     }
 
     private
-    fun readResolve(bean: Any): Any =
-        when (val readResolve = readResolveMethods.get(bean.javaClass)) {
-            null -> bean
-            else -> readResolve.invokeExact(bean)
+    fun readResolve(bean: Any): Any {
+        val readResolve = readResolveMethods.get(bean.javaClass) ?: return bean
+        if (bean !is SerializedLambda) {
+            return readResolve.invokeExact(bean)
         }
+
+        // Gradle's generated deserializer can return null. SerializedLambda wraps failures from javac's deserializer.
+        val resolved: Any? = try {
+            // invokeExact requires the Object parameter type used by asReadResolve().
+            readResolve.invokeExact(bean as Any)
+        } catch (e: InvalidObjectException) {
+            throw GradleException("Could not deserialize $bean.", e)
+        }
+        return resolved ?: throw GradleException("Could not deserialize $bean. The deserialization method returned null.")
+    }
 
     private
     fun calculateEncoding(type: Class<*>): EncodingProvider<Any>? {
