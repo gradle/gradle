@@ -16,6 +16,7 @@
 
 package org.gradle.internal.cc.impl
 
+import org.apache.tools.ant.DirectoryScanner
 import org.gradle.internal.cc.impl.fixtures.DefaultExcludesFixture
 import org.gradle.test.fixtures.dsl.GradleDsl
 
@@ -69,7 +70,9 @@ class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurat
         def excludedByBuildScriptFileCopy = file("build/output/${excludedByBuildScriptFileName}")
         excludedByBuildScriptFile.text = "input"
 
-        getBuildFile(dsl) << DefaultExcludesFixture.DefaultExcludesLocation.addDefaultExclude(excludedByBuildScriptFileName)
+        getBuildFile(dsl) << """
+            ${DirectoryScanner.name}.addDefaultExclude("**/${excludedByBuildScriptFileName}")
+        """
 
         when:
         configurationCacheRun spec.copyTask
