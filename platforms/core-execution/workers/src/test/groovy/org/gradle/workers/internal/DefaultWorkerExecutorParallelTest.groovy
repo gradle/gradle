@@ -33,6 +33,7 @@ import org.gradle.process.internal.JavaForkOptionsFactory
 import org.gradle.process.internal.JavaForkOptionsInternal
 import org.gradle.process.internal.worker.child.WorkerDirectoryProvider
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.workers.WorkAction
 import org.gradle.workers.WorkParameters
@@ -71,8 +72,8 @@ class DefaultWorkerExecutorParallelTest extends ConcurrentSpec {
     def setup() {
         _ * executionQueueFactory.create() >> executionQueue
         _ * instantiator.newInstance(DefaultWorkerSpec) >> { args -> new DefaultWorkerSpec() }
-        _ * instantiator.newInstance(DefaultClassLoaderWorkerSpec) >> { args -> new DefaultClassLoaderWorkerSpec(objectFactory) }
-        _ * instantiator.newInstance(DefaultProcessWorkerSpec, _) >> { args -> new DefaultProcessWorkerSpec(args[1][0], objectFactory) }
+        _ * instantiator.newInstance(DefaultClassLoaderWorkerSpec) >> { args -> TestUtil.newInstance(DefaultClassLoaderWorkerSpec) }
+        _ * instantiator.newInstance(DefaultProcessWorkerSpec, _) >> { args -> TestUtil.newInstance(DefaultProcessWorkerSpec, args[1][0]) }
         _ * instantiator.newInstance(DefaultWorkerExecutor.DefaultWorkQueue, _, _, _) >> { args -> new DefaultWorkerExecutor.DefaultWorkQueue(args[1][0], args[1][1], args[1][2]) }
         _ * classpathTransformer.copyingTransform(_) >> { args -> args[0] }
         _ * projectCacheDir.getDir() >> temporaryFolder

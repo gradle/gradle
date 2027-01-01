@@ -29,14 +29,6 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 public abstract class DefaultNativeComponent {
-    private final ConfigurableFileCollection source;
-
-    @SuppressWarnings("this-escape")
-    public DefaultNativeComponent() {
-        // TODO - introduce a new 'var' data structure that allows these conventions to be configured explicitly
-        source = getObjectFactory().fileCollection();
-    }
-
     @Inject
     protected abstract ObjectFactory getObjectFactory();
 
@@ -50,9 +42,7 @@ public abstract class DefaultNativeComponent {
         return getDisplayName().getDisplayName();
     }
 
-    public ConfigurableFileCollection getSource() {
-        return source;
-    }
+    public abstract ConfigurableFileCollection getSource();
 
     // TODO - this belongs with the 'var' data structure
     protected FileCollection createSourceView(final String defaultLocation, List<String> sourceExtensions) {
@@ -64,10 +54,10 @@ public abstract class DefaultNativeComponent {
             @Override
             public Object call() {
                 FileTree tree;
-                if (source.getFrom().isEmpty()) {
+                if (getSource().getFrom().isEmpty()) {
                     tree = getProjectLayout().getProjectDirectory().dir(defaultLocation).getAsFileTree();
                 } else {
-                    tree = source.getAsFileTree();
+                    tree = getSource().getAsFileTree();
                 }
                 return tree.matching(patternSet);
             }

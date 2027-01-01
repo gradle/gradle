@@ -17,7 +17,6 @@
 package org.gradle.api.internal.catalog
 
 import com.google.common.collect.Interners
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.util.TestProblems
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -33,17 +32,12 @@ class AbstractVersionCatalogTest extends Specification {
 
     def createVersionCatalogBuilder() {
         def supplier = Stub(Supplier)
-        new DefaultVersionCatalogBuilder(
+        TestUtil.newInstance(DefaultVersionCatalogBuilder,
             "libs",
             Interners.newStrongInterner(),
             Interners.newStrongInterner(),
             TestUtil.objectFactory(),
-            supplier) {
-                @Override
-                protected ProblemsInternal getProblemsService() {
-                    problems
-                }
-        }
+            supplier)
     }
 
     def setup() {

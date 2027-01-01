@@ -61,8 +61,6 @@ import javax.inject.Inject;
  */
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractLinkTask extends DefaultTask implements ObjectFilesToBinary {
-    private final ConfigurableFileCollection source;
-    private final ConfigurableFileCollection libs;
     private final Property<Boolean> debuggable;
 
     /**
@@ -73,8 +71,6 @@ public abstract class AbstractLinkTask extends DefaultTask implements ObjectFile
     @SuppressWarnings("this-escape")
     public AbstractLinkTask() {
         final ObjectFactory objectFactory = getProject().getObjects();
-        this.libs = getProject().files();
-        this.source = getProject().files();
         getDestinationDirectory().convention(getLinkedFile().getLocationOnly().map(regularFile -> {
             // TODO: Get rid of destinationDirectory entirely and replace it with a
             // collection of link outputs
@@ -155,9 +151,7 @@ public abstract class AbstractLinkTask extends DefaultTask implements ObjectFile
     @SkipWhenEmpty
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
-    public ConfigurableFileCollection getSource() {
-        return source;
-    }
+    public abstract ConfigurableFileCollection getSource();
 
     /**
      * Sets the source.
@@ -165,7 +159,7 @@ public abstract class AbstractLinkTask extends DefaultTask implements ObjectFile
      * @since 2.2
      */
     public void setSource(FileCollection source) {
-        this.source.setFrom(source);
+        this.getSource().setFrom(source);
     }
 
     /**
@@ -174,9 +168,7 @@ public abstract class AbstractLinkTask extends DefaultTask implements ObjectFile
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public ConfigurableFileCollection getLibs() {
-        return libs;
-    }
+    public abstract ConfigurableFileCollection getLibs();
 
     /**
      * Sets the libs.
@@ -184,7 +176,7 @@ public abstract class AbstractLinkTask extends DefaultTask implements ObjectFile
      * @since 2.2
      */
     public void setLibs(FileCollection libs) {
-        this.libs.setFrom(libs);
+        this.getLibs().setFrom(libs);
     }
 
     /**

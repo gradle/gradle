@@ -57,16 +57,12 @@ import java.util.concurrent.Callable;
 @Incubating
 @DisableCachingByDefault(because = "Not made cacheable, yet")
 public abstract class Assemble extends DefaultTask {
-    private ConfigurableFileCollection source;
-    private ConfigurableFileCollection includes;
     private File objectFileDir;
     private List<String> assemblerArgs;
 
     @SuppressWarnings("this-escape")
     @Inject
     public Assemble() {
-        source = getProject().files();
-        includes = getProject().files();
         getInputs().property("outputType", new Callable<String>() {
             @Override
             public String call() throws Exception {
@@ -123,16 +119,14 @@ public abstract class Assemble extends DefaultTask {
     @SkipWhenEmpty
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
-    public ConfigurableFileCollection getSource() {
-        return source;
-    }
+    public abstract ConfigurableFileCollection getSource();
 
     /**
      * Adds a set of assembler sources files to be translated. The provided sourceFiles object is evaluated as per {@link Project#files(Object...)}.
      * @since 2.2
      */
     public void source(Object sourceFiles) {
-        source.from(sourceFiles);
+        getSource().from(sourceFiles);
     }
 
     /**
@@ -194,9 +188,7 @@ public abstract class Assemble extends DefaultTask {
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public ConfigurableFileCollection getIncludes() {
-        return includes;
-    }
+    public abstract ConfigurableFileCollection getIncludes();
 
     /**
      * Add directories where the compiler should search for header files.
@@ -204,6 +196,6 @@ public abstract class Assemble extends DefaultTask {
      * @since 4.4
      */
     public void includes(Object includeRoots) {
-        includes.from(includeRoots);
+        getIncludes().from(includeRoots);
     }
 }

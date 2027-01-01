@@ -18,7 +18,6 @@ package org.gradle.workers.internal;
 
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.Action;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.internal.os.OperatingSystem;
 import org.gradle.process.JavaForkOptions;
 import org.gradle.workers.ClassLoaderWorkerSpec;
@@ -28,7 +27,7 @@ import javax.inject.Inject;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-public class DefaultProcessWorkerSpec extends DefaultClassLoaderWorkerSpec implements ProcessWorkerSpec, ClassLoaderWorkerSpec {
+public abstract class DefaultProcessWorkerSpec extends DefaultClassLoaderWorkerSpec implements ProcessWorkerSpec, ClassLoaderWorkerSpec {
     /**
      * Environment variables inherited automatically on Unix systems.
      *
@@ -39,8 +38,7 @@ public class DefaultProcessWorkerSpec extends DefaultClassLoaderWorkerSpec imple
     protected final JavaForkOptions forkOptions;
 
     @Inject
-    public DefaultProcessWorkerSpec(JavaForkOptions forkOptions, ObjectFactory objectFactory) {
-        super(objectFactory);
+    public DefaultProcessWorkerSpec(JavaForkOptions forkOptions) {
         this.forkOptions = forkOptions;
         this.forkOptions.setEnvironment(sanitizeEnvironment(forkOptions));
     }

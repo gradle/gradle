@@ -30,7 +30,6 @@ import org.gradle.api.internal.provider.DefaultProviderFactory
 import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
 import org.gradle.api.model.ObjectFactory
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.isolation.TestIsolatableFactory
@@ -393,17 +392,13 @@ class LibrariesSourceGeneratorTest extends AbstractVersionCatalogTest {
     }
 
     private void generate(String className = 'Generated', @DelegatesTo(strategy = Closure.DELEGATE_FIRST, value = VersionCatalogBuilderInternal) Closure<Void> spec) {
-        DefaultVersionCatalogBuilder builder = new DefaultVersionCatalogBuilder(
+        DefaultVersionCatalogBuilder builder = TestUtil.newInstance(DefaultVersionCatalogBuilder,
             "lib",
             Interners.newStrongInterner(),
             Interners.newStrongInterner(),
             TestUtil.objectFactory(),
-            Stub(Supplier)) {
-                @Override
-                protected ProblemsInternal getProblemsService() {
-                    problems
-                }
-        }
+            Stub(Supplier))
+
         spec.delegate = builder
         spec.resolveStrategy = Closure.DELEGATE_FIRST
         spec()

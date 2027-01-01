@@ -39,7 +39,6 @@ import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.provider.Property;
 import org.gradle.internal.Describables;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.code.UserCodeApplicationContext;
@@ -58,15 +57,12 @@ public abstract class DefaultDependencyResolutionManagement implements Dependenc
     private final Lazy<DependencyResolutionServices> dependencyResolutionServices;
     private final UserCodeApplicationContext context;
     private final ComponentMetadataHandlerInternal components;
-    private final Property<RepositoriesMode> repositoryMode;
-    private final Property<RulesMode> rulesMode;
-    private final Property<String> librariesExtensionName;
-    private final Property<String> projectsExtensionName;
     private final DefaultVersionCatalogBuilderContainer versionCatalogs;
 
     private boolean mutable = true;
 
     @Inject
+    @SuppressWarnings("this-escape")
     public DefaultDependencyResolutionManagement(
         UserCodeApplicationContext context,
         DependencyManagementServices dependencyManagementServices,
@@ -76,14 +72,15 @@ public abstract class DefaultDependencyResolutionManagement implements Dependenc
         IsolatableFactory isolatableFactory
     ) {
         this.context = context;
-        this.repositoryMode = objects.property(RepositoriesMode.class).convention(RepositoriesMode.PREFER_PROJECT);
-        this.rulesMode = objects.property(RulesMode.class).convention(RulesMode.PREFER_PROJECT);
         this.dependencyResolutionServices = Lazy.locking().of(() -> dependencyManagementServices.newDetachedResolver(DependencyManagementParameters.forDetachedJvmEnvironment(Describables.of("Dependency Resolution Management"), "settings-")));
-        this.librariesExtensionName = objects.property(String.class).convention("libs");
-        this.projectsExtensionName = objects.property(String.class).convention("projects");
         this.versionCatalogs = objects.newInstance(DefaultVersionCatalogBuilderContainer.class, collectionCallbackActionDecorator, objects, context, dependencyResolutionServices);
         this.components = objects.newInstance(DefaultComponentMetadataHandler.class, isolatableFactory, moduleIdentifierFactory);
         this.components.onAddRule(name -> assertMutable());
+
+        getRepositoriesMode().convention(RepositoriesMode.PREFER_PROJECT);
+        getRulesMode().convention(RulesMode.PREFER_PROJECT);
+        getDefaultLibrariesExtensionName().convention("libs");
+        getDefaultProjectsExtensionName().convention("projects");
     }
 
     @Override
@@ -108,19 +105,9 @@ public abstract class DefaultDependencyResolutionManagement implements Dependenc
     }
 
     @Override
-    public Property<RepositoriesMode> getRepositoriesMode() {
-        return repositoryMode;
-    }
-
-    @Override
-    public Property<RulesMode> getRulesMode() {
-        return rulesMode;
-    }
-
-    @Override
     public RepositoriesModeInternal getConfiguredRepositoriesMode() {
-        repositoryMode.finalizeValue();
-        return RepositoriesModeInternal.of(repositoryMode.get());
+        getRepositoriesMode().finalizeValue();
+        return RepositoriesModeInternal.of(getRepositoriesMode().get());
     }
 
     @Override
@@ -130,18 +117,8 @@ public abstract class DefaultDependencyResolutionManagement implements Dependenc
 
     @Override
     public RulesModeInternal getConfiguredRulesMode() {
-        rulesMode.finalizeValue();
-        return RulesModeInternal.of(rulesMode.get());
-    }
-
-    @Override
-    public Property<String> getDefaultProjectsExtensionName() {
-        return projectsExtensionName;
-    }
-
-    @Override
-    public Property<String> getDefaultLibrariesExtensionName() {
-        return librariesExtensionName;
+        getRulesMode().finalizeValue();
+        return RulesModeInternal.of(getRulesMode().get());
     }
 
     @Override

@@ -22,7 +22,6 @@ import org.gradle.api.InvalidUserDataException
 import org.gradle.api.internal.catalog.DefaultVersionCatalog
 import org.gradle.api.internal.catalog.DefaultVersionCatalogBuilder
 import org.gradle.api.internal.catalog.parser.TomlCatalogFileParser
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 import spock.lang.TempDir
@@ -105,17 +104,12 @@ format.version = "1.1"
     private Model parse(Path path) {
         def supplier = Stub(Supplier)
         def problemsService = problems
-        def builder = new DefaultVersionCatalogBuilder(
+        def builder = TestUtil.newInstance(DefaultVersionCatalogBuilder,
             "libs",
             Interners.newStrongInterner(),
             Interners.newStrongInterner(),
             TestUtil.objectFactory(),
-            supplier) {
-            @Override
-            protected ProblemsInternal getProblemsService() {
-                problemsService
-            }
-        }
+            supplier)
 
         TomlCatalogFileParser.parse(path, builder, { problemsService })
         return new Model(builder.build())

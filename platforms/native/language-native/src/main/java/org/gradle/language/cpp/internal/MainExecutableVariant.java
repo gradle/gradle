@@ -22,29 +22,20 @@ import org.gradle.api.component.ComponentWithVariants;
 import org.gradle.api.component.SoftwareComponent;
 import org.gradle.api.internal.component.SoftwareComponentInternal;
 import org.gradle.api.internal.component.UsageContext;
-import org.gradle.api.model.ObjectFactory;
 
 import java.util.Set;
 
-public class MainExecutableVariant implements SoftwareComponentInternal, ComponentWithVariants {
-    private final DomainObjectSet<SoftwareComponent> variants;
-
-    public MainExecutableVariant(ObjectFactory objectFactory) {
-        variants = objectFactory.domainObjectSet(SoftwareComponent.class);
-    }
-
+public abstract class MainExecutableVariant implements SoftwareComponentInternal, ComponentWithVariants {
     @Override
     public String getName() {
         return "main";
     }
 
     @Override
-    public Set<SoftwareComponent> getVariants() {
-        return variants;
-    }
+    public abstract DomainObjectSet<SoftwareComponent> getVariants();
 
     public void addVariant(SoftwareComponent variant) {
-        variants.add(variant);
+        getVariants().add(variant);
     }
 
     @Override

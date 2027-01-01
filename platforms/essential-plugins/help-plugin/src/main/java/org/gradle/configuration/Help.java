@@ -37,18 +37,14 @@ import static org.gradle.internal.logging.text.StyledTextOutput.Style.UserInput;
 @SuppressWarnings("this-escape")
 @DisableCachingByDefault(because = "Produces only non-cacheable console output")
 public abstract class Help extends DefaultTask {
-    private final Property<String> taskPath = getObjectFactory().property(String.class);
-
-    private final Property<TaskDetailsModel> taskModel = getObjectFactory().property(TaskDetailsModel.class).convention(taskPath.map(this::mapFromTaskPath));
+    private final Property<TaskDetailsModel> taskModel = getObjectFactory().property(TaskDetailsModel.class).convention(getTaskPath().map(this::mapFromTaskPath));
 
     public Help() {
         // optimization: so value does not need to be recomputed during execution
         taskModel.finalizeValueOnRead();
     }
 
-    private Property<String> getTaskPath() {
-        return taskPath;
-    }
+    abstract Property<String> getTaskPath();
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();

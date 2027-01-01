@@ -16,7 +16,6 @@
 
 package org.gradle.process.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.model.ObjectFactory;
@@ -35,7 +34,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements JavaForkOptionsInternal {
+public abstract class DefaultJavaForkOptions extends DefaultProcessForkOptions implements JavaForkOptionsInternal {
     private final JvmOptions options;
     private final FileCollectionFactory fileCollectionFactory;
     private final JavaDebugOptions debugOptions;
@@ -49,7 +48,15 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
     ) {
         super(objectFactory, resolver);
         this.fileCollectionFactory = fileCollectionFactory;
-        this.debugOptions = objectFactory.newInstance(DefaultJavaDebugOptions.class, objectFactory);
+        this.debugOptions = objectFactory.newInstance(JavaDebugOptions.class);
+
+        JvmDebugSpec.DefaultJvmDebugSpec defaultValues = new JvmDebugSpec.DefaultJvmDebugSpec();
+        debugOptions.getEnabled().convention(defaultValues.isEnabled());
+        debugOptions.getHost().convention(defaultValues.getHost());
+        debugOptions.getPort().convention(defaultValues.getPort());
+        debugOptions.getServer().convention(defaultValues.isServer());
+        debugOptions.getSuspend().convention(defaultValues.isSuspend());
+
         this.options = new JvmOptions(fileCollectionFactory, new JavaDebugOptionsBackedSpec(debugOptions));
     }
 
@@ -215,16 +222,6 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
     @Override
     public void setDebug(boolean enabled) {
         options.setDebug(enabled);
-    }
-
-    @Override
-    public JavaDebugOptions getDebugOptions() {
-        return debugOptions;
-    }
-
-    @Override
-    public void debugOptions(Action<JavaDebugOptions> action) {
-        action.execute(getDebugOptions());
     }
 
     @Override

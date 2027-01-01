@@ -109,7 +109,7 @@ public abstract class GenerateMavenPom extends DefaultTask {
      */
     public void setDestination(File destination) {
         getDestinationFile().fileValue(destination);
-        getDestinationFile().convention(getObjectFactory().fileProperty().fileValue(destination));
+        getDestinationFile().unsetConvention();
     }
 
     /**
@@ -123,7 +123,7 @@ public abstract class GenerateMavenPom extends DefaultTask {
     public void setDestination(Object destination) {
         File resolved = getFileResolver().resolve(destination);
         getDestinationFile().fileValue(resolved);
-        getDestinationFile().convention(getObjectFactory().fileProperty().fileValue(resolved));
+        getDestinationFile().unsetConvention();
     }
 
     /**

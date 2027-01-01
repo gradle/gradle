@@ -57,7 +57,6 @@ import java.util.Collection;
  */
 @DisableCachingByDefault(because = "Not worth caching")
 public abstract class InstallExecutable extends DefaultTask {
-    private final ConfigurableFileCollection libs;
     private final WorkerLeaseService workerLeaseService;
 
     /**
@@ -69,7 +68,6 @@ public abstract class InstallExecutable extends DefaultTask {
     @Inject
     public InstallExecutable(WorkerLeaseService workerLeaseService) {
         this.workerLeaseService = workerLeaseService;
-        this.libs = getProject().files();
         this.getInstalledExecutable().convention(getLibDirectory().map(directory -> directory.file(getExecutableFile().getAsFile().get().getName())));
         // A further work around for missing ability to skip task when input file is missing (see #getInputFileIfExists below)
         getInputs().file(getExecutableFile());
@@ -141,9 +139,7 @@ public abstract class InstallExecutable extends DefaultTask {
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public FileCollection getLibs() {
-        return libs;
-    }
+    public abstract ConfigurableFileCollection getLibs();
 
     /**
      * Sets the libs.
@@ -151,7 +147,7 @@ public abstract class InstallExecutable extends DefaultTask {
      * @since 2.2
      */
     public void setLibs(FileCollection libs) {
-        this.libs.setFrom(libs);
+        getLibs().setFrom(libs);
     }
 
     /**
@@ -159,7 +155,7 @@ public abstract class InstallExecutable extends DefaultTask {
      * @since 2.2
      */
     public void lib(Object libs) {
-        this.libs.from(libs);
+        getLibs().from(libs);
     }
 
     /**

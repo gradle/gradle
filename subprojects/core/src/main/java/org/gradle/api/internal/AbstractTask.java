@@ -153,7 +153,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     private DescribingAndSpec<Task> onlyIfSpec = createNewOnlyIfSpec();
 
-    private SetProperty<String> reasonsNotToTrackState;
+    private final SetProperty<String> reasonsNotToTrackState;
 
     private String reasonIncompatibleWithConfigurationCache;
 

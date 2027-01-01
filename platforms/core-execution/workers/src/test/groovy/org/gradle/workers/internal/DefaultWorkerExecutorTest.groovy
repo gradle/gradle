@@ -31,6 +31,7 @@ import org.gradle.internal.work.WorkerThreadRegistry
 import org.gradle.process.internal.worker.child.WorkerDirectoryProvider
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Rule
+import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.workers.WorkAction
@@ -74,8 +75,8 @@ class DefaultWorkerExecutorTest extends Specification {
     def setup() {
         _ * executionQueueFactory.create() >> executionQueue
         _ * instantiator.newInstance(DefaultWorkerSpec) >> { args -> new DefaultWorkerSpec() }
-        _ * instantiator.newInstance(DefaultClassLoaderWorkerSpec) >> { args -> new DefaultClassLoaderWorkerSpec(objectFactory) }
-        _ * instantiator.newInstance(DefaultProcessWorkerSpec, _) >> { args -> new DefaultProcessWorkerSpec(args[1][0], objectFactory) }
+        _ * instantiator.newInstance(DefaultClassLoaderWorkerSpec) >> { args -> TestUtil.newInstance(DefaultClassLoaderWorkerSpec) }
+        _ * instantiator.newInstance(DefaultProcessWorkerSpec, _) >> { args -> TestUtil.newInstance(DefaultProcessWorkerSpec, args[1][0]) }
         _ * instantiator.newInstance(DefaultWorkerExecutor.DefaultWorkQueue, _, _, _) >> { args -> new DefaultWorkerExecutor.DefaultWorkQueue(args[1][0], args[1][1], args[1][2]) }
         _ * classpathTransformer.copyingTransform(_) >> { args -> args[0] }
         _ * projectCacheDir.getDir() >> temporaryFolder.testDirectory
@@ -84,7 +85,7 @@ class DefaultWorkerExecutorTest extends Specification {
     }
 
     def "can convert javaForkOptions to daemonForkOptions"() {
-        WorkerSpec configuration = new DefaultProcessWorkerSpec(forkOptionsFactory.newJavaForkOptions(), objectFactory)
+        WorkerSpec configuration = TestUtil.newInstance(DefaultProcessWorkerSpec, forkOptionsFactory.newJavaForkOptions())
 
         given:
         configuration.forkOptions { options ->
@@ -110,7 +111,7 @@ class DefaultWorkerExecutorTest extends Specification {
 
     def "can add to classpath on executor"() {
         given:
-        WorkerSpec configuration = new DefaultClassLoaderWorkerSpec(objectFactory)
+        WorkerSpec configuration = TestUtil.newInstance(DefaultClassLoaderWorkerSpec)
         def foo = temporaryFolder.createFile("foo")
         configuration.classpath.from([foo])
 

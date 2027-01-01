@@ -18,7 +18,6 @@ package org.gradle.nativeplatform.tasks;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
-import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
@@ -55,19 +54,6 @@ import javax.inject.Inject;
  */
 @DisableCachingByDefault(because = "Not made cacheable, yet")
 public abstract class CreateStaticLibrary extends DefaultTask implements ObjectFilesToBinary {
-
-    private final ConfigurableFileCollection source;
-
-    /**
-     * Creates a new {@code CreateStaticLibrary}.
-     *
-     * @since 2.2
-     */
-    @SuppressWarnings("this-escape")
-    public CreateStaticLibrary() {
-        this.source = getProject().files();
-    }
-
     /**
      * The source object files to be passed to the archiver.
      * @since 2.2
@@ -76,16 +62,14 @@ public abstract class CreateStaticLibrary extends DefaultTask implements ObjectF
     @SkipWhenEmpty
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
-    public FileCollection getSource() {
-        return source;
-    }
+    public abstract ConfigurableFileCollection getSource();
 
     /**
      * Adds a set of object files to be linked. <p> The provided source object is evaluated as per {@link Project#files(Object...)}.
      */
     @Override
     public void source(Object source) {
-        this.source.from(source);
+        getSource().from(source);
     }
 
     @Inject

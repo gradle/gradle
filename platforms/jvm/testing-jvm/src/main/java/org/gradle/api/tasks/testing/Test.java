@@ -186,7 +186,6 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     private final PatternFilterable patternSet;
     private FileCollection classpath;
     private final ConfigurableFileCollection stableClasspath;
-    private final Property<TestFramework> testFramework;
     private boolean scanForTestClasses = true;
     private long forkEvery;
     private int maxParallelForks = 1;
@@ -219,7 +218,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         //  They are set here because these properties are task inputs, and only JvmTestSuitePlugin sets the conventions otherwise.
         getRetry().getFailOnPassedAfterRetry().convention(false);
         getRetry().getFailOnSkippedAfterRetry().convention(true);
-        testFramework = objectFactory.property(TestFramework.class).convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
+        getTestFrameworkProperty().convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
     }
 
     private Provider<JavaLauncher> createJavaLauncherConvention() {
@@ -1039,9 +1038,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 7.3
      */
     @Nested
-    public Property<TestFramework> getTestFrameworkProperty() {
-        return testFramework;
-    }
+    public abstract Property<TestFramework> getTestFrameworkProperty();
 
     /**
      * Returns the test framework.
@@ -1052,7 +1049,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @ToBeReplacedByLazyProperty(comment = "This will be removed")
     public TestFramework getTestFramework() {
         // TODO: Deprecate and remove this method
-        return testFramework.get();
+        return getTestFrameworkProperty().get();
     }
 
     /**
@@ -1205,13 +1202,13 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.7
      */
     void useTestFramework(TestFramework testFramework) {
-        Class<?> currentFramework = this.testFramework.get().getClass();
+        Class<?> currentFramework = getTestFramework().getClass();
         Class<?> newFramework = testFramework.getClass();
         if (currentFramework == newFramework) {
             return;
         }
 
-        this.testFramework.set(testFramework);
+        getTestFrameworkProperty().set(testFramework);
     }
 
     private <T extends TestFrameworkOptions> void applyOptions(Class<T> optionsClass, Action<? super T> configuration) {

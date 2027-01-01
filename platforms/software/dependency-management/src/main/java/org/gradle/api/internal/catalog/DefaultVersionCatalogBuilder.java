@@ -47,7 +47,6 @@ import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemSpecInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
-import org.gradle.api.provider.Property;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.classpath.Instrumented;
@@ -131,8 +130,6 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
     private @Nullable Import importedCatalog = null;
     private final StrictVersionParser strictVersionParser;
 
-    private final Property<String> description;
-
     private @Nullable String currentContext;
 
     @Inject
@@ -149,7 +146,7 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         this.objects = objects;
         this.dependencyResolutionServicesSupplier = dependencyResolutionServicesSupplier;
         this.strictVersionParser = StrictVersionParser.forVersionCatalog(strings, getProblemsService());
-        this.description = objects.property(String.class).convention("A catalog of dependencies accessible via the {@code " + name + "} extension.");
+        getDescription().convention("A catalog of dependencies accessible via the {@code " + name + "} extension.");
     }
 
     @Inject
@@ -158,11 +155,6 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
     @Override
     public String getLibrariesExtensionName() {
         return name;
-    }
-
-    @Override
-    public Property<String> getDescription() {
-        return description;
     }
 
     @Override
@@ -215,7 +207,7 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
             checkPluginVersionIsRequiredOnly(entry.getKey(), plugin);
             realizedPlugins.put(entry.getKey(), plugin);
         }
-        return new DefaultVersionCatalog(name, description.getOrElse(""), realizedLibs.build(), ImmutableMap.copyOf(bundles), ImmutableMap.copyOf(versionConstraints), realizedPlugins.build());
+        return new DefaultVersionCatalog(name, getDescription().getOrElse(""), realizedLibs.build(), ImmutableMap.copyOf(bundles), ImmutableMap.copyOf(versionConstraints), realizedPlugins.build());
     }
 
     private void checkPluginVersionIsRequiredOnly(String alias, PluginModel plugin) {

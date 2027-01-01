@@ -26,24 +26,24 @@ import org.gradle.api.component.ComponentWithVariants;
 import org.gradle.api.component.SoftwareComponent;
 import org.gradle.api.internal.component.SoftwareComponentInternal;
 import org.gradle.api.internal.component.UsageContext;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.publish.internal.component.ConfigurationSoftwareComponentVariant;
+import org.jspecify.annotations.NonNull;
 
+import javax.inject.Inject;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-public class MainLibraryVariant implements ComponentWithVariants, SoftwareComponentInternal {
+public abstract class MainLibraryVariant implements ComponentWithVariants, SoftwareComponentInternal {
     private final String name;
     private final Set<PublishArtifact> artifacts = new LinkedHashSet<PublishArtifact>();
     private final NamedDomainObjectProvider<ConsumableConfiguration> variant;
-    private final DomainObjectSet<SoftwareComponent> variants;
     private final AttributeContainer attributeContainer;
 
-    public MainLibraryVariant(String name, NamedDomainObjectProvider<ConsumableConfiguration> variant, AttributeContainer attributeContainer, ObjectFactory objectFactory) {
+    @Inject
+    public MainLibraryVariant(String name, NamedDomainObjectProvider<ConsumableConfiguration> variant, AttributeContainer attributeContainer) {
         this.name = name;
         this.variant = variant;
         this.attributeContainer = attributeContainer;
-        this.variants = objectFactory.domainObjectSet(SoftwareComponent.class);
     }
 
     @Override
@@ -57,9 +57,7 @@ public class MainLibraryVariant implements ComponentWithVariants, SoftwareCompon
     }
 
     @Override
-    public Set<? extends SoftwareComponent> getVariants() {
-        return variants;
-    }
+    public abstract @NonNull DomainObjectSet<SoftwareComponent> getVariants();
 
     public void addArtifact(PublishArtifact artifact) {
         artifacts.add(artifact);
@@ -69,7 +67,7 @@ public class MainLibraryVariant implements ComponentWithVariants, SoftwareCompon
      * Adds a child variant
      */
     public void addVariant(SoftwareComponent variant) {
-        variants.add(variant);
+        getVariants().add(variant);
     }
 
 

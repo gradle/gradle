@@ -27,10 +27,8 @@ import org.gradle.api.internal.catalog.DefaultVersionCatalog
 import org.gradle.api.internal.catalog.DefaultVersionCatalogBuilder
 import org.gradle.api.internal.catalog.DependencyModel
 import org.gradle.api.internal.catalog.PluginModel
-
 import org.gradle.api.internal.catalog.problems.VersionCatalogProblemId
 import org.gradle.api.internal.catalog.problems.VersionCatalogProblemTestFor
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
@@ -42,17 +40,12 @@ class TomlCatalogFileParserTest extends Specification {
     def supplier = Stub(Supplier)
     def problems = TestUtil.problemsService()
     def createVersionCatalogBuilder() {
-        new DefaultVersionCatalogBuilder(
+        TestUtil.newInstance(DefaultVersionCatalogBuilder,
             "libs",
             Interners.newStrongInterner(),
             Interners.newStrongInterner(),
             TestUtil.objectFactory(),
-            supplier) {
-            @Override
-            protected ProblemsInternal getProblemsService() {
-                return problems
-            }
-        }
+            supplier)
     }
 
     final VersionCatalogBuilder builder = createVersionCatalogBuilder()

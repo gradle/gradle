@@ -92,7 +92,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         this.mainClass = objectFactory.property(String.class);
         this.jvmArguments = objectFactory.listProperty(String.class);
         this.javaOptions = javaOptions;
-        this.modularity = new DefaultModularitySpec(objectFactory);
+        this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
         this.execHandleBuilder = execHandleBuilder;
         setExecutable(javaOptions.getExecutable());
     }

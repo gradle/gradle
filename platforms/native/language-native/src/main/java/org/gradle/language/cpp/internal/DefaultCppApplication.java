@@ -18,6 +18,7 @@ package org.gradle.language.cpp.internal;
 
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Nested;
 import org.gradle.internal.Describables;
 import org.gradle.internal.DisplayName;
 import org.gradle.language.ComponentDependencies;
@@ -32,7 +33,6 @@ import org.gradle.nativeplatform.toolchain.internal.PlatformToolProvider;
 import javax.inject.Inject;
 
 public abstract class DefaultCppApplication extends DefaultCppComponent implements CppApplication, PublicationAwareComponent {
-    private final MainExecutableVariant mainVariant;
     private final DefaultComponentDependencies dependencies;
 
     @SuppressWarnings("this-escape")
@@ -40,7 +40,6 @@ public abstract class DefaultCppApplication extends DefaultCppComponent implemen
     public DefaultCppApplication(String name) {
         super(name);
         this.dependencies = getObjectFactory().newInstance(DefaultComponentDependencies.class, getNames().withSuffix("implementation"));
-        this.mainVariant = new MainExecutableVariant(getObjectFactory());
     }
 
     public DefaultCppExecutable addExecutable(NativeVariantIdentity identity, CppPlatform targetPlatform, NativeToolChainInternal toolChain, PlatformToolProvider platformToolProvider) {
@@ -65,9 +64,8 @@ public abstract class DefaultCppApplication extends DefaultCppComponent implemen
     }
 
     @Override
-    public MainExecutableVariant getMainPublication() {
-        return mainVariant;
-    }
+    @Nested
+    public abstract MainExecutableVariant getMainPublication();
 
     @Override
     public abstract Property<CppExecutable> getDevelopmentBinary();
