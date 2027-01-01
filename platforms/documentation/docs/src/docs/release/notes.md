@@ -100,6 +100,10 @@ Gradle provides [Tooling APIs](userguide/third_party_integration.html) that faci
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 
+#### Faster Gradle startup on Windows
+
+Gradle reuses the file attributes returned by Windows when scanning its installation for libraries. This reduces file system lookups when launching Gradle or starting a new daemon.
+
 ### General improvements
 Gradle provides various incremental updates and optimizations to ensure the continued reliability of the build ecosystem.
 
