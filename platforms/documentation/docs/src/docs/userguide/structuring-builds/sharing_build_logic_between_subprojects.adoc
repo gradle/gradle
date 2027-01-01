@@ -220,6 +220,9 @@ To see why `build-logic` is preferred over `buildSrc`, see <<best_practices_stru
 `buildSrc` is a directory at the root of a build that Gradle detects and builds automatically, without an `includeBuild()` call.
 It is a quick way to start sharing build logic, but `build-logic` is the recommended long-term location.
 
+Plugins in `buildSrc` can only be applied to projects.
+Settings plugins must come from an included build such as `build-logic`; see <<plugins.adoc#project_vs_settings_vs_init_plugins,Scope of Plugins>>.
+
 image::structuring-builds-9.png[]
 
 The same convention plugin works in `buildSrc`:
