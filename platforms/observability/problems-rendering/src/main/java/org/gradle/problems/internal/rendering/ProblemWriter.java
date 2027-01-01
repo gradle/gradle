@@ -71,6 +71,18 @@ public abstract class ProblemWriter {
     }
 
     /**
+     * Groups problems by id, aligning their bodies with the caller's indentation.
+     *
+     * @param indentSize the number of spaces per level
+     * @param continuationPrefixWidth spaces the caller adds to subsequent lines, from 0 to {@code indentSize}
+     * @return the problem writer
+     */
+    public static ProblemWriter grouping(int indentSize, int continuationPrefixWidth) {
+        RenderOptions options = new RenderOptions("", false, indentSize, continuationPrefixWidth);
+        return new GroupingProblemWriter(new DefaultProblemWriter(), options);
+    }
+
+    /**
      * Creates a problem writer that renders each problem as its details only, for problems whose details already carry
      * the complete rendering, such as the diagnostics of the Java compiler. A problem without details is rendered as its
      * contextual label, or its display name when it has no label either.

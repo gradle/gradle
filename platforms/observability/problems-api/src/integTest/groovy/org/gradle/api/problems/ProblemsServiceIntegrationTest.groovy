@@ -605,6 +605,62 @@ Problem found: Project is a prototype (in Others > Sample Problems)
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/36170")
+    def "problem reported by #task is indented consistently with nested causes"() {
+        given:
+        disableProblemsApiCheck()
+        def reportProblem = """
+            ${problemIdScript()}
+            problems.reporter.throwing(new RuntimeException("Invalid input"), problemId) {
+                it.details("The file is empty.\\nExpected at least one line.")
+                it.solution("Add a line to the file")
+                it.solution("Choose another file")
+            }
+        """
+        withReportProblemTask(reportProblem)
+        buildFile """
+            abstract class FailingWork implements WorkAction<org.gradle.workers.WorkParameters.None> {
+                @Inject
+                abstract Problems getProblems()
+
+                void execute() {
+                    ${reportProblem}
+                }
+            }
+
+            abstract class WorkerTask extends DefaultTask {
+                @Inject
+                abstract WorkerExecutor getWorkerExecutor()
+
+                @TaskAction
+                void run() {
+                    workerExecutor.noIsolation().submit(FailingWork) {}
+                }
+            }
+
+            tasks.register("runWorker", WorkerTask)
+        """
+
+        when:
+        fails(task)
+
+        then:
+        failure.assertHasErrorOutput("""
+${indent}> label
+${indent}   Invalid input
+${indent}      The file is empty.
+${indent}      Expected at least one line.""")
+        failure.assertHasErrorOutput("""
+${indent}      Possible solutions:
+${indent}         1. Add a line to the file.
+${indent}         2. Choose another file.""")
+
+        where:
+        task            | indent
+        "reportProblem" | ""
+        "runWorker"     | "   "
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/39461")
     def "solution is rendered on the console without changing its case"() {
         given:
