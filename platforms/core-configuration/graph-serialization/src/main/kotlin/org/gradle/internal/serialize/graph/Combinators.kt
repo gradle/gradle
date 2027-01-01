@@ -384,7 +384,9 @@ fun WriteContext.reportCollectionWriteFailure(collectionKind: String, size: Int,
  */
 private
 val customImplementationExceptions = setOf(
-    "org.gradle.internal.configuration.inputs.AccessTrackingProperties"
+    "org.gradle.internal.configuration.inputs.AccessTrackingProperties",
+    // The JDK's own environment map on Windows: read-only, no custom state that matters, and not under the user's control.
+    "java.lang.ProcessEnvironment"
 )
 
 

@@ -18,6 +18,7 @@ package org.gradle.internal.cc.impl.serialization.codecs
 
 import com.google.common.reflect.TypeToken
 import org.gradle.api.Project
+import org.gradle.internal.configuration.inputs.AccessTrackingEnvMap
 import org.gradle.internal.configuration.problems.DocumentationSection.NotYetImplementedJavaSerialization
 import org.gradle.internal.configuration.problems.PropertyKind
 import org.gradle.internal.configuration.problems.PropertyTrace
@@ -317,6 +318,20 @@ class JavaObjectSerializationCodecTest : AbstractUserTypeCodecTest() {
                 equalTo(TypeToken.of(String::class.java))
             )
         }
+    }
+
+    @Test
+    fun `can serialize instrumented environment map without custom map type deprecation`() {
+        val environment = System.getenv()
+        // writeReplace nominates the environment map itself as the replacement, so the roundtrip result is the map, not the wrapper.
+        val restored: Map<String, String> =
+            configurationCacheRoundtripOf<Map<String, String>>(AccessTrackingEnvMap(environment) { _, _ -> })
+
+        assertThat(
+            "it restores all environment entries",
+            restored,
+            equalTo(environment)
+        )
     }
 
     private
