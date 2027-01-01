@@ -26,12 +26,22 @@ import org.gradle.api.tasks.javadoc.Javadoc
  * valid Javadoc — so both checks skip anything under `build/generated/xdl/`. Called from the XDL
  * ecosystem conventions so no ecosystem build script repeats it.
  */
+/**
+ * Whether [absolutePath] points into `xdlCodegen`'s output under `build/generated/xdl/`.
+ *
+ * Windows absolute paths use backslashes, so the separators are normalized before matching;
+ * matching the raw path against `/generated/xdl/` would never hit on Windows and the generated
+ * sources would leak into the Checkstyle and Javadoc gates there.
+ */
+internal fun isGeneratedXdlSource(absolutePath: String): Boolean =
+    absolutePath.replace('\\', '/').contains("/generated/xdl/")
+
 fun Project.excludeGeneratedXdlSourcesFromChecks() {
     tasks.withType(Checkstyle::class.java).configureEach {
-        exclude { it.file.absolutePath.contains("/generated/xdl/") }
+        exclude { isGeneratedXdlSource(it.file.absolutePath) }
     }
     tasks.withType(Javadoc::class.java).configureEach {
-        exclude { it.file.absolutePath.contains("/generated/xdl/") }
+        exclude { isGeneratedXdlSource(it.file.absolutePath) }
     }
 }
 
