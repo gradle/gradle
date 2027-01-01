@@ -108,11 +108,12 @@ public class DefaultCopySpec implements CopySpecInternal {
     }
 
     @SuppressWarnings("this-escape")
-    public DefaultCopySpec(FileCollectionFactory fileCollectionFactory, PropertyFactory propertyFactory, Instantiator instantiator, PatternSetFactory patternSetFactory, @Nullable String destPath, FileCollection source, PatternSet patternSet, Collection<? extends Action<? super FileCopyDetails>> copyActions, Collection<CopySpecInternal> children) {
+    public DefaultCopySpec(FileCollectionFactory fileCollectionFactory, PropertyFactory propertyFactory, Instantiator instantiator, PatternSetFactory patternSetFactory, @Nullable String destPath, FileCollection source, PatternSet patternSet, Collection<? extends Action<? super FileCopyDetails>> copyActions, boolean hasCustomActions, Collection<CopySpecInternal> children) {
         this(fileCollectionFactory, propertyFactory, instantiator, patternSetFactory, patternSet);
         sourcePaths.from(source);
         destDir = destPath;
         this.copyActions.addAll(copyActions);
+        this.hasCustomActions = hasCustomActions;
         for (CopySpecInternal child : children) {
             addChildSpec(child);
         }
