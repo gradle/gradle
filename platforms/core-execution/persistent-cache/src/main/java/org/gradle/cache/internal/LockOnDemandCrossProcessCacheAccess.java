@@ -39,6 +39,7 @@ public class LockOnDemandCrossProcessCacheAccess extends AbstractCrossProcessCac
     private final Lock stateLock;
     private final Consumer<FileLock> onOpen;
     private final Consumer<FileLock> onClose;
+    private final Runnable onContendedInUse;
     private final Runnable unlocker;
     private final Consumer<FileLockReleasedSignal> whenContended;
     private int lockCount;
@@ -53,7 +54,7 @@ public class LockOnDemandCrossProcessCacheAccess extends AbstractCrossProcessCac
      * @param onOpen Action to run when the lock is opened. Action is called while holding state lock
      * @param onClose Action to run when the lock is closed. Action is called while holding state lock
      */
-    public LockOnDemandCrossProcessCacheAccess(String cacheDisplayName, File lockTarget, LockOptions lockOptions, FileLockManager lockManager, Lock stateLock, CacheInitializationAction initAction, Consumer<FileLock> onOpen, Consumer<FileLock> onClose) {
+    public LockOnDemandCrossProcessCacheAccess(String cacheDisplayName, File lockTarget, LockOptions lockOptions, FileLockManager lockManager, Lock stateLock, CacheInitializationAction initAction, Consumer<FileLock> onOpen, Consumer<FileLock> onClose, Runnable onContendedInUse) {
         this.cacheDisplayName = cacheDisplayName;
         this.lockTarget = lockTarget;
         this.lockOptions = lockOptions;
@@ -62,6 +63,7 @@ public class LockOnDemandCrossProcessCacheAccess extends AbstractCrossProcessCac
         this.initAction = initAction;
         this.onOpen = onOpen;
         this.onClose = onClose;
+        this.onContendedInUse = onContendedInUse;
         unlocker = new UnlockAction();
         whenContended = new ContendedAction();
     }
@@ -179,6 +181,7 @@ public class LockOnDemandCrossProcessCacheAccess extends AbstractCrossProcessCac
                     // Lock is in use - mark as contended
                     LOGGER.debug("Lock on {} requested by another process - lock is in use and will be released when operation completed.", cacheDisplayName);
                     lockReleaseSignal = signal;
+                    onContendedInUse.run();
                 }
             } finally {
                 stateLock.unlock();

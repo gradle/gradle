@@ -72,7 +72,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
     private final CacheAccessOperationsStack operations;
 
     private @Nullable ManagedExecutor cacheUpdateExecutor;
-    private @Nullable ExclusiveCacheAccessingWorker cacheAccessWorker;
+    private volatile @Nullable ExclusiveCacheAccessingWorker cacheAccessWorker;
     private final Lock stateLock = new ReentrantLock(); // protects the following state
     private final Condition condition = stateLock.newCondition();
 
@@ -104,7 +104,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
                 fileAccess = new UnitOfWorkFileAccess();
                 break;
             case OnDemand:
-                crossProcessCacheAccess = new LockOnDemandCrossProcessCacheAccess(cacheDisplayName, lockTarget, lockOptions.copyWithMode(Exclusive), lockManager, stateLock, initializationAction, onFileLockAcquireAction, onFileLockReleaseAction);
+                crossProcessCacheAccess = new LockOnDemandCrossProcessCacheAccess(cacheDisplayName, lockTarget, lockOptions.copyWithMode(Exclusive), lockManager, stateLock, initializationAction, onFileLockAcquireAction, onFileLockReleaseAction, this::releaseCacheAccessWorker);
                 fileAccess = new UnitOfWorkFileAccess();
                 break;
             case OnDemandEagerRelease:
@@ -136,6 +136,13 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
             cacheUpdateExecutor.execute(cacheAccessWorker);
         }
         return cacheAccessWorker;
+    }
+
+    private void releaseCacheAccessWorker() {
+        ExclusiveCacheAccessingWorker worker = cacheAccessWorker;
+        if (worker != null) {
+            worker.requestRelease();
+        }
     }
 
     @Override

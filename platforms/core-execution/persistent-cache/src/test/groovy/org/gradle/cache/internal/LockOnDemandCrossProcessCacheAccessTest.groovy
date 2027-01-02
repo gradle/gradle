@@ -32,7 +32,8 @@ import java.util.function.Supplier
 class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
     def file = new TestFile("some-file.lock")
     def lockManager = Mock(FileLockManager)
-    def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), Stub(Consumer), Stub(Consumer))
+    def onContendedInUse = Stub(Runnable)
+    def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), Stub(Consumer), Stub(Consumer), onContendedInUse)
 
     def "close when lock has never been acquired"() {
         when:
@@ -369,7 +370,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def signal = Mock(FileLockReleasedSignal)
         def initAction = Mock(CacheInitializationAction)
         Consumer contendedAction
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), initAction, Stub(Consumer), Stub(Consumer))
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), initAction, Stub(Consumer), Stub(Consumer), onContendedInUse)
 
         when:
         cacheAccess.open()
@@ -434,7 +435,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
         def failure = new RuntimeException()
         def initAction = Mock(CacheInitializationAction)
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), initAction, Stub(Consumer), Stub(Consumer))
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), initAction, Stub(Consumer), Stub(Consumer), onContendedInUse)
 
         when:
         cacheAccess.open()
@@ -469,7 +470,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
         def signal = Mock(FileLockReleasedSignal)
         Consumer contendedAction
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose)
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose, onContendedInUse)
 
         when:
         cacheAccess.withFileLock(action)
@@ -522,7 +523,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def onOpen = Mock(Consumer)
         def onClose = Mock(Consumer)
         def lock = Mock(FileLock)
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose)
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose, onContendedInUse)
 
         when:
         cacheAccess.withFileLock(action)
@@ -555,7 +556,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
         def signal = Mock(FileLockReleasedSignal)
         Consumer contendedAction
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose)
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose, onContendedInUse)
 
         when:
         cacheAccess.withFileLock(action)
@@ -589,13 +590,50 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         0 * _
     }
 
+    def "notifies handler on contention only when lock is in use"() {
+        def onContendedInUse = Mock(Runnable)
+        def lock = Mock(FileLock)
+        def signal = Mock(FileLockReleasedSignal)
+        Consumer contendedAction
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), Stub(Consumer), Stub(Consumer), onContendedInUse)
+
+        given:
+        2 * lockManager.lock(file, _, _, _, _) >> {
+            File target, LockOptions options, String targetDisplayName, String operationDisplayName, Consumer<FileLockReleasedSignal> whenContended -> contendedAction = whenContended
+                return lock
+        }
+
+        when:
+        def release = cacheAccess.acquireFileLock()
+        contendedAction.accept(signal)
+
+        then:
+        1 * onContendedInUse.run()
+        0 * signal._
+
+        when:
+        release.run()
+
+        then:
+        1 * signal.trigger()
+        0 * onContendedInUse._
+
+        when:
+        cacheAccess.acquireFileLock().run()
+        contendedAction.accept(signal)
+
+        then:
+        1 * signal.trigger()
+        0 * onContendedInUse._
+    }
+
     def "releases lock when acquire handler fails"() {
         def action = Mock(Supplier)
         def onOpen = Mock(Consumer)
         def onClose = Mock(Consumer)
         def lock = Mock(FileLock)
         def failure = new RuntimeException()
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose)
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose, onContendedInUse)
 
         when:
         cacheAccess.withFileLock(action)
@@ -627,7 +665,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
         def failure = new RuntimeException()
         Consumer contendedAction
-        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose)
+        def cacheAccess = new LockOnDemandCrossProcessCacheAccess("<cache>", file, DefaultLockOptions.mode(FileLockManager.LockMode.Exclusive), lockManager, new ReentrantLock(), Stub(CacheInitializationAction), onOpen, onClose, onContendedInUse)
 
         when:
         cacheAccess.withFileLock(action)

@@ -20,6 +20,8 @@ package org.gradle.cache.internal
 import org.gradle.cache.ExclusiveCacheAccessCoordinator
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 
+import java.util.concurrent.TimeUnit
+
 class ExclusiveCacheAccessingWorkerTest extends ConcurrentSpec {
     ExclusiveCacheAccessCoordinator cacheAccess
     ExclusiveCacheAccessingWorker cacheAccessWorker
@@ -160,6 +162,45 @@ class ExclusiveCacheAccessingWorkerTest extends ConcurrentSpec {
 
         cleanup:
         cacheAccessWorker?.stop()
+    }
+
+    def "release request completes the operations queued before it and ends the batch"() {
+        given:
+        def counter = 0
+        def cacheAccess = Stub(ExclusiveCacheAccessCoordinator) {
+            useCache(_) >> { Runnable action ->
+                action.run()
+                instant.released
+            }
+        }
+        def cacheAccessWorker = new ExclusiveCacheAccessingWorker("<cache>", cacheAccess, TimeUnit.HOURS.toMillis(1))
+        cacheAccessWorker.enqueue { ++counter }
+        cacheAccessWorker.enqueue { ++counter }
+
+        when:
+        start(cacheAccessWorker)
+        cacheAccessWorker.requestRelease()
+        thread.blockUntil.released
+
+        then:
+        counter == 2
+
+        cleanup:
+        cacheAccessWorker?.stop()
+    }
+
+    def "release request does not lock the cache when no operations are queued"() {
+        given:
+        def cacheAccess = Mock(ExclusiveCacheAccessCoordinator)
+        def cacheAccessWorker = new ExclusiveCacheAccessingWorker("<cache>", cacheAccess)
+        start(cacheAccessWorker)
+
+        when:
+        cacheAccessWorker.requestRelease()
+        cacheAccessWorker.stop()
+
+        then:
+        0 * cacheAccess._
     }
 
     def "stop rethrows action failure that occurs while waiting"() {
